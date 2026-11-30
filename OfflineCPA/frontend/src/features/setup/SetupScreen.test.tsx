@@ -42,4 +42,23 @@ describe('SetupScreen', () => {
     expect(screen.queryByRole('button', { name: 'Set up books' })).toBeNull();
     await waitFor(() => expect(screen.queryByLabelText('Tax year')).toBeNull());
   });
+
+  it('sends the chosen tax year with the set-up request', async () => {
+    const posted: unknown[] = [];
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url, init) => {
+      if (init?.method === 'POST' && url === '/api/books/setup') {
+        posted.push(JSON.parse(String(init.body)));
+        return json({ kind: 'sole-proprietor', accountsAdded: 3 });
+      }
+      return json({ kinds, current: null });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<SetupScreen />);
+    fireEvent.click(await screen.findByLabelText(/Sole proprietor or single-member LLC/));
+    fireEvent.change(screen.getByLabelText('Tax year'), { target: { value: '2025' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Set up books' }));
+
+    await waitFor(() => expect(posted).toEqual([{ kind: 'sole-proprietor', taxYear: 2025 }]));
+  });
 });
