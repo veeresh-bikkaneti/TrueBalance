@@ -8,5 +8,6 @@ public interface IChartOfAccountsSeeder
 
     Task<ChartSeedFile> LoadAsync(string kind, CancellationToken cancellationToken = default);
 
-    Task<int> SeedAsync(string kind, CancellationToken cancellationToken = default);
+    /// <summary>Seeds the chart. A year must have a map; with none given, the latest year is used.</summary>
+    Task<int> SeedAsync(string kind, int? taxYear = null, CancellationToken cancellationToken = default);
 }

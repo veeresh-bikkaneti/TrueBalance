@@ -88,7 +88,7 @@ public class EndpointModuleTests
         public Task<ChartSeedFile> LoadAsync(string kind, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<int> SeedAsync(string kind, CancellationToken cancellationToken = default) =>
+        public Task<int> SeedAsync(string kind, int? taxYear = null, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
     }
 }

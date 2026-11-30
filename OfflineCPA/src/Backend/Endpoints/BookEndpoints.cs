@@ -1,15 +1,24 @@
+using Application.Charts;
 using Application.Interfaces;
 
 namespace Backend.Endpoints;
 
-public sealed record SetupBooksRequest(string Kind);
+public sealed record SetupBooksRequest(string Kind, int? TaxYear = null);
 
 public sealed class BookEndpoints : IEndpointModule
 {
-    public void AddServices(IServiceCollection services) { }
+    public void AddServices(IServiceCollection services)
+    {
+        services.AddScoped<GetBookSettings>();
+    }
 
     public void Map(IEndpointRouteBuilder app)
     {
+        app.MapGet("/api/books/settings", async (GetBookSettings useCase, CancellationToken cancellationToken) =>
+            Results.Ok(await useCase.ExecuteAsync(cancellationToken)))
+            .WithName("GetBookSettings")
+            .WithOpenApi();
+
         app.MapPost("/api/books/setup", async (SetupBooksRequest request, IChartOfAccountsSeeder seeder, IPiiMasker masker) =>
         {
             if (!seeder.SupportedKinds.Contains(request.Kind, StringComparer.OrdinalIgnoreCase))
@@ -19,7 +28,7 @@ public sealed class BookEndpoints : IEndpointModule
 
             try
             {
-                var added = await seeder.SeedAsync(request.Kind);
+                var added = await seeder.SeedAsync(request.Kind, request.TaxYear);
                 return Results.Ok(new { kind = request.Kind.Trim().ToLowerInvariant(), accountsAdded = added });
             }
             catch (ArgumentException ex)

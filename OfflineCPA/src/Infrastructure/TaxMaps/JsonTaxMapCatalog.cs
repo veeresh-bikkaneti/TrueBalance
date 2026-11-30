@@ -18,6 +18,9 @@ public sealed class JsonTaxMapCatalog(string directory) : ITaxMapCatalog
         Load().Where(m => m.Chart == chart).Select(m => (int?)m.TaxYear).Max()
         ?? throw new InvalidOperationException($"No tax map for chart '{chart}'.");
 
+    public IReadOnlyList<int> YearsFor(string chart) =>
+        Load().Where(m => m.Chart == chart).Select(m => m.TaxYear).OrderBy(y => y).ToList();
+
     public decimal Form1099Threshold(int taxYear)
     {
         var path = Path.Combine(directory, "years", $"{taxYear}.json");
