@@ -33,4 +33,4 @@ The server runs on the user's PC and must answer only TrueBalance's own screens.
 
 ## Change it safely
 
-Keep the order of the checks. A new `/api` route is covered without edits, because the guard matches the path prefix. Do not add a CORS policy, and do not bind to any address other than loopback. This slice does not change the Docker compose files. Whether the loopback listener works inside the container is not checked here, so it must be settled before Docker reuses this server (see [[backend-host]]). See also [[frontend-shell]] and [[network-gate]].
+Keep the order of the checks. A new `/api` route is covered without edits, because the guard matches the path prefix. Do not add a CORS policy, and do not bind to any address other than loopback. Compose does not work with the loopback lock yet; the Docker slice will fix it. This slice does not change the Docker compose files. Whether the loopback listener works inside the container is not checked here, so it must be settled before Docker reuses this server (see [[backend-host]]). See also [[frontend-shell]] and [[network-gate]].

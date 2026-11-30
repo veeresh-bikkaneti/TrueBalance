@@ -11,9 +11,9 @@ checked:
   OfflineCPA/frontend/src/shell/useMotion.ts: de1e60f27bca6cca4c65f1c539edecf5273b172d
   OfflineCPA/frontend/src/shell/useHashPath.ts: 10cd8757d2da966c2282cc5f5398ee38a244e586
   OfflineCPA/frontend/src/shared/api.ts: 8bb52b159e176a72f44ad7586adae9fe0b0c3b19
-  OfflineCPA/frontend/vite.config.ts: c080a07efb89148943871f19f5e05bf14ea32cdb
+  OfflineCPA/frontend/vite.config.ts: 951e75222113e0d31523c078e517ead190074877
   OfflineCPA/frontend/.eslintrc.cjs: ce2ca463a55b5470104563a55db8ef1b3e1fa13e
-  OfflineCPA/frontend/package.json: d9c594bccb185f3d70c554e7d480cc7bae6b734b
+  OfflineCPA/frontend/package.json: 75c25c2df0286defcd1bd081d29ff77972ff9749
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
 ---
 # Frontend shell
