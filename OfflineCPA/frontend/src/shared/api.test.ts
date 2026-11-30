@@ -60,4 +60,26 @@ describe('api', () => {
     respond('<html>oops</html>', 200);
     await expect(api('/entries')).rejects.toMatchObject({ name: 'ApiError', status: 200 });
   });
+
+  it('sends the launch token from the page on every call', async () => {
+    // A fresh module reads the meta tag the first time it is used.
+    vi.resetModules();
+    const meta = document.createElement('meta');
+    meta.name = 'tb-token';
+    meta.content = 'test-token-123';
+    document.head.appendChild(meta);
+    const { api: freshApi } = await import('./api');
+
+    // A new Response for each call, because a Response body can be read only once.
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => new Response('[]', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await freshApi('/accounts');
+    await freshApi('/accounts', { method: 'POST', body: {} });
+
+    const tokenOf = (index: number) =>
+      (fetchMock.mock.calls[index][1]?.headers as Record<string, string>)['X-TrueBalance-Token'];
+    expect(tokenOf(0)).toBe('test-token-123');
+    expect(tokenOf(1)).toBe('test-token-123');
+    meta.remove();
+  });
 });
