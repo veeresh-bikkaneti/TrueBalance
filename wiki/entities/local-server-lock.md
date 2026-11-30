@@ -6,7 +6,7 @@ checked:
   OfflineCPA/src/Backend/Security/LocalServerOptions.cs: 826824991c713449ab76ff4f09f517937a8ebbfa
   OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs: 8909e4017d488b20b6ded322915472b9c47ea3f4
   OfflineCPA/src/Backend/Security/SecurityHeadersMiddleware.cs: ecb0ca04ab03af661475d5a3deda00575c6fef45
-  OfflineCPA/tests/TrueBalance.Tests/Security/LocalRequestGuardTests.cs: 7541a921bab3460749a7e311ab6c22cd109e387f
+  OfflineCPA/tests/TrueBalance.Tests/Security/LocalRequestGuardTests.cs: 7e70188d78108013c132d8dba3c549afe72d0f1e
   OfflineCPA/frontend/src/shared/api.ts: 8bb52b159e176a72f44ad7586adae9fe0b0c3b19
 ---
 # Local server lock
