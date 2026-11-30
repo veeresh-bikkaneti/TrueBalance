@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import App from './App';
 
 describe('App', () => {
-  it('shows Home at #/ with the app name and the list of screens', () => {
+  it('shows Home at #/ with the app name and the path', () => {
     window.location.hash = '#/';
     render(<App />);
 
-    expect(screen.getByRole('heading', { level: 2, name: 'TrueBalance' })).toBeTruthy();
-    expect(screen.getByRole('list', { name: 'Your screens' }).textContent).toContain('Home');
+    expect(screen.getByRole('heading', { level: 1, name: 'TrueBalance' })).toBeTruthy();
+    expect(screen.getByRole('navigation', { name: 'Setup path' })).toBeTruthy();
   });
 
   it('shows the not-found page at #/nowhere', () => {

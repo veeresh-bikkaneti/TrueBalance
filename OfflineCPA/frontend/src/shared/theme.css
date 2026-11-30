@@ -1,0 +1,50 @@
+/* Ledger theme: tokens, bundled fonts and base styles. Design spec: docs/design/ledger-theme.md */
+@import "@fontsource/young-serif/400.css";
+@import "@fontsource/atkinson-hyperlegible-next/400.css";
+@import "@fontsource/atkinson-hyperlegible-next/600.css";
+@import "@fontsource/atkinson-hyperlegible-mono/400.css";
+
+:root{
+  --paper:#e7efe0; --sheet:#f7faf3; --rule:#cddcc2; --rule-strong:#93b08a; --ink:#1b2937; --muted:#53655b;
+  --green:#22553a; --green-soft:#d5e7cf; --red:#ad2a20; --red-soft:#f4dcd7; --amber:#9a6200; --amber-soft:#f5e4bd;
+  --display:"Young Serif",Georgia,"Times New Roman",serif;
+  --body:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",Verdana,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,Consolas,monospace;
+  --line:28px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0e1913; --sheet:#14221a; --rule:#22362a; --rule-strong:#3b5a46; --ink:#e3ebde; --muted:#94aa9b;
+  --green:#86d4a0; --green-soft:#1c3828; --red:#ff8b7c; --red-soft:#3d1e1a; --amber:#f2b955; --amber-soft:#3a2b10; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0e1913; --sheet:#14221a; --rule:#22362a; --rule-strong:#3b5a46; --ink:#e3ebde; --muted:#94aa9b;
+  --green:#86d4a0; --green-soft:#1c3828; --red:#ff8b7c; --red-soft:#3d1e1a; --amber:#f2b955; --amber-soft:#3a2b10; color-scheme:dark}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15.5px;line-height:1.55;
+  background-image:repeating-linear-gradient(0deg,transparent 0 calc(var(--line) - 1px),color-mix(in srgb,var(--rule) 55%,transparent) calc(var(--line) - 1px) var(--line))}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:1.9rem;line-height:1.1} h2{font-size:1.45rem;line-height:1.2} h3{font-size:1.08rem}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mono,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.seal{display:flex;flex-wrap:wrap;gap:6px}
+.seal span{font-family:var(--mono);font-size:.74rem;padding:4px 10px;border:1px solid var(--rule-strong);border-radius:3px;background:var(--sheet);color:var(--green)}
+.seal span.lock{color:var(--amber);border-color:var(--amber)}
+.masthead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:flex-start;max-width:72rem;margin:0 auto;padding:24px 16px 12px}
+.lede{margin:6px 0 0;color:var(--muted);max-width:40rem}
+.wrap{max-width:72rem;margin:0 auto;padding:0 16px 32px;display:grid;gap:18px}
+.path{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--rule-strong);background:var(--sheet);border-radius:4px;overflow:hidden}
+@media (max-width:760px){.path{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:420px){.path{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.path li{border-right:1px solid var(--rule)} .path li:last-child{border-right:0}
+.path a,.path .na{display:grid;gap:2px;padding:10px 12px 12px;text-decoration:none;color:var(--muted);height:100%;box-sizing:border-box}
+.path .na{opacity:.7}
+.path .n{font-family:var(--mono);font-size:.78rem} .path b{font-weight:600;font-size:.92rem;color:var(--ink)} .path small{font-size:.74rem}
+.path a[aria-current="step"]{background:var(--green);color:var(--sheet)} .path a[aria-current="step"] b{color:var(--sheet)}
+.path a.done .n::after{content:" ✓";color:var(--green)}
+.sheet{position:relative;background:var(--sheet);border:1px solid var(--rule-strong);border-radius:4px;padding:26px 26px 22px 46px;display:grid;gap:18px;min-width:0;
+  background-image:linear-gradient(90deg,transparent 22px,var(--red) 22px,var(--red) 23px,transparent 23px,transparent 26px,var(--red) 26px,var(--red) 27px,transparent 27px)}
+.sheet-foot{display:flex;flex-wrap:wrap;gap:14px;font-family:var(--mono);font-size:.74rem;color:var(--muted);border-top:1px solid var(--rule);padding-top:10px}
+/* Motion runs only when the shell adds .load-in, which it does only when the reader allows motion. */
+.load-in .path li{animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
+.load-in .path li:nth-child(2){animation-delay:.06s}.load-in .path li:nth-child(3){animation-delay:.12s}.load-in .path li:nth-child(4){animation-delay:.18s}.load-in .path li:nth-child(5){animation-delay:.24s}.load-in .path li:nth-child(6){animation-delay:.3s}
+.load-in .sheet{animation:rise .5s .32s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{transform:translateY(6px);opacity:.25}to{transform:none;opacity:1}}
