@@ -9,7 +9,7 @@ checked:
   OfflineCPA/docker-compose.dev.yml: 85710bca8c67616598ad95d352f47c551a33d1e1
   OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs: 64ea0d433d717f99fda6bfc21be80e8cb85dd809
   OfflineCPA/src/Backend/Endpoints/EndpointModuleRegistration.cs: 09be4350fefe20e05976b9d3535c01b3978e9306
-  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 5c2eaef088258ec92a28456675dd3991fdd3e1b1
+  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 1e88ed39847e7e18cd94ce73b0b63cad7c1bbedf
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 90b69c444582c96b837c351fff8483f890301d0c
 ---
 # Backend host

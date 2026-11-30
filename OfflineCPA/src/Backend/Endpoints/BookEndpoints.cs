@@ -1,5 +1,6 @@
 using Application.Charts;
 using Application.Interfaces;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Backend.Endpoints;
 
@@ -14,7 +15,7 @@ public sealed class BookEndpoints : IEndpointModule
 
     public void Map(IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/books/settings", async (GetBookSettings useCase, CancellationToken cancellationToken) =>
+        app.MapGet("/api/books/settings", async ([FromServices] GetBookSettings useCase, CancellationToken cancellationToken) =>
             Results.Ok(await useCase.ExecuteAsync(cancellationToken)))
             .WithName("GetBookSettings")
             .WithOpenApi();
