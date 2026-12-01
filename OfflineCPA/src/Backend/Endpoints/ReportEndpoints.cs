@@ -1,7 +1,6 @@
 using Application.Interfaces;
 using Application.Reports;
 using Infrastructure.Data;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Endpoints;
@@ -20,8 +19,8 @@ public sealed class ReportEndpoints : IEndpointModule
         .WithOpenApi();
 
         // Read-only report downloads, built from posted ledger entries only.
-        app.MapGet("/api/reports/{name}", async (string name, [FromServices] BuildReport buildReport, [FromServices] IReportExporter exporter,
-            [FromServices] IBookSettingsStore settings, [FromServices] IPiiMasker masker, HttpContext http,
+        app.MapGet("/api/reports/{name}", async (string name, BuildReport buildReport, IReportExporter exporter,
+            IBookSettingsStore settings, IPiiMasker masker, HttpContext http,
             int? year, string? format, bool? includeFullTin, CancellationToken ct) =>
         {
             if (!TryParseKind(name, out var kind))
@@ -53,7 +52,7 @@ public sealed class ReportEndpoints : IEndpointModule
         .WithName("GetReport")
         .WithOpenApi();
 
-        app.MapPost("/api/exports/cpa-packet", async (CpaPacketRequest request, [FromServices] ICpaPacketExporter packet, CancellationToken ct) =>
+        app.MapPost("/api/exports/cpa-packet", async (CpaPacketRequest request, ICpaPacketExporter packet, CancellationToken ct) =>
         {
             var bytes = await packet.BuildPacketAsync(request.TaxYear, request.IncludeFullTin, ct);
             return Results.File(bytes, "application/zip", $"TrueBalance_CPA_Packet_{request.TaxYear}.zip");

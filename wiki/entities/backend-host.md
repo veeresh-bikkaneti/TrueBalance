@@ -10,7 +10,7 @@ checked:
   OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs: 64ea0d433d717f99fda6bfc21be80e8cb85dd809
   OfflineCPA/src/Backend/Endpoints/EndpointModuleRegistration.cs: 09be4350fefe20e05976b9d3535c01b3978e9306
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: a6197c0c20fbe76149e530d6bb394b98e8c8c09e
-  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 327c83d11706294a15b9321dc7c0852f91d2a642
+  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 5ee11445e1bc0197ee82c3542f6e213ab4b2f6c2
 ---
 # Backend host
 
