@@ -7,6 +7,7 @@ public sealed class ReportingModule : IAdapterModule
 {
     public void Register(IServiceCollection services)
     {
-        services.AddScoped<IReportExporter, ClosedXmlReportExporter>();
+        services.AddScoped<IReportExporter, ReportFileExporter>();
+        services.AddScoped<ICpaPacketExporter, CpaPacketExporter>();
     }
 }
