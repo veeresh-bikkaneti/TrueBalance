@@ -3,7 +3,7 @@ checked:
   OfflineCPA/src/Infrastructure/Seed/household.json: 603fc448b8da598e21a8e99942e64fe4013f49e1
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: dfc92b704f4cd8693ce88715c6d40fdf2884d201
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 8382eb3de930dd971227f05a0cabefa92b192d8a
-  OfflineCPA/src/Backend/Program.cs: 742bc67ef2e99c040cdbdaba2b50a1fcda30bf82
+  OfflineCPA/src/Backend/Program.cs: 56e79f6304c8876a1c9d8b903ca5bdb6d76eaea5
   OfflineCPA/tests/TrueBalance.Tests/ChartSeedTests.cs: b7688286f2722f0bcad02c6a22c5e4ad1fc918af
   OfflineCPA/src/Domain/Entities/Account.cs: 5b21ac6013a9220715e09ff0d27c2f1d48372295
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: a6197c0c20fbe76149e530d6bb394b98e8c8c09e

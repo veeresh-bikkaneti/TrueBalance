@@ -1,5 +1,4 @@
 using System.Globalization;
-using Application.Charts;
 using Application.Interfaces;
 using Domain.Entities;
 using Domain.Enums;
@@ -7,7 +6,7 @@ using Domain.Enums;
 namespace Application.Reports;
 
 /// <summary>
-/// Builds one read-only report from posted ledger entries for a tax year. Reports
+/// Builds one read-only report from posted ledger lines for a tax year. Reports
 /// never read raw imported files. Free text is masked unless the caller opted in
 /// to full values for a single export.
 /// </summary>
@@ -23,16 +22,16 @@ public sealed class BuildReport(
         var from = new DateOnly(query.TaxYear, 1, 1);
         var to = new DateOnly(query.TaxYear, 12, 31);
         var accounts = await ledger.GetAccountsAsync(ct);
-        var entries = await ledger.GetPostedEntriesAsync(from, to, ct);
-        var warnings = await BuildWarningsAsync(accounts, entries, ct);
+        var lines = await ledger.GetLedgerLinesAsync(from, to, ct);
+        var warnings = await BuildWarningsAsync(accounts, lines, ct);
         var report = query.Kind switch
         {
-            ReportKind.TrialBalance => TrialBalance(query, accounts, entries),
-            ReportKind.ProfitAndLoss => ProfitAndLoss(query, accounts, entries),
-            ReportKind.BalanceSheet => BalanceSheet(query, accounts, entries),
-            ReportKind.GeneralLedger => GeneralLedger(query, entries),
-            ReportKind.TaxLineSummary => await TaxLineSummaryAsync(query, accounts, entries, ct),
-            ReportKind.Vendor1099Summary => await Vendor1099SummaryAsync(query, accounts, entries, ct),
+            ReportKind.TrialBalance => TrialBalance(query, accounts, lines),
+            ReportKind.ProfitAndLoss => ProfitAndLoss(query, accounts, lines),
+            ReportKind.BalanceSheet => BalanceSheet(query, accounts, lines),
+            ReportKind.GeneralLedger => GeneralLedger(query, accounts, lines),
+            ReportKind.TaxLineSummary => await TaxLineSummaryAsync(query, accounts, lines, ct),
+            ReportKind.Vendor1099Summary => await Vendor1099SummaryAsync(query, accounts, lines, ct),
             ReportKind.ReceiptsIndex => await ReceiptsIndexAsync(query, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(query), $"Unknown report kind {query.Kind}.")
         };
@@ -40,10 +39,10 @@ public sealed class BuildReport(
     }
 
     private async Task<IReadOnlyList<string>> BuildWarningsAsync(
-        IReadOnlyList<Account> accounts, IReadOnlyList<JournalEntry> entries, CancellationToken ct)
+        IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines, CancellationToken ct)
     {
         var warnings = new List<string>();
-        var imbalance = entries.SelectMany(e => e.Postings).Sum(p => p.Amount);
+        var imbalance = lines.Sum(l => l.Amount);
         if (imbalance != 0m)
         {
             warnings.Add($"The trial balance does not balance; debits minus credits is {Fmt(imbalance)}.");
@@ -61,7 +60,7 @@ public sealed class BuildReport(
             warnings.Add($"{unposted} staged statement row(s) have not been posted to the ledger.");
         }
 
-        var balances = SignedBalances(entries);
+        var balances = SignedBalances(lines);
         var unreconciled = accounts.Count(a =>
             (a.Type is AccountType.Asset or AccountType.Liability)
             && balances.TryGetValue(a.Id, out var b) && b != 0m);
@@ -73,16 +72,17 @@ public sealed class BuildReport(
         return warnings;
     }
 
-    private ReportData TrialBalance(ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<JournalEntry> entries)
+    private ReportData TrialBalance(ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines)
     {
-        var balances = SignedBalances(entries);
+        var balances = SignedBalances(lines);
         var rows = new List<IReadOnlyList<string>>();
         decimal totalDebit = 0m, totalCredit = 0m;
         foreach (var account in accounts.Where(a => balances.ContainsKey(a.Id)).OrderBy(a => a.Code, StringComparer.Ordinal))
         {
-            var display = DisplayBalance(account.Type, balances[account.Id]);
-            var debit = display > 0m ? display : 0m;
-            var credit = display < 0m ? -display : 0m;
+            // The debit/credit split follows the signed amount: positive is a debit, negative a credit.
+            var signed = balances[account.Id];
+            var debit = signed > 0m ? signed : 0m;
+            var credit = signed < 0m ? -signed : 0m;
             totalDebit += debit;
             totalCredit += credit;
             rows.Add(Row(account.Code, account.Name, account.Type.ToString(), Fmt(debit), Fmt(credit)));
@@ -92,9 +92,9 @@ public sealed class BuildReport(
             Cols("Code", "Name", "Type", "Debit", "Credit"), rows);
     }
 
-    private ReportData ProfitAndLoss(ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<JournalEntry> entries)
+    private ReportData ProfitAndLoss(ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines)
     {
-        var balances = SignedBalances(entries);
+        var balances = SignedBalances(lines);
         var rows = new List<IReadOnlyList<string>>();
         var revenue = accounts.Where(a => a.Type == AccountType.Revenue && balances.ContainsKey(a.Id))
             .OrderBy(a => a.Code, StringComparer.Ordinal);
@@ -120,9 +120,9 @@ public sealed class BuildReport(
             Cols("Section", "Code", "Name", "Amount"), rows);
     }
 
-    private ReportData BalanceSheet(ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<JournalEntry> entries)
+    private ReportData BalanceSheet(ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines)
     {
-        var balances = SignedBalances(entries);
+        var balances = SignedBalances(lines);
         decimal SectionTotal(AccountType type) => accounts
             .Where(a => a.Type == type && balances.ContainsKey(a.Id))
             .Sum(a => DisplayBalance(a.Type, balances[a.Id]));
@@ -156,34 +156,30 @@ public sealed class BuildReport(
             Cols("Section", "Code", "Name", "Amount"), rows);
     }
 
-    private ReportData GeneralLedger(ReportQuery query, IReadOnlyList<JournalEntry> entries)
+    private ReportData GeneralLedger(ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines)
     {
+        var accountById = accounts.ToDictionary(a => a.Id);
         var rows = new List<IReadOnlyList<string>>();
-        foreach (var entry in entries.OrderBy(e => e.Date).ThenBy(e => e.Id))
+        foreach (var line in lines)
         {
-            foreach (var posting in entry.Postings.OrderBy(p => p.AccountId))
-            {
-                var account = posting.Account;
-                var code = account?.Code ?? posting.AccountId.ToString();
-                var name = account?.Name ?? string.Empty;
-                rows.Add(Row(
-                    entry.Date.ToString("yyyy-MM-dd"),
-                    entry.Id.ToString(),
-                    Text(query, entry.Memo),
-                    code,
-                    Text(query, name),
-                    Fmt(posting.Amount > 0m ? posting.Amount : 0m),
-                    Fmt(posting.Amount < 0m ? -posting.Amount : 0m)));
-            }
+            var account = accountById.GetValueOrDefault(line.AccountId);
+            rows.Add(Row(
+                line.Date.ToString("yyyy-MM-dd"),
+                line.EntryId.ToString(),
+                Text(query, line.Memo),
+                account?.Code ?? line.AccountId.ToString(),
+                Text(query, account?.Name ?? string.Empty),
+                Fmt(line.Amount > 0m ? line.Amount : 0m),
+                Fmt(line.Amount < 0m ? -line.Amount : 0m)));
         }
         return new ReportData("general-ledger", "General ledger detail", YearLabel(query.TaxYear),
             Cols("Date", "Entry", "Memo", "Account", "Account name", "Debit", "Credit"), rows);
     }
 
     private async Task<ReportData> TaxLineSummaryAsync(
-        ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<JournalEntry> entries, CancellationToken ct)
+        ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines, CancellationToken ct)
     {
-        var balances = SignedBalances(entries);
+        var balances = SignedBalances(lines);
         var book = await settings.GetAsync(ct);
         var map = book is null ? null : taxMaps.Find(book.Chart, book.TaxYear);
 
@@ -193,7 +189,8 @@ public sealed class BuildReport(
         {
             var lineId = account.TaxLineId ?? (map is not null && map.AccountLines.TryGetValue(account.Code, out var mapped) ? mapped : null);
             if (lineId is null) continue;
-            byLine[lineId] = byLine.TryGetValue(lineId, out var sum) ? sum + DisplayBalance(account.Type, balances[account.Id]) : DisplayBalance(account.Type, balances[account.Id]);
+            var amount = DisplayBalance(account.Type, balances[account.Id]);
+            byLine[lineId] = byLine.TryGetValue(lineId, out var sum) ? sum + amount : amount;
         }
 
         var rows = new List<IReadOnlyList<string>>();
@@ -210,17 +207,14 @@ public sealed class BuildReport(
     }
 
     private async Task<ReportData> Vendor1099SummaryAsync(
-        ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<JournalEntry> entries, CancellationToken ct)
+        ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines, CancellationToken ct)
     {
         var expenseIds = accounts.Where(a => a.Type == AccountType.Expense).Select(a => a.Id).ToHashSet();
         var threshold = taxMaps.Form1099Threshold(query.TaxYear);
         var byVendor = new Dictionary<string, decimal>(StringComparer.Ordinal);
-        foreach (var entry in entries)
+        foreach (var line in lines.Where(l => expenseIds.Contains(l.AccountId) && l.Amount > 0m))
         {
-            var paid = entry.Postings.Where(p => expenseIds.Contains(p.AccountId)).Sum(p => p.Amount);
-            if (paid == 0m) continue;
-            var vendor = entry.Memo;
-            byVendor[vendor] = byVendor.TryGetValue(vendor, out var sum) ? sum + paid : paid;
+            byVendor[line.Memo] = byVendor.TryGetValue(line.Memo, out var sum) ? sum + line.Amount : line.Amount;
         }
 
         var rows = new List<IReadOnlyList<string>>();
@@ -250,10 +244,8 @@ public sealed class BuildReport(
             Cols("Document", "Type", "Batch status", "Imported at (UTC)", "Rows", "Posted rows"), rows);
     }
 
-    private static Dictionary<Guid, decimal> SignedBalances(IReadOnlyList<JournalEntry> entries) =>
-        entries.SelectMany(e => e.Postings)
-            .GroupBy(p => p.AccountId)
-            .ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
+    private static Dictionary<Guid, decimal> SignedBalances(IReadOnlyList<LedgerLine> lines) =>
+        lines.GroupBy(l => l.AccountId).ToDictionary(g => g.Key, g => g.Sum(l => l.Amount));
 
     /// <summary>Debit-positive balance for asset and expense accounts; credit-positive negated for the rest.</summary>
     private static decimal DisplayBalance(AccountType type, decimal signed) =>

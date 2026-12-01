@@ -59,10 +59,12 @@ public sealed class InMemoryLedgerStore : ILedgerStore
     public Task<IReadOnlyList<Account>> GetAccountsAsync(CancellationToken ct = default)
         => Task.FromResult<IReadOnlyList<Account>>(_accounts.Values.OrderBy(a => a.Code, StringComparer.Ordinal).ToList());
 
-    public Task<IReadOnlyList<JournalEntry>> GetPostedEntriesAsync(DateOnly from, DateOnly to, CancellationToken ct = default)
-        => Task.FromResult<IReadOnlyList<JournalEntry>>(_entries.Values
+    public Task<IReadOnlyList<LedgerLine>> GetLedgerLinesAsync(DateOnly from, DateOnly to, CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<LedgerLine>>(_entries.Values
             .Where(e => e.IsInLedger && e.Date >= from && e.Date <= to)
             .OrderBy(e => e.Date).ThenBy(e => e.Id)
+            .SelectMany(e => e.Postings.Select(p => new LedgerLine(e.Date, e.Id, e.Memo, p.AccountId, p.Amount)))
+            .OrderBy(l => l.Date).ThenBy(l => l.EntryId).ThenBy(l => l.AccountId)
             .ToList());
 
     public Task AppendAuditAsync(LedgerAuditRecord record, CancellationToken ct = default)
