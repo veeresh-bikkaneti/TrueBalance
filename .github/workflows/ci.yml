@@ -77,14 +77,22 @@ jobs:
           $output = dotnet test OfflineCPA/OfflineCPA.sln -c Release --logger "console;verbosity=normal" 2>&1
           $output
           $text = $output | Out-String
-          $summary = [regex]::Match($text, 'Passed!\s+- Failed:\s+(\d+), Passed:\s+(\d+), Skipped:\s+(\d+), Total:\s+(\d+)')
-          if (-not $summary.Success) {
-            throw "The suite printed no Passed! summary, so it did not really run."
+          # GitHub runners print a "Total tests:" block instead of the "Passed!"
+          # line, so the gate accepts either summary.
+          $one = [regex]::Match($text, 'Passed!\s+- Failed:\s+(\d+),\s+Passed:\s+(\d+),\s+Skipped:\s+(\d+),\s+Total:\s+(\d+)')
+          $two = [regex]::Match($text, 'Total tests:\s+(\d+)\s+Passed:\s+(\d+)\s+(?:Failed:\s+(\d+)\s+)?Skipped:\s+(\d+)')
+          if ($one.Success) {
+            $failed = [int]$one.Groups[1].Value
+            $total = [int]$one.Groups[4].Value
+          } elseif ($two.Success) {
+            $failed = if ($two.Groups[3].Value) { [int]$two.Groups[3].Value } else { 0 }
+            $total = [int]$two.Groups[1].Value
+          } else {
+            throw "The suite printed no test summary, so it did not really run."
           }
-          if ([int]$summary.Groups[1].Value -ne 0) {
-            throw "The suite has failing tests."
+          if ($failed -ne 0) {
+            throw "The suite has $failed failing tests."
           }
-          $total = [int]$summary.Groups[4].Value
           if ($total -lt $expected) {
             throw "Only $total tests ran; the suite must run at least $expected."
           }
