@@ -1,0 +1,39 @@
+.imports { display: grid; gap: 14px; }
+.imports p { margin: 0; }
+.imports-note { color: var(--muted); font-size: 0.85rem; }
+.imports-box, .imports-table { border: 1px solid var(--rule-strong); }
+.imports-box { display: grid; gap: 10px; padding: 14px; border-radius: 4px; background: var(--sheet); }
+.imports-field { display: grid; gap: 4px; max-width: 22rem; }
+.imports-field label { font-weight: 600; }
+.imports select, .imports input[type="text"] {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+  background: var(--sheet);
+  color: var(--ink);
+}
+.imports button {
+  font: inherit;
+  font-weight: 600;
+  padding: 8px 16px;
+  border: 1px solid var(--green);
+  border-radius: 3px;
+  background: var(--green);
+  color: var(--sheet);
+  cursor: pointer;
+}
+.imports button:disabled { opacity: 0.55; cursor: not-allowed; }
+.imports-quiet {
+  background: var(--sheet);
+  color: var(--ink);
+  border-color: var(--rule-strong);
+}
+.imports-error, .imports [role="alert"] { color: var(--red); }
+.imports-batches, .imports-preview { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.imports-batches li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.imports-table { width: 100%; border-collapse: collapse; }
+.imports-table th, .imports-table td { border-bottom: 1px solid var(--rule); text-align: left; padding: 6px 8px; vertical-align: top; }
+.imports-table td.num, .imports-table tfoot td { font-family: var(--mono); }
+.imports-dup { color: var(--amber); font-size: 0.85rem; }
+.imports-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
