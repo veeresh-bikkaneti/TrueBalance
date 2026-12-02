@@ -64,8 +64,30 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path OfflineCPA/src/Desktop/wwwroot | Out-Null
           Copy-Item -Recurse -Force OfflineCPA/frontend/dist/* OfflineCPA/src/Desktop/wwwroot/
+      # Expected total: 473 tests — the Linux backend job's total (472) plus
+      # this round's key-file race test. The Windows-only tests (the DPAPI
+      # re-wrap and lock tests in BooksKeyStoreTests, and the DPAPI-backed
+      # host tests in LockedBooksHttpTests) also run on Linux, where their
+      # platform guards early-return and count as passed, so the Windows
+      # total equals the Linux total instead of exceeding it.
       - name: Run the whole backend suite (the Windows-only tests run only here)
-        run: dotnet test OfflineCPA/OfflineCPA.sln -c Release --no-restore
+        shell: pwsh
+        run: |
+          $expected = 473
+          $output = dotnet test OfflineCPA/OfflineCPA.sln -c Release --logger "console;verbosity=normal" 2>&1
+          $output
+          $text = $output | Out-String
+          $summary = [regex]::Match($text, 'Passed!\s+- Failed:\s+(\d+), Passed:\s+(\d+), Skipped:\s+(\d+), Total:\s+(\d+)')
+          if (-not $summary.Success) {
+            throw "The suite printed no Passed! summary, so it did not really run."
+          }
+          if ([int]$summary.Groups[1].Value -ne 0) {
+            throw "The suite has failing tests."
+          }
+          $total = [int]$summary.Groups[4].Value
+          if ($total -lt $expected) {
+            throw "Only $total tests ran; the suite must run at least $expected."
+          }
       - name: Publish the app
         run: dotnet publish OfflineCPA/src/Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
       - name: Self-test the published app
