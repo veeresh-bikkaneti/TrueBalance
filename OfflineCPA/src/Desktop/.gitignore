@@ -1,0 +1,3 @@
+# The built screens land here only during publish (copied from frontend/dist);
+# they are build output and never belong in version control.
+wwwroot/
