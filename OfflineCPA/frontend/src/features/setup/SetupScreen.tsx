@@ -1,0 +1,178 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { api, ApiError } from '../../shared/api';
+import './setup.css';
+
+/** One kind of books the server lists, with its plain-words label and the years its chart has a tax map for. */
+export interface BookKind {
+  kind: string;
+  label: string;
+  description: string;
+  taxYears: number[];
+}
+
+/** The books that already exist, read-only once set up. */
+export interface CurrentBooks {
+  kind: string;
+  chartName: string;
+  accountCount: number;
+  taxYear: number;
+  /** The tax-form map name, or null when the chart has none. */
+  taxFormMap: string | null;
+}
+
+export interface BookSettings {
+  kinds: BookKind[];
+  current: CurrentBooks | null;
+}
+
+const errorText = (error: unknown) => (error instanceof ApiError ? error.message : 'Something went wrong. Try again.');
+
+export function SetupScreen() {
+  const [settings, setSettings] = useState<BookSettings | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api<BookSettings>('/books/settings')
+      .then((data) => {
+        if (active) setSettings(data);
+      })
+      .catch((error: unknown) => {
+        if (active) setLoadError(errorText(error));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (loadError) {
+    return (
+      <section>
+        <p className="eyebrow">Step 1 of 6</p>
+        <p role="alert" className="setup-error">{loadError}</p>
+      </section>
+    );
+  }
+  if (!settings) {
+    return <p>Loading your books…</p>;
+  }
+  if (settings.current) {
+    return <BooksSummary kinds={settings.kinds} current={settings.current} />;
+  }
+  return <SetupForm kinds={settings.kinds} onSetUp={setSettings} />;
+}
+
+function BooksSummary({ kinds, current }: { kinds: BookKind[]; current: CurrentBooks }) {
+  const forLabel = kinds.find((k) => k.kind === current.kind)?.label ?? current.kind;
+  return (
+    <section className="setup-summary" aria-labelledby="setup-heading">
+      <p className="eyebrow">Step 1 of 6</p>
+      <h2 id="setup-heading">Your books are set up</h2>
+      <p>These stay fixed once entries are posted. To start over, make new books.</p>
+      <dl>
+        <dt>Books for</dt>
+        <dd>{forLabel}</dd>
+        <dt>Chart of accounts</dt>
+        <dd>
+          {current.chartName}, {current.accountCount} accounts
+        </dd>
+        <dt>Tax year</dt>
+        <dd className="num">{current.taxYear}</dd>
+        <dt>Tax-form map</dt>
+        <dd>{current.taxFormMap ?? 'None'}</dd>
+      </dl>
+    </section>
+  );
+}
+
+function SetupForm({ kinds, onSetUp }: { kinds: BookKind[]; onSetUp: (next: BookSettings) => void }) {
+  const [kind, setKind] = useState<string>(kinds[0]?.kind ?? '');
+  const selected = kinds.find((k) => k.kind === kind);
+  const years = selected?.taxYears ?? [];
+  // The latest year is the default, matching what the server picks with no year.
+  const [year, setYear] = useState<number | undefined>(years[years.length - 1]);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const pickKind = (next: string) => {
+    setKind(next);
+    const nextYears = kinds.find((k) => k.kind === next)?.taxYears ?? [];
+    setYear(nextYears[nextYears.length - 1]);
+  };
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+    setSaving(true);
+    try {
+      await api('/books/setup', { method: 'POST', body: year === undefined ? { kind } : { kind, taxYear: year } });
+      onSetUp(await api<BookSettings>('/books/settings'));
+    } catch (failure) {
+      setError(errorText(failure));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form className="setup-form" onSubmit={submit} aria-labelledby="setup-heading">
+      <p className="eyebrow">Step 1 of 6</p>
+      <h2 id="setup-heading">Who are these books for?</h2>
+      <p>This picks your starting accounts and the tax form your reports line up with. It's a starting point, not tax advice.</p>
+
+      <fieldset className="setup-kinds">
+        <legend>Books for</legend>
+        {kinds.map((option) => (
+          <label key={option.kind} className="setup-card">
+            <input
+              type="radio"
+              name="books-kind"
+              value={option.kind}
+              checked={kind === option.kind}
+              onChange={() => pickKind(option.kind)}
+            />
+            <span>
+              <b>{option.label}</b>
+              <small>{option.description}</small>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+
+      {years.length > 0 ? (
+        <div className="setup-field">
+          <label htmlFor="books-year">Tax year</label>
+          <select
+            id="books-year"
+            value={year ?? ''}
+            aria-describedby="books-year-hint"
+            onChange={(event) => setYear(Number(event.target.value))}
+          >
+            {years.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+          <p id="books-year-hint" className="setup-hint">
+            Only years with a tax-form map are listed.
+          </p>
+        </div>
+      ) : (
+        <p className="setup-hint">This kind has no tax-form map, so there is no year to pick.</p>
+      )}
+
+      <div className="setup-bar">
+        <p>You can't change this after posting, so pick the one your CPA files.</p>
+        <button type="submit" disabled={saving}>
+          Set up books
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="setup-error">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}

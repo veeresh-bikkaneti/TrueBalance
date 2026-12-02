@@ -42,17 +42,22 @@ public class JsonChartOfAccountsSeeder : IChartOfAccountsSeeder
         return seed;
     }
 
-    public async Task<int> SeedAsync(string kind, CancellationToken cancellationToken = default)
+    public async Task<int> SeedAsync(string kind, int? taxYear = null, CancellationToken cancellationToken = default)
     {
-        return await SeedAsync(await LoadAsync(kind, cancellationToken), cancellationToken);
+        return await SeedAsync(await LoadAsync(kind, cancellationToken), taxYear, cancellationToken);
     }
 
     public async Task<int> SeedAsync(ChartSeedFile seed, CancellationToken cancellationToken = default)
     {
+        return await SeedAsync(seed, null, cancellationToken);
+    }
+
+    private async Task<int> SeedAsync(ChartSeedFile seed, int? taxYear, CancellationToken cancellationToken)
+    {
         var chart = NormalizeKind(seed.Kind);
         var settings = await _db.BookSettings.SingleOrDefaultAsync(cancellationToken);
-        // Books keep their first chart and year. A second chart is checked against its own latest map.
-        var year = settings?.Chart == chart ? settings.TaxYear : _maps.LatestYear(chart);
+        // The year is checked before anything is written, so a refused year changes nothing.
+        var year = ResolveYear(chart, settings, taxYear);
         var map = _maps.Find(chart, year);
         var existingCodes = (await _db.Accounts
             .Select(a => a.Code)
@@ -97,6 +102,37 @@ public class JsonChartOfAccountsSeeder : IChartOfAccountsSeeder
 
         await _db.SaveChangesAsync(cancellationToken);
         return added;
+    }
+
+    /// <summary>
+    /// Books keep their first chart and year. A second chart uses the year asked for, or its latest map.
+    /// Errors are plain words, and nothing is written when one is raised.
+    /// </summary>
+    private int ResolveYear(string chart, BookSettings? settings, int? requested)
+    {
+        if (settings is not null && settings.Chart == chart)
+        {
+            if (requested is not null && requested.Value != settings.TaxYear)
+            {
+                throw new ArgumentException($"These books are already set up for tax year {settings.TaxYear}.");
+            }
+
+            return settings.TaxYear;
+        }
+
+        if (requested is null)
+        {
+            return _maps.LatestYear(chart);
+        }
+
+        var years = _maps.YearsFor(chart);
+        if (!years.Contains(requested.Value))
+        {
+            var choices = years.Count == 0 ? "none" : string.Join(", ", years);
+            throw new ArgumentException($"There is no tax-form map for this kind in {requested.Value}. Years with a map: {choices}.");
+        }
+
+        return requested.Value;
     }
 
     private static string NormalizeKind(string kind)

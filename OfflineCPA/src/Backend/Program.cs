@@ -9,13 +9,26 @@ using Domain.Ledger;
 using Infrastructure.Data;
 using Infrastructure.Options;
 using Infrastructure;
+using System.Net;
+using Backend.Security;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Console;
 using Microsoft.Extensions.Options;
 
 DotEnv.Load();
 
 var builder = WebApplication.CreateBuilder(args);
+
+// The server listens on loopback only, never on another interface. The port comes from configuration,
+// or zero lets the system pick one; the real port is read back once the server has started.
+var localServer = new LocalServerOptions();
+builder.Configuration.GetSection(LocalServerOptions.SectionName).Bind(localServer);
+builder.Services.AddSingleton(localServer);
+builder.Services.AddSingleton(LaunchToken.Generate());
+builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, localServer.Port));
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -27,6 +40,8 @@ builder.Logging.ClearProviders();
 builder.Logging.Services.AddSingleton<ILoggerProvider>(sp => new PiiRedactionLoggerProvider(
     new ConsoleLoggerProvider(sp.GetRequiredService<IOptionsMonitor<ConsoleLoggerOptions>>()),
     sp.GetRequiredService<IPiiMasker>()));
+// The framework's request log writes the query string, so only its warnings are kept.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 
 // Configure EF Core with PostgreSQL. The connection string must come from
 // configuration (environment variable or .env); there is no built-in secret.
@@ -83,18 +98,18 @@ builder.Services.AddOptions<Microsoft.AspNetCore.Http.Features.FormOptions>()
 // an opt-in integration; any future implementation receives tokenized text
 // from the PII layer, never raw values.
 
-// Configure CORS
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowFrontend", policy =>
-    {
-        policy.WithOrigins("http://localhost:3000", "http://localhost:5173")
-              .AllowAnyHeader()
-              .AllowAnyMethod();
-    });
-});
+// No CORS policy is registered: only the app's own pages may call the server.
 
 var app = builder.Build();
+
+app.Lifetime.ApplicationStarted.Register(() =>
+{
+    var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()?.Addresses.FirstOrDefault();
+    if (address is not null)
+    {
+        localServer.Port = new Uri(address).Port;
+    }
+});
 
 Infrastructure.Pii.PiiStartup.WarnIfKeyGenerated(app.Services.GetRequiredService<IPiiMasker>(), app.Logger);
 
@@ -104,7 +119,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseCors("AllowFrontend");
+app.UseMiddleware<SecurityHeadersMiddleware>();
+app.UseMiddleware<LocalRequestGuardMiddleware>();
 app.UseSecureErrorHandling();
 
 // Endpoints
