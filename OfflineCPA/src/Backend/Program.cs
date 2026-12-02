@@ -125,7 +125,6 @@ app.UseSecureErrorHandling();
 
 // Endpoints
 app.MapUploadEndpoints();
-app.MapVaultEndpoints();
 
 app.MapEndpointModules();
 app.MapLedgerEndpoints();

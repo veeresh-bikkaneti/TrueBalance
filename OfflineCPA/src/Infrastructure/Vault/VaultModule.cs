@@ -12,6 +12,7 @@ public sealed class VaultModule : IAdapterModule
         services.AddSingleton<EncryptedFileVault>();
         services.AddSingleton<IDocumentVault>(sp => sp.GetRequiredService<EncryptedFileVault>());
         services.AddSingleton<IVaultControl>(sp => sp.GetRequiredService<EncryptedFileVault>());
+        services.AddSingleton<ISecretCipher>(sp => sp.GetRequiredService<EncryptedFileVault>());
         services.AddScoped<PurgeOriginals>();
     }
 }

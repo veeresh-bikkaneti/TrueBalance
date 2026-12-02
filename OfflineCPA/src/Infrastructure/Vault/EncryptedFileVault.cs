@@ -17,7 +17,7 @@ namespace Infrastructure.Vault;
 /// passphrase. The plain data key lives only in this object's memory, so a restart
 /// locks the vault again.
 /// </summary>
-public sealed class EncryptedFileVault : IDocumentVault, IVaultControl
+public sealed partial class EncryptedFileVault : IDocumentVault, IVaultControl
 {
     private const string SettingsFile = "vault.json";
     private const string Sealed = ".enc";
@@ -450,5 +450,53 @@ public sealed class EncryptedFileVault : IDocumentVault, IVaultControl
         }
 
         return plain;
+    }
+
+    /// <summary>True once a passphrase has been set. A restart does not clear it.</summary>
+    public bool Created => File.Exists(Path.Combine(_root, SettingsFile));
+
+    /// <summary>True while this process holds the data key.</summary>
+    public bool Unlocked => IsUnlocked;
+
+    /// <summary>Drops the data key. The books stay on disk, locked until the next unlock.</summary>
+    public void Lock()
+    {
+        _unlocking.Wait();
+        try
+        {
+            if (_key is null)
+            {
+                return;
+            }
+
+            CryptographicOperations.ZeroMemory(_key);
+            _key = null;
+        }
+        finally
+        {
+            _unlocking.Release();
+        }
+    }
+
+    /// <summary>Sets the first passphrase. Refuses a second one, and a passphrase under 12 characters.</summary>
+    public async Task SetupAsync(string passphrase, CancellationToken cancellationToken = default)
+    {
+        RequireLongEnough(passphrase);
+        await _unlocking.WaitAsync(cancellationToken);
+        try
+        {
+            var path = Path.Combine(_root, SettingsFile);
+            if (File.Exists(path))
+            {
+                throw new VaultException("The books already have a passphrase.");
+            }
+
+            var key = await CreateAsync(path, passphrase, cancellationToken);
+            await OpenWithAsync(key, cancellationToken);
+        }
+        finally
+        {
+            _unlocking.Release();
+        }
     }
 }
