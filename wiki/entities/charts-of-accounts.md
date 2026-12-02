@@ -12,7 +12,7 @@ checked:
   OfflineCPA/src/Application/Charts/BookKinds.cs: bcc3b91c94fc1b327712832abe151d0d6fac275d
   OfflineCPA/src/Infrastructure/Data/EfChartAccountCounter.cs: f256cd2e5d686c64ef4f4b81ec06c9512c0ab02f
   OfflineCPA/src/Infrastructure/Services/ServicesModule.cs: 28c215ff50ab4d64adc8cd3e4ea0299f0844a0e0
-  OfflineCPA/src/Infrastructure/TaxMaps/JsonTaxMapCatalog.cs: 55a1fadb40d28ee0c156bbb2068bb13aa47c16f9
+  OfflineCPA/src/Infrastructure/TaxMaps/JsonTaxMapCatalog.cs: 1feceb3c4164cfb335d0b36f927e20ac491ad570
   OfflineCPA/tests/TrueBalance.Tests/Charts/BookSettingsTests.cs: a90f2be4e91f78688bfb4ab1018727595d76ba75
 ---
 # Charts of accounts
