@@ -62,6 +62,10 @@ A row is flagged when an earlier batch on the same account has the same date, am
 
 A PDF line with two trailing numbers is read as amount, then balance. The preview still starts from a guess: a negative debit is a reversal only when the same file also has positive debits, unless the balance says otherwise. An OFX file with more than one account statement is refused.
 
+## Screen
+
+Step 5 is "Sort and post". It lists the batches waiting in the books and opens one. A CSV that is not staged yet shows "This bank's file layout is new": date, description and amount (or debit and credit), plus "Money out shows as" a minus sign or a plus sign. "Preview the layout" calls the preview route with no bank name in the address, so the name stays off the URL. "Looks right, remember it" saves the profile only after that preview succeeds, then imports the batch. Each staged row shows the date, the masked description, a category from the ledger balances, the amount and the running balance. A duplicate stays unposted until "Post anyway". Discard asks first and hides once any row is posted. The server's error text sits next to the action that failed, and "Unlock the books first." links to step 2. The note under the table says a posted entry can't be edited, and a correction adds a reversing entry. The privacy check that runs before this screen is [[privacy-check]].
+
 ## Change it safely
 
 Mask any new text field before it is stored or logged ([[pii-masking]]). A new format is one more `IStatementImporter` ([[uploads]]).

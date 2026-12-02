@@ -1,0 +1,462 @@
+import { useEffect, useState } from 'react';
+import type { Route } from '../../shared/route';
+import {
+  discardBatch,
+  errorText,
+  importBatch,
+  listBalances,
+  listBatches,
+  listRows,
+  postRow,
+  previewLayout,
+  saveProfile,
+  type AccountBalance,
+  type ImportBatch,
+  type LayoutPreview,
+  type ProfileColumns,
+  type RowEnvelope,
+  type StagedRow,
+} from './api';
+import './imports.css';
+
+type BatchState = 'queued' | 'staged' | 'failed';
+type RowState = 'pending' | 'duplicate' | 'posted' | 'discarded' | 'other';
+
+function batchState(status: number | string): BatchState {
+  if (status === 1 || status === 'Staged') return 'staged';
+  if (status === 2 || status === 'Failed') return 'failed';
+  return 'queued';
+}
+
+function rowState(status: number | string): RowState {
+  if (status === 1 || status === 'Duplicate') return 'duplicate';
+  if (status === 2 || status === 'Posted') return 'posted';
+  if (status === 3 || status === 'Discarded') return 'discarded';
+  if (status === 0 || status === 'Pending') return 'pending';
+  return 'other';
+}
+
+function extLabel(extension: string): string {
+  return extension.replace('.', '').toUpperCase() || 'FILE';
+}
+
+function isCsv(extension: string): boolean {
+  return extension.toLowerCase() === '.csv' || extension.toLowerCase() === 'csv';
+}
+
+function money(value: number): string {
+  return (value < 0 ? '-' : '') + Math.abs(value).toFixed(2);
+}
+
+function Problem({ message, routes }: { message: string; routes: readonly Route[] }) {
+  const step2 = routes.find((route) => route.step === 2);
+  return (
+    <p role="alert" className="imports-error">
+      {message}{' '}
+      {message.includes('Unlock the books first.') && (
+        step2 ? <a href={`#${step2.path}`}>Go to step 2</a> : 'Use step 2 on the path above.'
+      )}
+    </p>
+  );
+}
+
+export function SortScreen({ routes }: { routes: readonly Route[] }) {
+  const [batches, setBatches] = useState<ImportBatch[] | null>(null);
+  const [accounts, setAccounts] = useState<AccountBalance[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [rows, setRows] = useState<RowEnvelope[] | null>(null);
+  const [rowsError, setRowsError] = useState<string | null>(null);
+  const [categories, setCategories] = useState<Record<string, string>>({});
+  const [anyway, setAnyway] = useState<Record<string, boolean>>({});
+  const [reviewed, setReviewed] = useState<Record<string, boolean>>({});
+  const [rowError, setRowError] = useState<Record<string, string>>({});
+  const [postedLocal, setPostedLocal] = useState<Record<string, boolean>>({});
+  const [bankName, setBankName] = useState('');
+  const [bankAccountId, setBankAccountId] = useState('');
+  const [dateCol, setDateCol] = useState('date');
+  const [descriptionCol, setDescriptionCol] = useState('description');
+  const [amountCol, setAmountCol] = useState('amount');
+  const [debitCol, setDebitCol] = useState('debit');
+  const [creditCol, setCreditCol] = useState('credit');
+  const [sides, setSides] = useState(false);
+  const [moneyOut, setMoneyOut] = useState<'minus' | 'plus'>('minus');
+  const [preview, setPreview] = useState<LayoutPreview | null>(null);
+  const [previewOk, setPreviewOk] = useState(false);
+  const [layoutError, setLayoutError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [broughtIn, setBroughtIn] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [discarded, setDiscarded] = useState(false);
+  const [discardError, setDiscardError] = useState<string | null>(null);
+
+  const vendors = routes.find((route) => route.step === 6);
+  const openBatch = batches?.find((batch) => batch.id === openId) ?? null;
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([listBatches(), listBalances()])
+      .then(([nextBatches, nextAccounts]) => {
+        if (!active) return;
+        setBatches(nextBatches);
+        setAccounts(nextAccounts);
+      })
+      .catch((error: unknown) => {
+        if (active) setLoadError(errorText(error));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const clearPreview = () => {
+    setPreviewOk(false);
+    setPreview(null);
+  };
+
+  const loadRows = async (batchId: string) => {
+    try {
+      const next = await listRows(batchId);
+      setRows(next);
+      setRowsError(null);
+      const initial: Record<string, string> = {};
+      for (const item of next) {
+        if (item.suggestedCategoryAccountId) initial[item.row.id] = item.suggestedCategoryAccountId;
+      }
+      setCategories(initial);
+    } catch (error) {
+      setRowsError(errorText(error));
+    }
+  };
+
+  const open = async (batch: ImportBatch) => {
+    setOpenId(batch.id);
+    setRows(null);
+    setRowsError(null);
+    clearPreview();
+    setLayoutError(null);
+    setBroughtIn(false);
+    setConfirmDiscard(false);
+    setDiscarded(false);
+    setDiscardError(null);
+    setPostedLocal({});
+    setRowError({});
+    setAnyway({});
+    setReviewed({});
+    if (batchState(batch.status) === 'staged') await loadRows(batch.id);
+  };
+
+  const columns = (): ProfileColumns => {
+    const signed = !sides;
+    return {
+      date: dateCol,
+      description: descriptionCol,
+      amount: signed ? amountCol : null,
+      debit: signed ? null : debitCol,
+      credit: signed ? null : creditCol,
+      balance: 'balance',
+      dateFormat: null,
+      amountLayout: signed ? (moneyOut === 'plus' ? 'SignedReversed' : 'Signed') : 'DebitCredit',
+      debitsCarryMinus: signed ? false : moneyOut === 'minus',
+    };
+  };
+
+  const runPreview = async () => {
+    if (!openId) return;
+    setBusy(true);
+    setLayoutError(null);
+    clearPreview();
+    try {
+      setPreview(await previewLayout(openId));
+      setPreviewOk(true);
+    } catch (error) {
+      setLayoutError(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remember = async () => {
+    if (!openId || !previewOk) return;
+    setBusy(true);
+    setLayoutError(null);
+    const mapped = columns();
+    const layout = { amountLayout: mapped.amountLayout, debitsCarryMinus: mapped.debitsCarryMinus };
+    try {
+      await saveProfile({ bankName, columns: mapped });
+      await importBatch(openId, { bankAccountId, bankName, layout });
+      setBroughtIn(true);
+      await loadRows(openId);
+    } catch (error) {
+      setLayoutError(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const post = async (row: StagedRow) => {
+    const category = categories[row.id];
+    if (!category) return;
+    const duplicate = rowState(row.status) === 'duplicate';
+    const needsReview = row.isExperimental || row.balanceCheckFailed;
+    try {
+      await postRow(row.id, {
+        categoryAccountId: category,
+        allowDuplicate: duplicate && Boolean(anyway[row.id]),
+        reviewed: needsReview && Boolean(reviewed[row.id]),
+      });
+      setPostedLocal((current) => ({ ...current, [row.id]: true }));
+      setRowError((current) => ({ ...current, [row.id]: '' }));
+    } catch (error) {
+      setRowError((current) => ({ ...current, [row.id]: errorText(error) }));
+    }
+  };
+
+  const discard = async () => {
+    if (!openId) return;
+    setDiscardError(null);
+    try {
+      await discardBatch(openId);
+      setDiscarded(true);
+      setConfirmDiscard(false);
+    } catch (error) {
+      setDiscardError(errorText(error));
+    }
+  };
+
+  const showLayout = openBatch !== null && isCsv(openBatch.extension)
+    && batchState(openBatch.status) !== 'staged' && !broughtIn;
+  const staged = (openBatch !== null && batchState(openBatch.status) === 'staged') || broughtIn;
+  const anyPosted = (rows ?? []).some((item) => postedLocal[item.row.id] || rowState(item.row.status) === 'posted');
+
+  let running = 0;
+  const view = (rows ?? []).map((item) => {
+    running += Number(item.row.amount);
+    return { item, balance: item.row.balance == null ? running : Number(item.row.balance) };
+  });
+  const total = (rows ?? []).reduce((sum, item) => sum + Number(item.row.amount), 0);
+
+  return (
+    <section className="imports" aria-labelledby="imports-heading">
+      <p className="eyebrow">Step 5 of 6</p>
+      <h2 id="imports-heading">Sort and post</h2>
+      <p>Pick a category for each row, then post it. Each post makes one balanced entry, so your CPA sees both sides.</p>
+
+      {loadError && <Problem message={loadError} routes={routes} />}
+      {!loadError && batches === null && <p>Loading the batches…</p>}
+      {batches && batches.length === 0 && (
+        <p>No batches are waiting. Bring your papers in on step 3, then come back here.</p>
+      )}
+
+      {batches && batches.length > 0 && (
+        <ul className="imports-batches">
+          {batches.map((batch) => (
+            <li key={batch.id}>
+              <span>{extLabel(batch.extension)}, {batchState(batch.status)}</span>
+              <button type="button" onClick={() => void open(batch)}>Open {extLabel(batch.extension)} batch</button>
+              {batch.failureReason && <Problem message={batch.failureReason} routes={routes} />}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {showLayout && openBatch && (
+        <form
+          className="imports-box"
+          aria-labelledby="layout-heading"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void remember();
+          }}
+        >
+          <h3 id="layout-heading">This bank's file layout is new</h3>
+          <div className="imports-field">
+            <label htmlFor="bank-name">Bank name</label>
+            <input id="bank-name" type="text" value={bankName} onChange={(event) => { setBankName(event.target.value); clearPreview(); }} />
+          </div>
+          <div className="imports-field">
+            <label htmlFor="bank-account">Bank account</label>
+            <select id="bank-account" value={bankAccountId} onChange={(event) => { setBankAccountId(event.target.value); clearPreview(); }}>
+              <option value="">Choose the bank account</option>
+              {accounts.map((account) => (
+                <option key={account.accountId} value={account.accountId}>{account.code} {account.name}</option>
+              ))}
+            </select>
+          </div>
+          <div className="imports-field">
+            <label htmlFor="col-date">Date column</label>
+            <input id="col-date" type="text" value={dateCol} onChange={(event) => { setDateCol(event.target.value); clearPreview(); }} />
+          </div>
+          <div className="imports-field">
+            <label htmlFor="col-description">Description column</label>
+            <input id="col-description" type="text" value={descriptionCol} onChange={(event) => { setDescriptionCol(event.target.value); clearPreview(); }} />
+          </div>
+          {sides ? (
+            <>
+              <div className="imports-field">
+                <label htmlFor="col-debit">Debit column</label>
+                <input id="col-debit" type="text" value={debitCol} onChange={(event) => { setDebitCol(event.target.value); clearPreview(); }} />
+              </div>
+              <div className="imports-field">
+                <label htmlFor="col-credit">Credit column</label>
+                <input id="col-credit" type="text" value={creditCol} onChange={(event) => { setCreditCol(event.target.value); clearPreview(); }} />
+              </div>
+            </>
+          ) : (
+            <div className="imports-field">
+              <label htmlFor="col-amount">Amount column</label>
+              <input id="col-amount" type="text" value={amountCol} onChange={(event) => { setAmountCol(event.target.value); clearPreview(); }} />
+            </div>
+          )}
+          <label>
+            <input type="checkbox" checked={sides} onChange={(event) => { setSides(event.target.checked); clearPreview(); }} />
+            Separate debit and credit columns
+          </label>
+          <div className="imports-field">
+            <label htmlFor="money-out">Money out shows as</label>
+            <select id="money-out" value={moneyOut} onChange={(event) => { setMoneyOut(event.target.value === 'plus' ? 'plus' : 'minus'); clearPreview(); }}>
+              <option value="minus">A minus sign</option>
+              <option value="plus">A plus sign</option>
+            </select>
+          </div>
+          {preview && (
+            <ul className="imports-preview" aria-label="Layout preview">
+              {preview.rows.map((row, index) => (
+                <li key={`${row.date}-${index}`}>{row.date} {row.description} {row.direction} {money(row.amount)}</li>
+              ))}
+              {preview.rows.length === 0 && <li>The preview came back with no rows to show.</li>}
+            </ul>
+          )}
+          {layoutError && <Problem message={layoutError} routes={routes} />}
+          <div className="imports-bar">
+            <button type="button" className="imports-quiet" disabled={busy || bankName.trim() === '' || bankAccountId === ''} onClick={() => void runPreview()}>
+              Preview the layout
+            </button>
+            <button type="submit" disabled={!previewOk || busy || bankName.trim() === '' || bankAccountId === ''}>
+              Looks right, remember it
+            </button>
+          </div>
+        </form>
+      )}
+
+      {rowsError && <Problem message={rowsError} routes={routes} />}
+
+      {rows && (
+        <table className="imports-table">
+          <caption className="imports-note">Staged rows</caption>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Description, masked</th>
+              <th scope="col">Category</th>
+              <th scope="col">Amount</th>
+              <th scope="col">Balance</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {view.map(({ item, balance }) => {
+              const row = item.row;
+              const state = rowState(row.status);
+              const posted = Boolean(postedLocal[row.id]) || state === 'posted';
+              const duplicate = state === 'duplicate';
+              const needsReview = row.isExperimental || row.balanceCheckFailed;
+              const category = categories[row.id] ?? '';
+              const blocked = !category || (duplicate && !anyway[row.id]) || (needsReview && !reviewed[row.id]);
+              const categoryName = accounts.find((account) => account.accountId === category)?.name;
+              return (
+                <tr key={row.id}>
+                  <td>{String(row.date).slice(0, 10)}</td>
+                  <td>
+                    {row.description}
+                    {duplicate && <div className="imports-dup">Same as the row above?</div>}
+                  </td>
+                  <td>
+                    {posted ? (categoryName ?? 'Posted') : (
+                      <select
+                        aria-label={`Category for row ${row.rowNumber}`}
+                        value={category}
+                        onChange={(event) => setCategories((current) => ({ ...current, [row.id]: event.target.value }))}
+                      >
+                        <option value="">Choose a category</option>
+                        {accounts.map((account) => (
+                          <option key={account.accountId} value={account.accountId}>{account.code} {account.name}</option>
+                        ))}
+                      </select>
+                    )}
+                  </td>
+                  <td className="num">{money(Number(row.amount))}</td>
+                  <td className="num">{money(balance)}</td>
+                  <td>
+                    {posted ? 'Posted' : (
+                      <>
+                        {duplicate && (
+                          <label>
+                            <input
+                              type="checkbox"
+                              aria-label={`Post anyway for row ${row.rowNumber}`}
+                              checked={Boolean(anyway[row.id])}
+                              onChange={(event) => setAnyway((current) => ({ ...current, [row.id]: event.target.checked }))}
+                            />
+                            Post anyway
+                          </label>
+                        )}
+                        {needsReview && (
+                          <label>
+                            <input
+                              type="checkbox"
+                              aria-label={`I reviewed row ${row.rowNumber}`}
+                              checked={Boolean(reviewed[row.id])}
+                              onChange={(event) => setReviewed((current) => ({ ...current, [row.id]: event.target.checked }))}
+                            />
+                            I reviewed this row
+                          </label>
+                        )}
+                        <button type="button" aria-label={`Post row ${row.rowNumber}`} disabled={blocked} onClick={() => void post(row)}>
+                          Post
+                        </button>
+                        {rowError[row.id] && <Problem message={rowError[row.id]} routes={routes} />}
+                      </>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={3}>Showing {rows.length} of {rows.length} rows</td>
+              <td className="num">{money(total)}</td>
+              <td />
+              <td />
+            </tr>
+          </tfoot>
+        </table>
+      )}
+
+      {staged && rows && !anyPosted && !discarded && (
+        confirmDiscard ? (
+          <div className="imports-bar">
+            <p>Discard this batch? The rows stay on record, and you can import the file again.</p>
+            <button type="button" onClick={() => void discard()}>Discard the batch</button>
+            <button type="button" className="imports-quiet" onClick={() => setConfirmDiscard(false)}>Keep it</button>
+          </div>
+        ) : (
+          <button type="button" className="imports-quiet" onClick={() => setConfirmDiscard(true)}>Discard this batch</button>
+        )
+      )}
+      {discarded && <p>This batch was discarded. You can import the file again.</p>}
+      {discardError && <Problem message={discardError} routes={routes} />}
+
+      <p className="imports-note">A posted entry can't be edited. A correction adds a reversing entry, so the history stays whole.</p>
+      <button
+        type="button"
+        onClick={() => {
+          window.location.hash = `#${vendors?.path ?? '/vendors'}`;
+        }}
+      >
+        Next: 1099 vendors
+      </button>
+    </section>
+  );
+}

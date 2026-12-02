@@ -1,0 +1,48 @@
+.intake { display: grid; gap: 14px; }
+.intake p { margin: 0; }
+.intake-note { color: var(--muted); font-size: 0.85rem; }
+.intake-box {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  background: var(--sheet);
+}
+.intake-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.intake-files li { display: grid; gap: 4px; }
+.intake-files label { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.intake button, .intake-file input, .intake select {
+  font: inherit;
+  color: var(--ink);
+}
+.intake button, .intake-bar button {
+  font: inherit;
+  font-weight: 600;
+  padding: 8px 16px;
+  border: 1px solid var(--green);
+  border-radius: 3px;
+  background: var(--green);
+  color: var(--sheet);
+  cursor: pointer;
+}
+.intake button:disabled, .intake-bar button:disabled { opacity: 0.55; cursor: not-allowed; }
+.intake-error, .intake [role="alert"] { color: var(--red); }
+.intake-phases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.intake-phases li { display: grid; gap: 2px; padding: 8px; border: 1px solid var(--rule); border-radius: 3px; }
+.intake-phases li[aria-current="step"] { border-color: var(--amber); background: var(--amber-soft); }
+.intake-phases small { color: var(--muted); }
+.intake-doc { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--rule); background: var(--sheet); }
+.intake-found { color: var(--amber); background: var(--amber-soft); padding: 0 4px; }
+.intake-strike { text-decoration: line-through; color: var(--muted); }
+.intake-scan { height: 2px; background: var(--amber); }
+.intake-tally { border-collapse: collapse; width: 100%; }
+.intake-tally th, .intake-tally td { border-bottom: 1px solid var(--rule); text-align: left; padding: 6px 8px; }
+.intake-tally td { text-align: right; }
+.intake-bar { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .intake-scan { display: none; }
+}
+@media (max-width: 640px) {
+  .intake-phases { grid-template-columns: 1fr 1fr; }
+}

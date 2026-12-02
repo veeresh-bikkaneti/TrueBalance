@@ -1,7 +1,7 @@
 ---
 checked:
   OfflineCPA/frontend/src/main.tsx: 3d7150da80e43e3650342aa4758fa8b74e95d6d6
-  OfflineCPA/frontend/src/App.tsx: 0586494bd4d8b86970a1f26bcdaa1420af6bdafa
+  OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
   AGENTS.md: d4872b7b8ff1b9704748aee4d5756e10b01624ae
   OfflineCPA/frontend/src/shared/route.ts: 21941430db3d97d017d87b933d43c7e747d5d149
   OfflineCPA/frontend/src/features/home/route.tsx: cb99d97eb74140f42391fea28fb5c6d69c274529
@@ -18,17 +18,17 @@ checked:
 ---
 # Frontend shell
 
-The app is a small shell with a place for every screen. `main.tsx` mounts `App` (repo: OfflineCPA/frontend/src/main.tsx#L1-L10). `App` collects the screens and hands them to `Shell` (repo: OfflineCPA/frontend/src/App.tsx#L1-L10). The shell draws the six-step path, a header and one sheet. Home has no step, so it stays off the path. Step 1, set up books, is the setup screen.
+The app is a small shell with a place for every screen. `main.tsx` mounts `App` (repo: OfflineCPA/frontend/src/main.tsx#L1-L10). `App` collects the screens and hands them to `Shell` (repo: OfflineCPA/frontend/src/App.tsx#L1-L10). The shell draws the six-step path, a header and one sheet. Home has no step, so it stays off the path. Step 1, set up books, is the setup screen. Steps 3 and 4 share one feature folder, so that folder exports `routes` and `App` reads the list.
 
 ## Add a screen
 
-Make a folder. That is the whole trick, and no shared file changes.
+Make a folder. Shared files and the shell stay as they are. A folder with one screen exports `route`. A folder with two steps exports `routes`.
 
 1. Draw the mockup in `docs/mockups/` first (repo: AGENTS.md#L72).
 2. Add `src/features/<name>/` with your component.
 3. Add `src/features/<name>/route.tsx` that exports `route`: `path`, `label`, `order` and `component`, and optionally `step` (1 to 6, puts the screen on the path) and `footer` (repo: OfflineCPA/frontend/src/shared/route.ts#L1-L25). Copy Home (repo: OfflineCPA/frontend/src/features/home/route.tsx#L1-L4). The setup screen is the example with a step (repo: OfflineCPA/frontend/src/features/setup/route.tsx#L1-L10).
 
-`App` finds the file with `import.meta.glob('./features/*/route.tsx', { eager: true })` (repo: OfflineCPA/frontend/src/App.tsx#L4-L6). Vite replaces that call at build time, and the pattern has to be a literal string ([Vite 6 glob import docs](https://github.com/vitejs/vite/blob/v6.4.5/docs/guide/features.md#glob-import-caveats)) [High 1/1]. Pick an unused `path`, and leave gaps in `order` so the next screen fits. Home is `/` at order 0.
+`App` finds the file with `import.meta.glob('./features/*/route.tsx', { eager: true })` and keeps a feature that exports `route` or `routes` (repo: OfflineCPA/frontend/src/App.tsx#L7-L9). Vite replaces that call at build time, and the pattern has to be a literal string ([Vite 6 glob import docs](https://github.com/vitejs/vite/blob/v6.4.5/docs/guide/features.md#glob-import-caveats)) [High 1/1]. Pick an unused `path`, and leave gaps in `order` so the next screen fits. Home is `/` at order 0.
 
 ## Shell
 
@@ -36,7 +36,7 @@ Make a folder. That is the whole trick, and no shared file changes.
 
 ## Talking to the backend
 
-Use `api()` from `shared/api.ts`. It is the one place that calls `fetch`, adds `VITE_API_URL` (default `/api`), sends the launch token from the page as `X-TrueBalance-Token`, sends and reads JSON, and throws `ApiError` with the server's `error` text and the status (repo: OfflineCPA/frontend/src/shared/api.ts#L1-L57). It has no file upload support yet, so the screen that needs one adds it there. The Vite dev server proxies `/api` to `http://localhost:8080` (repo: OfflineCPA/frontend/vite.config.ts#L8-L15).
+Use `api()` from `shared/api.ts`. It is the one place that calls `fetch` for JSON, adds `VITE_API_URL` (default `/api`), sends the launch token from the page as `X-TrueBalance-Token`, sends and reads JSON, and throws `ApiError` with the server's `error` text and the status (repo: OfflineCPA/frontend/src/shared/api.ts#L1-L57). It still has no file upload, so the intake feature posts the file itself with that same base and token. The Vite dev server proxies `/api` to `http://localhost:8080` (repo: OfflineCPA/frontend/vite.config.ts#L8-L15).
 
 ## Import boundaries
 

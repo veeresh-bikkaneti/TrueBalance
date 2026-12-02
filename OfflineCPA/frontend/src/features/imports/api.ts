@@ -1,0 +1,104 @@
+import { api, ApiError } from '../../shared/api';
+
+export { ApiError };
+
+export function errorText(error: unknown): string {
+  return error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
+}
+
+export interface ImportBatch {
+  id: string;
+  extension: string;
+  status: number | string;
+  failureReason?: string | null;
+}
+
+export interface AccountBalance {
+  accountId: string;
+  code: string;
+  name: string;
+  balance: number;
+}
+
+export interface StagedRow {
+  id: string;
+  rowNumber: number;
+  date: string;
+  description: string;
+  amount: number;
+  balance: number | null;
+  status: number | string;
+  isExperimental: boolean;
+  balanceCheckFailed: boolean;
+}
+
+export interface RowEnvelope {
+  row: StagedRow;
+  suggestedCategoryAccountId: string | null;
+}
+
+export interface ProfileColumns {
+  date: string;
+  description: string;
+  amount: string | null;
+  debit: string | null;
+  credit: string | null;
+  balance: string | null;
+  dateFormat: string | null;
+  amountLayout: string;
+  debitsCarryMinus: boolean;
+}
+
+export interface LayoutBody {
+  amountLayout: string;
+  debitsCarryMinus: boolean;
+}
+
+export interface PreviewRow {
+  date: string;
+  description: string;
+  direction: string;
+  amount: number;
+}
+
+export interface LayoutPreview {
+  layout: LayoutBody;
+  balanceCheck: string;
+  balanceBacksIt: boolean;
+  rows: PreviewRow[];
+  balanceMeaning?: string;
+  balanceMeaningNote?: string | null;
+}
+
+export function listBatches() {
+  return api<ImportBatch[]>('/imports');
+}
+
+export function listBalances() {
+  return api<AccountBalance[]>('/ledger/balances');
+}
+
+export function listRows(batchId: string) {
+  return api<RowEnvelope[]>(`/imports/${batchId}/rows`);
+}
+
+/** Preview takes no bank name, so the name stays out of the URL. */
+export function previewLayout(batchId: string) {
+  return api<LayoutPreview>(`/imports/${batchId}/layout-preview`);
+}
+
+export function saveProfile(body: { bankName: string; columns: ProfileColumns }) {
+  return api<{ saved: boolean }>('/imports/profiles', { method: 'PUT', body });
+}
+
+export function importBatch(batchId: string, body: { bankAccountId: string; bankName: string; layout: LayoutBody }) {
+  return api<{ rows: number }>(`/imports/${batchId}/import`, { method: 'POST', body });
+}
+
+export function postRow(rowId: string, body: { categoryAccountId: string; allowDuplicate: boolean; reviewed: boolean }) {
+  return api<{ id: string }>(`/imports/rows/${rowId}/post`, { method: 'POST', body });
+}
+
+export function discardBatch(batchId: string) {
+  return api<{ discarded: number }>(`/imports/${batchId}/discard`, { method: 'POST' });
+}
