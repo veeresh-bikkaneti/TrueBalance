@@ -37,6 +37,8 @@ public class EndpointModuleTests
         builder.Services.AddSingleton<IChartOfAccountsSeeder>(new TwoKindSeeder());
         builder.Services.AddSingleton<IPiiMasker>(new TrueBalance.Tests.Pii.MaskingPiiMasker());
         builder.Services.AddSingleton<IReportExporter>(_ => throw new NotSupportedException());
+        builder.Services.AddSingleton<ICpaPacketExporter>(_ => throw new NotSupportedException());
+        builder.Services.AddSingleton<IBookSettingsStore>(_ => throw new NotSupportedException());
         builder.Services.AddDbContext<OfflineCPADbContext>(o => o.UseInMemoryDatabase("endpoint-modules"));
         builder.Services.AddEndpointModules();
         await using var app = builder.Build();
@@ -48,7 +50,8 @@ public class EndpointModuleTests
                  {
                      ("/api/books/setup", "POST", "SetupBooks"),
                      ("/api/transactions", "GET", "GetTransactions"),
-                     ("/api/export", "GET", "ExportToExcel")
+                     ("/api/reports/{name}", "GET", "GetReport"),
+                     ("/api/exports/cpa-packet", "POST", "ExportCpaPacket")
                  })
         {
             var route = Assert.Single(routes, r => r.RoutePattern.RawText == path);

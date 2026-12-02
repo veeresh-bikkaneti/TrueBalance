@@ -9,8 +9,14 @@ public interface ILedgerStore
     Task<Period?> FindPeriodAsync(Guid id, CancellationToken ct = default);
     Task<Period?> FindPeriodForDateAsync(DateOnly date, CancellationToken ct = default);
     Task<IReadOnlyList<AccountBalance>> GetAccountBalancesAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<Account>> GetAccountsAsync(CancellationToken ct = default);
+    /// <summary>Posted and reversed ledger lines in the date range, flattened for read-only reports.</summary>
+    Task<IReadOnlyList<LedgerLine>> GetLedgerLinesAsync(DateOnly from, DateOnly to, CancellationToken ct = default);
     Task AppendAuditAsync(LedgerAuditRecord record, CancellationToken ct = default);
     Task SaveChangesAsync(CancellationToken ct = default);
 }
 
 public sealed record AccountBalance(Guid AccountId, string Code, string Name, decimal Balance);
+
+/// <summary>One posted ledger line flattened for reports: the signed amount is positive for a debit, negative for a credit.</summary>
+public sealed record LedgerLine(DateOnly Date, Guid EntryId, string Memo, Guid AccountId, decimal Amount);

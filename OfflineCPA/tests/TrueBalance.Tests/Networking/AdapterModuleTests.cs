@@ -24,6 +24,9 @@ public class AdapterModuleTests
         services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new Infrastructure.Options.UploadOptions()));
 
         services.AddInfrastructureAdapterModules();
+        // The packet exporter's use case is registered by ReportEndpoints;
+        // the scan only covers adapters, so the test registers it directly.
+        services.AddScoped<Application.Reports.BuildReport>();
 
         using var provider = services.BuildServiceProvider();
         Assert.IsType<Infrastructure.Networking.LocalNetworkGate>(provider.GetRequiredService<INetworkGate>());
@@ -31,7 +34,8 @@ public class AdapterModuleTests
             new[] { "CsvStatementImporter", "OfxStatementImporter", "PdfFileParser" },
             provider.GetServices<IStatementImporter>().Select(i => i.GetType().Name));
         Assert.IsType<Infrastructure.Vault.EncryptedFileVault>(provider.GetRequiredService<IDocumentVault>());
-        Assert.IsType<Infrastructure.Reporting.ClosedXmlReportExporter>(provider.GetRequiredService<IReportExporter>());
+        Assert.IsType<Infrastructure.Reporting.ReportFileExporter>(provider.GetRequiredService<IReportExporter>());
+        Assert.IsType<Infrastructure.Reporting.CpaPacketExporter>(provider.GetRequiredService<ICpaPacketExporter>());
     }
 
     [Fact]

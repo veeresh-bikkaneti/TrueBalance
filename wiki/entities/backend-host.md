@@ -10,7 +10,7 @@ checked:
   OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs: 64ea0d433d717f99fda6bfc21be80e8cb85dd809
   OfflineCPA/src/Backend/Endpoints/EndpointModuleRegistration.cs: 09be4350fefe20e05976b9d3535c01b3978e9306
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 1e88ed39847e7e18cd94ce73b0b63cad7c1bbedf
-  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 90b69c444582c96b837c351fff8483f890301d0c
+  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 6093e83408e05a1d78ee5bbd1665f03c1f2f0eb5
 ---
 # Backend host
 
@@ -22,7 +22,7 @@ The host registers adapters by convention: `AddInfrastructureAdapterModules` fin
 
 ## Routes
 
-A new route adds itself: write a class in `Backend/Endpoints` that implements `IEndpointModule`, register anything only it needs in `AddServices` (it may do nothing), and map it in `Map` (repo: OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs#L7-L13). The class needs a public parameterless constructor. `AddEndpointModules` and `MapEndpointModules` find every non-abstract module in the Backend assembly, ordered by full name (repo: OfflineCPA/src/Backend/Endpoints/EndpointModuleRegistration.cs#L8-L35), and `Program.cs` calls each once (repo: OfflineCPA/src/Backend/Program.cs#L49) (repo: OfflineCPA/src/Backend/Program.cs#L114). `BookEndpoints` holds `POST /api/books/setup` (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L13-L31); `ReportEndpoints` holds `GET /api/transactions` and `GET /api/export` (repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L13-L26). The upload, vault, ledger and import routes still use their own `Map*Endpoints` calls (repo: OfflineCPA/src/Backend/Program.cs#L111-L116).
+A new route adds itself: write a class in `Backend/Endpoints` that implements `IEndpointModule`, register anything only it needs in `AddServices` (it may do nothing), and map it in `Map` (repo: OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs#L7-L13). The class needs a public parameterless constructor. `AddEndpointModules` and `MapEndpointModules` find every non-abstract module in the Backend assembly, ordered by full name (repo: OfflineCPA/src/Backend/Endpoints/EndpointModuleRegistration.cs#L8-L35), and `Program.cs` calls each once (repo: OfflineCPA/src/Backend/Program.cs#L49) (repo: OfflineCPA/src/Backend/Program.cs#L114). `BookEndpoints` holds `POST /api/books/setup` (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L13-L31); `ReportEndpoints` holds `GET /api/transactions`, `GET /api/reports/{name}` (CSV or XLSX per report, built from posted ledger entries) and `POST /api/exports/cpa-packet` (one zip per tax year) (repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L13-L79). The upload, vault, ledger and import routes still use their own `Map*Endpoints` calls (repo: OfflineCPA/src/Backend/Program.cs#L111-L116).
 
 ## Compose
 

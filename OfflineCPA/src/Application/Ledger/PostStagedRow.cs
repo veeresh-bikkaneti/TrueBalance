@@ -78,6 +78,12 @@ internal sealed class SingleSaveLedger(ILedgerStore inner) : ILedgerStore
     public Task<IReadOnlyList<AccountBalance>> GetAccountBalancesAsync(CancellationToken ct = default)
         => inner.GetAccountBalancesAsync(ct);
 
+    public Task<IReadOnlyList<Account>> GetAccountsAsync(CancellationToken ct = default)
+        => inner.GetAccountsAsync(ct);
+
+    public Task<IReadOnlyList<LedgerLine>> GetLedgerLinesAsync(DateOnly from, DateOnly to, CancellationToken ct = default)
+        => inner.GetLedgerLinesAsync(from, to, ct);
+
     public Task AppendAuditAsync(LedgerAuditRecord record, CancellationToken ct = default)
         => inner.AppendAuditAsync(record, ct);
 

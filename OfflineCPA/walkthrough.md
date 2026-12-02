@@ -4,7 +4,7 @@ This document describes only what the code in `OfflineCPA/` actually does. Aspir
 
 ## What exists
 
-- A .NET 8 solution with four projects under `src/`: `Domain` (entities), `Application` (parser and chart-seeder interfaces), `Infrastructure` (EF Core model with an initial migration, seed charts of accounts, PdfPig PDF text extractor), `Backend` (minimal API with four endpoints: `POST /api/upload`, `POST /api/books/setup`, `GET /api/transactions`, `GET /api/export`).
+- A .NET 8 solution with four projects under `src/`: `Domain` (entities), `Application` (parser and chart-seeder interfaces), `Infrastructure` (EF Core model with an initial migration, seed charts of accounts, PdfPig PDF text extractor), `Backend` (minimal API with four endpoints: `POST /api/upload`, `POST /api/books/setup`, `GET /api/transactions`, `GET /api/reports/{name}`, `POST /api/exports/cpa-packet`).
 - A Vite + React frontend under `frontend/` with a single dashboard screen.
 - A `docker-compose.yml` that runs Postgres 15, the backend and the frontend in containers.
 - An xUnit test project under `tests/TrueBalance.Tests` with one smoke test per layer.

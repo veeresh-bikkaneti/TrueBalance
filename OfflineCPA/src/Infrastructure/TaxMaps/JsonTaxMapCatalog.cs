@@ -49,7 +49,9 @@ public sealed class JsonTaxMapCatalog(string directory) : ITaxMapCatalog
                 root.GetProperty("chart").GetString()!,
                 root.GetProperty("taxYear").GetInt32(),
                 root.GetProperty("lines").EnumerateArray().Select(l => l.GetProperty("id").GetString()!).ToHashSet(),
-                root.GetProperty("accounts").EnumerateObject().ToDictionary(a => a.Name, a => a.Value.GetString()!));
+                root.GetProperty("accounts").EnumerateObject().ToDictionary(a => a.Name, a => a.Value.GetString()!),
+                root.GetProperty("lines").EnumerateArray()
+                    .ToDictionary(l => l.GetProperty("id").GetString()!, l => l.GetProperty("label").GetString()!));
         }
     }
 }

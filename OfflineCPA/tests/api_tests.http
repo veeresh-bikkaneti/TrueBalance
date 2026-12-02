@@ -19,6 +19,14 @@ Date,Description,Amount
 
 ###
 
-### 3. Export 1120-S Book to Offline Spreadsheet
-GET http://localhost:8080/api/export
+### 3. Download a report built from the posted ledger (CSV via ?format=csv)
+GET http://localhost:8080/api/reports/trial-balance?year=2026
 Accept: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+###
+
+### 3b. Download the yearly CPA packet zip
+POST http://localhost:8080/api/exports/cpa-packet
+Content-Type: application/json
+
+{ "taxYear": 2026, "includeFullTin": false }
