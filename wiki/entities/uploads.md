@@ -1,15 +1,16 @@
 ---
 checked:
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 44378706defee80cadf698a4834ad30fe8abc7cc
   OfflineCPA/src/Application/Interfaces/IDocumentVault.cs: 8d3b7ddb7f73004bd41d40945ee4c05cac3b97ea
   OfflineCPA/src/Application/Uploads/StoredUpload.cs: d0f89183d09d583b499dbb4352993efda461b885
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Infrastructure/Options/UploadOptions.cs: 9ae8e83707e682d5fbaa3750ff62686ca5174e68
-  OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: d9dbac5800e38b7122caf7b75d09a4555cb2a3ce
+  OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: ed5597384422c563393b95422f981c2d9dfd9d7b
   OfflineCPA/src/Infrastructure/Vault/VaultModule.cs: c2262c2a53bcd338af103e0879133fdcea1a6212
-  OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 814e42edcbf4e76c4b1ff354d036216a81a8cfc1
+  OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 8bdbd639223af7a38de5614043502b03dd43040a
   OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 8eebefad33f134ade84e8f918dda3c647dbe3be3
   OfflineCPA/src/Application/Uploads/PurgeOriginals.cs: 0be9488eb3fbae8596b74925e8332eb09fe16df1
-  OfflineCPA/src/Backend/Program.cs: a7fe4b7c3d07865d059ce2f1246e95e702a071f8
+  OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
   OfflineCPA/src/Infrastructure/Services/PdfFileParser.cs: b269b192cbf46fbd51d256ac9404d0be8f8b31df
   OfflineCPA/src/Backend/Services/LocalFileProcessorService.cs: 386a38d5ea989a34871a17c5bc3c26a2d4626304
   OfflineCPA/tests/TrueBalance.Tests/SecureUploadStoreTests.cs: 1466e7c579a91cd7d48c19b61ff6db726aed373b
@@ -51,7 +52,7 @@ An unlocked vault, given its passphrase again, can make a recovery code: 128 ran
 
 ## Entry points
 
-`POST /api/upload` stores the file through the vault and, when an importer supports the extension, queues an import batch (repo: OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs#L16-L52). Form bodies stay in memory so no plain temporary file is written (repo: OfflineCPA/src/Backend/Program.cs#L73-L81).
+`POST /api/upload` stores the file through the vault and, when an importer supports the extension, queues an import batch (repo: OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs#L16-L52). Form bodies stay in memory so no plain temporary file is written (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L141-L149).
 
 `LocalFileProcessorService` scans `Bookkeeping:InputDirectory` every 30 seconds. While the vault is locked it leaves files where they are. Otherwise it moves a file to `processing`, saves a vault copy, queues a batch, and deletes the staging file. If queueing fails the file goes back (repo: OfflineCPA/src/Backend/Services/LocalFileProcessorService.cs#L57-L117).
 

@@ -1,0 +1,68 @@
+# Trust: what TrueBalance does with your data
+
+Written in plain words for anyone to read. Claims about Windows and about the encryption library are checked against the maker's own documentation, with a tag naming the source. Claims about TrueBalance point to the code or a test; anything the current slice is still building is marked [Inferred] and the integrator re-checks it. Last checked: 2026-12-02.
+
+TrueBalance is recordkeeping support only. It is not tax or legal advice.
+
+## What TrueBalance does
+
+TrueBalance is a bookkeeping app for small businesses and households. It keeps double-entry books that must balance, imports bank and card statements, and turns what you post into reports and a yearly packet a CPA can use to prepare tax returns. It runs on your Windows PC.
+
+## Where your data lives
+
+Everything TrueBalance saves stays in one folder on your PC:
+
+`%LOCALAPPDATA%\TrueBalance`
+
+That is the per-user local application data folder Windows gives your account (`C:\Users\<your name>\AppData\Local\TrueBalance`) [Moderate 1/1 — Microsoft documents `LocalApplicationData` as the per-user, non-roaming application data folder: https://learn.microsoft.com/en-us/dotnet/api/system.environment.specialfolder].
+
+The folder holds the books file (`truebalance.db`), the document vault, the masking key, and log files. Nothing is written next to the program itself. [Inferred — the Desktop data folder lands in this slice, `OfflineCPA/src/Backend/Hosting/BackendHost.cs`; re-checked at integration.]
+
+## Your books file is encrypted
+
+The books file is encrypted as a whole; it cannot be read without its key. The encryption is SQLite3 Multiple Ciphers, and the app uses the library's default cipher, which its own documentation calls ChaCha20-Poly1305 and its recommended default [Moderate 1/1 — https://utelle.github.io/SQLite3MultipleCiphers/].
+
+How opening it works, in plain words:
+
+- Until you set a passphrase, the file's key is scrambled with Windows' own data protection for your user account (DPAPI). Someone who copies the folder to another account cannot open your books. DPAPI protection for the current user can only be undone by processes running as that user [High 2/2 — https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.protecteddata.protect and https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope].
+- Once you set a passphrase (step 2, "Lock them"), the key is sealed by your passphrase instead, and the Windows-scrambled copy is deleted. From then on the books open only through your passphrase. Locking TrueBalance closes and locks the books.
+- The key never goes into a log, a web address, a settings file, or a connection string that gets logged.
+
+[Inferred — the books key port is `OfflineCPA/src/Application/IBooksKeyStore.cs` with its Windows adapter in `OfflineCPA/src/Infrastructure/`; a test proves the wrong key cannot open the file and that creating the vault removes the DPAPI copy.]
+
+## If you lose your passphrase and your recovery code
+
+You lose the books. There is no back door, and nobody can recover them for you. Write the recovery code down and keep it somewhere safe when the app shows it. (The recovery code exists so a forgotten passphrase can be reset once; losing both means the data is gone.)
+
+## What is masked, tokenized, or sealed
+
+- Masked: personal details are masked before anything reaches a log or an error message; the log writer runs through the masking redaction provider (`OfflineCPA/src/Backend/Program.cs`).
+- Tokenized: tax IDs and account numbers are never shown in full. Screens show only the kind and the last four digits, and what is stored is a fingerprint made with the masking key, not the number (`OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs`).
+- Sealed: documents you upload are encrypted in the vault under a data key wrapped by your passphrase (`docs/adr/0006-encrypted-sqlite-default-store.md`, the vault key wrapping).
+- The masking key itself is protected the same Windows way (DPAPI) in the Windows app, so a copied data folder cannot be used to work tokens back into numbers. In Docker/server mode it stays today's plain key file on the server. [Inferred for the Windows app half; re-checked at integration.]
+
+## Nothing goes to the internet
+
+- The app's server answers only on your own PC, at `127.0.0.1`, and only TrueBalance's own screens can talk to it (`OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs`).
+- There is no telemetry, no update check, no account, no cloud sync. Outbound network calls are blocked by default behind the network gate (`OfflineCPA/src/Application/Networking/INetworkGate.cs`).
+- There is no AI. The backend registers no assistant of any kind, and no text you type leaves your PC.
+
+## Windows will warn you when you run it
+
+The download is not signed with a certificate Windows recognizes. Windows shows a SmartScreen warning for a downloaded program it does not know: an unsigned file starts with zero reputation, so a warning on first run is expected, not a sign of a problem [High 2/2 — https://learn.microsoft.com/en-us/windows/security/operating-system-security/virus-and-threat-protection/microsoft-defender-smartscreen/ and https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation].
+
+How to check your download:
+
+1. On the build's page (the "Windows" job of the GitHub Actions run), find the SHA-256 number printed in the job summary next to the artifact.
+2. On your PC, open PowerShell and run `Get-FileHash TrueBalance.exe`, which prints the file's SHA-256 hash [Moderate 1/1 — https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash].
+3. The two numbers must match exactly. If they do, you have the file the build produced.
+
+[Inferred — the Windows CI job that prints the SHA-256 lands in this slice, `.github/workflows/ci.yml`; re-checked at integration.]
+
+## How to remove everything
+
+Close TrueBalance, then delete two things: the folder `%LOCALAPPDATA%\TrueBalance` and the `TrueBalance.exe` file you downloaded. That removes your books, your documents, every key, and the logs. Nothing is left anywhere else.
+
+## Not tax or legal advice
+
+TrueBalance keeps records. It does not tell you what to file, and nothing in it is tax or legal advice. Use the packet with a CPA or a qualified professional.
