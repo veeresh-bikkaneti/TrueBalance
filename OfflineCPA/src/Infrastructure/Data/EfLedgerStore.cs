@@ -45,13 +45,14 @@ public sealed class EfLedgerStore : ILedgerStore
 
     public async Task<IReadOnlyList<LedgerLine>> GetLedgerLinesAsync(DateOnly from, DateOnly to, CancellationToken ct = default)
     {
-        var rows = await (
-                from e in _db.JournalEntries
-                join p in _db.Postings on e.Id equals p.JournalEntryId
-                where (e.Status == JournalEntryStatus.Posted || e.Status == JournalEntryStatus.Reversed)
-                      && e.Date >= from && e.Date <= to
-                orderby e.Date, e.Id, p.AccountId
-                select new { e.Date, e.Id, e.Memo, p.AccountId, p.Amount })
+        var rows = await _db.JournalEntries
+            .Where(e => (e.Status == JournalEntryStatus.Posted || e.Status == JournalEntryStatus.Reversed)
+                        && e.Date >= from && e.Date <= to)
+            .Join(_db.Postings,
+                e => e.Id,
+                p => p.JournalEntryId,
+                (e, p) => new { e.Date, e.Id, e.Memo, p.AccountId, p.Amount })
+            .OrderBy(r => r.Date).ThenBy(r => r.Id).ThenBy(r => r.AccountId)
             .ToListAsync(ct);
 
         return rows.Select(r => new LedgerLine(r.Date, r.Id, r.Memo, r.AccountId, r.Amount)).ToList();
