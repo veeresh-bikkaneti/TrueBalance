@@ -1,6 +1,6 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 44378706defee80cadf698a4834ad30fe8abc7cc
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: d06c36b768515a164cd3c40498e7a15860bddba7
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 0f4404fac5e0663d4c1719b861d255d2ccf3c311
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs: eb9d9a85324ec58feec91a70cb926d375c48342b
@@ -28,7 +28,7 @@ Two stores can sit behind this model. With `ConnectionStrings:DefaultConnection`
 
 `CardBalanceAndDiscard` only adds columns: the balance meaning on a bank profile (0 is `FromAccountType`, so old profiles keep working) and the reset count and time on an import batch (repo: OfflineCPA/src/Infrastructure/Migrations/20261127135749_CardBalanceAndDiscard.cs#L12-L31).
 
-`Ledger_model_matches_the_snapshot` asserts `HasPendingModelChanges()` is false. The comment says it does not open a database (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs#L133-L142). In Server mode startup calls `Database.Migrate()`; the encrypted SQLite store migrates when the books first open, not at process start (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L189-L199).
+`Ledger_model_matches_the_snapshot` asserts `HasPendingModelChanges()` is false. The comment says it does not open a database (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs#L133-L142). Server mode calls `Database.Migrate()` at startup only when the Postgres store is registered; with no connection string the encrypted SQLite store migrates when the books first open, so a created, locked vault does not stop the host from starting (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L189-L200).
 
 `StatementImport` adds the tables for import batches, staged rows, and CSV mapping profiles (repo: OfflineCPA/src/Infrastructure/Migrations/20261127054233_StatementImport.cs#L1-L20); their EF configuration lives in its own file (repo: OfflineCPA/src/Infrastructure/Data/ImportConfigurations.cs#L1-L56). See [[statement-import]].
 

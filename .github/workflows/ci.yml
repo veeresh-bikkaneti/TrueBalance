@@ -64,16 +64,12 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path OfflineCPA/src/Desktop/wwwroot | Out-Null
           Copy-Item -Recurse -Force OfflineCPA/frontend/dist/* OfflineCPA/src/Desktop/wwwroot/
+      - name: Run the whole backend suite (the Windows-only tests run only here)
+        run: dotnet test OfflineCPA/OfflineCPA.sln -c Release --no-restore
       - name: Publish the app
         run: dotnet publish OfflineCPA/src/Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
       - name: Self-test the published app
         run: OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe --self-test
-      - name: Print the exe's SHA-256 in the job summary
-        shell: pwsh
-        run: |
-          $exe = "OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe"
-          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
-          "TrueBalance.exe SHA-256: $hash" | Out-File -Append $env:GITHUB_STEP_SUMMARY
       - name: Sign the exe when a signing certificate is configured
         shell: pwsh
         env:
@@ -90,6 +86,12 @@ jobs:
           signtool sign /fd SHA256 /f "$env:RUNNER_TEMP\signing.pfx" /p $env:SIGNING_PASSWORD $exe
           Remove-Item "$env:RUNNER_TEMP\signing.pfx"
           "The exe is signed." | Out-File -Append $env:GITHUB_STEP_SUMMARY
+      - name: Print the exe's SHA-256 in the job summary
+        shell: pwsh
+        run: |
+          $exe = "OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe"
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
+          "TrueBalance.exe SHA-256: $hash" | Out-File -Append $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
         with:
           name: TrueBalance.exe

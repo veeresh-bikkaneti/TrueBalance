@@ -1,18 +1,18 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 44378706defee80cadf698a4834ad30fe8abc7cc
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: d06c36b768515a164cd3c40498e7a15860bddba7
   OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
   OfflineCPA/src/Backend/Configuration/DotEnv.cs: 7592be1aa2f9464e5fca5199c849a4b5f852aa25
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c
   OfflineCPA/src/Application/Networking/INetworkGate.cs: 77fab7a5d681fe7d25f236857a96c4ab8fe25914
-  OfflineCPA/src/Backend/Extensions/SecureErrorHandling.cs: e57f61396acc5f925a3b7e45d170ed977a741596
+  OfflineCPA/src/Backend/Extensions/SecureErrorHandling.cs: 02bb3ad8a43a7a42152774e19d46832841585acf
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   OfflineCPA/docker-compose.dev.yml: 85710bca8c67616598ad95d352f47c551a33d1e1
   OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs: 64ea0d433d717f99fda6bfc21be80e8cb85dd809
   OfflineCPA/src/Backend/Endpoints/EndpointModuleRegistration.cs: 09be4350fefe20e05976b9d3535c01b3978e9306
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 1e88ed39847e7e18cd94ce73b0b63cad7c1bbedf
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 6093e83408e05a1d78ee5bbd1665f03c1f2f0eb5
-  OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 8bdbd639223af7a38de5614043502b03dd43040a
+  OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 0b5148f920a80d068e3b0b98aba8e95c5403318e
 ---
 # Backend host
 
@@ -22,7 +22,7 @@ checked:
 
 Both front doors share one host builder: `BackendHost.Build(args, mode, dataFolder)` in `OfflineCPA/src/Backend/Hosting/BackendHost.cs` returns the built `WebApplication`; the console server calls it with `HostMode.Server` and the Windows app with `HostMode.Desktop`, so this page applies to both [Inferred — the builder lands with the Windows app slice; see [[windows-app]]].
 
-The host registers adapters by convention: `AddInfrastructureAdapterModules` finds one `IAdapterModule` per Infrastructure folder, so adding an adapter needs no core edit (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L93) (repo: OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs#L8-L22). On top of the adapters, the host registers the folder watcher, its five ledger use cases, the statement import use cases, upload options, and no `IAiAssist` (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L96-L139). The gate and its ports are on [[network-gate]] (repo: OfflineCPA/src/Application/Networking/INetworkGate.cs#L10-L36). No CORS policy is registered: only the app's own pages may call the server (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L154). `UseSecureErrorHandling` turns on the exception handler (repo: OfflineCPA/src/Backend/Extensions/SecureErrorHandling.cs#L11-L14). Logging clears the default providers and wraps the console one in the masking redaction provider, and `PiiOptions` binds `Pii:FingerprintKey` and anchors the key file to the app content root (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L69-L83) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L103-L139). The upload route moved to `UploadEndpoints`; see [[pii-masking]] and [[uploads]]. Swagger is only in Development (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L170-L173).
+The host registers adapters by convention: `AddInfrastructureAdapterModules` finds one `IAdapterModule` per Infrastructure folder, so adding an adapter needs no core edit (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L93) (repo: OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs#L8-L22). On top of the adapters, the host registers the folder watcher, its five ledger use cases, the statement import use cases, upload options, and no `IAiAssist` (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L96-L139). The gate and its ports are on [[network-gate]] (repo: OfflineCPA/src/Application/Networking/INetworkGate.cs#L10-L36). No CORS policy is registered: only the app's own pages may call the server (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L154). `UseSecureErrorHandling` turns on the exception handler, and one `IExceptionHandler` maps the vault-locked error to the same 400 `{"error":"Unlock the books first."}` on every route, not just the upload and privacy routes; every other exception is unchanged (repo: OfflineCPA/src/Backend/Extensions/SecureErrorHandling.cs#L11-L30). Logging clears the default providers and wraps the console one in the masking redaction provider, and `PiiOptions` binds `Pii:FingerprintKey` and anchors the key file to the app content root (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L69-L83) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L103-L139). The upload route moved to `UploadEndpoints`; see [[pii-masking]] and [[uploads]]. Swagger is only in Development (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L170-L173).
 
 ## Routes
 

@@ -33,7 +33,7 @@ WebView2's user data folder lives under the data folder. Dev tools, the default 
 
 ## Publish
 
-CI builds the frontend, publishes with `dotnet publish OfflineCPA/src/Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true`, runs the self-test, signs only when a signing secret is configured (the job summary says "unsigned" otherwise), and uploads `TrueBalance.exe` as an artifact kept 14 days. The job summary prints the exe's SHA-256 so a download can be checked; the plain-words version for readers is (repo: docs/trust.md#L50-L60). [Inferred] The job lives in `.github/workflows/ci.yml`.
+CI runs the whole backend suite (the Windows-only tests, such as the DPAPI and named-event ones, run only in this job), builds the frontend, publishes with `dotnet publish OfflineCPA/src/Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true`, runs the self-test, signs only when a signing secret is configured (the job summary says "unsigned" otherwise), and uploads `TrueBalance.exe` as an artifact kept 14 days. The job summary prints the exe's SHA-256 after signing, so it matches the uploaded file; the plain-words version for readers is (repo: docs/trust.md#L50-L60). [Inferred] The job lives in `.github/workflows/ci.yml`.
 
 ## Change it safely
 
