@@ -6,6 +6,8 @@ using Application.Interfaces;
 using Application.Uploads;
 using Backend.Endpoints;
 using Infrastructure.Options;
+using Infrastructure.Services;
+using Infrastructure.Throttle;
 using Infrastructure.Vault;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
@@ -193,9 +195,11 @@ public sealed class VaultPassphraseTests : IDisposable
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders().AddProvider(log).AddFilter<CapturingLog>(null, LogLevel.Trace);
         builder.Services.AddSingleton<IVaultControl>(NewVault());
+        builder.Services.AddSingleton<IClock, SystemClock>();
+        builder.Services.AddSingleton<IWrongTryThrottle, WrongTryThrottle>();
         builder.Services.AddScoped<PurgeOriginals>();
         await using var app = builder.Build();
-        app.MapVaultEndpoints();
+        new VaultEndpoints().Map(app);
         await app.StartAsync();
         var client = app.GetTestClient();
         var calls = new (string Route, object Body, bool Succeeds)[]

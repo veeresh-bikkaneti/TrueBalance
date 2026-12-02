@@ -1,5 +1,7 @@
+using System.Globalization;
 using Application.Interfaces;
 using Application.Uploads;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Backend.Endpoints;
 
@@ -8,66 +10,70 @@ public sealed record ChangePassphraseRequest(string CurrentPassphrase, string Ne
 public sealed record RecoveryCodeRequest(string Passphrase);
 public sealed record RecoverRequest(string RecoveryCode, string NewPassphrase);
 public sealed record PurgeRequest(bool Confirm);
+public sealed record SetupVaultRequest(string Passphrase);
 
 /// <summary>Vault routes. No log line holds a passphrase, a recovery code or a key.</summary>
-public static class VaultEndpoints
+public sealed class VaultEndpoints : IEndpointModule
 {
-    public static void MapVaultEndpoints(this WebApplication app)
+    public void AddServices(IServiceCollection services)
     {
-        app.MapPost("/api/vault/unlock", async (UnlockRequest request, IVaultControl vault, CancellationToken ct) =>
+        services.AddScoped<PurgeOriginals>();
+    }
+
+    public void Map(IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/vault/status", ([FromServices] IVaultControl vault) =>
+            Results.Ok(new { created = vault.Created, unlocked = vault.Unlocked }));
+
+        app.MapPost("/api/vault/setup", async (SetupVaultRequest request, [FromServices] IVaultControl vault, CancellationToken ct) =>
         {
             try
+            {
+                await vault.SetupAsync(request.Passphrase, ct);
+                return Results.Ok(new { created = true, unlocked = true });
+            }
+            catch (VaultException ex)
+            {
+                return Results.BadRequest(new { error = ex.Message });
+            }
+        });
+
+        app.MapPost("/api/vault/lock", ([FromServices] IVaultControl vault) =>
+        {
+            vault.Lock();
+            return Results.Ok(new { created = vault.Created, unlocked = vault.Unlocked });
+        });
+
+        app.MapPost("/api/vault/unlock", async (UnlockRequest request, [FromServices] IVaultControl vault, [FromServices] IWrongTryThrottle throttle, CancellationToken ct) =>
+            await TryAsync(throttle, recovery: false, async () =>
             {
                 var encrypted = await vault.UnlockAsync(request.Passphrase, ct);
                 return Results.Ok(new { unlocked = true, plainFilesEncrypted = encrypted });
-            }
-            catch (VaultException ex)
-            {
-                return Results.BadRequest(new { error = ex.Message });
-            }
-        });
+            }));
 
-        app.MapPost("/api/vault/change-passphrase", async (ChangePassphraseRequest request, IVaultControl vault, CancellationToken ct) =>
-        {
-            try
+        app.MapPost("/api/vault/change-passphrase", async (ChangePassphraseRequest request, [FromServices] IVaultControl vault, [FromServices] IWrongTryThrottle throttle, CancellationToken ct) =>
+            await TryAsync(throttle, recovery: false, async () =>
             {
                 await vault.ChangePassphraseAsync(request.CurrentPassphrase, request.NewPassphrase, ct);
                 return Results.Ok(new { changed = true });
-            }
-            catch (VaultException ex)
-            {
-                return Results.BadRequest(new { error = ex.Message });
-            }
-        });
+            }));
 
         // The only response that ever holds the code. The JSON body keeps other web pages from replacing it.
-        app.MapPost("/api/vault/recovery-code", async (RecoveryCodeRequest request, HttpResponse response, IVaultControl vault, CancellationToken ct) =>
-        {
-            try
+        app.MapPost("/api/vault/recovery-code", async (RecoveryCodeRequest request, HttpResponse response, [FromServices] IVaultControl vault, [FromServices] IWrongTryThrottle throttle, CancellationToken ct) =>
+            await TryAsync(throttle, recovery: false, async () =>
             {
                 response.Headers.CacheControl = "no-store";
                 return Results.Ok(new { recoveryCode = await vault.CreateRecoveryCodeAsync(request.Passphrase, ct) });
-            }
-            catch (VaultException ex)
-            {
-                return Results.BadRequest(new { error = ex.Message });
-            }
-        });
+            }));
 
-        app.MapPost("/api/vault/recover", async (RecoverRequest request, IVaultControl vault, CancellationToken ct) =>
-        {
-            try
+        app.MapPost("/api/vault/recover", async (RecoverRequest request, [FromServices] IVaultControl vault, [FromServices] IWrongTryThrottle throttle, CancellationToken ct) =>
+            await TryAsync(throttle, recovery: true, async () =>
             {
                 var encrypted = await vault.RecoverAsync(request.RecoveryCode, request.NewPassphrase, ct);
                 return Results.Ok(new { unlocked = true, plainFilesEncrypted = encrypted, makeNewCode = true });
-            }
-            catch (VaultException ex)
-            {
-                return Results.BadRequest(new { error = ex.Message });
-            }
-        });
+            }));
 
-        app.MapPost("/api/vault/purge-originals", async (PurgeRequest request, PurgeOriginals purge, CancellationToken ct) =>
+        app.MapPost("/api/vault/purge-originals", async (PurgeRequest request, [FromServices] PurgeOriginals purge, CancellationToken ct) =>
         {
             try
             {
@@ -79,5 +85,55 @@ public static class VaultEndpoints
                 return Results.BadRequest(new { error = ex.Message });
             }
         });
+    }
+
+    /// <summary>Checks the wait first. A wait returns 429 and does not touch the vault.</summary>
+    private static async Task<IResult> TryAsync(IWrongTryThrottle throttle, bool recovery, Func<Task<IResult>> action)
+    {
+        var wait = recovery ? throttle.RecoveryWaitSeconds() : throttle.PassphraseWaitSeconds();
+        if (wait is int seconds)
+        {
+            return Slow(seconds);
+        }
+
+        try
+        {
+            var result = await action();
+            if (recovery)
+            {
+                throttle.RecoverySucceeded();
+            }
+            else
+            {
+                throttle.PassphraseSucceeded();
+            }
+
+            return result;
+        }
+        catch (VaultException ex)
+        {
+            if (recovery)
+            {
+                throttle.RecoveryFailed();
+            }
+            else
+            {
+                throttle.PassphraseFailed();
+            }
+
+            return Results.BadRequest(new { error = ex.Message });
+        }
+    }
+
+    private static IResult Slow(int seconds) => new SlowResult(seconds);
+
+    private sealed class SlowResult(int seconds) : IResult
+    {
+        public async Task ExecuteAsync(HttpContext httpContext)
+        {
+            httpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            httpContext.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
+            await httpContext.Response.WriteAsJsonAsync(new { error = WrongTryWait.Message(seconds) });
+        }
     }
 }

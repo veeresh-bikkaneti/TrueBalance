@@ -20,6 +20,7 @@ public class OfflineCPADbContext : DbContext
     public DbSet<CsvMappingProfile> CsvMappingProfiles { get; set; } = null!;
     public DbSet<BookSettings> BookSettings { get; set; } = null!;
     public DbSet<MileageLogEntry> MileageLog { get; set; } = null!;
+    public DbSet<Vendor> Vendors { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -108,6 +109,16 @@ public class OfflineCPADbContext : DbContext
             entity.Property(e => e.LocalUserId).IsRequired().HasMaxLength(100);
             entity.Property(e => e.EventType).IsRequired().HasMaxLength(40);
             entity.Property(e => e.Details).IsRequired().HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<Vendor>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(400);
+            entity.Property(e => e.TaxIdKind).HasMaxLength(8);
+            entity.Property(e => e.TaxIdLastFour).HasMaxLength(4);
+            entity.Property(e => e.TaxIdFingerprint).HasMaxLength(64);
+            entity.HasIndex(e => e.TaxIdFingerprint);
         });
     }
 }
