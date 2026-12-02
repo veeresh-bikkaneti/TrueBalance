@@ -61,7 +61,39 @@ public abstract class BooksKeyStoreBase : IBooksKeyStore
             }
             else
             {
-                _key = File.Exists(_machineFile) ? ReadMachineFile(_machineFile) : CreateAndStore();
+                var vault = _vault();
+                if (vault is { Created: true })
+                {
+                    // A vault exists but its seal never landed (the setup
+                    // re-wrap failed). The machine copy may open the books
+                    // only while the vault is unlocked, and the seal is
+                    // finished right then; while the vault is locked there is
+                    // no key at all.
+                    if (vault is not { Unlocked: true } || !File.Exists(_machineFile))
+                    {
+                        return null;
+                    }
+
+                    _key = ReadMachineFile(_machineFile);
+                    try
+                    {
+                        // The same seal RewrapWithVault writes, done inline so
+                        // the two calls cannot race each other on the temp file.
+                        var temporary = _vaultFile + ".tmp";
+                        File.WriteAllBytes(temporary, vault.SealWithVaultKey(_key.ToArray()));
+                        File.Move(temporary, _vaultFile, overwrite: true);
+                        File.Delete(_machineFile);
+                    }
+                    catch (Exception e) when (e is IOException or VaultException)
+                    {
+                        // Still unlocked, so the books may open; the seal is
+                        // retried on the next unlock.
+                    }
+                }
+                else
+                {
+                    _key = File.Exists(_machineFile) ? ReadMachineFile(_machineFile) : CreateAndStore();
+                }
             }
 
             return _key.ToArray();
@@ -78,6 +110,11 @@ public abstract class BooksKeyStoreBase : IBooksKeyStore
             }
 
             var key = GetKey() ?? throw new VaultLockedException();
+            if (File.Exists(_vaultFile))
+            {
+                return; // GetKey finished the seal on the way (a failed re-wrap was retried)
+            }
+
             var vault = _vault() ?? throw new VaultLockedException();
 
             var temporary = _vaultFile + ".tmp";

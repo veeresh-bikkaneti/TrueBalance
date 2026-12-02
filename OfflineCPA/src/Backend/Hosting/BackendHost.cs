@@ -85,7 +85,7 @@ public static class BackendHost
         // The framework's request log writes the query string, so only its warnings are kept.
         builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 
-        ConfigureStore(builder, mode, dataFolder);
+        var usePostgresStore = ConfigureStore(builder, mode, dataFolder);
 
         // Configure Services. Adapters register themselves: each adapter folder in
         // Infrastructure has one module class, found by convention, so adding an
@@ -186,10 +186,12 @@ public static class BackendHost
         // The built screens, when a wwwroot exists (publish copies the frontend build in).
         app.UseShellScreens();
 
-        if (mode == HostMode.Server)
+        if (mode == HostMode.Server && usePostgresStore)
         {
-            // Auto-migrate on startup for ease of deployment. The encrypted store
-            // migrates when the books first open, not at process start.
+            // Auto-migrate on startup for ease of deployment — only for the
+            // Postgres store. The encrypted SQLite store migrates when the
+            // books first open; at startup its key may be vault-sealed and
+            // locked, and that must not stop the host from starting.
             using (var scope = app.Services.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<OfflineCPADbContext>();
@@ -204,21 +206,22 @@ public static class BackendHost
     /// Picks the store in one place, so nothing else knows which store it got:
     /// a configured connection string means Postgres, as today; otherwise the
     /// encrypted SQLite file under the data folder (Desktop) or the content
-    /// root's data folder (Server).
+    /// root's data folder (Server). Returns true when Postgres was registered.
     /// </summary>
-    private static void ConfigureStore(WebApplicationBuilder builder, HostMode mode, string? dataFolder)
+    private static bool ConfigureStore(WebApplicationBuilder builder, HostMode mode, string? dataFolder)
     {
         var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
         if (!string.IsNullOrWhiteSpace(connectionString))
         {
             builder.Services.AddDbContext<OfflineCPADbContext>(options =>
                 options.UseNpgsql(connectionString));
-            return;
+            return true;
         }
 
         var databasePath = mode == HostMode.Desktop
             ? DesktopData.DatabaseFile(dataFolder!)
             : Path.Combine(builder.Environment.ContentRootPath, "data", "truebalance.db");
         builder.Services.AddEncryptedSqliteStore(databasePath);
+        return false;
     }
 }
