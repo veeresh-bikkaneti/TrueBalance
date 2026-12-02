@@ -25,6 +25,11 @@ public sealed class BooksKeyStoreTests : SqliteStoreTestBase
     [Fact]
     public async Task Creating_the_vault_rewraps_the_books_key_and_deletes_the_dpapi_file()
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            return; // DPAPI exists only on Windows; the Linux CI runs the file-key path instead.
+        }
+
         var (vault, keys) = NewVaultAndKeys();
         var key = keys.GetKey();
         Assert.NotNull(key);
@@ -56,6 +61,11 @@ public sealed class BooksKeyStoreTests : SqliteStoreTestBase
     [Fact]
     public async Task Locking_the_books_makes_the_database_unavailable_until_the_vault_unlocks()
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            return; // DPAPI exists only on Windows; the Linux CI runs the file-key path instead.
+        }
+
         var (vault, keys) = NewVaultAndKeys();
         using var provider = Provider(keys);
 
