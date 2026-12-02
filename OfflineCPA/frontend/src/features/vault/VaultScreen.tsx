@@ -1,0 +1,377 @@
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { ApiError } from '../../shared/api';
+import type { Route } from '../../shared/route';
+import { getVaultStatus, loadVaultStatus, subscribeVaultStatus } from '../../shared/vaultStatus';
+import {
+  changePassphrase,
+  lockVault,
+  makeRecoveryCode,
+  recoverVault,
+  secondsInWait,
+  setupVault,
+  unlockVault,
+  waitMessage,
+} from './api';
+import './vault.css';
+
+const mismatch = 'Those two passphrases don\'t match.';
+
+function errorText(error: unknown): string {
+  return error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
+}
+
+/** Step 2. Passphrases and codes stay in this component and are cleared after every call. */
+export function VaultScreen({ routes }: { routes: readonly Route[] }) {
+  const status = useSyncExternalStore(subscribeVaultStatus, getVaultStatus, getVaultStatus);
+  const [recovering, setRecovering] = useState(false);
+  const [makeNewCode, setMakeNewCode] = useState(false);
+
+  useEffect(() => {
+    void loadVaultStatus();
+  }, []);
+
+  if (status.unlocked) {
+    return <OpenBooks routes={routes} makeNewCode={makeNewCode} />;
+  }
+  if (recovering) {
+    return (
+      <Recover
+        onBack={() => setRecovering(false)}
+        onReset={() => {
+          setRecovering(false);
+          setMakeNewCode(true);
+        }}
+      />
+    );
+  }
+  if (!status.created) {
+    return <FirstTime />;
+  }
+  return <Locked onRecover={() => setRecovering(true)} />;
+}
+
+function FirstTime() {
+  const [passphrase, setPassphrase] = useState('');
+  const [again, setAgain] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (passphrase !== again) {
+      setError(mismatch);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await setupVault(passphrase);
+    } catch (caught) {
+      setError(errorText(caught));
+    } finally {
+      setPassphrase('');
+      setAgain('');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section>
+      <p className="eyebrow">Step 2 of 6</p>
+      <h2>Lock your books with a passphrase</h2>
+      <p>Your books are kept encrypted on this PC. Only this passphrase opens them. Nobody else has a copy, us included.</p>
+      <form className="vault-form" onSubmit={onSubmit}>
+        <div className="vault-field">
+          <label htmlFor="vault-passphrase">Passphrase</label>
+          <input
+            id="vault-passphrase"
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            value={passphrase}
+            onChange={(event) => setPassphrase(event.target.value)}
+            aria-describedby="vault-passphrase-hint"
+          />
+          <p id="vault-passphrase-hint" className="vault-hint">At least 12 characters. A few unrelated words work well.</p>
+        </div>
+        <div className="vault-field">
+          <label htmlFor="vault-again">Type it again</label>
+          <input
+            id="vault-again"
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            value={again}
+            onChange={(event) => setAgain(event.target.value)}
+          />
+        </div>
+        {error && <p role="alert" className="vault-error">{error}</p>}
+        <button type="submit" disabled={busy}>Lock my books with this</button>
+      </form>
+    </section>
+  );
+}
+
+function Locked({ onRecover }: { onRecover: () => void }) {
+  const [passphrase, setPassphrase] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [waitUntil, setWaitUntil] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (waitUntil === null) return undefined;
+    const id = window.setInterval(() => {
+      const next = Date.now();
+      setNow(next);
+      if (next >= waitUntil) setWaitUntil(null);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [waitUntil]);
+
+  const remaining = waitUntil === null ? 0 : Math.max(0, Math.ceil((waitUntil - now) / 1000));
+  const waiting = remaining > 0;
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (waiting || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await unlockVault(passphrase);
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 429) {
+        const seconds = secondsInWait(caught.message) ?? 1;
+        const started = Date.now();
+        setNow(started);
+        setWaitUntil(started + seconds * 1000);
+      } else {
+        setError(errorText(caught));
+      }
+    } finally {
+      setPassphrase('');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section>
+      <p className="eyebrow">Step 2 of 6</p>
+      <h2>Your books are locked</h2>
+      <p>Enter your passphrase to open them on this computer.</p>
+      <form className="vault-form" onSubmit={onSubmit}>
+        <div className="vault-field">
+          <label htmlFor="vault-unlock">Passphrase</label>
+          <input
+            id="vault-unlock"
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            value={passphrase}
+            onChange={(event) => setPassphrase(event.target.value)}
+            aria-describedby={waiting || error ? 'vault-unlock-error' : undefined}
+          />
+        </div>
+        {waiting && (
+          <p id="vault-unlock-error" role="alert" className="vault-error" aria-live="polite">{waitMessage(remaining)}</p>
+        )}
+        {!waiting && error && (
+          <p id="vault-unlock-error" role="alert" className="vault-error">{error}</p>
+        )}
+        <button type="submit" disabled={busy || waiting}>Open my books</button>
+      </form>
+      <p><a href="#/vault" onClick={(event) => { event.preventDefault(); onRecover(); }}>Forgot it? Use your recovery code</a></p>
+    </section>
+  );
+}
+
+function Recover({ onBack, onReset }: { onBack: () => void; onReset: () => void }) {
+  const [code, setCode] = useState('');
+  const [passphrase, setPassphrase] = useState('');
+  const [again, setAgain] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (passphrase !== again) {
+      setError(mismatch);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await recoverVault(code, passphrase);
+      if (result.makeNewCode) onReset();
+    } catch (caught) {
+      setError(errorText(caught));
+    } finally {
+      setCode('');
+      setPassphrase('');
+      setAgain('');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section>
+      <p className="eyebrow">Step 2 of 6</p>
+      <h2>Reset with your recovery code</h2>
+      <p>Type the code you wrote down and choose a new passphrase. The code works once.</p>
+      <form className="vault-form" onSubmit={onSubmit}>
+        <div className="vault-field">
+          <label htmlFor="vault-code">Recovery code</label>
+          <input
+            id="vault-code"
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            aria-describedby="vault-code-hint"
+          />
+          <p id="vault-code-hint" className="vault-hint">8 groups of 4. Spaces don&apos;t matter.</p>
+        </div>
+        <div className="vault-field">
+          <label htmlFor="vault-new">New passphrase</label>
+          <input
+            id="vault-new"
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            value={passphrase}
+            onChange={(event) => setPassphrase(event.target.value)}
+          />
+        </div>
+        <div className="vault-field">
+          <label htmlFor="vault-new-again">Type it again</label>
+          <input
+            id="vault-new-again"
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            value={again}
+            onChange={(event) => setAgain(event.target.value)}
+          />
+        </div>
+        {error && <p role="alert" className="vault-error">{error}</p>}
+        <button type="submit" disabled={busy}>Reset passphrase</button>
+      </form>
+      <p><a href="#/vault" onClick={(event) => { event.preventDefault(); onBack(); }}>Back</a></p>
+    </section>
+  );
+}
+
+function OpenBooks({ routes, makeNewCode }: { routes: readonly Route[]; makeNewCode: boolean }) {
+  const next = routes.find((item) => item.step === 3);
+  const nextHref = next ? `#${next.path}` : '#/folder';
+  const [current, setCurrent] = useState('');
+  const [nextPass, setNextPass] = useState('');
+  const [again, setAgain] = useState('');
+  const [changeError, setChangeError] = useState<string | null>(null);
+  const [codePass, setCodePass] = useState('');
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [code, setCode] = useState<string | null>(null);
+  const [wroteItDown, setWroteItDown] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function onChange(event: FormEvent) {
+    event.preventDefault();
+    if (nextPass !== again) {
+      setChangeError(mismatch);
+      return;
+    }
+    setBusy(true);
+    setChangeError(null);
+    try {
+      await changePassphrase(current, nextPass);
+    } catch (caught) {
+      setChangeError(errorText(caught));
+    } finally {
+      setCurrent('');
+      setNextPass('');
+      setAgain('');
+      setBusy(false);
+    }
+  }
+
+  async function onCode(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setCodeError(null);
+    try {
+      const result = await makeRecoveryCode(codePass);
+      setCode(result.recoveryCode);
+      setWroteItDown(false);
+    } catch (caught) {
+      setCodeError(errorText(caught));
+    } finally {
+      setCodePass('');
+      setBusy(false);
+    }
+  }
+
+  async function onLock() {
+    setBusy(true);
+    try {
+      await lockVault();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="vault-open">
+      <p className="eyebrow">Step 2 of 6</p>
+      <h2>Your books are open</h2>
+      <p>They lock again when you close TrueBalance or press Lock now.</p>
+      <form className="vault-box" onSubmit={onChange}>
+        <h3>Change passphrase</h3>
+        <div className="vault-field">
+          <label htmlFor="vault-current">Current</label>
+          <input id="vault-current" type="password" autoComplete="off" spellCheck={false} value={current} onChange={(event) => setCurrent(event.target.value)} />
+        </div>
+        <div className="vault-field">
+          <label htmlFor="vault-change-new">New</label>
+          <input id="vault-change-new" type="password" autoComplete="off" spellCheck={false} value={nextPass} onChange={(event) => setNextPass(event.target.value)} />
+        </div>
+        <div className="vault-field">
+          <label htmlFor="vault-change-again">Type it again</label>
+          <input id="vault-change-again" type="password" autoComplete="off" spellCheck={false} value={again} onChange={(event) => setAgain(event.target.value)} />
+        </div>
+        {changeError && <p role="alert" className="vault-error">{changeError}</p>}
+        <button type="submit" disabled={busy}>Change it</button>
+      </form>
+      <form className="vault-box" onSubmit={onCode}>
+        <h3>Recovery code</h3>
+        <p>If you forget your passphrase, this code is the only way back in. A new code cancels the old one.</p>
+        {makeNewCode && <p>Make a new recovery code. The one you just used no longer works.</p>}
+        {code === null ? (
+          <>
+            <div className="vault-field">
+              <label htmlFor="vault-code-pass">Your passphrase</label>
+              <input id="vault-code-pass" type="password" autoComplete="off" spellCheck={false} value={codePass} onChange={(event) => setCodePass(event.target.value)} />
+            </div>
+            {codeError && <p role="alert" className="vault-error">{codeError}</p>}
+            <button type="submit" disabled={busy}>Make a recovery code</button>
+          </>
+        ) : (
+          <>
+            <p className="mono vault-code">{code}</p>
+            <p>Shown this once. Write it down and keep it with your tax papers. Anyone holding it can reset your passphrase.</p>
+            <label className="vault-tick">
+              <input type="checkbox" checked={wroteItDown} onChange={(event) => setWroteItDown(event.target.checked)} />
+              I wrote it down
+            </label>
+            <button type="button" disabled={!wroteItDown} onClick={() => { setCode(null); setWroteItDown(false); }}>Hide the code</button>
+          </>
+        )}
+      </form>
+      <div className="vault-bar">
+        <button type="button" onClick={() => void onLock()} disabled={busy}>Lock now</button>
+        <a href={nextHref}>Next: choose a folder</a>
+      </div>
+      <p className="vault-note">Passphrases and codes are never stored, logged or put in the address bar</p>
+    </section>
+  );
+}

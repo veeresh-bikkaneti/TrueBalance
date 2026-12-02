@@ -8,12 +8,14 @@ checked:
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: b171c1e27fcdf7c9af5c2770a95219939dfcba3e
   OfflineCPA/src/Infrastructure/Networking/ScopedNetworkAttemptLog.cs: 89c699f17af6648406dd0896dc1907cf71a05b0d
   OfflineCPA/src/Infrastructure/Networking/NetworkingModule.cs: 6b71a6d1751dd5e52d395f2e9084f4af2ad754bd
+  OfflineCPA/src/Infrastructure/Throttle/ThrottleModule.cs: c93d3bd375057cdb2533a14ce45e9e0de35c55ac
+  OfflineCPA/src/Infrastructure/Vendors/VendorsModule.cs: 2884412a76137f47efc568782f56f105775e5690
   OfflineCPA/src/Application/Ai/IAiAssist.cs: b32faecea493216c82c0db7e88de674f29554945
   OfflineCPA/src/Infrastructure/IAdapterModule.cs: d8fef4533ad154804d873af75694525f05154305
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c
-  OfflineCPA/src/Backend/Program.cs: 9a9040da856bb4bb35baa55b613a35790ce4422b
+  OfflineCPA/src/Backend/Program.cs: a7fe4b7c3d07865d059ce2f1246e95e702a071f8
   OfflineCPA/tests/TrueBalance.Tests/Networking/NetworkGateTests.cs: 9462be3d36fd4af7a920053bc0c86173e91c2ad1
-  OfflineCPA/tests/TrueBalance.Tests/Networking/AdapterModuleTests.cs: bf24343ea96b0d6db9f4d9cb8bafc1b3a434e3f7
+  OfflineCPA/tests/TrueBalance.Tests/Networking/AdapterModuleTests.cs: 7fa56ce3e96d58c636ba592f1f4237f8fe242173
   OfflineCPA/tests/TrueBalance.Tests/Networking/GateLogIsolationTests.cs: 6fc0135e933a05e783edb15705f3b48891f0e462
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: c241452235c4fd1d5dbe64d134c98008fc5cf610
   OfflineCPA/tests/TrueBalance.Tests/Ledger/TypeNameHelper.cs: f04a70cc2a904c6be3bc1426315b5f50a10bf8d4
@@ -35,7 +37,7 @@ checked:
 
 ## Adapter registration
 
-Each adapter folder in Infrastructure has one `IAdapterModule` class; `AddInfrastructureAdapterModules` finds them by reflection and registers their adapters, so adding one needs no core edit (repo: OfflineCPA/src/Infrastructure/IAdapterModule.cs#L3-L12) (repo: OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs#L8-L22). The host calls it once (repo: OfflineCPA/src/Backend/Program.cs#L44-L47). The module list: `Infrastructure.Data`, `Infrastructure.Services`, `Infrastructure.Networking`, `Infrastructure.Reporting` (repo: OfflineCPA/src/Infrastructure/Networking/NetworkingModule.cs#L8-L15).
+Each adapter folder in Infrastructure has one `IAdapterModule` class; `AddInfrastructureAdapterModules` finds them by reflection and registers their adapters, so adding one needs no core edit (repo: OfflineCPA/src/Infrastructure/IAdapterModule.cs#L3-L12) (repo: OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs#L8-L22). The host calls it once (repo: OfflineCPA/src/Backend/Program.cs#L44-L47). The module list: `Infrastructure.Data`, `Infrastructure.Services`, `Infrastructure.Networking`, `Infrastructure.Reporting` (repo: OfflineCPA/src/Infrastructure/Networking/NetworkingModule.cs#L8-L15). Throttle and Vendors register the same way, one module class in each folder (repo: OfflineCPA/src/Infrastructure/Throttle/ThrottleModule.cs#L1-L12) (repo: OfflineCPA/src/Infrastructure/Vendors/VendorsModule.cs#L1-L12).
 
 ## Tests
 

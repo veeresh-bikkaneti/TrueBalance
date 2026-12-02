@@ -1,5 +1,7 @@
+import { useEffect, useSyncExternalStore } from 'react';
 import '../shared/theme.css';
 import type { Route } from '../shared/route';
+import { getVaultStatus, loadVaultStatus, subscribeVaultStatus } from '../shared/vaultStatus';
 import { NotFound } from './NotFound';
 import { PATH_STEPS } from './steps';
 import { useHashPath } from './useHashPath';
@@ -9,6 +11,10 @@ import { usePrefersMotion } from './useMotion';
 export function Shell({ routes }: { routes: readonly Route[] }) {
   const path = useHashPath();
   const motion = usePrefersMotion();
+  const books = useSyncExternalStore(subscribeVaultStatus, getVaultStatus, getVaultStatus);
+  useEffect(() => {
+    void loadVaultStatus();
+  }, []);
   const sorted = [...routes].sort((a, b) => a.order - b.order);
   const current = sorted.find((route) => route.path === path);
   const Screen = current?.component;
@@ -27,7 +33,7 @@ export function Shell({ routes }: { routes: readonly Route[] }) {
         <div className="seal" role="group" aria-label="Status">
           <span>Windows app, this PC</span>
           <span>Internet: not used</span>
-          <span>Books: open</span>
+          <span className={books.unlocked ? undefined : 'lock'}>{books.unlocked ? 'Books: open' : 'Books: locked'}</span>
         </div>
       </header>
 

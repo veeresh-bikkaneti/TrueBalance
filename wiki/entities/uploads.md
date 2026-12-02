@@ -4,23 +4,28 @@ checked:
   OfflineCPA/src/Application/Uploads/StoredUpload.cs: d0f89183d09d583b499dbb4352993efda461b885
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Infrastructure/Options/UploadOptions.cs: 9ae8e83707e682d5fbaa3750ff62686ca5174e68
-  OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: 9a4bc32f73a924aadef0424b4a421cf2f514689d
-  OfflineCPA/src/Infrastructure/Vault/VaultModule.cs: 7aa8b0627d4d668f174506877f24f62d8bbdc862
-  OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 0e32606ea344fef6069f397fcae116a3dd0ba694
+  OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: d9dbac5800e38b7122caf7b75d09a4555cb2a3ce
+  OfflineCPA/src/Infrastructure/Vault/VaultModule.cs: c2262c2a53bcd338af103e0879133fdcea1a6212
+  OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 814e42edcbf4e76c4b1ff354d036216a81a8cfc1
   OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 8eebefad33f134ade84e8f918dda3c647dbe3be3
   OfflineCPA/src/Application/Uploads/PurgeOriginals.cs: 0be9488eb3fbae8596b74925e8332eb09fe16df1
-  OfflineCPA/src/Backend/Program.cs: 9a9040da856bb4bb35baa55b613a35790ce4422b
+  OfflineCPA/src/Backend/Program.cs: a7fe4b7c3d07865d059ce2f1246e95e702a071f8
   OfflineCPA/src/Infrastructure/Services/PdfFileParser.cs: b269b192cbf46fbd51d256ac9404d0be8f8b31df
   OfflineCPA/src/Backend/Services/LocalFileProcessorService.cs: 386a38d5ea989a34871a17c5bc3c26a2d4626304
   OfflineCPA/tests/TrueBalance.Tests/SecureUploadStoreTests.cs: 1466e7c579a91cd7d48c19b61ff6db726aed373b
   OfflineCPA/tests/TrueBalance.Tests/FolderWatchLogTests.cs: 233e7d97e6762cc53b49014f64494eb1031c6230
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultTests.cs: 6047014d8e6f8dfd43cb0c562f10f28293a4df6e
-  OfflineCPA/tests/TrueBalance.Tests/Vault/VaultPassphraseTests.cs: 4032c8f317ecb8eb5342515faba8f231dc078322
-  OfflineCPA/tests/TrueBalance.Tests/Vault/VaultRecoveryTests.cs: 76d6a2c5d081c3ff4c77c89f44b7562b9a4f0d3c
+  OfflineCPA/tests/TrueBalance.Tests/Vault/VaultPassphraseTests.cs: d97c3a30d288898337afaaefdbcf0a38a0c7edc5
+  OfflineCPA/tests/TrueBalance.Tests/Vault/VaultRecoveryTests.cs: 55b68c7804f6ef6a156b571f70ccbdfaca00f0cd
+  OfflineCPA/src/Application/Interfaces/IVaultControl.cs: c6cfc23f63f2bf8bab03a9cbb5c125c410561da7
+  OfflineCPA/src/Application/Uploads/IWrongTryThrottle.cs: 2c63c64b46e08ca15f438b5ce797db7212b9754f
+  OfflineCPA/src/Infrastructure/Throttle/WrongTryThrottle.cs: 31e0b8223086a416ff4f1cdf9b23609ae94dd281
+  OfflineCPA/tests/TrueBalance.Tests/Vault/VaultLockTests.cs: c6c317ecbe2f52e62c8274c484607ccf6d2a6c39
+  OfflineCPA/tests/TrueBalance.Tests/Vault/WrongTryTests.cs: 7c62b602b63c83dcb6f97d978d0bb26b7854307b
 ---
 # Uploads
 
-`IDocumentVault.SaveAsync` takes a stream, a length, the original file name, and a content type, and returns a `StoredUpload` (repo: OfflineCPA/src/Application/Interfaces/IDocumentVault.cs#L9-L28) (repo: OfflineCPA/src/Application/Uploads/StoredUpload.cs#L3-L9). `EncryptedFileVault` is the adapter, registered once so it can hold the key (repo: OfflineCPA/src/Infrastructure/Vault/VaultModule.cs#L9-L15).
+`IDocumentVault.SaveAsync` takes a stream, a length, the original file name, and a content type, and returns a `StoredUpload` (repo: OfflineCPA/src/Application/Interfaces/IDocumentVault.cs#L9-L28) (repo: OfflineCPA/src/Application/Uploads/StoredUpload.cs#L3-L9). `EncryptedFileVault` is the adapter, registered once so it can hold the key, including as the cipher for a sealed vendor tax ID (repo: OfflineCPA/src/Infrastructure/Vault/VaultModule.cs#L9-L16).
 
 `IStatementImporter` is the port for turning one file's content into statement rows, with CSV, OFX and PDF adapters (repo: OfflineCPA/src/Application/Interfaces/IStatementImporter.cs#L10-L15). It reads a stream, never a path. PDF output is experimental. See [[statement-import]].
 
@@ -40,9 +45,9 @@ A change does not replace the data key. Someone who has an older copy of `vault.
 
 ## Recovery code
 
-An unlocked vault, given its passphrase again, can make a recovery code: 128 random bits shown as eight groups of four. The `Recovery` slot then holds the data key sealed by a key derived from the code, with its own salt (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L94-L117). The request needs the JSON body `{"passphrase": "..."}`; a wrong one changes nothing. The code is returned once and is not stored. A new code replaces the slot, so the old code stops working. Recovery opens the data key with the code, sets a new passphrase and unlocks the vault; a wrong code gives the same message as a wrong passphrase (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L119-L152). A code works once: recovery clears the slot in the same settings write, and the response says to make a new one. A passphrase change keeps the code. There is no wrong-try slowdown. Owner instructions are in `docs/privacy/vault-recovery.md`.
+An unlocked vault, given its passphrase again, can make a recovery code: 128 random bits shown as eight groups of four. The `Recovery` slot then holds the data key sealed by a key derived from the code, with its own salt (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L94-L117). The request needs the JSON body `{"passphrase": "..."}`; a wrong one changes nothing. The code is returned once and is not stored. A new code replaces the slot, so the old code stops working. Recovery opens the data key with the code, sets a new passphrase and unlocks the vault; a wrong code gives the same message as a wrong passphrase (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L119-L152). A code works once: recovery clears the slot in the same settings write, and the response says to make a new one. A passphrase change keeps the code. Wrong passphrase tries and wrong recovery-code tries are counted separately, in memory. After 3 wrong answers in a row on one count, the next try waits, starting at 1 second and doubling up to 5 minutes, and that route returns 429 without checking the secret. A right answer resets only that count. Restarting the app resets both (repo: OfflineCPA/src/Application/Uploads/IWrongTryThrottle.cs#L1-L33) (repo: OfflineCPA/src/Infrastructure/Throttle/WrongTryThrottle.cs#L11-L103). Owner instructions are in `docs/privacy/vault-recovery.md`.
 
-Routes: `POST /api/vault/unlock`, `POST /api/vault/change-passphrase`, `POST /api/vault/recovery-code`, `POST /api/vault/recover` and `POST /api/vault/purge-originals` (repo: OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs#L17-L81). Purge needs a confirmation and an unlocked vault, returns an IRS retention warning, and deletes stored documents only (repo: OfflineCPA/src/Application/Uploads/PurgeOriginals.cs#L8-L19).
+`GET /api/vault/status` reports whether a vault exists and whether it is open. `POST /api/vault/setup` sets the first passphrase and refuses a second one. `POST /api/vault/lock` drops the data key from memory. Unlock still creates the vault on first use (repo: OfflineCPA/src/Application/Interfaces/IVaultControl.cs#L6-L20) (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L462-L502). Routes: `GET /api/vault/status`, `POST /api/vault/setup`, `POST /api/vault/lock`, `POST /api/vault/unlock`, `POST /api/vault/change-passphrase`, `POST /api/vault/recovery-code`, `POST /api/vault/recover` and `POST /api/vault/purge-originals`, all on the vault endpoint module (repo: OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs#L21-L86). Purge needs a confirmation and an unlocked vault, returns an IRS retention warning, and deletes stored documents only (repo: OfflineCPA/src/Application/Uploads/PurgeOriginals.cs#L8-L19). See [[vendors]] for tax IDs sealed with the same key.
 
 ## Entry points
 
@@ -52,7 +57,7 @@ Routes: `POST /api/vault/unlock`, `POST /api/vault/change-passphrase`, `POST /ap
 
 ## Tests
 
-`VaultTests` covers the round trip, wrong passphrase, tampering, locked refusals, plain-text absence, folder intake, older uploads and purge (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultTests.cs#L21-L65). `VaultPassphraseTests` covers the version 1 upgrade, the passphrase change, the interrupted write and passphrase-free logs (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultPassphraseTests.cs#L81-L225). `VaultRecoveryTests` covers the recovery code (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultRecoveryTests.cs#L38-L225). `SecureUploadStoreTests` keeps the hostile-name and allow-list cases against the vault (repo: OfflineCPA/tests/TrueBalance.Tests/SecureUploadStoreTests.cs#L1-L40). `FolderWatchLogTests` asserts the log has no original file name (repo: OfflineCPA/tests/TrueBalance.Tests/FolderWatchLogTests.cs#L28-L51).
+`VaultTests` covers the round trip, wrong passphrase, tampering, locked refusals, plain-text absence, folder intake, older uploads and purge (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultTests.cs#L21-L65). `VaultPassphraseTests` covers the version 1 upgrade, the passphrase change, the interrupted write and passphrase-free logs (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultPassphraseTests.cs#L81-L225). `VaultRecoveryTests` covers the recovery code (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultRecoveryTests.cs#L38-L225). `VaultLockTests` covers status, setup, lock and the sealed value (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultLockTests.cs#L28-L111). `WrongTryTests` covers the separate wait counts (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/WrongTryTests.cs#L54-L80). `SecureUploadStoreTests` keeps the hostile-name and allow-list cases against the vault (repo: OfflineCPA/tests/TrueBalance.Tests/SecureUploadStoreTests.cs#L1-L40). `FolderWatchLogTests` asserts the log has no original file name (repo: OfflineCPA/tests/TrueBalance.Tests/FolderWatchLogTests.cs#L28-L51).
 
 ## Change it safely
 
