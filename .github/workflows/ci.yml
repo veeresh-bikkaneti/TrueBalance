@@ -72,7 +72,7 @@ jobs:
         run: |
           $exe = "OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe"
           $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
-          "TrueBalance.exe SHA-256: ``$hash``" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          "TrueBalance.exe SHA-256: $hash" | Out-File -Append $env:GITHUB_STEP_SUMMARY
       - name: Sign the exe when a signing certificate is configured
         shell: pwsh
         env:
