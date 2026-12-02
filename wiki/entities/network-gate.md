@@ -13,7 +13,7 @@ checked:
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c
   OfflineCPA/src/Backend/Program.cs: 9a9040da856bb4bb35baa55b613a35790ce4422b
   OfflineCPA/tests/TrueBalance.Tests/Networking/NetworkGateTests.cs: 9462be3d36fd4af7a920053bc0c86173e91c2ad1
-  OfflineCPA/tests/TrueBalance.Tests/Networking/AdapterModuleTests.cs: bf24343ea96b0d6db9f4d9cb8bafc1b3a434e3f7
+  OfflineCPA/tests/TrueBalance.Tests/Networking/AdapterModuleTests.cs: a9589f95e3980929525411dfe743c33f0be8d976
   OfflineCPA/tests/TrueBalance.Tests/Networking/GateLogIsolationTests.cs: 6fc0135e933a05e783edb15705f3b48891f0e462
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: c241452235c4fd1d5dbe64d134c98008fc5cf610
   OfflineCPA/tests/TrueBalance.Tests/Ledger/TypeNameHelper.cs: f04a70cc2a904c6be3bc1426315b5f50a10bf8d4

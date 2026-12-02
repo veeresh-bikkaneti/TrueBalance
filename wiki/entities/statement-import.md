@@ -7,7 +7,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: d96e04f415ed8271a750271207945e899142348f
   OfflineCPA/src/Infrastructure/Services/CsvStatementImporter.cs: 694dde98371cc72074c90d97a415fe5f7d300d80
   OfflineCPA/src/Application/Imports/ImportUseCases.cs: ebf042aa23c3d06c4bc0876ef6687a4ff6c544f5
-  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 1f2480f39658c3b5a3092ea72c909fde53894ca4
+  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 9e24bef885ca5a40c0af18f0a954d67e95e63ba1
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: 95871dd1b17a55b0f6591570d2e097c6c93d823e
   OfflineCPA/src/Domain/Entities/StagedRow.cs: ac9b99c78eb91a6da2ac50ca72891c2781ac0f51
