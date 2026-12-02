@@ -27,17 +27,22 @@ public sealed class EfLedgerStore : ILedgerStore
     {
         // Posted and Reversed entries both count: a Reversed entry keeps its postings
         // and its reversing entry holds the negation (see docs/ledger.md).
+        // EF Core's SQLite provider cannot translate decimal math (Sum here)
+        // into SQL, so the rows are materialized first and summed in memory.
+        // Postgres loses nothing by the same path.
         var rows = await (
                 from p in _db.Postings
                 join e in _db.JournalEntries on p.JournalEntryId equals e.Id
                 join a in _db.Accounts on p.AccountId equals a.Id
                 where e.Status == JournalEntryStatus.Posted || e.Status == JournalEntryStatus.Reversed
-                group p by new { a.Id, a.Code, a.Name } into g
-                orderby g.Key.Code
-                select new { g.Key.Id, g.Key.Code, g.Key.Name, Balance = g.Sum(x => x.Amount) })
+                select new { a.Id, a.Code, a.Name, p.Amount })
             .ToListAsync(ct);
 
-        return rows.Select(r => new AccountBalance(r.Id, r.Code, r.Name, r.Balance)).ToList();
+        return rows
+            .GroupBy(r => new { r.Id, r.Code, r.Name })
+            .OrderBy(g => g.Key.Code, StringComparer.Ordinal)
+            .Select(g => new AccountBalance(g.Key.Id, g.Key.Code, g.Key.Name, g.Sum(x => x.Amount)))
+            .ToList();
     }
 
     public async Task<IReadOnlyList<Account>> GetAccountsAsync(CancellationToken ct = default)

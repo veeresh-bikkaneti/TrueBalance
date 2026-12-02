@@ -25,11 +25,15 @@ public sealed class VaultEndpoints : IEndpointModule
         app.MapGet("/api/vault/status", ([FromServices] IVaultControl vault) =>
             Results.Ok(new { created = vault.Created, unlocked = vault.Unlocked }));
 
-        app.MapPost("/api/vault/setup", async (SetupVaultRequest request, [FromServices] IVaultControl vault, CancellationToken ct) =>
+        app.MapPost("/api/vault/setup", async (SetupVaultRequest request, HttpContext http, [FromServices] IVaultControl vault, CancellationToken ct) =>
         {
             try
             {
                 await vault.SetupAsync(request.Passphrase, ct);
+                // The vault now has its data key: the books database key is
+                // sealed with it and the machine-wrapped copy is deleted.
+                // Absent in Server mode, which has no books key store.
+                http.RequestServices.GetService<IBooksKeyStore>()?.RewrapWithVault();
                 return Results.Ok(new { created = true, unlocked = true });
             }
             catch (VaultException ex)
@@ -38,9 +42,12 @@ public sealed class VaultEndpoints : IEndpointModule
             }
         });
 
-        app.MapPost("/api/vault/lock", ([FromServices] IVaultControl vault) =>
+        app.MapPost("/api/vault/lock", (HttpContext http, [FromServices] IVaultControl vault) =>
         {
             vault.Lock();
+            // The books database key follows the vault key down, and no pooled
+            // connection may outlive the lock. Absent in Server mode.
+            http.RequestServices.GetService<IBooksKeyStore>()?.Forget();
             return Results.Ok(new { created = vault.Created, unlocked = vault.Unlocked });
         });
 

@@ -478,6 +478,16 @@ public sealed partial class EncryptedFileVault : IDocumentVault, IVaultControl
         }
     }
 
+    // Books key sealing (slice M4): the same data key and AAD discipline as the
+    // SecretCipher part, under a name no stored document can collide with.
+    private const string BooksKeyWrap = SettingsFile + ":books";
+
+    /// <summary>Seals the books database key with the vault's data key.</summary>
+    public byte[] SealWithVaultKey(byte[] plaintext) => Seal(Key(), BooksKeyWrap, plaintext);
+
+    /// <summary>Opens the books database key sealed with the vault's data key.</summary>
+    public byte[] OpenWithVaultKey(byte[] sealedBytes) => Open(Key(), BooksKeyWrap, sealedBytes);
+
     /// <summary>Sets the first passphrase. Refuses a second one, and a passphrase under 12 characters.</summary>
     public async Task SetupAsync(string passphrase, CancellationToken cancellationToken = default)
     {
