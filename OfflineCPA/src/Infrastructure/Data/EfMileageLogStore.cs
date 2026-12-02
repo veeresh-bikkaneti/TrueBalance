@@ -12,6 +12,11 @@ public sealed class EfMileageLogStore(OfflineCPADbContext db) : IMileageLogStore
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<MileageLogEntry>> ListAsync(CancellationToken cancellationToken = default) =>
-        await db.MileageLog.OrderBy(e => e.Date).ThenBy(e => e.StartOdometer).ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<MileageLogEntry>> ListAsync(CancellationToken cancellationToken = default)
+    {
+        // SQLite stores decimals as TEXT, so an SQL ORDER BY on the odometer
+        // would compare text. The rows are materialized first and ordered in memory.
+        var rows = await db.MileageLog.ToListAsync(cancellationToken);
+        return rows.OrderBy(e => e.Date).ThenBy(e => e.StartOdometer).ToList();
+    }
 }

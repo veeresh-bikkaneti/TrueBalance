@@ -5,10 +5,10 @@ checked:
   OfflineCPA/src/Domain/Ledger/Money.cs: a2a10d99251e73d37eedc059e1b804a57e1e3f36
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 0f4404fac5e0663d4c1719b861d255d2ccf3c311
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 60a5b3d1e5b424ba8d60bd599e5a6072b3de7e87
-  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 281d398939780dc47803ad67163baac811890221
+  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: a6cdf67c4642111d0253031910e1885ce28453f0
   OfflineCPA/src/Domain/Entities/Period.cs: bcc4fe128753b85180c4567b93e875337cb7df6c
   OfflineCPA/src/Domain/Ledger/LedgerRuleException.cs: 92027b237a61fba254c7ea8da00f866c1ecf3788
-  OfflineCPA/src/Backend/Program.cs: a7fe4b7c3d07865d059ce2f1246e95e702a071f8
+  OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs: 094152355e64803d029e1610bc57122fb4c7211a
   docs/ledger.md: 2eba6c35c8c780c81a1572e5362ff66584445921
 ---

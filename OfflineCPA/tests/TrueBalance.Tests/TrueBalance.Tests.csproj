@@ -11,7 +11,10 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="8.0.10" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="8.0.10" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.10" />
+    <!-- .Core, not the full package: the full one bundles a PLAIN SQLite native that
+         would beat the encrypted SQLite3 Multiple Ciphers native from Infrastructure
+         (ADR 0006: the plain bundle is not used). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite.Core" Version="8.0.10" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="NetArchTest.Rules" Version="1.3.2" />
     <PackageReference Include="xunit" Version="2.9.2" />
@@ -27,5 +30,15 @@
     <ProjectReference Include="..\..\src\Domain\Domain.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Infrastructure.csproj" />
   </ItemGroup>
+
+  <!-- The desktop app targets net8.0-windows, which this project cannot reference,
+       so its pure logic is compiled in directly from the sources. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\Desktop\Core\NavigationGuard.cs" Link="Desktop\Core\NavigationGuard.cs" />
+    <Compile Include="..\..\src\Desktop\Core\AppFolders.cs" Link="Desktop\Core\AppFolders.cs" />
+    <Compile Include="..\..\src\Desktop\Core\AppArgs.cs" Link="Desktop\Core\AppArgs.cs" />
+    <Compile Include="..\..\src\Desktop\Core\SingleInstanceGate.cs" Link="Desktop\Core\SingleInstanceGate.cs" />
+  </ItemGroup>
+
 
 </Project>

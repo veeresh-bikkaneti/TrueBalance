@@ -23,9 +23,12 @@ public sealed class PiiMasker : IPiiMasker
     {
         var settings = options.Value;
         byte[] key;
+        bool generated;
         if (string.IsNullOrWhiteSpace(settings.FingerprintKey))
         {
-            key = LocalFingerprintKeyStore.LoadOrCreate(settings.FingerprintKeyPath, out var generated);
+            key = settings.ProtectKeyFile
+                ? DpapiFingerprintKeyStore.LoadOrCreate(settings.FingerprintKeyPath, out generated)
+                : LocalFingerprintKeyStore.LoadOrCreate(settings.FingerprintKeyPath, out generated);
             GeneratedKeyFile = generated ? Path.GetFileName(settings.FingerprintKeyPath) : null;
         }
         else

@@ -1,0 +1,205 @@
+using System.Drawing;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace TrueBalance.Desktop;
+
+/// <summary>
+/// The one window of the app: a locked-down view of the local server's own pages.
+/// It is not a browser: everything outside the app's origin is refused.
+/// </summary>
+public sealed class MainForm : Form
+{
+    private const double MinZoom = 0.8; // 80 percent
+    private const double MaxZoom = 1.5; // 150 percent
+
+    private readonly NavigationGuard _guard;
+    private readonly Uri _home;
+    private readonly string _startRoute;
+    private readonly string _userDataFolder;
+    private readonly WebView2 _view = new();
+    private readonly Label _splash = new();
+    private bool _pageShown;
+
+    public MainForm(int port, string userDataFolder, string startRoute = "/")
+    {
+        _guard = new NavigationGuard(port);
+        _home = new Uri($"http://127.0.0.1:{port}/");
+        // The shell routes after '#', so step 2's route is '/#/vault'.
+        _startRoute = startRoute.StartsWith('#') ? startRoute : "/" + startRoute.TrimStart('/');
+        _userDataFolder = userDataFolder;
+
+        Text = "TrueBalance";
+        StartPosition = FormStartPosition.CenterScreen;
+        MinimumSize = new Size(720, 480);
+        Size = new Size(1024, 720);
+        LoadIcon();
+
+        // A plain splash until the page has loaded.
+        _splash.Text = "Opening your books…";
+        _splash.Dock = DockStyle.Fill;
+        _splash.TextAlign = ContentAlignment.MiddleCenter;
+        _splash.Font = new Font("Segoe UI", 14F, FontStyle.Regular, GraphicsUnit.Point);
+        Controls.Add(_splash);
+
+        Shown += async (_, _) => await OpenBooksAsync();
+    }
+
+    /// <summary>Starts listening so a second start can bring this window forward.</summary>
+    public void AttachBringToFront(EventWaitHandle bringToFront)
+    {
+        var listener = new Thread(() =>
+        {
+            while (bringToFront.WaitOne())
+            {
+                try
+                {
+                    BeginInvoke((MethodInvoker)ComeForward);
+                }
+                catch (ObjectDisposedException)
+                {
+                    return; // the window is gone
+                }
+                catch (InvalidOperationException)
+                {
+                    return; // the window is closing
+                }
+            }
+        });
+        listener.IsBackground = true;
+        listener.Start();
+    }
+
+    internal void ComeForward()
+    {
+        if (WindowState == FormWindowState.Minimized)
+        {
+            WindowState = FormWindowState.Normal;
+        }
+
+        BringToFront();
+        Activate();
+    }
+
+    private void LoadIcon()
+    {
+        try
+        {
+            using var stream = typeof(MainForm).Assembly.GetManifestResourceStream("TrueBalance.App.ico");
+            if (stream is not null)
+            {
+                Icon = new Icon(stream);
+            }
+        }
+        catch (ArgumentException)
+        {
+            // Fall back to the default icon rather than failing to open.
+        }
+    }
+
+    private async Task OpenBooksAsync()
+    {
+        try
+        {
+            // The browser's own files (cache, cookies) live under the app's data folder.
+            var environment = await CoreWebView2Environment.CreateAsync(
+                browserExecutableFolder: null,
+                userDataFolder: _userDataFolder,
+                options: null);
+
+            _view.Dock = DockStyle.Fill;
+            _view.CoreWebView2InitializationCompleted += ViewReady;
+            _view.NavigationStarting += NavigationStarting;
+            _view.NavigationCompleted += FirstPageShown;
+            _view.ZoomFactorChanged += KeepZoomInRange;
+            Controls.Add(_view);
+            _view.BringToFront();
+
+            await _view.EnsureCoreWebView2Async(environment);
+            _view.CoreWebView2.Navigate(new Uri(_home, _startRoute).AbsoluteUri);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error($"The window could not open: {ex.Message}");
+            MessageBox.Show(
+                this,
+                "TrueBalance could not open its window. Please start it again from its shortcut.",
+                "TrueBalance",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+            Close();
+        }
+    }
+
+    private void ViewReady(object? sender, CoreWebView2InitializationCompletedEventArgs e)
+    {
+        if (!e.IsSuccess || _view.CoreWebView2 is null)
+        {
+            return;
+        }
+
+        var core = _view.CoreWebView2;
+        var settings = core.Settings;
+
+        core.NewWindowRequested += NewWindowRequested; // new-window requests are cancelled
+
+        // Locked down: this is a book-reading window, not a browser.
+        settings.AreDevToolsEnabled = false; // no developer tools
+        settings.AreDefaultContextMenusEnabled = false; // no browser context menu
+        settings.IsZoomControlEnabled = false;
+        settings.IsStatusBarEnabled = false; // no status bar
+        settings.IsPasswordAutosaveEnabled = false; // no password autofill
+        core.Profile.IsGeneralAutofillEnabled = false; // no general autofill
+        core.Profile.IsPasswordAutosaveEnabled = false;
+
+        // Downloads (reports, the CPA packet) stay allowed: the runtime shows the
+        // Windows save dialog for them, which is exactly what this slice wants.
+    }
+
+    private void NavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
+    {
+        // The control hands the address over as text; a malformed one is simply cancelled.
+        if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out var target)
+            || _guard.Decide(target) == NavigationDecision.Cancel)
+        {
+            e.Cancel = true; // links marked external are not opened at all in this slice
+        }
+    }
+
+    private void NewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
+    {
+        e.Handled = true; // new-window requests are cancelled
+    }
+
+    private void KeepZoomInRange(object? sender, EventArgs e)
+    {
+        if (_view.ZoomFactor is < MinZoom or > MaxZoom)
+        {
+            _view.ZoomFactor = Math.Clamp(_view.ZoomFactor, MinZoom, MaxZoom);
+        }
+    }
+
+    private void FirstPageShown(object? sender, CoreWebView2NavigationCompletedEventArgs e)
+    {
+        if (_pageShown)
+        {
+            return;
+        }
+
+        _pageShown = true;
+        _splash.Visible = false;
+
+        if (!e.IsSuccess)
+        {
+            AppLog.Error($"The first page did not open ({e.WebErrorStatus}).");
+            MessageBox.Show(
+                this,
+                "TrueBalance opened, but its books did not come up on this PC.",
+                "TrueBalance",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+            Close();
+        }
+    }
+}

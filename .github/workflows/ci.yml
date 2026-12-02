@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   backend:
@@ -40,4 +41,91 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: python3 .agent/scripts/wiki_lint.py
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+      - name: Build the screens
+        working-directory: OfflineCPA/frontend
+        run: |
+          npm ci
+          npm run build
+        env:
+          CYPRESS_INSTALL_BINARY: "0"
+      - name: Copy the screens into the app's wwwroot
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path OfflineCPA/src/Desktop/wwwroot | Out-Null
+          Copy-Item -Recurse -Force OfflineCPA/frontend/dist/* OfflineCPA/src/Desktop/wwwroot/
+      # Expected total: 473 tests — the Linux backend job's total (472) plus
+      # this round's key-file race test. The Windows-only tests (the DPAPI
+      # re-wrap and lock tests in BooksKeyStoreTests, and the DPAPI-backed
+      # host tests in LockedBooksHttpTests) also run on Linux, where their
+      # platform guards early-return and count as passed, so the Windows
+      # total equals the Linux total instead of exceeding it.
+      - name: Run the whole backend suite (the Windows-only tests run only here)
+        shell: pwsh
+        run: |
+          $expected = 473
+          $output = dotnet test OfflineCPA/OfflineCPA.sln -c Release --logger "console;verbosity=normal" 2>&1
+          $output
+          $text = $output | Out-String
+          # GitHub runners print a "Total tests:" block instead of the "Passed!"
+          # line, so the gate accepts either summary.
+          $one = [regex]::Match($text, 'Passed!\s+- Failed:\s+(\d+),\s+Passed:\s+(\d+),\s+Skipped:\s+(\d+),\s+Total:\s+(\d+)')
+          $two = [regex]::Match($text, 'Total tests:\s+(\d+)\s+Passed:\s+(\d+)\s+(?:Failed:\s+(\d+)\s+)?Skipped:\s+(\d+)')
+          if ($one.Success) {
+            $failed = [int]$one.Groups[1].Value
+            $total = [int]$one.Groups[4].Value
+          } elseif ($two.Success) {
+            $failed = if ($two.Groups[3].Value) { [int]$two.Groups[3].Value } else { 0 }
+            $total = [int]$two.Groups[1].Value
+          } else {
+            throw "The suite printed no test summary, so it did not really run."
+          }
+          if ($failed -ne 0) {
+            throw "The suite has $failed failing tests."
+          }
+          if ($total -lt $expected) {
+            throw "Only $total tests ran; the suite must run at least $expected."
+          }
+      - name: Publish the app
+        run: dotnet publish OfflineCPA/src/Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+      - name: Self-test the published app
+        run: OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe --self-test
+      - name: Sign the exe when a signing certificate is configured
+        shell: pwsh
+        env:
+          SIGNING_CERT: ${{ secrets.WINDOWS_SIGNING_CERT }}
+          SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+        run: |
+          $exe = "OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe"
+          if ([string]::IsNullOrEmpty($env:SIGNING_CERT)) {
+            "The exe is **unsigned**: no signing certificate is configured, so Windows shows a SmartScreen warning; check the SHA-256 above before running it." | Out-File -Append $env:GITHUB_STEP_SUMMARY
+            exit 0
+          }
+          $bytes = [Convert]::FromBase64String($env:SIGNING_CERT)
+          [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\signing.pfx", $bytes)
+          signtool sign /fd SHA256 /f "$env:RUNNER_TEMP\signing.pfx" /p $env:SIGNING_PASSWORD $exe
+          Remove-Item "$env:RUNNER_TEMP\signing.pfx"
+          "The exe is signed." | Out-File -Append $env:GITHUB_STEP_SUMMARY
+      - name: Print the exe's SHA-256 in the job summary
+        shell: pwsh
+        run: |
+          $exe = "OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe"
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
+          "TrueBalance.exe SHA-256: $hash" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TrueBalance.exe
+          path: OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe
+          retention-days: 14
+          if-no-files-found: error
 

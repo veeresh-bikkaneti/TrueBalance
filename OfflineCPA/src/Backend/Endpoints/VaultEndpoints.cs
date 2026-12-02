@@ -25,11 +25,16 @@ public sealed class VaultEndpoints : IEndpointModule
         app.MapGet("/api/vault/status", ([FromServices] IVaultControl vault) =>
             Results.Ok(new { created = vault.Created, unlocked = vault.Unlocked }));
 
-        app.MapPost("/api/vault/setup", async (SetupVaultRequest request, [FromServices] IVaultControl vault, CancellationToken ct) =>
+        app.MapPost("/api/vault/setup", async (SetupVaultRequest request, HttpContext http, [FromServices] IVaultControl vault, CancellationToken ct) =>
         {
             try
             {
                 await vault.SetupAsync(request.Passphrase, ct);
+                // The vault now has its data key: the books database key is
+                // sealed with it and the machine-wrapped copy is deleted.
+                // Server mode has the same store whenever it runs on SQLite;
+                // with Postgres there is no books key store.
+                http.RequestServices.GetService<IBooksKeyStore>()?.RewrapWithVault();
                 return Results.Ok(new { created = true, unlocked = true });
             }
             catch (VaultException ex)
@@ -38,16 +43,23 @@ public sealed class VaultEndpoints : IEndpointModule
             }
         });
 
-        app.MapPost("/api/vault/lock", ([FromServices] IVaultControl vault) =>
+        app.MapPost("/api/vault/lock", (HttpContext http, [FromServices] IVaultControl vault) =>
         {
             vault.Lock();
+            // The books database key follows the vault key down, and no pooled
+            // connection may outlive the lock. Server mode has the same store
+            // whenever it runs on SQLite; with Postgres there is none.
+            http.RequestServices.GetService<IBooksKeyStore>()?.Forget();
             return Results.Ok(new { created = vault.Created, unlocked = vault.Unlocked });
         });
 
-        app.MapPost("/api/vault/unlock", async (UnlockRequest request, [FromServices] IVaultControl vault, [FromServices] IWrongTryThrottle throttle, CancellationToken ct) =>
+        app.MapPost("/api/vault/unlock", async (UnlockRequest request, HttpContext http, [FromServices] IVaultControl vault, [FromServices] IWrongTryThrottle throttle, CancellationToken ct) =>
             await TryAsync(throttle, recovery: false, async () =>
             {
                 var encrypted = await vault.UnlockAsync(request.Passphrase, ct);
+                // A vault is unlocked, so if the setup re-wrap failed (disk
+                // full, crash) the books key seal finishes right here.
+                http.RequestServices.GetService<IBooksKeyStore>()?.RewrapWithVault();
                 return Results.Ok(new { unlocked = true, plainFilesEncrypted = encrypted });
             }));
 
