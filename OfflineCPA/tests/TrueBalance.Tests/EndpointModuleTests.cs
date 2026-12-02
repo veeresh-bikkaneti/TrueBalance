@@ -48,7 +48,8 @@ public class EndpointModuleTests
                  {
                      ("/api/books/setup", "POST", "SetupBooks"),
                      ("/api/transactions", "GET", "GetTransactions"),
-                     ("/api/export", "GET", "ExportToExcel")
+                     ("/api/reports/{name}", "GET", "GetReport"),
+                     ("/api/exports/cpa-packet", "POST", "ExportCpaPacket")
                  })
         {
             var route = Assert.Single(routes, r => r.RoutePattern.RawText == path);

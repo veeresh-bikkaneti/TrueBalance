@@ -40,6 +40,17 @@ public sealed class EfLedgerStore : ILedgerStore
         return rows.Select(r => new AccountBalance(r.Id, r.Code, r.Name, r.Balance)).ToList();
     }
 
+    public async Task<IReadOnlyList<Account>> GetAccountsAsync(CancellationToken ct = default)
+        => await _db.Accounts.OrderBy(a => a.Code).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<JournalEntry>> GetPostedEntriesAsync(DateOnly from, DateOnly to, CancellationToken ct = default)
+        => await _db.JournalEntries
+            .Include(e => e.Postings).ThenInclude(p => p.Account)
+            .Where(e => (e.Status == JournalEntryStatus.Posted || e.Status == JournalEntryStatus.Reversed)
+                        && e.Date >= from && e.Date <= to)
+            .OrderBy(e => e.Date).ThenBy(e => e.Id)
+            .ToListAsync(ct);
+
     public async Task AppendAuditAsync(LedgerAuditRecord record, CancellationToken ct = default)
         => await _db.LedgerAuditRecords.AddAsync(record, ct);
 
