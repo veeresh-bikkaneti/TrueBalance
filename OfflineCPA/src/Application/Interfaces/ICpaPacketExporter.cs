@@ -6,5 +6,5 @@ namespace Application.Interfaces;
 /// </summary>
 public interface ICpaPacketExporter
 {
-    Task<byte[]> BuildPacketAsync(int taxYear, bool includeFullTin, CancellationToken cancellationToken = default);
+    Task<byte[]> BuildPacketAsync(int taxYear, CancellationToken cancellationToken = default);
 }

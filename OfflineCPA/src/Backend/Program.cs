@@ -68,7 +68,6 @@ builder.Services.AddScoped<PostEntry>();
 builder.Services.AddScoped<ReverseEntry>();
 builder.Services.AddScoped<LockPeriod>();
 builder.Services.AddScoped<GetAccountBalances>();
-builder.Services.AddScoped<Application.Reports.BuildReport>();
 builder.Services.AddScoped<Application.Imports.QueueImport>();
 builder.Services.AddScoped<Application.Imports.ImportStatement>();
 builder.Services.AddScoped<Application.Imports.SaveCsvProfile>();
@@ -141,7 +140,6 @@ using (var scope = app.Services.CreateScope())
 
 app.Run();
 
-public record CpaPacketRequest(int TaxYear, bool IncludeFullTin);
 public record LedgerLineRequest(Guid AccountId, decimal Amount, string? Memo);
 public record CreateEntryRequest(DateOnly Date, string Memo, Guid PeriodId, List<LedgerLineRequest> Lines);
 public record ReverseEntryRequest(DateOnly ReversalDate, string Memo);

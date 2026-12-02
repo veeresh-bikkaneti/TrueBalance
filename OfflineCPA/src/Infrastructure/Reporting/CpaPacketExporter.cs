@@ -19,11 +19,10 @@ public sealed class CpaPacketExporter(BuildReport buildReport, IReportExporter f
         ReportKind.BalanceSheet,
         ReportKind.GeneralLedger,
         ReportKind.TaxLineSummary,
-        ReportKind.Vendor1099Summary,
         ReportKind.ReceiptsIndex
     ];
 
-    public async Task<byte[]> BuildPacketAsync(int taxYear, bool includeFullTin, CancellationToken cancellationToken = default)
+    public async Task<byte[]> BuildPacketAsync(int taxYear, CancellationToken cancellationToken = default)
     {
         using var output = new MemoryStream();
         using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
@@ -31,9 +30,7 @@ public sealed class CpaPacketExporter(BuildReport buildReport, IReportExporter f
             var readme = new StringBuilder();
             readme.AppendLine($"TrueBalance CPA packet, tax year {taxYear}");
             readme.AppendLine($"Generated {DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC");
-            readme.AppendLine(includeFullTin
-                ? "PII masking: full values included because the owner opted in for this export."
-                : "PII masking: masked by default; no raw PII is included unless the owner opts in per export.");
+            readme.AppendLine("PII masking: every memo and account name is masked; no raw PII is included.");
             readme.AppendLine("Recordkeeping support only; not tax or legal advice.");
             readme.AppendLine();
             readme.AppendLine("Files:");
@@ -41,7 +38,7 @@ public sealed class CpaPacketExporter(BuildReport buildReport, IReportExporter f
             var warnings = new List<string>();
             foreach (var kind in PacketReports)
             {
-                var result = await buildReport.HandleAsync(new ReportQuery(kind, taxYear, includeFullTin), cancellationToken);
+                var result = await buildReport.HandleAsync(new ReportQuery(kind, taxYear), cancellationToken);
                 var name = result.Report.Name;
                 await WriteEntryAsync(archive, $"{name}.csv", await files.ExportCsvAsync(result.Report, cancellationToken), cancellationToken);
                 await WriteEntryAsync(archive, $"{name}.xlsx", await files.ExportXlsxAsync(result.Report, cancellationToken), cancellationToken);

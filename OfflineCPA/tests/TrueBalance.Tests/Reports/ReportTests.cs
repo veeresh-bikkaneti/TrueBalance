@@ -1,11 +1,20 @@
 using System.IO.Compression;
+using System.Net;
+using System.Net.Http.Json;
 using System.Text;
 using Application.Charts;
 using Application.Interfaces;
 using Application.Reports;
+using Backend.Endpoints;
 using Domain.Entities;
 using Domain.Enums;
+using Infrastructure.Data;
 using Infrastructure.Reporting;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using TrueBalance.Tests.Ledger;
 using TrueBalance.Tests.Pii;
 using TrueBalance.Tests.Pii.Fixtures;
@@ -62,17 +71,17 @@ public class ReportTests
         var (store, _) = FixedDataset();
         var useCase = UseCase(store);
 
-        var tb = await useCase.HandleAsync(new ReportQuery(ReportKind.TrialBalance, Year, false));
+        var tb = await useCase.HandleAsync(new ReportQuery(ReportKind.TrialBalance, Year));
         var totalRow = tb.Report.Rows[^1];
         Assert.Equal("650.00", totalRow[3]);
         Assert.Equal("650.00", totalRow[4]);
 
-        var pl = await useCase.HandleAsync(new ReportQuery(ReportKind.ProfitAndLoss, Year, false));
+        var pl = await useCase.HandleAsync(new ReportQuery(ReportKind.ProfitAndLoss, Year));
         Assert.Contains(pl.Report.Rows, r => r[2] == "Total revenue" && r[3] == "500.00");
         Assert.Contains(pl.Report.Rows, r => r[2] == "Total expenses" && r[3] == "100.00");
         Assert.Contains(pl.Report.Rows, r => r[2] == "Net income" && r[3] == "400.00");
 
-        var bs = await useCase.HandleAsync(new ReportQuery(ReportKind.BalanceSheet, Year, false));
+        var bs = await useCase.HandleAsync(new ReportQuery(ReportKind.BalanceSheet, Year));
         var assets = Assert.Single(bs.Report.Rows, r => r[2] == "Total assets");
         var liabilities = Assert.Single(bs.Report.Rows, r => r[2] == "Total liabilities");
         var equityTotal = Assert.Single(bs.Report.Rows, r => r[2] == "Total equity");
@@ -90,53 +99,13 @@ public class ReportTests
         var (store, _) = FixedDataset();
         var useCase = UseCase(store);
 
-        var tax = await useCase.HandleAsync(new ReportQuery(ReportKind.TaxLineSummary, Year, false));
-        var pl = await useCase.HandleAsync(new ReportQuery(ReportKind.ProfitAndLoss, Year, false));
+        var tax = await useCase.HandleAsync(new ReportQuery(ReportKind.TaxLineSummary, Year));
+        var pl = await useCase.HandleAsync(new ReportQuery(ReportKind.ProfitAndLoss, Year));
 
         var taxTotal = tax.Report.Rows[^1][2];
         var expenseTotal = Assert.Single(pl.Report.Rows, r => r[2] == "Total expenses")[3];
         Assert.Equal(expenseTotal, taxTotal);
         Assert.Contains(tax.Report.Rows, r => r[0] == "1120S-20" && r[1].Contains("Line 20"));
-    }
-
-    [Fact]
-    public async Task Reports_mask_pii_by_default_and_keep_full_values_only_when_opted_in()
-    {
-        var (store, _) = FixedDataset($"Fake Vendor invoice, SSN {FakePii.SsnFormatted}");
-        var useCase = UseCase(store);
-
-        var masked = await useCase.HandleAsync(new ReportQuery(ReportKind.GeneralLedger, Year, IncludeFullTin: false));
-        var maskedText = string.Join('\n', masked.Report.Rows.Select(r => string.Join('|', r)));
-        Assert.DoesNotContain(FakePii.SsnFormatted, maskedText);
-        Assert.DoesNotContain(FakePii.SsnBare, maskedText);
-
-        var full = await useCase.HandleAsync(new ReportQuery(ReportKind.GeneralLedger, Year, IncludeFullTin: true));
-        var fullText = string.Join('\n', full.Report.Rows.Select(r => string.Join('|', r)));
-        Assert.Contains(FakePii.SsnFormatted, fullText);
-    }
-
-    [Fact]
-    public async Task Cpa_packet_zip_contains_no_raw_pii_unless_opted_in()
-    {
-        var (store, _) = FixedDataset($"Fake Vendor invoice, SSN {FakePii.SsnFormatted}");
-        var useCase = UseCase(store);
-        var packet = new CpaPacketExporter(useCase, new ReportFileExporter());
-
-        var zipBytes = await packet.BuildPacketAsync(Year, includeFullTin: false);
-        using var archive = new ZipArchive(new MemoryStream(zipBytes), ZipArchiveMode.Read);
-        var names = archive.Entries.Select(e => e.Name).ToList();
-        Assert.Contains("README.txt", names);
-        Assert.Contains("trial-balance.csv", names);
-        Assert.Contains("general-ledger.xlsx", names);
-
-        var gl = archive.GetEntry("general-ledger.csv")!;
-        using var reader = new StreamReader(gl.Open());
-        var csv = await reader.ReadToEndAsync();
-        Assert.DoesNotContain(FakePii.SsnFormatted, csv);
-
-        var readme = archive.GetEntry("README.txt")!;
-        using var readmeReader = new StreamReader(readme.Open());
-        Assert.Contains("masked by default", await readmeReader.ReadToEndAsync());
     }
 
     [Fact]
@@ -151,7 +120,7 @@ public class ReportTests
         imports.AddRow(batch.Id, StagedRowStatus.Posted);
         var useCase = UseCase(store, imports);
 
-        var result = await useCase.HandleAsync(new ReportQuery(ReportKind.TrialBalance, Year, false));
+        var result = await useCase.HandleAsync(new ReportQuery(ReportKind.TrialBalance, Year));
 
         Assert.Contains(result.Warnings, w => w.Contains("1 staged statement row(s)"));
         Assert.Contains(result.Warnings, w => w.Contains("not reconciled"));
@@ -169,6 +138,114 @@ public class ReportTests
 
         Assert.Contains("\"Demo, title\"", csv);
         Assert.Contains("\"say \"\"hi\"\", ok\"", csv);
+    }
+
+    private static readonly string PiiMemo =
+        $"Fake Vendor invoice, SSN {FakePii.SsnFormatted}, account {FakePii.AccountNumberA}";
+
+    private static async Task<WebApplication> ReportHostAsync(string memo)
+    {
+        var (store, _) = FixedDataset(memo);
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddSingleton<ILedgerStore>(store);
+        builder.Services.AddSingleton<IImportStore>(new FakeImportStore());
+        builder.Services.AddSingleton<IBookSettingsStore>(new FakeSettingsStore());
+        builder.Services.AddSingleton<ITaxMapCatalog>(new FakeTaxMapCatalog());
+        builder.Services.AddSingleton<IPiiMasker>(new MaskingPiiMasker());
+        builder.Services.AddSingleton<IReportExporter>(new ReportFileExporter());
+        builder.Services.AddScoped<ICpaPacketExporter, CpaPacketExporter>();
+        builder.Services.AddDbContext<OfflineCPADbContext>(o => o.UseInMemoryDatabase("report-tests-" + Guid.NewGuid()));
+        // Only the module registers BuildReport; the host adds nothing for it.
+        new ReportEndpoints().AddServices(builder.Services);
+        var app = builder.Build();
+        new ReportEndpoints().Map(app);
+        await app.StartAsync();
+        return app;
+    }
+
+    private static void AssertNoFakePii(string text)
+    {
+        Assert.DoesNotContain(FakePii.SsnFormatted, text);
+        Assert.DoesNotContain(FakePii.SsnBare, text);
+        Assert.DoesNotContain(FakePii.AccountNumberA, text);
+    }
+
+    private static string AllText(byte[] zip)
+    {
+        using var archive = new ZipArchive(new MemoryStream(zip), ZipArchiveMode.Read);
+        var text = new StringBuilder();
+        foreach (var entry in archive.Entries)
+        {
+            using var reader = new StreamReader(entry.Open());
+            text.AppendLine(reader.ReadToEnd());
+        }
+        return text.ToString();
+    }
+
+    [Theory]
+    [InlineData("trial-balance")]
+    [InlineData("profit-and-loss")]
+    [InlineData("balance-sheet")]
+    [InlineData("general-ledger")]
+    [InlineData("tax-lines")]
+    [InlineData("receipts-index")]
+    public async Task Every_report_masks_a_memo_even_when_the_old_full_tin_switch_is_sent(string name)
+    {
+        await using var app = await ReportHostAsync(PiiMemo);
+        var client = app.GetTestClient();
+
+        foreach (var query in new[] { "", "&includeFullTin=true" })
+        {
+            var response = await client.GetAsync($"/api/reports/{name}?year={Year}&format=csv{query}");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            AssertNoFakePii(await response.Content.ReadAsStringAsync());
+        }
+    }
+
+    [Fact]
+    public async Task The_1099_summary_is_not_a_report_and_returns_400()
+    {
+        await using var app = await ReportHostAsync("Fake Vendor 1 purchase");
+
+        var response = await app.GetTestClient().GetAsync($"/api/reports/1099-summary?year={Year}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_cpa_packet_lists_six_reports_no_1099_file_and_no_raw_pii()
+    {
+        await using var app = await ReportHostAsync(PiiMemo);
+
+        // An old client may still send includeFullTin; it must change nothing.
+        var response = await app.GetTestClient().PostAsJsonAsync(
+            "/api/exports/cpa-packet", new { taxYear = Year, includeFullTin = true });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        using var archive = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+        var expected = new[]
+            {
+                "trial-balance", "profit-and-loss", "balance-sheet", "general-ledger", "tax-lines", "receipts-index"
+            }
+            .SelectMany(n => new[] { $"{n}.csv", $"{n}.xlsx" })
+            .Append("README.txt")
+            .Order(StringComparer.Ordinal);
+        Assert.Equal(expected, archive.Entries.Select(e => e.Name).Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(archive.Entries, e => e.Name.Contains("1099"));
+
+        foreach (var entry in archive.Entries)
+        {
+            using var stream = new MemoryStream();
+            await using (var source = entry.Open()) await source.CopyToAsync(stream);
+            AssertNoFakePii(entry.Name.EndsWith(".xlsx") ? AllText(stream.ToArray()) : Encoding.UTF8.GetString(stream.ToArray()));
+        }
+
+        using var readme = new StreamReader(archive.GetEntry("README.txt")!.Open());
+        var readmeText = await readme.ReadToEndAsync();
+        Assert.Contains("masked", readmeText);
+        Assert.DoesNotContain("opts in", readmeText);
     }
 
     private sealed class FakeSettingsStore : IBookSettingsStore
@@ -189,6 +266,8 @@ public class ReportTests
         public TaxMap Find(string chart, int taxYear) => Map;
 
         public int LatestYear(string chart) => Year;
+
+        public IReadOnlyList<int> YearsFor(string chart) => [Year];
 
         public decimal Form1099Threshold(int taxYear) => 2000m;
     }

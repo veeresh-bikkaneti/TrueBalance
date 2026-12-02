@@ -7,8 +7,7 @@ namespace Application.Reports;
 
 /// <summary>
 /// Builds one read-only report from posted ledger lines for a tax year. Reports
-/// never read raw imported files. Free text is masked unless the caller opted in
-/// to full values for a single export.
+/// never read raw imported files. Free text is always masked.
 /// </summary>
 public sealed class BuildReport(
     ILedgerStore ledger,
@@ -31,7 +30,6 @@ public sealed class BuildReport(
             ReportKind.BalanceSheet => BalanceSheet(query, accounts, lines),
             ReportKind.GeneralLedger => GeneralLedger(query, accounts, lines),
             ReportKind.TaxLineSummary => await TaxLineSummaryAsync(query, accounts, lines, ct),
-            ReportKind.Vendor1099Summary => await Vendor1099SummaryAsync(query, accounts, lines, ct),
             ReportKind.ReceiptsIndex => await ReceiptsIndexAsync(query, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(query), $"Unknown report kind {query.Kind}.")
         };
@@ -166,9 +164,9 @@ public sealed class BuildReport(
             rows.Add(Row(
                 line.Date.ToString("yyyy-MM-dd"),
                 line.EntryId.ToString(),
-                Text(query, line.Memo),
+                masker.Mask(line.Memo),
                 account?.Code ?? line.AccountId.ToString(),
-                Text(query, account?.Name ?? string.Empty),
+                masker.Mask(account?.Name ?? string.Empty),
                 Fmt(line.Amount > 0m ? line.Amount : 0m),
                 Fmt(line.Amount < 0m ? -line.Amount : 0m)));
         }
@@ -199,31 +197,11 @@ public sealed class BuildReport(
         {
             var label = map is not null && map.LineLabels.TryGetValue(line.Key, out var l) ? l : line.Key;
             total += line.Value;
-            rows.Add(Row(line.Key, Text(query, label), Fmt(line.Value)));
+            rows.Add(Row(line.Key, masker.Mask(label), Fmt(line.Value)));
         }
         rows.Add(Row(string.Empty, "Total", Fmt(total)));
         return new ReportData("tax-lines", "Tax-line summary", YearLabel(query.TaxYear),
             Cols("Line", "Label", "Amount"), rows);
-    }
-
-    private async Task<ReportData> Vendor1099SummaryAsync(
-        ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines, CancellationToken ct)
-    {
-        var expenseIds = accounts.Where(a => a.Type == AccountType.Expense).Select(a => a.Id).ToHashSet();
-        var threshold = taxMaps.Form1099Threshold(query.TaxYear);
-        var byVendor = new Dictionary<string, decimal>(StringComparer.Ordinal);
-        foreach (var line in lines.Where(l => expenseIds.Contains(l.AccountId) && l.Amount > 0m))
-        {
-            byVendor[line.Memo] = byVendor.TryGetValue(line.Memo, out var sum) ? sum + line.Amount : line.Amount;
-        }
-
-        var rows = new List<IReadOnlyList<string>>();
-        foreach (var vendor in byVendor.OrderByDescending(v => v.Value).ThenBy(v => v.Key, StringComparer.Ordinal))
-        {
-            rows.Add(Row(Text(query, vendor.Key), Fmt(vendor.Value), vendor.Value >= threshold ? "Yes" : "No"));
-        }
-        return new ReportData("1099-summary", "1099 vendor summary", YearLabel(query.TaxYear),
-            Cols("Vendor", "Total paid", $"Form 1099 reportable (>= {Fmt(threshold)})"), rows);
     }
 
     private async Task<ReportData> ReceiptsIndexAsync(ReportQuery query, CancellationToken ct)
@@ -250,8 +228,6 @@ public sealed class BuildReport(
     /// <summary>Debit-positive balance for asset and expense accounts; credit-positive negated for the rest.</summary>
     private static decimal DisplayBalance(AccountType type, decimal signed) =>
         type is AccountType.Liability or AccountType.Equity or AccountType.Revenue ? -signed : signed;
-
-    private string Text(ReportQuery query, string value) => query.IncludeFullTin ? value : masker.Mask(value);
 
     private static string YearLabel(int taxYear) => $"Tax year {taxYear} (recordkeeping support only; not tax or legal advice)";
 

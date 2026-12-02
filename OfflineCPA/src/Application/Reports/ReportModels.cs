@@ -7,12 +7,11 @@ public enum ReportKind
     BalanceSheet,
     GeneralLedger,
     TaxLineSummary,
-    Vendor1099Summary,
     ReceiptsIndex
 }
 
-/// <summary>Which report to build, for which tax year, and whether free text keeps full values.</summary>
-public sealed record ReportQuery(ReportKind Kind, int TaxYear, bool IncludeFullTin);
+/// <summary>Which report to build and for which tax year. Free text is always masked.</summary>
+public sealed record ReportQuery(ReportKind Kind, int TaxYear);
 
 /// <summary>
 /// One rendered report: a machine name, a title, column headers and pre-formatted

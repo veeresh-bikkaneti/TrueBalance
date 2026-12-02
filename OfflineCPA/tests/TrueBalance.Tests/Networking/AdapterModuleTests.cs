@@ -24,7 +24,7 @@ public class AdapterModuleTests
         services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new Infrastructure.Options.UploadOptions()));
 
         services.AddInfrastructureAdapterModules();
-        // The packet exporter's use case is registered by the host (Program.cs);
+        // The packet exporter's use case is registered by ReportEndpoints;
         // the scan only covers adapters, so the test registers it directly.
         services.AddScoped<Application.Reports.BuildReport>();
 
