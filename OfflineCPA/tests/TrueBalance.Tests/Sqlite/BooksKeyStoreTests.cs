@@ -174,4 +174,34 @@ public sealed class BooksKeyStoreTests : SqliteStoreTestBase
 
         public void Forget() => _inner.Forget();
     }
+
+    // Fix round 2, key-file race: the machine file can appear between GetKey's
+    // existence check and the write; the key that is on disk must win.
+    [Fact]
+    public void A_key_file_appearing_between_the_check_and_the_write_wins()
+    {
+        var otherProcessKey = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+        var keys = new RacedBooksKeyStore(BooksKeyPath, otherProcessKey);
+
+        var key = keys.GetKey();
+
+        Assert.NotNull(key);
+        Assert.True(key.AsSpan().SequenceEqual(otherProcessKey),
+            "the store must hand back the key read from the file, not the one it rolled");
+    }
+
+    private sealed class RacedBooksKeyStore : BooksKeyStoreBase
+    {
+        private readonly byte[] _otherProcessKey;
+
+        public RacedBooksKeyStore(string keyFilePath, byte[] otherProcessKey)
+            : base(keyFilePath, () => null) => _otherProcessKey = otherProcessKey;
+
+        // The other process lands its key file between GetKey's existence
+        // check and this store's write.
+        protected override void WriteMachineFile(string path, byte[] key)
+            => File.WriteAllBytes(path, _otherProcessKey);
+
+        protected override byte[] ReadMachineFile(string path) => File.ReadAllBytes(path);
+    }
 }

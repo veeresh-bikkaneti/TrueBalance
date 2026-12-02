@@ -144,6 +144,10 @@ public abstract class BooksKeyStoreBase : IBooksKeyStore
     {
         var key = RandomNumberGenerator.GetBytes(KeyLengthBytes);
         WriteMachineFile(_machineFile, key);
-        return key;
+
+        // Another process may have created the machine file between the
+        // existence check in GetKey and the write; every store must use the
+        // key that is actually on disk, not the one rolled here.
+        return ReadMachineFile(_machineFile);
     }
 }
