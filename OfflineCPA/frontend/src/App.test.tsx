@@ -1,6 +1,17 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetVaultStatusForTests } from './shared/vaultStatus';
 import App from './App';
+
+beforeEach(() => {
+  resetVaultStatusForTests();
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  resetVaultStatusForTests();
+});
 
 describe('App', () => {
   it('shows Home at #/ with the app name and the path', () => {

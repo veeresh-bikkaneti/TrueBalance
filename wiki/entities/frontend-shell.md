@@ -5,7 +5,10 @@ checked:
   AGENTS.md: d4872b7b8ff1b9704748aee4d5756e10b01624ae
   OfflineCPA/frontend/src/shared/route.ts: 21941430db3d97d017d87b933d43c7e747d5d149
   OfflineCPA/frontend/src/features/home/route.tsx: cb99d97eb74140f42391fea28fb5c6d69c274529
-  OfflineCPA/frontend/src/shell/Shell.tsx: c057e4218105c7445dd12c030ce50c4e5abec006
+  OfflineCPA/frontend/src/shell/Shell.tsx: 192a9e20289e2c7465bdcb3e04cb00b6c08f63d8
+  OfflineCPA/frontend/src/shared/vaultStatus.ts: 4966e48a963b891cc4a0ebfab37f6c8824e3217d
+  OfflineCPA/frontend/src/features/vault/route.tsx: ad9a533bd138a86250906d3c294126c6e53e8330
+  OfflineCPA/frontend/src/features/vendors/route.tsx: 6316a3168efc700e77fa926dc78af9d8922a725b
   OfflineCPA/frontend/src/features/setup/route.tsx: 2055cf044fcdefddf719afaaa03a751e64519401
   OfflineCPA/frontend/src/shell/steps.ts: 33d8fbcacf84467a905ba9fd4e075f6a3757923a
   OfflineCPA/frontend/src/shell/useMotion.ts: de1e60f27bca6cca4c65f1c539edecf5273b172d
@@ -32,7 +35,7 @@ Make a folder. Shared files and the shell stay as they are. A folder with one sc
 
 ## Shell
 
-`Shell` sorts the routes by `order`, fills the six fixed path slots from the screens' `step` (a missing feature shows "Not available yet"), draws the current screen or the not-found page in the sheet, and passes the sorted routes to the screen (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L1-L80). The six slots and their small lines are in `steps.ts` (repo: OfflineCPA/frontend/src/shell/steps.ts#L1-L15). The look is in `shared/theme.css`; see [[local-server-lock]] for the token that the page carries. Motion runs only when reduced motion is not requested (repo: OfflineCPA/frontend/src/shell/useMotion.ts#L1-L13). Addresses look like `#/accounts`, read by `useHashPath`, so there is no router library and no server fallback to set up (repo: OfflineCPA/frontend/src/shell/useHashPath.ts#L1-L9).
+`Shell` sorts the routes by `order`, fills the six fixed path slots from the screens' `step` (a missing feature shows "Not available yet"), draws the current screen or the not-found page in the sheet, and passes the sorted routes to the screen (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L1-L86). The Books seal follows vault status. It shows "Books: locked", in the amber lock color, until a status read says the books are open. A failed read leaves it locked (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L33-L36) (repo: OfflineCPA/frontend/src/shared/vaultStatus.ts#L1-L68). Step 2 is `#/vault` and step 6 is `#/vendors` (repo: OfflineCPA/frontend/src/features/vault/route.tsx#L1-L11) (repo: OfflineCPA/frontend/src/features/vendors/route.tsx#L1-L11). The six slots and their small lines are in `steps.ts` (repo: OfflineCPA/frontend/src/shell/steps.ts#L1-L15). The look is in `shared/theme.css`; see [[local-server-lock]] for the token that the page carries. Motion runs only when reduced motion is not requested (repo: OfflineCPA/frontend/src/shell/useMotion.ts#L1-L13). Addresses look like `#/accounts`, read by `useHashPath`, so there is no router library and no server fallback to set up (repo: OfflineCPA/frontend/src/shell/useHashPath.ts#L1-L9).
 
 ## Talking to the backend
 

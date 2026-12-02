@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Route } from '../shared/route';
+import { resetVaultStatusForTests } from '../shared/vaultStatus';
 import { Shell } from './Shell';
 
 const route = (path: string, label: string, order: number, step?: number): Route => ({
@@ -25,8 +26,14 @@ const goTo = (hash: string) =>
     window.dispatchEvent(new HashChangeEvent('hashchange'));
   });
 
+beforeEach(() => {
+  resetVaultStatusForTests();
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  resetVaultStatusForTests();
   window.location.hash = '';
 });
 
@@ -85,5 +92,18 @@ describe('Shell path', () => {
 
     expect(screen.getByText('Stored: this PC, encrypted')).toBeTruthy();
     expect(screen.getByText('Network calls: 0')).toBeTruthy();
+  });
+
+  it('shows Books locked until a status read says they are open', async () => {
+    const locked = render(<Shell routes={routes} />);
+    const seal = screen.getByRole('group', { name: 'Status' });
+    const mark = within(seal).getByText('Books: locked');
+    expect(mark.className).toContain('lock');
+    locked.unmount();
+
+    resetVaultStatusForTests();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ created: true, unlocked: true }), { status: 200 })));
+    render(<Shell routes={routes} />);
+    expect(await screen.findByText('Books: open')).toBeTruthy();
   });
 });
