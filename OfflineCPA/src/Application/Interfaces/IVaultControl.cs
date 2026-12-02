@@ -3,6 +3,18 @@ namespace Application.Interfaces;
 /// <summary>The owner's actions on the vault, apart from storing and reading documents.</summary>
 public interface IVaultControl
 {
+    /// <summary>True once the vault settings file exists.</summary>
+    bool Created { get; }
+
+    /// <summary>True while the data key is in memory.</summary>
+    bool Unlocked { get; }
+
+    /// <summary>Drops the data key from memory. Stored books stay as they are.</summary>
+    void Lock();
+
+    /// <summary>Sets the first passphrase and opens the vault. Fails when a vault already exists.</summary>
+    Task SetupAsync(string passphrase, CancellationToken cancellationToken = default);
+
     /// <summary>Opens the vault, creating it on first use, and seals any plain upload left behind.</summary>
     /// <returns>The number of plain files that were encrypted.</returns>
     Task<int> UnlockAsync(string passphrase, CancellationToken cancellationToken = default);

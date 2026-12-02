@@ -44,7 +44,17 @@ public class AdapterModuleTests
             .ToArray();
 
         Assert.Equal(
-            new[] { "Infrastructure.Data", "Infrastructure.Networking", "Infrastructure.Pii", "Infrastructure.Reporting", "Infrastructure.Services", "Infrastructure.Vault" },
+            new[]
+            {
+                "Infrastructure.Data",
+                "Infrastructure.Networking",
+                "Infrastructure.Pii",
+                "Infrastructure.Reporting",
+                "Infrastructure.Services",
+                "Infrastructure.Throttle",
+                "Infrastructure.Vault",
+                "Infrastructure.Vendors",
+            },
             modules);
     }
 

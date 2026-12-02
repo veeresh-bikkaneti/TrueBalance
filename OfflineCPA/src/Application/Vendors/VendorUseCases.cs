@@ -1,0 +1,178 @@
+using System.Text;
+using Application.Interfaces;
+using Domain.Entities;
+using Domain.Pii;
+
+namespace Application.Vendors;
+
+public sealed record VendorRow(Guid Id, string Name, bool Issue1099, string? TaxIdType, string? TaxIdLastFour);
+
+public sealed class VendorInputException(string message) : Exception(message);
+
+public sealed class VendorNotFoundException() : Exception("That vendor is not on the list.");
+
+public sealed class VendorDuplicateException(string existingName) : Exception($"This tax ID is already saved for {existingName}.")
+{
+    public string ExistingName { get; } = existingName;
+}
+
+public interface IVendorStore
+{
+    Task<IReadOnlyList<Vendor>> ListAsync(CancellationToken cancellationToken = default);
+
+    Task<Vendor?> FindAsync(Guid id, CancellationToken cancellationToken = default);
+
+    Task<Vendor?> FindByFingerprintAsync(string fingerprint, CancellationToken cancellationToken = default);
+
+    Task AddAsync(Vendor vendor, CancellationToken cancellationToken = default);
+
+    Task SaveAsync(CancellationToken cancellationToken = default);
+}
+
+public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecretCipher cipher)
+{
+    public const int MaxStoredNameLength = 400;
+
+    public async Task<IReadOnlyList<VendorRow>> ListAsync(CancellationToken cancellationToken = default)
+    {
+        var vendors = await store.ListAsync(cancellationToken);
+        return vendors.Select(ToRow).ToArray();
+    }
+
+    public async Task<VendorRow> AddAsync(
+        string? name, bool issue1099, string? taxIdType, string? taxId, CancellationToken cancellationToken = default)
+    {
+        var maskedName = MaskName(name);
+        var id = Guid.NewGuid();
+        string? kind = null;
+        string? last4 = null;
+        string? fingerprint = null;
+        byte[]? secret = null;
+        if (!string.IsNullOrWhiteSpace(taxId))
+        {
+            var parts = TaxIdShape.Read(masker, taxIdType, taxId);
+            var existing = await store.FindByFingerprintAsync(parts.Fingerprint, cancellationToken);
+            if (existing is not null)
+            {
+                throw new VendorDuplicateException(existing.Name);
+            }
+
+            kind = parts.Kind;
+            last4 = parts.Last4;
+            fingerprint = parts.Fingerprint;
+            secret = cipher.Seal(id, Encoding.UTF8.GetBytes(parts.Digits));
+        }
+
+        var vendor = new Vendor
+        {
+            Id = id,
+            Name = maskedName,
+            Issue1099 = issue1099,
+            TaxIdKind = kind,
+            TaxIdLastFour = last4,
+            TaxIdFingerprint = fingerprint,
+            EncryptedTaxId = secret,
+        };
+        await store.AddAsync(vendor, cancellationToken);
+        await store.SaveAsync(cancellationToken);
+        return ToRow(vendor);
+    }
+
+    public async Task<VendorRow> EditAsync(Guid id, string? name, bool issue1099, CancellationToken cancellationToken = default)
+    {
+        var vendor = await store.FindAsync(id, cancellationToken) ?? throw new VendorNotFoundException();
+        vendor.Name = MaskName(name);
+        vendor.Issue1099 = issue1099;
+        await store.SaveAsync(cancellationToken);
+        return ToRow(vendor);
+    }
+
+    public async Task<VendorRow> ReplaceTaxIdAsync(
+        Guid id, string? taxIdType, string? taxId, CancellationToken cancellationToken = default)
+    {
+        var vendor = await store.FindAsync(id, cancellationToken) ?? throw new VendorNotFoundException();
+        if (string.IsNullOrWhiteSpace(taxId))
+        {
+            throw new VendorInputException("Enter a tax ID.");
+        }
+
+        var parts = TaxIdShape.Read(masker, taxIdType, taxId);
+        var existing = await store.FindByFingerprintAsync(parts.Fingerprint, cancellationToken);
+        if (existing is not null && existing.Id != vendor.Id)
+        {
+            throw new VendorDuplicateException(existing.Name);
+        }
+
+        var secret = cipher.Seal(vendor.Id, Encoding.UTF8.GetBytes(parts.Digits));
+        vendor.TaxIdKind = parts.Kind;
+        vendor.TaxIdLastFour = parts.Last4;
+        vendor.TaxIdFingerprint = parts.Fingerprint;
+        vendor.EncryptedTaxId = secret;
+        await store.SaveAsync(cancellationToken);
+        return ToRow(vendor);
+    }
+
+    private string MaskName(string? name)
+    {
+        var trimmed = (name ?? string.Empty).Trim();
+        if (trimmed.Length == 0)
+        {
+            throw new VendorInputException("Enter a name.");
+        }
+
+        if (trimmed.Length > 200)
+        {
+            throw new VendorInputException("That name is too long.");
+        }
+
+        var masked = masker.Mask(trimmed);
+        if (string.IsNullOrWhiteSpace(masked) || masked.Length > MaxStoredNameLength)
+        {
+            throw new VendorInputException("That name is too long.");
+        }
+
+        return masked;
+    }
+
+    private static VendorRow ToRow(Vendor vendor) =>
+        new(vendor.Id, vendor.Name, vendor.Issue1099, vendor.TaxIdKind, vendor.TaxIdLastFour);
+}
+
+internal readonly record struct TaxIdParts(string Kind, string Last4, string Fingerprint, string Digits);
+
+internal static class TaxIdShape
+{
+    public const string Ssn = "ssn";
+    public const string Ein = "ein";
+
+    public static TaxIdParts Read(IPiiMasker masker, string? kind, string raw)
+    {
+        var normalized = (kind ?? string.Empty).Trim().ToLowerInvariant();
+        if (normalized is not (Ssn or Ein))
+        {
+            throw new VendorInputException("Choose SSN or EIN for the tax ID.");
+        }
+
+        if (raw.Any(char.IsLetter))
+        {
+            throw new VendorInputException("A tax ID is digits and separators only.");
+        }
+
+        var digits = new string(raw.Where(char.IsDigit).ToArray());
+        if (digits.Length != 9)
+        {
+            throw new VendorInputException("A tax ID needs 9 digits.");
+        }
+
+        var probe = normalized == Ssn ? digits : digits[..2] + "-" + digits[2..];
+        var detailed = masker.MaskDetailed(probe);
+        var type = normalized == Ssn ? PiiType.Ssn : PiiType.EinItin;
+        var match = detailed.Matches.FirstOrDefault(item => item.Type == type && item.Last4 == digits[^4..]);
+        if (match is null || detailed.MaskedText.Contains(digits, StringComparison.Ordinal))
+        {
+            throw new VendorInputException(normalized == Ssn ? "That is not a valid SSN." : "That is not a valid EIN.");
+        }
+
+        return new TaxIdParts(normalized, match.Last4, match.Fingerprint, digits);
+    }
+}
