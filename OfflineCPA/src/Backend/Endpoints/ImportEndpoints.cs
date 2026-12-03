@@ -11,8 +11,6 @@ public sealed record ImportBatchRequest(Guid BankAccountId, string? BankName, Co
 
 public sealed record PostRowRequest(Guid CategoryAccountId, bool AllowDuplicate = false, bool Reviewed = false);
 
-public sealed record SaveProfileRequest(string BankName, CsvColumnMap Columns);
-
 /// <summary>Thin import routes: bind, call one use case, map rule violations to 400 or 409.</summary>
 public static class ImportEndpoints
 {
@@ -61,13 +59,7 @@ public static class ImportEndpoints
                         rowId, request.CategoryAccountId, request.AllowDuplicate, request.Reviewed, "local"), ct)
                 }));
 
-        app.MapPut("/api/imports/profiles",
-            (SaveProfileRequest request, SaveCsvProfile useCase, IPiiMasker masker, CancellationToken ct)
-                => RunAsync(masker, async () =>
-                {
-                    await useCase.HandleAsync(request.BankName, request.Columns, ct);
-                    return new { saved = true };
-                }));
+        // The old CSV profile route is gone: saved paper templates replace it (see /api/templates).
     }
 
     private static async Task<IResult> RunAsync<T>(IPiiMasker masker, Func<Task<T>> action)

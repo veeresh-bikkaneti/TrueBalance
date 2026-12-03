@@ -1,7 +1,7 @@
 ---
 checked:
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: d06c36b768515a164cd3c40498e7a15860bddba7
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 0f4404fac5e0663d4c1719b861d255d2ccf3c311
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c5850ec4eee30dde3663a2ddac23c21dfaa9acc9
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs: eb9d9a85324ec58feec91a70cb926d375c48342b
   OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs: e9a88657b2bea914a76921239982eba4df689c19
@@ -9,8 +9,9 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: c241452235c4fd1d5dbe64d134c98008fc5cf610
   OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
   OfflineCPA/src/Infrastructure/Migrations/20261127054233_StatementImport.cs: b1a5dc047d31c5c85b864e2fddc5f23f3cf8d2c4
-  OfflineCPA/src/Infrastructure/Data/ImportConfigurations.cs: 15164318598785c1d3261ee25db502412b6cccf9
+  OfflineCPA/src/Infrastructure/Data/ImportConfigurations.cs: dcab12a9e4ec604cd77ac8fa57b7892344848e0d
   OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs: c450984054e681bdd8bc27c348be7cd0d5ac91e8
+  OfflineCPA/src/Infrastructure/Migrations/20261203023143_PaperTemplates.cs: 90f27f8d1d235e945f7215cc4a6d67c95d147e80
   OfflineCPA/src/Infrastructure/Migrations/20261127185050_TaxLineIds.cs: 02788d132741c47b24d2ac28336dfd1dfb4ff246
   docs/ledger.md: 2eba6c35c8c780c81a1572e5362ff66584445921
 ---
@@ -30,7 +31,7 @@ Two stores can sit behind this model. With `ConnectionStrings:DefaultConnection`
 
 `Ledger_model_matches_the_snapshot` asserts `HasPendingModelChanges()` is false. The comment says it does not open a database (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs#L133-L142). Server mode calls `Database.Migrate()` at startup only when the Postgres store is registered; with no connection string the encrypted SQLite store migrates when the books first open, so a created, locked vault does not stop the host from starting (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L189-L200).
 
-`StatementImport` adds the tables for import batches, staged rows, and CSV mapping profiles (repo: OfflineCPA/src/Infrastructure/Migrations/20261127054233_StatementImport.cs#L1-L20); their EF configuration lives in its own file (repo: OfflineCPA/src/Infrastructure/Data/ImportConfigurations.cs#L1-L56). See [[statement-import]].
+`StatementImport` adds the tables for import batches, staged rows, and CSV mapping profiles (repo: OfflineCPA/src/Infrastructure/Migrations/20261127054233_StatementImport.cs#L1-L20); their EF configuration lives in its own file (repo: OfflineCPA/src/Infrastructure/Data/ImportConfigurations.cs#L1-L36). See [[statement-import]]. `PaperTemplates` adds the `PaperTemplates` and `PaperRecords` tables, copies every `CsvMappingProfiles` row into a `statement` template (name from `BankName`, fields by header name), and drops the old profile table, in both stores (repo: OfflineCPA/src/Infrastructure/Migrations/20261203023143_PaperTemplates.cs#L80-L108). See [[paper-inbox]].
 
 `Vendors` creates the vendor table: name, the 1099 flag, tax ID kind, last four, fingerprint, and the sealed tax ID. The fingerprint index is not unique (repo: OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs#L14-L35) (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L114-L122).
 

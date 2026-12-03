@@ -1,0 +1,65 @@
+using Application.Papers.Model;
+using Domain.Entities;
+
+namespace Application.Papers.Ports;
+
+/// <summary>One field a kind needs or accepts on a paper.</summary>
+public sealed record PaperField(string Name, bool Needed, string Meaning, PaperFieldType Type);
+
+public enum PaperFieldType
+{
+    Date,
+    Text,
+    Amount,
+    Number,
+    Balance
+}
+
+/// <summary>A detector's verdict: a score from 0 to 100 and evidence sentences that hold no value from the paper.</summary>
+public sealed record KindSuggestion(int Score, IReadOnlyList<string> Evidence);
+
+/// <summary>One typed record: field name to the masked text read for it.</summary>
+public sealed record KindRecord(IReadOnlyDictionary<string, string> Values);
+
+public enum PaperCheckStatus
+{
+    Passed,
+    Warning
+}
+
+/// <summary>One check result. A warning never silently drops a row.</summary>
+public sealed record PaperCheck(string Title, PaperCheckStatus Status, string Detail);
+
+/// <summary>
+/// Port for one kind of paper (statement, receipt, trip log, expense report).
+/// The pipeline calls <see cref="Score"/> to suggest, <see cref="BuildRecords"/>
+/// after the person maps a template, and <see cref="Check"/> before Add. Kinds
+/// are rules, never AI: the person always confirms.
+/// </summary>
+public interface IPaperKind
+{
+    string Id { get; }
+
+    string DisplayName { get; }
+
+    /// <summary>Where confirmed records go, shown on the kind list, such as "Goes to: Sort and post".</summary>
+    string DestinationLabel { get; }
+
+    /// <summary>False for a stub that is listed as "Coming next" and cannot be picked.</summary>
+    bool Enabled { get; }
+
+    IReadOnlyList<PaperField> Fields { get; }
+
+    KindSuggestion Score(PaperDocument document);
+
+    /// <summary>Pre-selects a column for each field from header words. A guess is only a guess.</summary>
+    IReadOnlyDictionary<string, FieldMapEntry?> GuessMap(IReadOnlyList<string> headers)
+        => MapGuesser.Guess(Fields, headers);
+
+    /// <summary>Maps the document's rows through the template into typed records.</summary>
+    IReadOnlyList<KindRecord> BuildRecords(PaperDocument document, PaperTemplate template);
+
+    /// <summary>The kind's own checks over the built records; existing staged rows feed the duplicate check.</summary>
+    IReadOnlyList<PaperCheck> Check(PaperDocument document, PaperTemplate template,
+        IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows);
+}

@@ -4,9 +4,11 @@ import { api } from './api';
 export interface VaultStatus {
   created: boolean;
   unlocked: boolean;
+  /** False until the first status read resolves. */
+  loaded: boolean;
 }
 
-const locked: VaultStatus = { created: false, unlocked: false };
+const locked: VaultStatus = { created: false, unlocked: false, loaded: false };
 
 let status: VaultStatus = locked;
 let loaded = false;
@@ -51,7 +53,7 @@ export function refreshVaultStatus(): Promise<void> {
   const ticket = ++generation;
   return api<VaultStatus>('/vault/status')
     .then((next) => {
-      if (ticket === generation) emit({ created: next.created, unlocked: next.unlocked });
+      if (ticket === generation) emit({ created: next.created, unlocked: next.unlocked, loaded: true });
     })
     .catch(() => {
       // A failed read leaves the last state. The seal stays locked until a read works.

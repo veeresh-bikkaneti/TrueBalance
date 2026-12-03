@@ -1,0 +1,169 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PapersScreen } from './PapersScreen';
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+interface Call {
+  url: string;
+  method: string;
+  body: unknown;
+}
+
+function install(handler: (call: Call) => Response) {
+  const calls: Call[] = [];
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET';
+    const body = init?.body ? JSON.parse(String(init.body)) : null;
+    const call = { url, method, body };
+    calls.push(call);
+    return handler(call);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return calls;
+}
+
+const paperRow = {
+  id: 'p1',
+  fileName: 'statement.csv',
+  format: 'csv',
+  read: 'done',
+  mask: 'done',
+  identify: 'needsYou',
+  layout: 'notReached',
+  ready: 'notReached',
+  suggestedKindId: 'statement',
+  suggestedScore: 94,
+  matchedTemplateName: null,
+  status: 'Needs you',
+  errorMessage: null,
+};
+
+const preview = {
+  lines: [{ text: 'Statement Period 01/01/2026', page: 1, line: 1 }],
+  tables: [
+    {
+      headers: ['Date', 'Description', 'Amount', 'Balance'],
+      rows: [
+        [
+          { text: '01/02/2026', page: 1, row: 2, column: 0 },
+          { text: 'Coffee shop', page: 1, row: 2, column: 1 },
+          { text: '-4.50', page: 1, row: 2, column: 2 },
+          { text: '995.50', page: 1, row: 2, column: 3 },
+        ],
+        [
+          { text: '01/05/2026', page: 1, row: 3, column: 0 },
+          { text: 'Client payment', page: 1, row: 3, column: 1 },
+          { text: '200.00', page: 1, row: 3, column: 2 },
+          { text: '1195.50', page: 1, row: 3, column: 3 },
+        ],
+      ],
+    },
+  ],
+  warnings: [],
+  suggestions: [
+    {
+      kindId: 'statement',
+      displayName: 'Bank or card statement',
+      enabled: true,
+      score: 94,
+      evidence: ['A date column in the table.'],
+      destinationLabel: 'Goes to: Sort and post',
+      fields: [
+        { name: 'date', needed: true, meaning: 'The day the line posted.', type: 'Date' },
+        { name: 'description', needed: true, meaning: 'What the line was for.', type: 'Text' },
+        { name: 'amount', needed: true, meaning: 'The signed amount.', type: 'Amount' },
+        { name: 'balance', needed: false, meaning: 'The running balance.', type: 'Balance' },
+      ],
+      guessedMap: { date: { column: 0 }, description: { column: 1 }, amount: { column: 2 }, balance: { column: 3 } },
+    },
+    {
+      kindId: 'receipt',
+      displayName: 'Receipt',
+      enabled: false,
+      score: 0,
+      evidence: ['Coming next.'],
+      destinationLabel: 'Goes to: Expenses (coming next)',
+      fields: [],
+      guessedMap: {},
+    },
+  ],
+};
+
+const review = {
+  templateName: 'My bank',
+  matchedTemplate: false,
+  records: [
+    { values: { date: '01/02/2026', description: 'Coffee shop', amount: '-4.50', balance: '995.50' } },
+    { values: { date: '01/05/2026', description: 'Client payment', amount: '200.00', balance: '1195.50' } },
+    { values: { date: '01/10/2026', description: 'Payroll', amount: '-500.00', balance: '695.50' } },
+  ],
+  checks: [{ title: 'Balance adds up', status: 'Passed', detail: 'The running balance matches the amounts.' }],
+  addCount: 3,
+  destinationLabel: 'Goes to: Sort and post',
+  primaryLabel: 'Add 3 entries to the ledger',
+};
+
+describe('PapersScreen', () => {
+  it('renders the inbox stages from the API and the batch counts', async () => {
+    install((call) => {
+      if (call.url === '/api/papers') return json([paperRow]);
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    const row = await screen.findByText('statement.csv');
+    expect(row).toBeTruthy();
+    const bar = screen.getByLabelText('Stages');
+    expect(bar.querySelectorAll('.seg.done').length).toBe(2);
+    expect(bar.querySelectorAll('.seg.needs').length).toBe(1);
+    expect(bar.querySelectorAll('.seg.idle').length).toBe(2);
+    expect(screen.getByText(/Need you: 1/)).toBeTruthy();
+    expect(screen.getByText(/Ready: 0/)).toBeTruthy();
+  });
+
+  it('lights a column when its field row is focused on the layout screen', async () => {
+    install((call) => {
+      if (call.url === '/api/papers') return json([paperRow]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/kind') return json({ id: 'p1', kindId: 'statement', layoutStage: 'needsYou', readyStage: 'notReached', templateId: null });
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+    fireEvent.click(await screen.findByRole('button', { name: /Confirm: Bank or card statement/ }));
+    const fieldRow = (await screen.findByLabelText('Column for amount')).closest('.field-row') as HTMLElement;
+    fireEvent.focus(fieldRow);
+    await waitFor(() => {
+      expect(document.querySelectorAll('td.lit').length).toBeGreaterThan(0);
+      expect(document.querySelector('th.lit-head')).toBeTruthy();
+    });
+  });
+
+  it('shows the exact count on the check screen primary button and posts it', async () => {
+    const calls = install((call) => {
+      if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/review') return json(review);
+      if (call.url === '/api/ledger/balances') return json([{ accountId: 'a1', code: '1000', name: 'Checking' }]);
+      if (call.url === '/api/papers/p1/add') return json({ destination: 'import', batchId: 'b1', added: 3 });
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+    const button = await screen.findByRole('button', { name: 'Add 3 entries to the ledger' });
+    expect(button).toBeTruthy();
+    const accountSelect = screen.getByLabelText('Bank account');
+    await screen.findByRole('option', { name: '1000 Checking' });
+    fireEvent.change(accountSelect, { target: { value: 'a1' } });
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(calls.some((c) => c.url === '/api/papers/p1/add' && c.method === 'POST' && (c.body as { bankAccountId: string }).bankAccountId === 'a1')).toBe(true);
+    });
+    expect(await screen.findByText(/Added 3 to the import batch/)).toBeTruthy();
+  });
+});

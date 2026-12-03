@@ -59,9 +59,9 @@ export function PrivacyScreen({ routes }: { routes: readonly Route[] }) {
   const [loading, setLoading] = useState(false);
   const [looked, setLooked] = useState(false);
   const ids = rememberedUploads();
-  const step3 = routes.find((route) => route.step === 3);
-  const step5 = routes.find((route) => route.step === 5);
-  const step2 = routes.find((route) => route.step === 2);
+  const step3 = routes.find((route) => route.path === '/intake');
+  const step5 = routes.find((route) => route.path === '/imports');
+  const step2 = routes.find((route) => route.path === '/vault');
 
   const load = async () => {
     if (ids.length === 0) return;

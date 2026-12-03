@@ -4,7 +4,7 @@ import type { Route } from '../../shared/route';
 import { SortScreen } from './SortScreen';
 
 const routes: Route[] = [
-  { path: '/vault', label: 'Lock them', order: 20, step: 2, component: () => null },
+  { path: '/vault', label: 'Lock them', order: 20, section: 'setup', icon: () => null, component: () => null },
 ];
 
 const account = { accountId: 'cccccccc-cccc-cccc-cccc-cccccccccccc', code: '5000', name: 'Rent', balance: 0 };
@@ -53,20 +53,19 @@ describe('SortScreen', () => {
 
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain('No statement rows were found.');
-    expect((screen.getByRole('button', { name: 'Looks right, remember it' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Looks right, import it' }) as HTMLButtonElement).disabled).toBe(true);
     expect(calls.some((call) => call.method === 'PUT')).toBe(false);
     expect(calls.some((call) => call.url.endsWith('/import'))).toBe(false);
     expect(calls.find((call) => call.url.includes('layout-preview'))?.url).toBe('/api/imports/batch-1/layout-preview');
   });
 
-  it('previews, then saves the profile and imports with the right bodies', async () => {
+  it('previews, then imports the batch with the right body, saving no profile', async () => {
     const calls = install((call) => {
       if (call.url === '/api/imports' && call.method === 'GET') return json([{ id: 'batch-1', extension: '.csv', status: 0 }]);
       if (call.url === '/api/ledger/balances') return json([bank, account]);
       if (call.url === '/api/imports/batch-1/layout-preview') {
         return json({ layout: { amountLayout: 'Signed', debitsCarryMinus: false }, balanceCheck: 'Passed', balanceBacksIt: true, rows: [], balanceMeaning: 'Available' });
       }
-      if (call.url === '/api/imports/profiles' && call.method === 'PUT') return json({ saved: true });
       if (call.url === '/api/imports/batch-1/import' && call.method === 'POST') return json({ rows: 1 });
       if (call.url === '/api/imports/batch-1/rows') {
         return json([{
@@ -82,26 +81,12 @@ describe('SortScreen', () => {
     fireEvent.change(screen.getByLabelText('Bank name'), { target: { value: 'Sample Bank' } });
     fireEvent.change(screen.getByLabelText('Bank account'), { target: { value: bank.accountId } });
     fireEvent.click(screen.getByRole('button', { name: 'Preview the layout' }));
-    await waitFor(() => expect((screen.getByRole('button', { name: 'Looks right, remember it' }) as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(screen.getByRole('button', { name: 'Looks right, remember it' }));
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Looks right, import it' }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Looks right, import it' }));
 
     await screen.findByText('Coffee');
-    const saved = calls.find((call) => call.method === 'PUT');
-    expect(saved?.url).toBe('/api/imports/profiles');
-    expect(saved?.body).toEqual({
-      bankName: 'Sample Bank',
-      columns: {
-        date: 'date',
-        description: 'description',
-        amount: 'amount',
-        debit: null,
-        credit: null,
-        balance: 'balance',
-        dateFormat: null,
-        amountLayout: 'Signed',
-        debitsCarryMinus: false,
-      },
-    });
+    expect(calls.some((call) => call.method === 'PUT')).toBe(false);
+    expect(calls.some((call) => call.url.includes('/imports/profiles'))).toBe(false);
     const imported = calls.find((call) => call.url === '/api/imports/batch-1/import');
     expect(imported?.body).toEqual({
       bankAccountId: bank.accountId,

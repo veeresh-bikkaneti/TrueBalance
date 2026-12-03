@@ -11,7 +11,7 @@ const folder: Route = {
   path: '/folder',
   label: 'Choose a folder',
   order: 30,
-  step: 3,
+  section: 'main', icon: () => null,
   component: () => null,
 };
 

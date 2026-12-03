@@ -6,6 +6,7 @@ using Backend.Services;
 using Domain.Enums;
 using Infrastructure.Data;
 using Infrastructure.Options;
+using Infrastructure.Papers.Readers;
 using Infrastructure.Services;
 using Infrastructure.Vault;
 using Microsoft.EntityFrameworkCore;
@@ -134,7 +135,7 @@ public sealed class VaultTests : IDisposable
         var account = LedgerTestData.Checking();
         db.Add(account);
         db.SaveChanges();
-        var importers = new IStatementImporter[] { new CsvStatementImporter() };
+        var importers = new IStatementImporter[] { new ReaderStatementImporter(new CsvPaperReader(), ".csv") };
 
         var refusals = new[]
         {
@@ -148,7 +149,7 @@ public sealed class VaultTests : IDisposable
 
         Assert.All(refusals, e => Assert.Equal(Locked, Assert.IsType<VaultLockedException>(e).Message));
         Assert.Equal(ImportBatchStatus.Queued, Assert.Single(db.ImportBatches).Status);
-        Assert.Empty(db.CsvMappingProfiles);
+        Assert.Empty(db.PaperTemplates);
     }
 
     [Fact]
@@ -161,7 +162,7 @@ public sealed class VaultTests : IDisposable
         var database = Guid.NewGuid().ToString();
         var services = new ServiceCollection();
         services.AddSingleton<IDocumentVault>(vault);
-        services.AddSingleton<IStatementImporter, CsvStatementImporter>();
+        services.AddSingleton<IStatementImporter>(new ReaderStatementImporter(new CsvPaperReader(), ".csv"));
         services.AddSingleton<IClock, SystemClock>();
         services.AddDbContext<OfflineCPADbContext>(o => o.UseInMemoryDatabase(database));
         services.AddScoped<IImportStore, EfImportStore>();
@@ -196,7 +197,7 @@ public sealed class VaultTests : IDisposable
         var store = new EfImportStore(db);
         var batchId = await new QueueImport(store, new SystemClock()).HandleAsync(stored.Id, stored.Extension);
 
-        var count = await new ImportStatement(store, vault, new IStatementImporter[] { new CsvStatementImporter() }, new MaskingPiiMasker())
+        var count = await new ImportStatement(store, vault, new IStatementImporter[] { new ReaderStatementImporter(new CsvPaperReader(), ".csv") }, new MaskingPiiMasker())
             .HandleAsync(new ImportStatementCommand(batchId, account.Id, "Fake Bank 1", new ConfirmedLayout(AmountLayout.Signed)));
 
         Assert.Equal(2, count);

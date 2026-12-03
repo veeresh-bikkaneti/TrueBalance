@@ -9,7 +9,6 @@ import {
   listRows,
   postRow,
   previewLayout,
-  saveProfile,
   type AccountBalance,
   type ImportBatch,
   type LayoutPreview,
@@ -49,7 +48,7 @@ function money(value: number): string {
 }
 
 function Problem({ message, routes }: { message: string; routes: readonly Route[] }) {
-  const step2 = routes.find((route) => route.step === 2);
+  const step2 = routes.find((route) => route.path === '/vault');
   return (
     <p role="alert" className="imports-error">
       {message}{' '}
@@ -90,7 +89,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   const [discarded, setDiscarded] = useState(false);
   const [discardError, setDiscardError] = useState<string | null>(null);
 
-  const vendors = routes.find((route) => route.step === 6);
+  const vendors = routes.find((route) => route.path === '/vendors');
   const openBatch = batches?.find((batch) => batch.id === openId) ?? null;
 
   useEffect(() => {
@@ -183,7 +182,6 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     const mapped = columns();
     const layout = { amountLayout: mapped.amountLayout, debitsCarryMinus: mapped.debitsCarryMinus };
     try {
-      await saveProfile({ bankName, columns: mapped });
       await importBatch(openId, { bankAccountId, bankName, layout });
       setBroughtIn(true);
       await loadRows(openId);
@@ -333,7 +331,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
               Preview the layout
             </button>
             <button type="submit" disabled={!previewOk || busy || bankName.trim() === '' || bankAccountId === ''}>
-              Looks right, remember it
+              Looks right, import it
             </button>
           </div>
         </form>

@@ -5,6 +5,7 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.Ledger;
 using Infrastructure.Data;
+using Infrastructure.Papers.Readers;
 using Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using TrueBalance.Tests.Ledger;
@@ -43,7 +44,7 @@ public sealed class ImportFlowTests : IDisposable
         var store = new EfImportStore(db);
         var id = await new QueueImport(store, new SystemClock()).HandleAsync(Guid.NewGuid(), ".csv");
         var useCase = new ImportStatement(store, new PathVault(_path),
-            new IStatementImporter[] { new CsvStatementImporter() }, new MaskingPiiMasker());
+            new IStatementImporter[] { new ReaderStatementImporter(new CsvPaperReader(), ".csv") }, new MaskingPiiMasker());
         await useCase.HandleAsync(new ImportStatementCommand(id, _bank.Id, "Fake Bank 1", Signed));
         return id;
     }
@@ -145,7 +146,7 @@ public sealed class ImportFlowTests : IDisposable
         var store = new EfImportStore(db);
         var id = await new QueueImport(store, new SystemClock()).HandleAsync(Guid.NewGuid(), ".csv");
         var useCase = new ImportStatement(store, new PathVault(_path),
-            new IStatementImporter[] { new CsvStatementImporter() }, new MaskingPiiMasker());
+            new IStatementImporter[] { new ReaderStatementImporter(new CsvPaperReader(), ".csv") }, new MaskingPiiMasker());
         var command = new ImportStatementCommand(id, _bank.Id, "Fake Bank 1", Signed);
         await File.WriteAllTextAsync(_path, "wrong,headers\n1,2\n");
         await Assert.ThrowsAsync<LedgerRuleException>(() => useCase.HandleAsync(command));
@@ -165,7 +166,7 @@ public sealed class ImportFlowTests : IDisposable
     public async Task Parse_errors_name_row_and_column_but_never_the_value(string csv, string column)
     {
         await File.WriteAllTextAsync(_path, csv);
-        var ex = await Assert.ThrowsAsync<StatementParseException>(() => new CsvStatementImporter().ParseAsync(new MemoryStream(File.ReadAllBytes(_path)), null));
+        var ex = await Assert.ThrowsAsync<StatementParseException>(() => new ReaderStatementImporter(new CsvPaperReader(), ".csv").ParseAsync(new MemoryStream(File.ReadAllBytes(_path)), null));
         Assert.Equal($"Row 2, column '{column}': the value could not be read.", ex.Message);
     }
 
@@ -173,13 +174,13 @@ public sealed class ImportFlowTests : IDisposable
     public async Task Debit_columns_are_money_out_and_ofx_sgml_and_xml_parse()
     {
         await File.WriteAllTextAsync(_path, "date,description,debit,credit\n2026-06-15,a,5.25,\n2026-06-15,b,,7\n");
-        var csv = await new CsvStatementImporter().ParseAsync(new MemoryStream(File.ReadAllBytes(_path)), null);
+        var csv = await new ReaderStatementImporter(new CsvPaperReader(), ".csv").ParseAsync(new MemoryStream(File.ReadAllBytes(_path)), null);
         Assert.Equal(new[] { -5.25m, 7m }, csv.Rows.Select(r => r.Amount));
 
         await File.WriteAllTextAsync(_path,
             "<BANKACCTFROM><ACCTID>000</BANKACCTFROM><BANKTRANLIST>\n<STMTTRN>\n<DTPOSTED>20260615120000\n<TRNAMT>-12.30\n<NAME>Fake Vendor 1\n</STMTTRN>\n" +
             "<STMTTRN><DTPOSTED>20260616</DTPOSTED><TRNAMT>4.00</TRNAMT><MEMO>A &amp; B</MEMO></STMTTRN></BANKTRANLIST>");
-        var ofx = await new OfxStatementImporter().ParseAsync(new MemoryStream(File.ReadAllBytes(_path)), null);
+        var ofx = await new ReaderStatementImporter(new OfxPaperReader(), ".ofx").ParseAsync(new MemoryStream(File.ReadAllBytes(_path)), null);
         Assert.Equal(new[] { -12.30m, 4.00m }, ofx.Rows.Select(r => r.Amount));
         Assert.Equal(new[] { "Fake Vendor 1", "A & B" }, ofx.Rows.Select(r => r.Description));
         Assert.False(ofx.IsExperimental);

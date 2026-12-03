@@ -1,6 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { resetVaultStatusForTests } from './shared/vaultStatus';
+
 import App from './App';
 
 beforeEach(() => {
@@ -14,12 +17,15 @@ afterEach(() => {
 });
 
 describe('App', () => {
-  it('shows Home at #/ with the app name and the path', () => {
+  it('shows Home at #/ with the app mark and the left menu', () => {
     window.location.hash = '#/';
     render(<App />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'TrueBalance' })).toBeTruthy();
-    expect(screen.getByRole('navigation', { name: 'Setup path' })).toBeTruthy();
+    expect(screen.getAllByText('TrueBalance').length).toBeGreaterThan(0);
+    const nav = screen.getByRole('navigation', { name: 'Menu' });
+    expect(within(nav).getByRole('link', { name: /Home/ })).toBeTruthy();
+    expect(within(nav).getByText('Setup')).toBeTruthy();
+    expect(screen.getByText(/Your screens/)).toBeTruthy();
   });
 
   it('shows the not-found page at #/nowhere', () => {

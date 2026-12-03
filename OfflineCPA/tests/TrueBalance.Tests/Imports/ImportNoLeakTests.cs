@@ -3,6 +3,7 @@ using Application.Interfaces;
 using Domain.Ledger;
 using Infrastructure.Data;
 using Infrastructure.Options;
+using Infrastructure.Papers.Readers;
 using Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using TrueBalance.Tests.Ledger;
@@ -32,7 +33,7 @@ public class ImportNoLeakTests
             var store = new EfImportStore(db);
             var masker = new MaskingPiiMasker();
             var import = new ImportStatement(store, vault,
-                new IStatementImporter[] { new CsvStatementImporter(), new OfxStatementImporter() }, masker);
+                new IStatementImporter[] { new ReaderStatementImporter(new CsvPaperReader(), ".csv"), new ReaderStatementImporter(new OfxPaperReader(), ".ofx") }, masker);
 
             async Task<Guid> QueueAsync(string content)
             {

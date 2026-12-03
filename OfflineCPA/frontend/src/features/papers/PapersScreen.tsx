@@ -1,0 +1,592 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ApiError, api } from '../../shared/api';
+import {
+  STAGES,
+  STAGE_LABELS,
+  addPaper,
+  listPapers,
+  previewPaper,
+  reviewPaper,
+  saveTemplate,
+  setKind,
+  uploadPapers,
+  type FieldMapEntryDto,
+  type PaperRow,
+  type Preview,
+  type Review,
+  type Suggestion,
+} from './api';
+import './papers.css';
+
+type Step = 'inbox' | 'kind' | 'layout' | 'review';
+type Filter = 'all' | 'Needs you' | 'Ready' | "Can't read";
+
+const FILTERS: Filter[] = ['all', 'Needs you', 'Ready', "Can't read"];
+const FORMATS = ['.pdf', '.docx', '.html', '.txt', '.csv', '.ofx', '.qfx'];
+const DATE_STYLES = ['Auto', 'yyyy-MM-dd', 'MM/dd/yyyy', 'dd/MM/yyyy'];
+const AMOUNT_LAYOUTS = ['Signed', 'SignedReversed', 'DebitCredit', 'Indicator'];
+
+const errorText = (error: unknown) =>
+  error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
+
+function stageClass(state: string): string {
+  switch (state) {
+    case 'done':
+      return 'seg done';
+    case 'needsYou':
+      return 'seg needs';
+    case 'failed':
+      return 'seg failed';
+    default:
+      return 'seg idle';
+  }
+}
+
+function tagClass(format: string): string {
+  switch (format) {
+    case 'pdf':
+      return 'ftag pdf';
+    case 'csv':
+      return 'ftag csv';
+    case 'word':
+      return 'ftag docx';
+    case 'html':
+      return 'ftag html';
+    default:
+      return 'ftag txt';
+  }
+}
+
+interface Account {
+  accountId: string;
+  code: string;
+  name: string;
+}
+
+export function PapersScreen() {
+  const [step, setStep] = useState<Step>('inbox');
+  const [papers, setPapers] = useState<PaperRow[]>([]);
+  const [filter, setFilter] = useState<Filter>('all');
+  const [selected, setSelected] = useState<string | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [kind, setKindState] = useState<string>('');
+  const [map, setMap] = useState<Record<string, FieldMapEntryDto | null>>({});
+  const [options, setOptions] = useState({ dateStyle: 'Auto', amountLayout: 'Signed' });
+  const [templateName, setTemplateName] = useState('');
+  const [review, setReview] = useState<Review | null>(null);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [accountId, setAccountId] = useState('');
+  const [activeField, setActiveField] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState('');
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      setPapers(await listPapers());
+      setError('');
+    } catch (err) {
+      setError(errorText(err));
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const openPaper = async (row: PaperRow) => {
+    setSelected(row.id);
+    setDone('');
+    try {
+      const p = await previewPaper(row.id);
+      setPreview(p);
+      const suggested = p.suggestions.find((s) => s.enabled) ?? p.suggestions[0];
+      if (suggested) {
+        setKindState(row.suggestedKindId ?? suggested.kindId);
+        setMap(suggested.guessedMap ?? {});
+      }
+      if (row.identify === 'needsYou') setStep('kind');
+      else if (row.layout === 'needsYou') setStep('layout');
+      else if (row.ready === 'needsYou') {
+        setReview(await reviewPaper(row.id));
+        setStep('review');
+        void loadAccounts();
+      }
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
+
+  const onFiles = async (files: FileList | File[]) => {
+    try {
+      await uploadPapers(Array.from(files));
+      await refresh();
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
+
+  const confirmKind = async () => {
+    if (!selected) return;
+    try {
+      const result = await setKind(selected, kind);
+      if (result.layoutStage === 'done') {
+        setReview(await reviewPaper(selected));
+        setStep('review');
+      } else {
+        setStep('layout');
+      }
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
+
+  const saveAndReview = async () => {
+    if (!selected) return;
+    try {
+      await saveTemplate(selected, {
+        name: templateName,
+        fieldMap: map,
+        options: {
+          dateStyle: options.dateStyle === 'Auto' ? null : options.dateStyle,
+          amountLayout: options.amountLayout,
+          debitsCarryMinus: false,
+          balanceMeaning: 'FromAccountType',
+        },
+      });
+      setReview(await reviewPaper(selected));
+      setStep('review');
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
+
+  const loadAccounts = async () => {
+    try {
+      setAccounts(await api<Account[]>('/ledger/balances'));
+    } catch {
+      setAccounts([]);
+    }
+  };
+
+  const confirmAdd = async () => {
+    if (!selected) return;
+    try {
+      const result = await addPaper(selected, accountId || null);
+      setDone(`Added ${result.added} to the import batch. Sort and post shows them now.`);
+      setStep('inbox');
+      await refresh();
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
+
+  const suggestion: Suggestion | undefined = preview?.suggestions.find((s) => s.kindId === kind);
+  const visible = papers.filter((p) => filter === 'all' || p.status === filter);
+  const counts = {
+    ready: papers.filter((p) => p.status === 'Ready').length,
+    need: papers.filter((p) => p.status === 'Needs you').length,
+    cant: papers.filter((p) => p.status === "Can't read").length,
+  };
+
+  const table = preview?.tables[0];
+  const sampleRow = table?.rows[1] ?? [];
+
+  return (
+    <div className="papers">
+      {error && (
+        <p role="alert" className="error-line">
+          {error}
+        </p>
+      )}
+      {done && <p className="ok-line">{done}</p>}
+
+      {step === 'inbox' && (
+        <div className="inbox">
+          <div
+            className="dropzone"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              void onFiles(e.dataTransfer.files);
+            }}
+          >
+            <span className="drop-icon" aria-hidden>
+              ⇪
+            </span>
+            <strong>Drop files here</strong>
+            <span className="muted">
+              Or press Ctrl O. Web links are never opened: save the page to your PC first, then drop the file.
+            </span>
+            <span className="fmt-chips">
+              {FORMATS.map((f) => (
+                <code key={f} className="fmt-chip">
+                  {f}
+                </code>
+              ))}
+              <code className="fmt-chip dashed">photos, later</code>
+            </span>
+            <button type="button" className="btn btn-primary" onClick={() => fileInput.current?.click()}>
+              Choose files
+            </button>
+            <input
+              ref={fileInput}
+              type="file"
+              multiple
+              accept={FORMATS.join(',')}
+              aria-label="Choose paper files"
+              hidden
+              onChange={(e) => {
+                if (e.target.files) void onFiles(e.target.files);
+                e.target.value = '';
+              }}
+            />
+          </div>
+
+          <div className="filters" role="group" aria-label="Filter papers">
+            {FILTERS.map((f) => {
+              const count =
+                f === 'all' ? papers.length : f === 'Needs you' ? counts.need : f === 'Ready' ? counts.ready : counts.cant;
+              return (
+                <button
+                  key={f}
+                  type="button"
+                  className={filter === f ? 'fchip active' : 'fchip'}
+                  aria-pressed={filter === f}
+                  onClick={() => setFilter(f)}
+                >
+                  {f === 'all' ? `All (${count})` : `${f} (${count})`}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="inbox-cols">
+            <ul className="paper-list">
+              {visible.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    className={p.status === 'Needs you' ? 'paper-row needsyou' : 'paper-row'}
+                    onClick={() => void openPaper(p)}
+                  >
+                    <span className={tagClass(p.format)}>{p.format.toUpperCase()}</span>
+                    <span className="mono pname">{p.fileName}</span>
+                    <span className="pmeta">
+                      {p.suggestedKindId ? `Suggested: ${p.suggestedKindId}` : 'Not identified yet'}
+                      {p.matchedTemplateName ? ` · ${p.matchedTemplateName}` : ''}
+                      {p.errorMessage ? ` · ${p.errorMessage}` : ''}
+                    </span>
+                    <span className="stagebar" aria-label="Stages">
+                      {STAGES.map((s, i) => (
+                        <span key={s} className={stageClass(p[s])} title={STAGE_LABELS[i]} />
+                      ))}
+                    </span>
+                    <span className={`status-pill ${p.status === 'Ready' ? 'ok' : p.status === "Can't read" ? 'bad' : 'warn'}`}>
+                      {p.status}
+                    </span>
+                  </button>
+                </li>
+              ))}
+              {visible.length === 0 && <li className="muted">No papers here yet.</li>}
+            </ul>
+
+            <aside className="batch-col">
+              <h2>This batch</h2>
+              <p>Ready: {counts.ready}</p>
+              <p>Need you: {counts.need}</p>
+              <p>Can't read: {counts.cant}</p>
+              <h2>Masked before saving</h2>
+              <p className="muted">Originals stay in your encrypted books folder. Nothing leaves this PC.</p>
+            </aside>
+          </div>
+        </div>
+      )}
+
+      {step === 'kind' && preview && (
+        <div className="kind-step">
+          <h2>What is it?</h2>
+          <div className="kind-cols">
+            <div className="preview-pane">
+              {preview.lines.map((l) => (
+                <p key={`${l.page}:${l.line}`} className="mono pline">
+                  {l.text}
+                </p>
+              ))}
+              {table && (
+                <table className="preview-table">
+                  <thead>
+                    <tr>
+                      {table.headers.map((h, i) => (
+                        <th key={i}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {table.rows.slice(0, 12).map((row, ri) => (
+                      <tr key={ri}>
+                        {row.map((c) => (
+                          <td key={c.column}>{c.text}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+            <div
+              className="kind-list"
+              role="radiogroup"
+              aria-label="Kind of paper"
+              onKeyDown={(e) => {
+                const n = Number(e.key);
+                const s = preview.suggestions[n - 1];
+                if (s && s.enabled) setKindState(s.kindId);
+              }}
+            >
+              {suggestion && (
+                <div className="suggested panel-card">
+                  <strong>Suggested: {suggestion.displayName}</strong>
+                  <span className="status-pill ok">{suggestion.score}% sure</span>
+                  <ul>
+                    {suggestion.evidence.map((ev) => (
+                      <li key={ev}>{ev}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {preview.suggestions.map((s, i) => (
+                <button
+                  key={s.kindId}
+                  type="button"
+                  role="radio"
+                  aria-checked={s.kindId === kind}
+                  className="kind-row"
+                  disabled={!s.enabled}
+                  onClick={() => setKindState(s.kindId)}
+                >
+                  <span>
+                    {i + 1}. {s.displayName}
+                    {!s.enabled && <em> Coming next</em>}
+                  </span>
+                  <span className="muted">{s.destinationLabel}</span>
+                  <span className="confbar">
+                    <span style={{ width: `${s.score}%` }} />
+                  </span>
+                  <span className="mono muted">{s.score}%</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                className="tax-row"
+                disabled
+              >
+                Tax form — W-2, W-9 and 1099 have their own step.
+              </button>
+              <button type="button" className="btn btn-primary" onClick={() => void confirmKind()}>
+                Confirm: {suggestion?.displayName ?? 'this kind'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {step === 'layout' && preview && suggestion && table && (
+        <div className="layout-step">
+          <p className="banner accent">
+            {review?.matchedTemplate
+              ? `Matches “${review.templateName}”.`
+              : 'New layout. TrueBalance guessed every column below from the headings. Check them, name it, done.'}
+          </p>
+          <div className="layout-cols">
+            <div className="preview-pane sheet">
+              {preview.lines.map((l) => (
+                <p key={`${l.page}:${l.line}`} className="mono pline">
+                  {l.text}
+                </p>
+              ))}
+              <table className="preview-table">
+                <thead>
+                  <tr>
+                    {table.headers.map((h, i) => (
+                      <th
+                        key={i}
+                        className={activeField && map[activeField]?.column === i ? 'lit-head' : ''}
+                        style={
+                          (activeField && map[activeField]?.column === i
+                            ? { '--fcol': `var(--f${(i % 7) + 1})` }
+                            : undefined) as React.CSSProperties | undefined
+                        }
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {table.rows.slice(0, 12).map((row, ri) => (
+                    <tr key={ri}>
+                      {row.map((c) => (
+                        <td
+                          key={c.column}
+                          className={activeField && map[activeField]?.column === c.column ? 'lit' : ''}
+                          style={
+                            (activeField && map[activeField]?.column === c.column
+                              ? { '--fcol': `var(--f${(c.column % 7) + 1})` }
+                              : undefined) as React.CSSProperties | undefined
+                          }
+                        >
+                          {c.text}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="field-list">
+              {suggestion.fields.map((f, fi) => (
+                <div
+                  key={f.name}
+                  className="field-row"
+                  style={{ '--fcol': `var(--f${(fi % 7) + 1})` } as React.CSSProperties}
+                  onMouseEnter={() => setActiveField(f.name)}
+                  onFocus={() => setActiveField(f.name)}
+                  onMouseLeave={() => setActiveField(null)}
+                  onBlur={() => setActiveField(null)}
+                >
+                  <span className="fcol-sq" />
+                  <strong>{f.name}</strong>
+                  {f.needed && <span className="status-pill warn">needed</span>}
+                  <span className="muted">{f.meaning}</span>
+                  <label>
+                    Column
+                    <select
+                      aria-label={`Column for ${f.name}`}
+                      value={map[f.name]?.column ?? ''}
+                      onChange={(e) =>
+                        setMap({
+                          ...map,
+                          [f.name]: e.target.value === '' ? null : { column: Number(e.target.value) },
+                        })
+                      }
+                    >
+                      <option value="">Not on this paper</option>
+                      {table.headers.map((h, i) => (
+                        <option key={i} value={i}>
+                          {i}: {h}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <span className="mono muted">e.g. {sampleRow[map[f.name]?.column ?? -1]?.text ?? '—'}</span>
+                </div>
+              ))}
+              <label>
+                Date style
+                <select
+                  aria-label="Date style"
+                  value={options.dateStyle}
+                  onChange={(e) => setOptions({ ...options, dateStyle: e.target.value })}
+                >
+                  {DATE_STYLES.map((d) => (
+                    <option key={d}>{d}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Amount layout
+                <select
+                  aria-label="Amount layout"
+                  value={options.amountLayout}
+                  onChange={(e) => setOptions({ ...options, amountLayout: e.target.value })}
+                >
+                  {AMOUNT_LAYOUTS.map((a) => (
+                    <option key={a}>{a}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Template name
+                <input
+                  aria-label="Template name"
+                  placeholder="Your own name for it"
+                  value={templateName}
+                  onChange={(e) => setTemplateName(e.target.value)}
+                />
+              </label>
+              <span className="muted">Saved on this PC only.</span>
+              <button type="button" className="btn btn-primary" onClick={() => void saveAndReview()}>
+                Save template and read
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {step === 'review' && review && (
+        <div className="review-step">
+          <div className="check-cards">
+            {review.checks.map((c) => (
+              <div key={c.title} className={c.status === 'Passed' ? 'check-card' : 'check-card warn'}>
+                <strong>{c.title}</strong>
+                <span className={`status-pill ${c.status === 'Passed' ? 'ok' : 'warn'}`}>{c.status}</span>
+                <p className="muted">{c.detail}</p>
+              </div>
+            ))}
+          </div>
+          <table className="data-grid">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Description</th>
+                <th>Amount</th>
+                <th>Balance</th>
+              </tr>
+            </thead>
+            <tbody>
+              {review.records.map((r, i) => (
+                <tr key={i}>
+                  <td className="mono">{r.values.date ?? ''}</td>
+                  <td>{r.values.description ?? ''}</td>
+                  <td className="mono">{r.values.amount ?? ''}</td>
+                  <td className="mono">{r.values.balance ?? ''}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="total-row">
+                <td colSpan={2}>Total</td>
+                <td className="mono">
+                  {review.records
+                    .reduce((sum, r) => sum + Number(r.values.amount ?? 0), 0)
+                    .toFixed(2)}
+                </td>
+                <td />
+              </tr>
+            </tfoot>
+          </table>
+          <label>
+            Bank account for these lines
+            <select
+              aria-label="Bank account"
+              value={accountId}
+              onFocus={() => void loadAccounts()}
+              onChange={(e) => setAccountId(e.target.value)}
+            >
+              <option value="">Pick the bank account…</option>
+              {accounts.map((a) => (
+                <option key={a.accountId} value={a.accountId}>
+                  {a.code} {a.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" className="btn btn-primary" onClick={() => void confirmAdd()}>
+            {review.primaryLabel}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

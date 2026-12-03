@@ -7,6 +7,7 @@ using Application.Uploads;
 using Application.Vendors;
 using Backend.Endpoints;
 using Infrastructure.Data;
+using Infrastructure.Data.Sqlite;
 using Infrastructure.Options;
 using Infrastructure.Vault;
 using Infrastructure.Vendors;
@@ -124,22 +125,10 @@ public sealed class VendorTests : IDisposable
 
     private async Task<OfflineCPADbContext> MigratedSqliteAsync()
     {
-        var options = new DbContextOptionsBuilder<OfflineCPADbContext>().UseSqlite($"Data Source={DbPath}").Options;
-        var db = new OfflineCPADbContext(options);
+        var options = new DbContextOptionsBuilder<SqliteOfflineCPADbContext>().UseSqlite($"Data Source={DbPath}").Options;
+        var db = new SqliteOfflineCPADbContext(options);
         var migrations = db.Database.GetMigrations().ToList();
-        Assert.Contains("Vendors", migrations[^1], StringComparison.Ordinal);
-        await db.Database.ExecuteSqlRawAsync("""
-            CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
-                "MigrationId" TEXT NOT NULL CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY,
-                "ProductVersion" TEXT NOT NULL
-            );
-            """);
-        foreach (var id in migrations.Take(migrations.Count - 1))
-        {
-            await db.Database.ExecuteSqlInterpolatedAsync(
-                $"""INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES ({id}, {"8.0.10"})""");
-        }
-
+        Assert.Contains("PaperTemplates", migrations[^1], StringComparison.Ordinal);
         await db.Database.MigrateAsync();
         return db;
     }

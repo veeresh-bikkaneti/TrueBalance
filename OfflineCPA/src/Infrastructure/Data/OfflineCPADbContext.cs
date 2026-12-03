@@ -17,17 +17,19 @@ public class OfflineCPADbContext : DbContext
     public DbSet<LedgerAuditRecord> LedgerAuditRecords { get; set; } = null!;
     public DbSet<ImportBatch> ImportBatches { get; set; } = null!;
     public DbSet<StagedRow> StagedRows { get; set; } = null!;
-    public DbSet<CsvMappingProfile> CsvMappingProfiles { get; set; } = null!;
     public DbSet<BookSettings> BookSettings { get; set; } = null!;
     public DbSet<MileageLogEntry> MileageLog { get; set; } = null!;
     public DbSet<Vendor> Vendors { get; set; } = null!;
+    public DbSet<PaperTemplate> PaperTemplates { get; set; } = null!;
+    public DbSet<PaperRecord> PaperRecords { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfiguration(new ImportBatchConfiguration());
         modelBuilder.ApplyConfiguration(new StagedRowConfiguration());
-        modelBuilder.ApplyConfiguration(new CsvMappingProfileConfiguration());
+        modelBuilder.ApplyConfiguration(new PaperTemplateConfiguration());
+        modelBuilder.ApplyConfiguration(new PaperRecordConfiguration());
 
         modelBuilder.Entity<Account>(entity =>
         {

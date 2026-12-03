@@ -1,11 +1,15 @@
 import type { Route } from '../../shared/route';
+
+import { LockIcon } from '../../shared/icons';
+
 import { VaultScreen } from './VaultScreen';
 
 export const route: Route = {
   path: '/vault',
-  label: 'Lock them',
-  order: 20,
-  step: 2,
+  label: 'Lock and privacy',
+  order: 200,
+  section: 'setup',
+  icon: LockIcon,
   footer: { networkCalls: 0 },
   component: VaultScreen,
 };

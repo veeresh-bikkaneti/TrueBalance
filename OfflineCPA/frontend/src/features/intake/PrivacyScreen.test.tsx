@@ -6,8 +6,8 @@ import { clearRememberedUploads, rememberUploads } from './handoff';
 import { PrivacyScreen } from './PrivacyScreen';
 
 const routes: Route[] = [
-  { path: '/intake', label: 'Choose a folder', order: 30, step: 3, component: () => null },
-  { path: '/imports', label: 'Sort and post', order: 50, step: 5, component: () => null },
+  { path: '/intake', label: 'Choose a folder', order: 30, section: 'main', icon: () => null, component: () => null },
+  { path: '/imports', label: 'Sort and post', order: 50, section: 'main', icon: () => null, component: () => null },
 ];
 
 const tally = { found: 1, masked: 1 };

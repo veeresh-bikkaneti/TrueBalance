@@ -12,7 +12,7 @@ const step2: Route = {
   path: '/vault',
   label: 'Lock them',
   order: 20,
-  step: 2,
+  section: 'setup', icon: () => null,
   component: () => null,
 };
 

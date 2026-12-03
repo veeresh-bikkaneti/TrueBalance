@@ -4,7 +4,7 @@ checked:
   OfflineCPA/src/Application/Interfaces/IDocumentVault.cs: 8d3b7ddb7f73004bd41d40945ee4c05cac3b97ea
   OfflineCPA/src/Application/Uploads/StoredUpload.cs: d0f89183d09d583b499dbb4352993efda461b885
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
-  OfflineCPA/src/Infrastructure/Options/UploadOptions.cs: 9ae8e83707e682d5fbaa3750ff62686ca5174e68
+  OfflineCPA/src/Infrastructure/Options/UploadOptions.cs: fc001e7133419e9f39b450e2ec17defc33b9f264
   OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: ed5597384422c563393b95422f981c2d9dfd9d7b
   OfflineCPA/src/Infrastructure/Vault/VaultModule.cs: c2262c2a53bcd338af103e0879133fdcea1a6212
   OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 0b5148f920a80d068e3b0b98aba8e95c5403318e
@@ -13,9 +13,9 @@ checked:
   OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
   OfflineCPA/src/Infrastructure/Services/PdfFileParser.cs: b269b192cbf46fbd51d256ac9404d0be8f8b31df
   OfflineCPA/src/Backend/Services/LocalFileProcessorService.cs: 386a38d5ea989a34871a17c5bc3c26a2d4626304
-  OfflineCPA/tests/TrueBalance.Tests/SecureUploadStoreTests.cs: 1466e7c579a91cd7d48c19b61ff6db726aed373b
+  OfflineCPA/tests/TrueBalance.Tests/SecureUploadStoreTests.cs: e7abee5785bce00869b0ed039773a11fcfb5aa48
   OfflineCPA/tests/TrueBalance.Tests/FolderWatchLogTests.cs: 233e7d97e6762cc53b49014f64494eb1031c6230
-  OfflineCPA/tests/TrueBalance.Tests/Vault/VaultTests.cs: 6047014d8e6f8dfd43cb0c562f10f28293a4df6e
+  OfflineCPA/tests/TrueBalance.Tests/Vault/VaultTests.cs: e4a0ae2b52e53e98b621c74d038804318ea30c11
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultPassphraseTests.cs: d97c3a30d288898337afaaefdbcf0a38a0c7edc5
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultRecoveryTests.cs: 55b68c7804f6ef6a156b571f70ccbdfaca00f0cd
   OfflineCPA/src/Application/Interfaces/IVaultControl.cs: c6cfc23f63f2bf8bab03a9cbb5c125c410561da7
@@ -51,6 +51,8 @@ An unlocked vault, given its passphrase again, can make a recovery code: 128 ran
 `GET /api/vault/status` reports whether a vault exists and whether it is open. `POST /api/vault/setup` sets the first passphrase and refuses a second one. `POST /api/vault/lock` drops the data key from memory. Unlock still creates the vault on first use (repo: OfflineCPA/src/Application/Interfaces/IVaultControl.cs#L6-L20) (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L462-L502). Routes: `GET /api/vault/status`, `POST /api/vault/setup`, `POST /api/vault/lock`, `POST /api/vault/unlock`, `POST /api/vault/change-passphrase`, `POST /api/vault/recovery-code`, `POST /api/vault/recover` and `POST /api/vault/purge-originals`, all on the vault endpoint module (repo: OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs#L21-L86). Purge needs a confirmation and an unlocked vault, returns an IRS retention warning, and deletes stored documents only (repo: OfflineCPA/src/Application/Uploads/PurgeOriginals.cs#L8-L19). See [[vendors]] for tax IDs sealed with the same key.
 
 ## Entry points
+
+The paper inbox stores dropped files through the same vault path with the allow list extended to `.docx`, `.html`, `.htm` and `.txt`, then reads and masks them behind `IPaperReader`; see [[paper-inbox]] (repo: OfflineCPA/src/Infrastructure/Options/UploadOptions.cs#L11-L28).
 
 `POST /api/upload` stores the file through the vault and, when an importer supports the extension, queues an import batch (repo: OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs#L16-L52). Form bodies stay in memory so no plain temporary file is written (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L141-L149).
 

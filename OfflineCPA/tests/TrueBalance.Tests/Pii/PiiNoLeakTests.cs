@@ -1,3 +1,4 @@
+using Infrastructure.Papers.Readers;
 using System.Net.Http.Json;
 using System.Net.Http.Headers;
 using Backend.Endpoints;
@@ -30,9 +31,9 @@ public class PiiNoLeakTests
         var masker = new MaskingPiiMasker();
 
         builder.Services.AddSingleton<Application.Interfaces.IDocumentVault>(new FakeVault());
-        builder.Services.AddSingleton<Application.Interfaces.IStatementImporter, Infrastructure.Services.CsvStatementImporter>();
-        builder.Services.AddSingleton<Application.Interfaces.IStatementImporter, Infrastructure.Services.OfxStatementImporter>();
-        builder.Services.AddSingleton<Application.Interfaces.IStatementImporter, Infrastructure.Services.PdfFileParser>();
+        builder.Services.AddSingleton<Application.Interfaces.IStatementImporter>(new ReaderStatementImporter(new CsvPaperReader(), ".csv"));
+        builder.Services.AddSingleton<Application.Interfaces.IStatementImporter>(new ReaderStatementImporter(new OfxPaperReader(), ".ofx"));
+        builder.Services.AddSingleton<Application.Interfaces.IStatementImporter>(new ReaderStatementImporter(new PdfPaperReader(), ".pdf"));
         builder.Services.AddSingleton<Application.Interfaces.IPiiMasker>(masker);
         var databaseName = $"pii-no-leak-{Guid.NewGuid():N}";
         builder.Services.AddDbContext<OfflineCPADbContext>(options => options.UseInMemoryDatabase(databaseName));

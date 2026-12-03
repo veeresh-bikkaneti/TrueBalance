@@ -5,6 +5,7 @@ using Application.Interfaces;
 using Application.Privacy;
 using Application.Uploads;
 using Backend.Endpoints;
+using Infrastructure.Papers.Readers;
 using Infrastructure.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -112,7 +113,7 @@ public class PrivacyCheckTests
         builder.WebHost.UseTestServer();
         builder.Services.AddSingleton<IDocumentVault>(vault);
         builder.Services.AddSingleton<IPiiMasker>(new MaskingPiiMasker());
-        builder.Services.AddSingleton<IStatementImporter>(new CsvStatementImporter());
+        builder.Services.AddSingleton<IStatementImporter>(new ReaderStatementImporter(new CsvPaperReader(), ".csv"));
         new PrivacyEndpoints().AddServices(builder.Services);
         await using var app = builder.Build();
         new PrivacyEndpoints().Map(app);

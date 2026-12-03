@@ -1,0 +1,113 @@
+import type { SVGProps } from 'react';
+
+type IconProps = SVGProps<SVGSVGElement>;
+
+/** Every icon is drawn in-repo: a 24x24 grid, currentColor strokes, no fill, no downloads. */
+function base(props: IconProps): SVGProps<SVGSVGElement> {
+  return {
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.7,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    'aria-hidden': true,
+    ...props,
+  };
+}
+
+/** The app mark in the title bar: a rounded square with a tick. */
+export function AppMark(props: IconProps) {
+  return (
+    <svg {...base(props)} className={`appmark${props.className ? ` ${props.className}` : ''}`}>
+      <rect x="3" y="3" width="18" height="18" rx="5.5" />
+      <path d="M8.2 12.4l2.6 2.6 5-5.8" />
+    </svg>
+  );
+}
+
+export function HomeIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 11l8-7 8 7" />
+      <path d="M6.2 9.4V20h11.6V9.4" />
+      <path d="M10 20v-5h4v5" />
+    </svg>
+  );
+}
+
+export function FolderIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M3.5 7.2a2 2 0 0 1 2-2h4.2l2 2.4h6.8a2 2 0 0 1 2 2v8.2a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
+    </svg>
+  );
+}
+
+export function ShieldIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M12 3.2l6.8 2.7v5.2c0 4.3-2.9 7.2-6.8 8.7-3.9-1.5-6.8-4.4-6.8-8.7V5.9z" />
+      <path d="M9.3 12l2 2 3.6-4.2" />
+    </svg>
+  );
+}
+
+export function LedgerIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M6.5 3.5H20v17H7a2.5 2.5 0 0 1-2.5-2.5v-12A2.5 2.5 0 0 1 6.5 3.5z" />
+      <path d="M4.5 18.5A2.5 2.5 0 0 1 7 16h13" />
+      <path d="M9 8h7M9 11.5h4.5" />
+    </svg>
+  );
+}
+
+export function VendorsIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="9" cy="8.3" r="3.1" />
+      <path d="M3.4 19.5c.6-3.2 2.9-4.9 5.6-4.9s5 1.7 5.6 4.9" />
+      <path d="M15.4 5.5a3.1 3.1 0 0 1 0 5.7" />
+      <path d="M17.3 14.9c1.9.6 3.1 2 3.5 4.1" />
+    </svg>
+  );
+}
+
+export function LockIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="4.8" y="10.4" width="14.4" height="9.6" rx="2.6" />
+      <path d="M8 10.4V7.9a4 4 0 0 1 8 0v2.5" />
+      <circle cx="12" cy="15.2" r="1.4" />
+    </svg>
+  );
+}
+
+export function BooksIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M5 4.5h13.5V19H7a2 2 0 0 0-2 2z" />
+      <path d="M5 21v-16.5" />
+      <path d="M8.5 8.5h6.5M8.5 12h4.5" />
+    </svg>
+  );
+}
+
+export function InboxIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M3.5 13.5 5.6 5.8a2 2 0 0 1 1.9-1.5h9a2 2 0 0 1 1.9 1.5l2.1 7.7" />
+      <path d="M3.5 13.5h5l1.3 2.2h4.4l1.3-2.2h5v5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
+    </svg>
+  );
+}
+
+export function TemplateIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="4.5" y="3.5" width="15" height="17" rx="2.2" />
+      <path d="M8 8h8M8 12h8M8 16h4.5" />
+    </svg>
+  );
+}

@@ -1,8 +1,8 @@
 using System.Text;
 using Application.Interfaces;
+using Application.Papers.Ports;
 using Application.Privacy;
 using Application.Uploads;
-using Infrastructure.Services;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Backend.Endpoints;
@@ -63,15 +63,29 @@ public sealed class PrivacyEndpoints : IEndpointModule
     }
 }
 
-/// <summary>Reads upload text with the statement and PDF parsers. Registered here so the host file stays untouched.</summary>
-public sealed class StoredUploadText(IEnumerable<IStatementImporter> importers) : IUploadText
+/// <summary>Reads upload text with the paper readers and the statement importers. Registered here so the host file stays untouched.</summary>
+public sealed class StoredUploadText(IEnumerable<IStatementImporter> importers, IEnumerable<IPaperReader> readers) : IUploadText
 {
     public async Task<string?> ReadAsync(Stream content, string extension, CancellationToken cancellationToken)
     {
         if (extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase))
         {
-            var pdf = importers.OfType<PdfFileParser>().FirstOrDefault() ?? new PdfFileParser();
-            return await pdf.ExtractTextAsync(content, cancellationToken);
+            var paperReader = readers.FirstOrDefault(r => r.SupportsExtension(extension));
+            if (paperReader is null)
+            {
+                return null;
+            }
+
+            try
+            {
+                var document = await paperReader.ReadAsync(content, extension, cancellationToken);
+                return string.Join('\n', document.Lines.Select(line => line.Text));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // A scan or a refusal has no text to check.
+                return null;
+            }
         }
 
         if (!IsStatementText(extension))
