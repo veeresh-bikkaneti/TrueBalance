@@ -4,14 +4,17 @@ import { ApiError } from '../../shared/api';
 
 import { listNetworkAttempts, type NetworkAttempts } from './api';
 
+import { BackupsTab } from './BackupsTab';
+
 import { APP_VERSION } from '../../shared/version';
 
 import './settings.css';
 
-type Tab = 'network' | 'about';
+type Tab = 'network' | 'backups' | 'about';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'network', label: 'Network' },
+  { id: 'backups', label: 'Backups' },
   { id: 'about', label: 'About' },
 ];
 
@@ -107,6 +110,8 @@ export function SettingsScreen() {
           )}
         </div>
       )}
+
+      {tab === 'backups' && <BackupsTab />}
 
       {tab === 'about' && (
         <div className="settings-panel" role="tabpanel" id="settings-panel-about" aria-labelledby="settings-tab-about">
