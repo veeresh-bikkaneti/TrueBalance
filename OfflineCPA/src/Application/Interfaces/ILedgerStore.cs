@@ -1,4 +1,5 @@
 using Domain.Entities;
+using Domain.Enums;
 
 namespace Application.Interfaces;
 
@@ -13,6 +14,8 @@ public interface ILedgerStore
     /// <summary>Posted and reversed ledger lines in the date range, flattened for read-only reports.</summary>
     Task<IReadOnlyList<LedgerLine>> GetLedgerLinesAsync(DateOnly from, DateOnly to, CancellationToken ct = default);
     Task AppendAuditAsync(LedgerAuditRecord record, CancellationToken ct = default);
+    /// <summary>Audit rows for the given actions, newest first, at most <paramref name="take"/> rows.</summary>
+    Task<IReadOnlyList<LedgerAuditRecord>> GetAuditRecordsAsync(IReadOnlyList<LedgerAction> actions, int take, CancellationToken ct = default);
     Task SaveChangesAsync(CancellationToken ct = default);
 }
 

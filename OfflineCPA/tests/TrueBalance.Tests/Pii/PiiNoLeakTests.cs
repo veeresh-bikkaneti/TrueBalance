@@ -45,6 +45,7 @@ public class PiiNoLeakTests
 
         builder.Services.AddScoped<Application.Interfaces.ILedgerStore, Infrastructure.Data.EfLedgerStore>();
         builder.Services.AddSingleton<Application.Interfaces.IClock, Infrastructure.Services.SystemClock>();
+        builder.Services.AddScoped<Application.Ledger.IDomainEventDispatcher, Application.Ledger.DomainEventDispatcher>();
         builder.Services.AddScoped<Application.Ledger.CreateDraftEntry>();
         builder.Services.AddScoped<Application.Ledger.PostEntry>();
         builder.Services.AddScoped<Application.Ledger.ReverseEntry>();
@@ -179,7 +180,7 @@ public class PiiNoLeakTests
         var (app, db, _) = BuildApp();
         var period = Domain.Entities.Period.Create(
             $"Q4 {FakePii.AccountNumberA}", new DateOnly(2024, 10, 1), new DateOnly(2024, 12, 31));
-        period.Lock();
+        period.Lock(new DateTime(2024, 12, 31, 23, 59, 59, DateTimeKind.Utc));
         period.PullEvents();
         db.Add(period);
         db.SaveChanges();

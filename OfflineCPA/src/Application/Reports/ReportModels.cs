@@ -9,7 +9,8 @@ public enum ReportKind
     TaxLineSummary,
     ReceiptsIndex,
     MileageLog,
-    ExpenseList
+    ExpenseList,
+    Vendor1099Summary
 }
 
 /// <summary>Which report to build and for which tax year. Free text is always masked.</summary>

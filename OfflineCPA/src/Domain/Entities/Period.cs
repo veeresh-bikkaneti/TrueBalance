@@ -12,6 +12,9 @@ public class Period
     public DateOnly StartDate { get; private set; }
     public DateOnly EndDate { get; private set; }
     public bool IsLocked { get; private set; }
+
+    /// <summary>When the period was locked, from the app's clock. Null for periods locked before this was recorded: "Lock time not recorded".</summary>
+    public DateTime? LockedAtUtc { get; private set; }
     public IReadOnlyList<IDomainEvent> DomainEvents => _events;
 
     /// <summary>Copies raised events and clears them so a dispatcher writes each one once.</summary>
@@ -38,13 +41,14 @@ public class Period
     /// <summary>True when the date falls within the period, bounds inclusive.</summary>
     public bool Contains(DateOnly date) => date >= StartDate && date <= EndDate;
 
-    /// <summary>Locks the period. Invariant: a period can be locked only once; there is no unlock.</summary>
+    /// <summary>Locks the period and records when. Invariant: a period can be locked only once; there is no unlock.</summary>
     /// <exception cref="LedgerRuleException">The period is already locked.</exception>
-    public void Lock()
+    public void Lock(DateTime lockedAtUtc)
     {
         if (IsLocked)
             throw new LedgerRuleException($"Period '{Name}' is already locked.");
         IsLocked = true;
+        LockedAtUtc = lockedAtUtc;
         _events.Add(new PeriodLocked(Id));
     }
 }

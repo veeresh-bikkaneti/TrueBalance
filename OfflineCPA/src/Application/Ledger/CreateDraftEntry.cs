@@ -14,12 +14,14 @@ public sealed class CreateDraftEntry
     private readonly ILedgerStore _store;
     private readonly IClock _clock;
     private readonly IPiiMasker _masker;
+    private readonly IDomainEventDispatcher _dispatcher;
 
-    public CreateDraftEntry(ILedgerStore store, IClock clock, IPiiMasker masker)
+    public CreateDraftEntry(ILedgerStore store, IClock clock, IPiiMasker masker, IDomainEventDispatcher dispatcher)
     {
         _store = store;
         _clock = clock;
         _masker = masker;
+        _dispatcher = dispatcher;
     }
 
     public async Task<Guid> HandleAsync(CreateDraftEntryCommand command, CancellationToken ct = default)
@@ -35,7 +37,7 @@ public sealed class CreateDraftEntry
         var entry = JournalEntry.CreateDraft(command.Date, memo, period, postings, now);
 
         await _store.AddEntryAsync(entry, ct);
-        await new DomainEventDispatcher(_store).DispatchAsync(entry.PullEvents(), command.LocalUserId, now, ct);
+        await _dispatcher.DispatchAsync(entry.PullEvents(), command.LocalUserId, now, ct);
         await _store.SaveChangesAsync(ct);
         return entry.Id;
     }

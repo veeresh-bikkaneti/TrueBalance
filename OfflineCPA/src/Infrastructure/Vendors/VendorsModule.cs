@@ -8,5 +8,6 @@ public sealed class VendorsModule : IAdapterModule
     public void Register(IServiceCollection services)
     {
         services.AddScoped<IVendorStore, EfVendorStore>();
+        services.AddScoped<IVendorPaymentStore, EfVendorPaymentStore>();
     }
 }

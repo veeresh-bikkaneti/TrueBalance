@@ -10,12 +10,14 @@ public sealed class ReverseEntry
     private readonly ILedgerStore _store;
     private readonly IClock _clock;
     private readonly IPiiMasker _masker;
+    private readonly IDomainEventDispatcher _dispatcher;
 
-    public ReverseEntry(ILedgerStore store, IClock clock, IPiiMasker masker)
+    public ReverseEntry(ILedgerStore store, IClock clock, IPiiMasker masker, IDomainEventDispatcher dispatcher)
     {
         _store = store;
         _clock = clock;
         _masker = masker;
+        _dispatcher = dispatcher;
     }
 
     /// <returns>The id of the new reversing entry.</returns>
@@ -33,7 +35,7 @@ public sealed class ReverseEntry
         var reversal = entry.Reverse(period, command.ReversalDate, memo, now);
 
         await _store.AddEntryAsync(reversal, ct);
-        await new DomainEventDispatcher(_store).DispatchAsync(entry.PullEvents(), command.LocalUserId, now, ct);
+        await _dispatcher.DispatchAsync(entry.PullEvents(), command.LocalUserId, now, ct);
         await _store.SaveChangesAsync(ct);
         return reversal.Id;
     }

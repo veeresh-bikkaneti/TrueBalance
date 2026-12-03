@@ -29,7 +29,7 @@ public class UseCaseMaskingTests
         var store = StoreWith(period);
         var masker = new MaskingPiiMasker();
 
-        var id = await new CreateDraftEntry(store, new FakeClock(), masker)
+        var id = await new CreateDraftEntry(store, new FakeClock(), masker, new DomainEventDispatcher(store))
             .HandleAsync(new CreateDraftEntryCommand(Day, Memo, period.Id,
                 [new(Expense().Id, 5m, LineMemo), new(Checking().Id, -5m, null)], "local"));
 
@@ -50,7 +50,7 @@ public class UseCaseMaskingTests
         await store.AddEntryAsync(original);
         var masker = new MaskingPiiMasker();
 
-        var id = await new ReverseEntry(store, new FakeClock(), masker)
+        var id = await new ReverseEntry(store, new FakeClock(), masker, new DomainEventDispatcher(store))
             .HandleAsync(new ReverseEntryCommand(original.Id, Day, Memo, "local"));
 
         var reversal = (await store.FindEntryAsync(id))!;
@@ -68,6 +68,7 @@ public class UseCaseMaskingTests
         builder.Services.AddSingleton<IPiiMasker, WrappingMasker>();
         builder.Services.AddSingleton<ILedgerStore>(store);
         builder.Services.AddSingleton<IClock, FakeClock>();
+        builder.Services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         builder.Services.AddScoped<CreateDraftEntry>();
         builder.Services.AddScoped<PostEntry>();
         builder.Services.AddScoped<ReverseEntry>();

@@ -9,6 +9,9 @@ namespace Backend.Endpoints;
 public sealed record UpdateExpenseRequest(Guid? CategoryAccountId, string? Purpose, PersonalCardChoice? PersonalCardChoice,
     Guid? CreditAccountId, PaidWith? PaidWith);
 
+/// <summary>Posting an expense can also link its entry (or the matched one) to a vendor for the 1099 summary.</summary>
+public sealed record PostExpenseRequest(Guid? VendorId = null);
+
 /// <summary>
 /// The expenses routes: list, update (category, purpose, the personal-card choice) and post one as a
 /// balanced ledger entry. Masked text only; "Unlock the books first." while locked.
@@ -33,7 +36,8 @@ public sealed class ExpenseEndpoints : IEndpointModule
                 () => useCase.HandleAsync(new UpdateExpenseCommand(id, request.CategoryAccountId, request.Purpose,
                     request.PersonalCardChoice, request.CreditAccountId, request.PaidWith), ct))).WithName("UpdateExpense");
 
-        app.MapPost("/api/expenses/{id:guid}/post", async (Guid id, PostExpense useCase, IPiiMasker masker, CancellationToken ct)
-            => await MileageEndpoints.RunAsync(masker, () => useCase.HandleAsync(id, ct))).WithName("PostExpense");
+        app.MapPost("/api/expenses/{id:guid}/post", async (Guid id, PostExpenseRequest? request, PostExpense useCase,
+                IPiiMasker masker, CancellationToken ct)
+            => await MileageEndpoints.RunAsync(masker, () => useCase.HandleAsync(id, ct, request?.VendorId))).WithName("PostExpense");
     }
 }

@@ -6,6 +6,7 @@ using Application.Papers;
 using Application.Papers.Model;
 using Application.Papers.Ports;
 using Application.Reports;
+using Application.Vendors;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Ledger;
@@ -653,7 +654,7 @@ public class TripsAndExpensesTests
         Assert.False(expense.ReceiptKept); // not known is never stored as yes
 
         var useCase = new BuildReport(ledger, imports, new FakeSettingsStore2(), new FakeTaxMapCatalog2(), Masker,
-            new FakeMileageLogStore(), expenses);
+            new FakeMileageLogStore(), expenses, Empty1099(ledger));
         var report = await useCase.HandleAsync(new ReportQuery(ReportKind.ExpenseList, 2026));
         Assert.Contains(report.Report.Rows, r => r[5] == "no");
     }
@@ -780,7 +781,7 @@ public class TripsAndExpensesTests
         expenses.Records.Add(e);
 
         var useCase = new BuildReport(ledger, new FakeImportStore(), new FakeSettingsStore2(), new FakeTaxMapCatalog2(),
-            Masker, mileage, expenses);
+            Masker, mileage, expenses, Empty1099(ledger));
 
         var mileageReport = await useCase.HandleAsync(new ReportQuery(ReportKind.MileageLog, 2026));
         Assert.Equal("mileage-log", mileageReport.Report.Name);
@@ -810,11 +811,46 @@ public class TripsAndExpensesTests
             => Task.FromResult<BookSettings?>(new BookSettings { Chart = "s-corporation", TaxYear = 2026 });
     }
 
+    private static Get1099Summary Empty1099(InMemoryLedgerStore ledger)
+        => new(new FakeVendorStore(), ledger, new FakeVendorPaymentStore(), new FakeTaxMapCatalog2());
+
+    private sealed class FakeVendorStore : Application.Vendors.IVendorStore
+    {
+        public Task<IReadOnlyList<Vendor>> ListAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<Vendor>>(Array.Empty<Vendor>());
+        public Task<Vendor?> FindAsync(Guid id, CancellationToken cancellationToken = default)
+            => Task.FromResult<Vendor?>(null);
+        public Task<Vendor?> FindByFingerprintAsync(string fingerprint, CancellationToken cancellationToken = default)
+            => Task.FromResult<Vendor?>(null);
+        public Task AddAsync(Vendor vendor, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task SaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private sealed class FakeVendorPaymentStore : Application.Vendors.IVendorPaymentStore
+    {
+        public Task<VendorPayment?> FindByEntryAsync(Guid entryId, CancellationToken ct = default)
+            => Task.FromResult<VendorPayment?>(null);
+        public Task<IReadOnlyList<VendorPayment>> ListByVendorAsync(Guid vendorId, CancellationToken ct = default)
+            => Task.FromResult<IReadOnlyList<VendorPayment>>(Array.Empty<VendorPayment>());
+        public Task<IReadOnlyList<VendorPayment>> ListAllAsync(CancellationToken ct = default)
+            => Task.FromResult<IReadOnlyList<VendorPayment>>(Array.Empty<VendorPayment>());
+        public Task AddAsync(VendorPayment payment, CancellationToken ct = default) => Task.CompletedTask;
+        public Task RemoveAsync(VendorPayment payment, CancellationToken ct = default) => Task.CompletedTask;
+        public Task SaveAsync(CancellationToken ct = default) => Task.CompletedTask;
+    }
+
     private sealed class FakeTaxMapCatalog2 : ITaxMapCatalog
     {
         public TaxMap Find(string chart, int taxYear) => new(chart, taxYear, new HashSet<string>(), new Dictionary<string, string>(), new Dictionary<string, string>());
         public int LatestYear(string chart) => 2026;
         public IReadOnlyList<int> YearsFor(string chart) => new[] { 2026 };
         public decimal Form1099Threshold(int taxYear) => 2000m;
+
+        public bool TryGetForm1099Threshold(int taxYear, out decimal threshold, out string? sourceUrl)
+        {
+            threshold = 2000m;
+            sourceUrl = "https://www.irs.gov/pub/irs-pdf/i1099mec.pdf";
+            return taxYear == 2026;
+        }
     }
 }

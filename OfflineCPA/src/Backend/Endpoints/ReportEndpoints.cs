@@ -1,6 +1,7 @@
 using Application.Interfaces;
 using Application.Reports;
 using Infrastructure.Data;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Endpoints;
@@ -12,6 +13,8 @@ public sealed class ReportEndpoints : IEndpointModule
     public void AddServices(IServiceCollection services)
     {
         services.AddScoped<BuildReport>();
+        // BuildReport's 1099 vendor summary reads through this use case; the vendor module registers it too.
+        services.TryAddScoped<Application.Vendors.Get1099Summary>();
     }
 
     public void Map(IEndpointRouteBuilder app)
@@ -33,7 +36,8 @@ public sealed class ReportEndpoints : IEndpointModule
                 return Results.BadRequest(new
                 {
                     error = masker.Mask($"Unknown report '{name}'. Supported: trial-balance, profit-and-loss, " +
-                                        "balance-sheet, general-ledger, tax-lines, receipts-index, mileage-log, expense-list.")
+                                        "balance-sheet, general-ledger, tax-lines, receipts-index, mileage-log, expense-list, " +
+                                        "vendor-1099-summary.")
                 });
             }
 
@@ -78,6 +82,7 @@ public sealed class ReportEndpoints : IEndpointModule
             "receipts-index" => ReportKind.ReceiptsIndex,
             "mileage-log" => ReportKind.MileageLog,
             "expense-list" => ReportKind.ExpenseList,
+            "vendor-1099-summary" => ReportKind.Vendor1099Summary,
             _ => (ReportKind)(-1)
         };
         return (int)kind >= 0;
