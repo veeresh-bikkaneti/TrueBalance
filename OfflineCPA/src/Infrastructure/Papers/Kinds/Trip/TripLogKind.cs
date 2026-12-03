@@ -1,0 +1,163 @@
+using Application.Papers;
+using Application.Papers.Model;
+using Application.Papers.Ports;
+using Domain.Entities;
+
+namespace Infrastructure.Papers.Kinds.Trip;
+
+/// <summary>
+/// The trip log kind: a log of business trips (CSV, text, Word or PDF). Rule-based detector,
+/// template-mapped records, and the odometer, purpose and personal-trip checks. Rules, never AI.
+/// Fields follow IRS Publication 463 chapter 5: the date of each use, the business destination,
+/// the business purpose, and the mileage for each business use [Moderate 1/1, irs.gov/publications/p463 ch. 5].
+/// TrueBalance never computes a deduction or a mileage rate; the person's tax preparer uses the log.
+/// </summary>
+public sealed class TripLogKind : IPaperKind
+{
+    public const string KindId = "trip-log";
+
+    public string Id => KindId;
+    public string DisplayName => "Trip log (mileage)";
+    public string DestinationLabel => "Goes to: Mileage log";
+    public bool Enabled => true;
+
+    public string AddLabel(int count) => $"Add {count} trips to the mileage log";
+
+    public IReadOnlyList<PaperField> Fields { get; } = new[]
+    {
+        new PaperField("date", true, "The day of the trip.", PaperFieldType.Date),
+        new PaperField("destination", true, "Where you went.", PaperFieldType.Text),
+        new PaperField("purpose", true, "The business purpose of the trip.", PaperFieldType.Text),
+        new PaperField("miles", false, "Miles driven, when the log gives miles directly.", PaperFieldType.Number),
+        new PaperField("odometerStart", false, "Odometer at the start, when the log gives readings.", PaperFieldType.Number),
+        new PaperField("odometerEnd", false, "Odometer at the end, when the log gives readings.", PaperFieldType.Number),
+        new PaperField("startingPoint", false, "Where the trip started.", PaperFieldType.Text),
+        new PaperField("vehicle", false, "Which vehicle was used.", PaperFieldType.Text),
+        new PaperField("personal", false, "A flag column marking personal trips.", PaperFieldType.Text)
+    };
+
+    private static readonly string[] MilesWords = { "miles", "mileage", "odometer" };
+    private static readonly string[] DestinationWords = { "destination", "where to", "to", "where" };
+    private static readonly string[] PurposeWords = { "purpose", "business purpose", "reason" };
+    private static readonly string[] DateWords = { "date", "day", "trip date" };
+    private static readonly string[] VehicleWords = { "vehicle", "car" };
+
+    public KindSuggestion Score(PaperDocument document)
+    {
+        var evidence = new List<string>();
+        var table = document.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault();
+        if (table is null || table.Rows.Count == 0)
+            return new KindSuggestion(0, new[] { "No table was found on this paper." });
+
+        var headers = table.Headers.Select(h => h.Trim().ToLowerInvariant()).ToList();
+        bool Has(string[] words) => headers.Any(h => words.Any(h.Contains));
+        var score = 0;
+        if (Has(MilesWords)) { score += 35; evidence.Add("A miles or odometer column."); }
+        if (Has(DestinationWords)) { score += 20; evidence.Add("A destination column."); }
+        if (Has(PurposeWords)) { score += 20; evidence.Add("A business purpose column."); }
+        if (Has(DateWords)) { score += 15; evidence.Add("A date column."); }
+        if (Has(VehicleWords)) { score += 5; evidence.Add("A vehicle column."); }
+        if (table.Rows.Count >= 2) { score += 5; evidence.Add("Several rows in one table."); }
+        return new KindSuggestion(Math.Min(100, score), evidence);
+    }
+
+    public IReadOnlyList<KindRecord> BuildRecords(PaperDocument document, PaperTemplate template)
+    {
+        var table = document.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault()
+            ?? throw new PaperReadException("No table was found on this paper.");
+        var map = FieldMapEntry.ParseFieldMap(template.FieldMapJson);
+        var columns = new Dictionary<string, int?>();
+        foreach (var field in Fields)
+        {
+            map.TryGetValue(field.Name, out var entry);
+            columns[field.Name] = entry?.ResolveColumn(table.Headers);
+        }
+
+        var records = new List<KindRecord>();
+        foreach (var row in table.Rows)
+        {
+            string? Cell(int? column) => column is { } c && c < row.Count ? row[c].Text : null;
+            var values = Fields.ToDictionary(f => f.Name, f => Cell(columns[f.Name]) ?? string.Empty);
+            // A row with no date and no miles or odometer reading is not a trip.
+            if (string.IsNullOrWhiteSpace(values["date"])
+                && string.IsNullOrWhiteSpace(values["miles"])
+                && string.IsNullOrWhiteSpace(values["odometerStart"])
+                && string.IsNullOrWhiteSpace(values["odometerEnd"]))
+                continue;
+            records.Add(new KindRecord(values));
+        }
+        return records;
+    }
+
+    public IReadOnlyList<PaperCheck> Check(PaperDocument document, PaperTemplate template,
+        IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows)
+    {
+        var options = PaperOptions.Parse(template.OptionsJson);
+        var trips = records.Select(r => Parse(r, options)).ToList();
+        var checks = new List<PaperCheck>();
+
+        // Odometer adds up: each trip's end is at or below the next trip's start, and miles equal end minus start.
+        var ordered = trips.OrderBy(t => t.Date).ThenBy(t => t.Start).ToList();
+        var odometerProblems = 0;
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            var t = ordered[i];
+            if (t.HasOdometer && Math.Round(t.End - t.Start, 1) != Math.Round(t.Miles, 1)) odometerProblems++;
+            if (i + 1 < ordered.Count && t.HasOdometer && ordered[i + 1].HasOdometer && t.End > ordered[i + 1].Start)
+                odometerProblems++;
+        }
+        checks.Add(odometerProblems == 0
+            ? new PaperCheck("Odometer adds up", PaperCheckStatus.Passed, "Miles match the odometer readings, with no gaps or overlaps.")
+            : new PaperCheck("Odometer adds up", PaperCheckStatus.Warning,
+                $"{odometerProblems} trip(s) have miles that do not equal end minus start, or an overlap with the next trip. Review them before adding."));
+
+        // Every business trip has a business purpose; a missing one blocks Add until fixed or left out.
+        var missingPurpose = trips.Count(t => !t.IsPersonal && string.IsNullOrWhiteSpace(t.Purpose));
+        checks.Add(missingPurpose == 0
+            ? new PaperCheck("Every business trip has a purpose", PaperCheckStatus.Passed, "Each business trip names its business purpose.")
+            : new PaperCheck("Every business trip has a purpose", PaperCheckStatus.Warning,
+                $"{missingPurpose} business trip(s) have no purpose. Type one on the check screen or leave that trip out; Add stays blocked until then."));
+
+        // Personal trips stay out of business miles.
+        var personal = trips.Count(t => t.IsPersonal);
+        checks.Add(new PaperCheck("Personal trips left out", PaperCheckStatus.Passed,
+            personal == 0 ? "No trips are marked personal."
+                : $"{personal} trip(s) are marked personal and stay out of business miles."));
+
+        var businessMiles = Math.Round(trips.Where(t => !t.IsPersonal).Sum(t => t.Miles), 1);
+        checks.Add(new PaperCheck("Business miles", PaperCheckStatus.Passed,
+            $"{businessMiles:0.0} business miles across {trips.Count(t => !t.IsPersonal)} trips. TrueBalance keeps the log; it never computes a deduction or a rate."));
+
+        return checks;
+    }
+
+    /// <summary>Parses one record into a typed trip. Miles come from the miles column, or end minus start.</summary>
+    public static Trip Parse(KindRecord record, PaperOptions options)
+    {
+        var values = record.Values;
+        if (!StatementKind.DateTryParse(values.GetValueOrDefault("date"), options, out var date))
+            throw new PaperReadException("A row has no readable date.");
+        var hasMiles = KindParsing.NumberTryParse(values.GetValueOrDefault("miles"), out var miles);
+        var hasStart = KindParsing.NumberTryParse(values.GetValueOrDefault("odometerStart"), out var start);
+        var hasEnd = KindParsing.NumberTryParse(values.GetValueOrDefault("odometerEnd"), out var end);
+        if (!hasMiles)
+        {
+            if (!hasStart || !hasEnd)
+                throw new PaperReadException("A row has neither miles nor an odometer start and end.");
+            miles = end - start;
+        }
+        if (!hasStart) start = 0m;
+        if (!hasEnd) end = hasStart ? start + miles : 0m;
+        var purpose = values.GetValueOrDefault("purpose") ?? string.Empty;
+        return new Trip(date, purpose, miles, start, end,
+            values.GetValueOrDefault("destination") ?? string.Empty,
+            values.GetValueOrDefault("startingPoint") ?? string.Empty,
+            values.GetValueOrDefault("vehicle") ?? string.Empty,
+            KindParsing.IsPersonal(purpose, values.GetValueOrDefault("personal")),
+            hasStart && hasEnd);
+    }
+
+    public sealed record Trip(
+        DateOnly Date, string Purpose, decimal Miles, decimal Start, decimal End,
+        string Destination, string StartingPoint, string Vehicle, bool IsPersonal, bool HasOdometer);
+}

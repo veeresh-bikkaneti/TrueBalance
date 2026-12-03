@@ -1,0 +1,176 @@
+using Application.Papers;
+using Application.Papers.Model;
+using Application.Papers.Ports;
+using Domain.Entities;
+using Domain.Enums;
+
+namespace Infrastructure.Papers.Kinds.Expense;
+
+/// <summary>
+/// The expense report kind: a list of expenses (Word, PDF, CSV or a saved web page). Rule-based
+/// detector, template-mapped records, and the total, receipt and personal-card checks. The needed
+/// fields follow irs.gov "What kind of records should I keep" (payee, amount paid, proof of payment,
+/// date incurred, a description) and IRS Publication 583 [Moderate 1/1 each]. The category is never
+/// read from the paper; the person picks it from the chart.
+/// </summary>
+public sealed class ExpenseReportKind : IPaperKind
+{
+    public const string KindId = "expense-report";
+
+    public string Id => KindId;
+    public string DisplayName => "Expense report";
+    public string DestinationLabel => "Goes to: Expenses";
+    public bool Enabled => true;
+
+    public string AddLabel(int count) => $"Add {count} expenses";
+
+    public IReadOnlyList<PaperField> Fields { get; } = new[]
+    {
+        new PaperField("date", true, "The day the expense was paid.", PaperFieldType.Date),
+        new PaperField("paidTo", true, "Who was paid.", PaperFieldType.Text),
+        new PaperField("amount", true, "How much was paid.", PaperFieldType.Amount),
+        new PaperField("purpose", true, "The business purpose.", PaperFieldType.Text),
+        new PaperField("paidWith", false, "Paid with: business card, cash or personal card.", PaperFieldType.Text),
+        new PaperField("receipt", false, "Whether a receipt is kept, yes or no.", PaperFieldType.Text)
+    };
+
+    private static readonly string[] PaidToWords = { "paid to", "payee", "vendor", "paid" };
+    private static readonly string[] AmountWords = { "amount", "amt", "total", "cost" };
+    private static readonly string[] PurposeWords = { "purpose", "business purpose", "description", "details" };
+    private static readonly string[] DateWords = { "date", "paid on", "day" };
+    private static readonly string[] ReceiptWords = { "receipt" };
+    private static readonly string[] ReportWords = { "expense report", "expenses", "expense summary" };
+
+    public KindSuggestion Score(PaperDocument document)
+    {
+        var evidence = new List<string>();
+        var table = document.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault();
+        if (table is null || table.Rows.Count == 0)
+            return new KindSuggestion(0, new[] { "No table was found on this paper." });
+
+        var headers = table.Headers.Select(h => h.Trim().ToLowerInvariant()).ToList();
+        bool Has(string[] words) => headers.Any(h => words.Any(h.Contains));
+        var score = 0;
+        if (Has(PaidToWords)) { score += 30; evidence.Add("A \"paid to\" or payee column."); }
+        if (Has(AmountWords)) { score += 20; evidence.Add("An amount column."); }
+        if (Has(PurposeWords)) { score += 15; evidence.Add("A purpose or description column."); }
+        if (Has(DateWords)) { score += 15; evidence.Add("A date column."); }
+        if (Has(ReceiptWords)) { score += 10; evidence.Add("A receipt column."); }
+        if (document.Lines.Any(l => ReportWords.Any(w => l.Text.ToLowerInvariant().Contains(w))))
+        { score += 10; evidence.Add("Header lines mention an expense report."); }
+        return new KindSuggestion(Math.Min(100, score), evidence);
+    }
+
+    public IReadOnlyList<KindRecord> BuildRecords(PaperDocument document, PaperTemplate template)
+    {
+        var table = document.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault()
+            ?? throw new PaperReadException("No table was found on this paper.");
+        var map = FieldMapEntry.ParseFieldMap(template.FieldMapJson);
+        var columns = new Dictionary<string, int?>();
+        foreach (var field in Fields)
+        {
+            map.TryGetValue(field.Name, out var entry);
+            columns[field.Name] = entry?.ResolveColumn(table.Headers);
+        }
+
+        var records = new List<KindRecord>();
+        foreach (var row in table.Rows)
+        {
+            string? Cell(int? column) => column is { } c && c < row.Count ? row[c].Text : null;
+            var values = Fields.ToDictionary(f => f.Name, f => Cell(columns[f.Name]) ?? string.Empty);
+            // A row with no date and no amount is not an expense line.
+            if (string.IsNullOrWhiteSpace(values["date"]) && string.IsNullOrWhiteSpace(values["amount"]))
+                continue;
+            records.Add(new KindRecord(values));
+        }
+        return records;
+    }
+
+    public IReadOnlyList<PaperCheck> Check(PaperDocument document, PaperTemplate template,
+        IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows)
+    {
+        var options = PaperOptions.Parse(template.OptionsJson);
+        var expenses = records.Select(r => Parse(r, options)).ToList();
+        var checks = new List<PaperCheck>();
+
+        // Total adds up: the rows against the report's own total line, when it has one.
+        decimal? totalLine = null;
+        foreach (var line in document.Lines)
+        {
+            var lower = line.Text.ToLowerInvariant();
+            if (!lower.Contains("total")) continue;
+            var numbers = System.Text.RegularExpressions.Regex.Matches(lower, @"\(?-?[\d,]+(?:\.\d+)?\)?");
+            if (numbers.Count > 0 && KindParsing.NumberTryParse(numbers[^1].Value, out var t)) totalLine = t;
+        }
+        if (totalLine is null)
+        {
+            checks.Add(new PaperCheck("Total adds up", PaperCheckStatus.Passed, "No total line on this paper, so nothing to add up."));
+        }
+        else
+        {
+            var sum = Math.Round(expenses.Sum(e => Math.Abs(e.Amount)), 2);
+            checks.Add(Math.Abs(sum - Math.Abs(totalLine.Value)) <= 0.01m
+                ? new PaperCheck("Total adds up", PaperCheckStatus.Passed, "The rows add up to the report's total.")
+                : new PaperCheck("Total adds up", PaperCheckStatus.Warning,
+                    $"The rows add up to {sum:0.00} but the paper's total line says {Math.Abs(totalLine.Value):0.00}. Review each row before adding."));
+        }
+
+        // Receipts: each row that says no warns; nothing is dropped.
+        var noReceipt = expenses.Count(e => !e.ReceiptKept && e.ReceiptKnown);
+        checks.Add(noReceipt == 0
+            ? new PaperCheck("Receipts", PaperCheckStatus.Passed, "Every row has a receipt, or the paper does not say.")
+            : new PaperCheck("Receipts", PaperCheckStatus.Warning,
+                $"{noReceipt} row(s) say no receipt kept. You can add it now and attach one later."));
+
+        // Paid with a personal card: marked for the person to decide how to record it on the Expenses screen.
+        var personalCard = expenses.Count(e => e.PaidWith == PaidWith.PersonalCard);
+        checks.Add(personalCard == 0
+            ? new PaperCheck("Paid with a personal card", PaperCheckStatus.Passed, "No row was paid with a personal card.")
+            : new PaperCheck("Paid with a personal card", PaperCheckStatus.Warning,
+                $"{personalCard} row(s) were paid with a personal card. Pick \"Pay me back later\" or \"Count it as money I put in\" for each on the Expenses screen."));
+
+        // Every line read: rows with a date and an amount against rows turned into records.
+        var table = document.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault();
+        var lineCount = 0;
+        if (table is not null)
+        {
+            var map = FieldMapEntry.ParseFieldMap(template.FieldMapJson);
+            var dateCol = map.TryGetValue("date", out var de) ? de?.ResolveColumn(table.Headers) : null;
+            var amountCol = map.TryGetValue("amount", out var ae) ? ae?.ResolveColumn(table.Headers) : null;
+            foreach (var row in table.Rows)
+            {
+                string? Cell(int? c) => c is { } i && i < row.Count ? row[i].Text : null;
+                if (StatementKind.DateTryParse(Cell(dateCol), options, out _)
+                    && StatementKind.AmountTryParse(Cell(amountCol), options, out _))
+                    lineCount++;
+            }
+        }
+        checks.Add(lineCount == records.Count
+            ? new PaperCheck("Every line read", PaperCheckStatus.Passed, $"{records.Count} lines became records.")
+            : new PaperCheck("Every line read", PaperCheckStatus.Warning,
+                $"{lineCount} lines have a date and an amount, but {records.Count} became records. Nothing was dropped silently."));
+
+        return checks;
+    }
+
+    public static ParsedExpense Parse(KindRecord record, PaperOptions options)
+    {
+        var values = record.Values;
+        if (!StatementKind.DateTryParse(values.GetValueOrDefault("date"), options, out var date))
+            throw new PaperReadException("A row has no readable date.");
+        if (!StatementKind.AmountTryParse(values.GetValueOrDefault("amount"), options, out var amount))
+            throw new PaperReadException("A row has no readable amount.");
+
+        var paidWithText = (values.GetValueOrDefault("paidWith") ?? string.Empty).ToLowerInvariant();
+        var paidWith = paidWithText.Contains("personal") ? PaidWith.PersonalCard
+            : paidWithText.Contains("cash") ? PaidWith.Cash
+            : PaidWith.BusinessCard; // includes an empty column: card-paid rows usually match a statement line
+        var receiptKnown = KindParsing.YesNo(values.GetValueOrDefault("receipt"), out var receiptYes);
+
+        return new ParsedExpense(date, values.GetValueOrDefault("paidTo") ?? string.Empty,
+            Math.Abs(amount), values.GetValueOrDefault("purpose") ?? string.Empty, paidWith, receiptKnown, receiptYes);
+    }
+
+    public sealed record ParsedExpense(
+        DateOnly Date, string PaidTo, decimal Amount, string Purpose, PaidWith PaidWith, bool ReceiptKnown, bool ReceiptKept);
+}

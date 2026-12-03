@@ -64,7 +64,8 @@ public class ReportTests
     }
 
     private static BuildReport UseCase(InMemoryLedgerStore store, FakeImportStore? imports = null)
-        => new(store, imports ?? new FakeImportStore(), new FakeSettingsStore(), new FakeTaxMapCatalog(), new MaskingPiiMasker());
+        => new(store, imports ?? new FakeImportStore(), new FakeSettingsStore(), new FakeTaxMapCatalog(), new MaskingPiiMasker(),
+            new TrueBalance.Tests.Fakes.FakeMileageLogStore(), new TrueBalance.Tests.Fakes.FakeExpenseStore());
 
     [Fact]
     public async Task Fixed_dataset_produces_known_totals_and_balances()
@@ -222,6 +223,8 @@ public class ReportTests
         builder.Services.AddSingleton<IBookSettingsStore>(new FakeSettingsStore());
         builder.Services.AddSingleton<ITaxMapCatalog>(new FakeTaxMapCatalog());
         builder.Services.AddSingleton<IPiiMasker>(new MaskingPiiMasker());
+        builder.Services.AddSingleton<IMileageLogStore>(new TrueBalance.Tests.Fakes.FakeMileageLogStore());
+        builder.Services.AddSingleton<IExpenseStore>(new TrueBalance.Tests.Fakes.FakeExpenseStore());
         builder.Services.AddSingleton<IReportExporter>(new ReportFileExporter());
         builder.Services.AddScoped<ICpaPacketExporter, CpaPacketExporter>();
         builder.Services.AddDbContext<OfflineCPADbContext>(o => o.UseInMemoryDatabase("report-tests-" + Guid.NewGuid()));
@@ -259,6 +262,8 @@ public class ReportTests
     [InlineData("general-ledger")]
     [InlineData("tax-lines")]
     [InlineData("receipts-index")]
+    [InlineData("mileage-log")]
+    [InlineData("expense-list")]
     public async Task Every_report_masks_a_memo_even_when_the_old_full_tin_switch_is_sent(string name)
     {
         await using var app = await ReportHostAsync(PiiMemo);
@@ -283,7 +288,7 @@ public class ReportTests
     }
 
     [Fact]
-    public async Task The_cpa_packet_lists_six_reports_no_1099_file_and_no_raw_pii()
+    public async Task The_cpa_packet_lists_eight_reports_no_1099_file_and_no_raw_pii()
     {
         await using var app = await ReportHostAsync(PiiMemo);
 
@@ -296,7 +301,8 @@ public class ReportTests
         using var archive = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
         var expected = new[]
             {
-                "trial-balance", "profit-and-loss", "balance-sheet", "general-ledger", "tax-lines", "receipts-index"
+                "trial-balance", "profit-and-loss", "balance-sheet", "general-ledger", "tax-lines", "receipts-index",
+                "mileage-log", "expense-list"
             }
             .SelectMany(n => new[] { $"{n}.csv", $"{n}.xlsx" })
             .Append("README.txt")

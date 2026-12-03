@@ -33,7 +33,7 @@ public sealed class ReportEndpoints : IEndpointModule
                 return Results.BadRequest(new
                 {
                     error = masker.Mask($"Unknown report '{name}'. Supported: trial-balance, profit-and-loss, " +
-                                        "balance-sheet, general-ledger, tax-lines, receipts-index.")
+                                        "balance-sheet, general-ledger, tax-lines, receipts-index, mileage-log, expense-list.")
                 });
             }
 
@@ -76,6 +76,8 @@ public sealed class ReportEndpoints : IEndpointModule
             "general-ledger" => ReportKind.GeneralLedger,
             "tax-lines" => ReportKind.TaxLineSummary,
             "receipts-index" => ReportKind.ReceiptsIndex,
+            "mileage-log" => ReportKind.MileageLog,
+            "expense-list" => ReportKind.ExpenseList,
             _ => (ReportKind)(-1)
         };
         return (int)kind >= 0;

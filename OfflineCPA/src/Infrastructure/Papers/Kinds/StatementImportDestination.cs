@@ -14,6 +14,8 @@ namespace Infrastructure.Papers.Kinds;
 /// </summary>
 public sealed class StatementImportDestination(IImportStore imports) : IPaperKindDestination
 {
+    public string KindId => StatementKind.KindId;
+
     public async Task<AddPaperResult> DeliverAsync(IPaperKind kind, PaperRecord paper, PaperTemplate template,
         IReadOnlyList<KindRecord> records, Guid? bankAccountId, CancellationToken ct = default)
     {

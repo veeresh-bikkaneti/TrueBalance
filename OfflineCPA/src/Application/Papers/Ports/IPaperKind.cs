@@ -45,6 +45,9 @@ public interface IPaperKind
     /// <summary>Where confirmed records go, shown on the kind list, such as "Goes to: Sort and post".</summary>
     string DestinationLabel { get; }
 
+    /// <summary>The primary button's label on the check screen, with the exact count, such as "Add 4 trips to the mileage log".</summary>
+    string AddLabel(int count) => $"Add {count} entries to the ledger";
+
     /// <summary>False for a stub that is listed as "Coming next" and cannot be picked.</summary>
     bool Enabled { get; }
 

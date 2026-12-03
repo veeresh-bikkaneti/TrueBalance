@@ -80,6 +80,76 @@ namespace Infrastructure.Migrations
                     b.ToTable("BookSettings");
                 });
 
+            modelBuilder.Entity("Domain.Entities.ExpenseRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid?>("CategoryAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("MatchedEntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("MatchedStagedRowId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PaidTo")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("PaidWith")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PersonalCardChoice")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("PostedEntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("ReceiptKept")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("ReceiptPaperId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SourcePaperId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Date");
+
+                    b.HasIndex("MatchedEntryId");
+
+                    b.HasIndex("MatchedStagedRowId");
+
+                    b.HasIndex("SourcePaperId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("Expenses");
+                });
+
             modelBuilder.Entity("Domain.Entities.ImportBatch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -211,8 +281,16 @@ namespace Infrastructure.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<string>("Destination")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<decimal>("EndOdometer")
                         .HasColumnType("numeric(10,1)");
+
+                    b.Property<bool>("IsPersonal")
+                        .HasColumnType("boolean");
 
                     b.Property<decimal>("Miles")
                         .HasColumnType("numeric(10,1)");
@@ -222,10 +300,27 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<Guid?>("SourcePaperId")
+                        .HasColumnType("uuid");
+
                     b.Property<decimal>("StartOdometer")
                         .HasColumnType("numeric(10,1)");
 
+                    b.Property<string>("StartingPoint")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Vehicle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Date");
+
+                    b.HasIndex("SourcePaperId");
 
                     b.ToTable("MileageLog");
                 });

@@ -283,7 +283,7 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
             checks,
             records.Count,
             kind.DestinationLabel,
-            $"Add {records.Count} entries to the ledger");
+            kind.AddLabel(records.Count));
     }
 
     internal async Task<(PaperRecord Paper, IPaperKind Kind, PaperTemplate Template, IReadOnlyList<KindRecord> Records)>
@@ -309,14 +309,14 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
     }
 }
 
-public sealed record AddPaperRequest(Guid? BankAccountId);
+public sealed record AddPaperRequest(Guid? BankAccountId, IReadOnlyDictionary<int, string>? PurposeOverrides = null);
 
 public sealed record AddPaperResult(string Destination, Guid BatchId, int Added);
 
 /// <summary>Hands confirmed records to the kind's destination. For statements that is an import batch.</summary>
 public sealed class AddPaper(
     IPaperStore papers, IPaperTemplateStore templates, IEnumerable<IPaperKind> kinds, IImportStore imports,
-    IPaperKindDestination destination, IClock clock)
+    IEnumerable<IPaperKindDestination> destinations, IPiiMasker masker, IClock clock)
 {
     public async Task<AddPaperResult> HandleAsync(Guid id, AddPaperRequest request, CancellationToken ct = default)
     {
@@ -324,6 +324,25 @@ public sealed class AddPaper(
         var (paper, kind, template, records) = await review.LoadAsync(id, ct);
         if (paper.ReadyStage != PaperStageState.NeedsYou && paper.ReadyStage != PaperStageState.Done)
             throw new LedgerRuleException("Finish the checks first.");
+
+        // Fixes typed on the check screen, for example a missing business purpose on one trip.
+        if (request.PurposeOverrides is { Count: > 0 })
+        {
+            var fixedRecords = records.ToList();
+            foreach (var (index, purpose) in request.PurposeOverrides)
+            {
+                if (index < 0 || index >= fixedRecords.Count) continue;
+                var values = new Dictionary<string, string>(fixedRecords[index].Values)
+                {
+                    ["purpose"] = masker.Mask(purpose)
+                };
+                fixedRecords[index] = new KindRecord(values);
+            }
+            records = fixedRecords;
+        }
+
+        var destination = destinations.FirstOrDefault(d => d.KindId == kind.Id)
+            ?? throw new LedgerRuleException("This kind of paper has no destination yet.");
         var result = await destination.DeliverAsync(kind, paper, template, records, request.BankAccountId, ct);
         template.TimesUsed++;
         template.LastUsedUtc = clock.UtcNow;
@@ -338,6 +357,9 @@ public sealed class AddPaper(
 /// <summary>Where a kind's confirmed records go. Statements go to the import batch.</summary>
 public interface IPaperKindDestination
 {
+    /// <summary>The kind this destination delivers; the pipeline picks the one that matches the confirmed kind.</summary>
+    string KindId { get; }
+
     Task<AddPaperResult> DeliverAsync(IPaperKind kind, PaperRecord paper, PaperTemplate template,
         IReadOnlyList<KindRecord> records, Guid? bankAccountId, CancellationToken ct = default);
 }

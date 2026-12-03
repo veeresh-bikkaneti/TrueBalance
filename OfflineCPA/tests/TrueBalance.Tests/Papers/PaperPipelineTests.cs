@@ -282,7 +282,7 @@ public class PaperPipelineTests
         });
 
         var add = new AddPaper(papers, templates, new IPaperKind[] { kind }, imports,
-            new StatementImportDestination(imports), new FakeClock());
+            new IPaperKindDestination[] { new StatementImportDestination(imports) }, masker, new FakeClock());
         var result = await add.HandleAsync(ids[0], new AddPaperRequest(imports.BankAccount));
         Assert.Equal("import", result.Destination);
         Assert.Equal(3, result.Added);

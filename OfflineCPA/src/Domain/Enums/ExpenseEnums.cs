@@ -1,0 +1,30 @@
+namespace Domain.Enums;
+
+/// <summary>How an expense was paid. Business-card and bank payments are usually already in a statement.</summary>
+public enum PaidWith
+{
+    BusinessCard,
+    Cash,
+    PersonalCard
+}
+
+/// <summary>Where an expense record stands.</summary>
+public enum ExpenseStatus
+{
+    /// <summary>Needs a business purpose and a category picked by the person.</summary>
+    NeedsDetails,
+    /// <summary>Matched a card line already in the books; posts nothing new.</summary>
+    Matched,
+    /// <summary>Ready: has purpose and category; can be posted.</summary>
+    ReadyToPost,
+    Posted
+}
+
+/// <summary>The person's own choice for a personal-card expense. TrueBalance picks neither for them.</summary>
+public enum PersonalCardChoice
+{
+    /// <summary>"Pay me back later" — credits a liability account.</summary>
+    PayMeBackLater,
+    /// <summary>"Count it as money I put in" — credits an equity account.</summary>
+    MoneyIPutIn
+}
