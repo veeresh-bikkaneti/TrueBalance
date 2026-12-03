@@ -120,7 +120,7 @@ public sealed record PostExpenseResult(Guid ExpenseId, bool Posted, Guid? EntryI
 /// A matched expense posts nothing new; a business-card expense with no match waits for the statement line.
 /// </summary>
 public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, IClock clock, IPiiMasker masker,
-    IVendorPaymentStore? vendorPayments = null)
+    IVendorPaymentStore vendorPayments, IDomainEventDispatcher dispatcher, IVendorStore vendors)
 {
     public async Task<PostExpenseResult> HandleAsync(Guid id, CancellationToken ct = default, Guid? vendorId = null)
     {
@@ -128,12 +128,19 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
             ?? throw new LedgerRuleException("That expense is not on file.");
         if (expense.Status == ExpenseStatus.Posted)
             throw new LedgerRuleException("That expense is already posted.");
+        // A link always points at a real vendor: refuse before posting anything.
+        if (vendorId is { } checkVendorId && await vendors.FindAsync(checkVendorId, ct) is null)
+            throw new VendorNotFoundException();
         if (expense.Status == ExpenseStatus.Matched)
         {
             // A matched expense posts nothing new; it links the matched ledger entry instead.
             if (vendorId is { } matchedVendorId && expense.MatchedEntryId is { } matchedEntryId)
+            {
                 await LinkAsync(matchedVendorId, matchedEntryId,
                     expense.PaidWith == PaidWith.BusinessCard ? PaidBy.Card : PaidBy.NotKnown, ct);
+                // Save the link and its audit row in one save.
+                await ledger.SaveChangesAsync(ct);
+            }
             return new PostExpenseResult(expense.Id, false, null,
                 "Matches a card line already in your books, so it posts nothing new.");
         }
@@ -145,7 +152,7 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
             throw new LedgerRuleException("A business expense needs a business purpose first.");
 
         var creditAccountId = await CreditAccountForAsync(expense, ct);
-        var entryId = await new PostSimpleEntry(ledger, clock, masker, new DomainEventDispatcher(ledger)).HandleAsync(
+        var entryId = await new PostSimpleEntry(ledger, clock, masker, dispatcher).HandleAsync(
             new PostSimpleEntryCommand(expense.Date, $"Expense: {expense.PaidTo}",
                 expense.CategoryAccountId.Value, creditAccountId, expense.Amount, expense.Purpose, "local"), ct);
 
@@ -168,8 +175,6 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
     /// <summary>Adds the link and its audit row in the same unit of work as the expense post (one shared store).</summary>
     private async Task LinkAsync(Guid vendorId, Guid entryId, PaidBy paidBy, CancellationToken ct)
     {
-        if (vendorPayments is null)
-            return;
         if (await vendorPayments.FindByEntryAsync(entryId, ct) is not null)
             throw new VendorPaymentConflictException("That payment is already linked to a vendor.");
         await vendorPayments.AddAsync(VendorPayment.Create(vendorId, entryId, paidBy, clock.UtcNow), ct);

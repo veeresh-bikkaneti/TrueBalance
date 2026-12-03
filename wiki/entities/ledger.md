@@ -5,13 +5,13 @@ checked:
   OfflineCPA/src/Domain/Entities/Posting.cs: 53956565729f8b7d009c0bcc9997481f9ea6e4f5
   OfflineCPA/src/Domain/Entities/Period.cs: 8fc4aa4ef88e8a3704f79f9eff1d8523f9745f9e
   OfflineCPA/src/Domain/Enums/JournalEntryStatus.cs: 8eb3b37ef9b17fad255980f39c475a6dfcde9fd3
-  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: 35dc9697a5252b0ce678e0fa81fa1aa4d2e239a8
-  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 23cdf165d5c42b0f2a824afe165080c053209c87
+  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: 7b0f6b911b6bc99576adddfe7d2de5d0cff2885c
+  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 90661e1bfccee7d4b583080eadcd2d6832249825
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 8caba5139d6a917a2b7e329906daccb6fc604132
   OfflineCPA/src/Application/Ledger/PostEntry.cs: 217aa96c2eb36a46c284a071ff1002b382aab670
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: 665601117957cf54098fa1a016081635d485de52
   OfflineCPA/src/Application/Ledger/LockPeriod.cs: 833e569f4f81c885c9e12ac0fba0a33822b74f06
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 913fc168c5e1956f973508ad94724e264262dbdc
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 186fab3ccee75e8132654ad3554b8f175b55eeaf
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs: 2acbc125af3c0bb70537d24866961e3bf0b47815
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 3cb0c254118d7df61540a670dad51a0f059f9bf8

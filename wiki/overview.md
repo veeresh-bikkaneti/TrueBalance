@@ -10,7 +10,7 @@ checked:
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: ed5597384422c563393b95422f981c2d9dfd9d7b
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: c69366b8fc91f6a62ecd2756661e13b9c9efa988
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 660f2fcb90be6692cffef7f16c828cedd2e68118
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 4222fb4a7b1cdcae3004c17f953d68b4b3e08429
   OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs: eb9d9a85324ec58feec91a70cb926d375c48342b
   OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs: e9a88657b2bea914a76921239982eba4df689c19
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962

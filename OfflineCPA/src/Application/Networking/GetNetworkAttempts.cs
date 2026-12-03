@@ -27,7 +27,11 @@ public sealed class GetNetworkAttempts(ILedgerStore store)
         var limit = !take.HasValue || take.Value < 1 ? DefaultTake : Math.Min(take.Value, MaxTake);
         var rows = await store.GetAuditRecordsAsync(GateActions, limit, ct);
         var attempts = rows.Select(Parse).OfType<NetworkAttemptRow>().ToList();
-        return new NetworkAttemptsResult(attempts, attempts.Count(a => !a.Allowed), attempts.Count(a => a.Allowed));
+        // Counts cover every gate attempt, not just the returned page.
+        var counts = await store.CountAuditRecordsByActionAsync(GateActions, ct);
+        return new NetworkAttemptsResult(attempts,
+            counts.GetValueOrDefault(LedgerAction.NetworkGateDenied),
+            counts.GetValueOrDefault(LedgerAction.NetworkGateGranted));
     }
 
     /// <summary>

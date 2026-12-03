@@ -1,6 +1,7 @@
 using Application.Imports;
 using Application.Interfaces;
 using Application.Ledger;
+using Application.Vendors;
 using Domain.Enums;
 using Domain.Ledger;
 using Microsoft.EntityFrameworkCore;
@@ -71,6 +72,14 @@ public static class ImportEndpoints
         catch (LedgerRuleException ex)
         {
             return Results.BadRequest(new { error = masker.Mask(ex.Message) });
+        }
+        catch (VendorPaymentConflictException ex)
+        {
+            return Results.Conflict(new { error = ex.Message });
+        }
+        catch (VendorNotFoundException ex)
+        {
+            return Results.NotFound(new { error = ex.Message });
         }
         catch (DbUpdateConcurrencyException)
         {

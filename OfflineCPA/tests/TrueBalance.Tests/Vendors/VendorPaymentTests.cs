@@ -126,6 +126,16 @@ public sealed class VendorPaymentTests
         {
             var period = YearPeriod();
             var ledger = StoreWith(period);
+            // Real account types, so the money-out rule (credit an asset or liability) can tell a payment from a deposit.
+            foreach (var (account, type) in new[]
+            {
+                (Checking(), AccountType.Asset), (Expense(), AccountType.Expense), (Revenue(), AccountType.Revenue),
+                (Payable(), AccountType.Liability), (Equity(), AccountType.Equity)
+            })
+            {
+                account.Type = type;
+                ledger.AddAccount(account);
+            }
             var vendors = new FakeVendorStore();
             var payments = new FakeVendorPaymentStore();
             var vendor = new Vendor
@@ -211,9 +221,10 @@ public sealed class VendorPaymentTests
 
         var reversal = entry.Reverse(rig.Period, Day, "Fake reversal", Now);
         await rig.Ledger.AddEntryAsync(reversal);
-        // The reversing entry is itself Posted, so it can be linked too.
-        await rig.Link.HandleAsync(new LinkPaymentsCommand(rig.Vendor.Id,
-            new[] { new PaymentLinkInput(reversal.Id, PaidBy.BankOrCash) }, "local"));
+        // The reversing entry credits the expense account, not an asset or liability, so it is money in: refused.
+        var refused = await Assert.ThrowsAsync<VendorInputException>(() => rig.Link.HandleAsync(
+            new LinkPaymentsCommand(rig.Vendor.Id, new[] { new PaymentLinkInput(reversal.Id, PaidBy.BankOrCash) }, "local")));
+        Assert.Equal("Only a payment out of an account can be linked to a vendor.", refused.Message);
 
         var summary = await rig.Summary.HandleAsync(Year);
         var row = Assert.Single(summary.Vendors);
@@ -222,8 +233,8 @@ public sealed class VendorPaymentTests
         Assert.Equal(0m, row.CountedTotal);
         Assert.Equal(0m, row.CardTotal);
         Assert.Equal("Under the limit", row.Status);
-        Assert.Equal(2, row.Payments.Count);
-        Assert.All(row.Payments, p => Assert.True(p.Reversed));
+        var payment = Assert.Single(row.Payments);
+        Assert.True(payment.Reversed);
     }
 
     [Fact]
@@ -448,7 +459,7 @@ public sealed class VendorPaymentTests
         imports.Rows.Add(moneyIn);
 
         var clock = new FakeClock();
-        var poster = new PostStagedRow(imports, rig.Ledger, clock, rig.Payments);
+        var poster = new PostStagedRow(imports, rig.Ledger, clock, rig.Payments, rig.Vendors);
         var savesBefore = rig.Ledger.SaveCount;
 
         var entryId = await poster.HandleAsync(new PostStagedRowCommand(row.Id, category.Id, true, true, "local", rig.Vendor.Id));
@@ -491,7 +502,8 @@ public sealed class VendorPaymentTests
         cash.SetCreditAccount(Checking().Id);
         await expenses.AddAsync(cash);
 
-        var poster = new Application.Expenses.PostExpense(expenses, rig.Ledger, clock, masker, rig.Payments);
+        var poster = new Application.Expenses.PostExpense(expenses, rig.Ledger, clock, masker, rig.Payments,
+            new DomainEventDispatcher(rig.Ledger), rig.Vendors);
 
         var matchedResult = await poster.HandleAsync(matched.Id, default, rig.Vendor.Id);
         Assert.False(matchedResult.Posted);
@@ -557,10 +569,12 @@ public sealed class VendorPaymentTests
         await app.StartAsync();
         var client = app.GetTestClient();
 
-        // Suggestions: whole-word match only, not linked yet.
-        var suggestions = await client.GetFromJsonAsync<JsonDocument>($"/api/vendors/{rig.Vendor.Id}/payment-suggestions?year={Year}");
-        Assert.NotNull(suggestions);
-        var ids = suggestions!.RootElement.GetProperty("suggestions").EnumerateArray()
+        // Suggestions: whole-word match only, not linked yet; one name per field (memo, not description).
+        var suggestionsJson = await (await client.GetAsync($"/api/vendors/{rig.Vendor.Id}/payment-suggestions?year={Year}")).Content.ReadAsStringAsync();
+        Assert.Contains("\"memo\"", suggestionsJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"description\"", suggestionsJson, StringComparison.Ordinal);
+        var suggestions = JsonDocument.Parse(suggestionsJson);
+        var ids = suggestions.RootElement.GetProperty("suggestions").EnumerateArray()
             .Select(s => s.GetProperty("entryId").GetGuid()).ToList();
         Assert.Contains(entry.Id, ids);
         Assert.DoesNotContain(other.Id, ids); // "Notfake supplies" shares no whole word with the vendor name
@@ -582,6 +596,29 @@ public sealed class VendorPaymentTests
         Assert.DoesNotContain("123456789", body, StringComparison.Ordinal);
         Assert.DoesNotContain("12-3456789", body, StringComparison.Ordinal);
         Assert.Contains("\"status\":\"Under the limit\"", body, StringComparison.Ordinal);
+        // One name per field: vendors, limitSource, countedTotal, cardTotal — no duplicate names.
+        Assert.Contains("\"vendors\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"rows\"", body, StringComparison.Ordinal);
+        Assert.Contains("\"limitSource\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"sourceUrl\"", body, StringComparison.Ordinal);
+        Assert.Contains("\"countedTotal\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"paidCounted\"", body, StringComparison.Ordinal);
+        Assert.Contains("\"cardTotal\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"paidByCard\"", body, StringComparison.Ordinal);
+
+        // Correct "how paid" after linking through the route.
+        var put = await client.PutAsJsonAsync($"/api/vendors/{rig.Vendor.Id}/payments/{entry.Id}", new { paidBy = "Card" });
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+        Assert.Equal(PaidBy.Card, (await rig.Payments.FindByEntryAsync(entry.Id))!.PaidBy);
+
+        // The same entry twice in one request: 400 before anything is written.
+        var otherEntry = await rig.PostAsync(10m, "Fake Vendor 7 second invoice");
+        var duplicate = await client.PostAsJsonAsync($"/api/vendors/{rig.Vendor.Id}/payments",
+            new { payments = new[] { new { entryId = otherEntry.Id, paidBy = "Card" }, new { entryId = otherEntry.Id, paidBy = "BankOrCash" } } });
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+        var duplicateBody = await duplicate.Content.ReadAsStringAsync();
+        Assert.Contains("The same payment is listed twice.", duplicateBody, StringComparison.Ordinal);
+        Assert.Null(await rig.Payments.FindByEntryAsync(otherEntry.Id));
 
         // A second vendor cannot link the same entry: 409.
         var conflict = await client.PostAsJsonAsync($"/api/vendors/{Guid.NewGuid()}/payments",
@@ -599,6 +636,149 @@ public sealed class VendorPaymentTests
         Assert.Null(await rig.Payments.FindByEntryAsync(entry.Id));
         var missing = await client.DeleteAsync($"/api/vendors/{rig.Vendor.Id}/payments/{entry.Id}");
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task Deposits_and_refunds_are_not_suggested_and_are_refused_when_linked()
+    {
+        var rig = Rig.Create();
+        // Explicitly typed accounts: a deposit credits revenue, a refund credits an expense — neither is asset or liability.
+        var revenue = new Account { Id = Guid.NewGuid(), Code = "4100", Name = "Fake Revenue", Type = AccountType.Revenue };
+        var expenseAcct = new Account { Id = Guid.NewGuid(), Code = "5100", Name = "Fake Expense 2", Type = AccountType.Expense };
+        rig.Ledger.AddAccount(revenue);
+        rig.Ledger.AddAccount(expenseAcct);
+
+        var deposit = JournalEntry.CreateDraft(Day, "Fake Vendor 7 deposit", rig.Period,
+            Lines((Checking(), 300m), (revenue, -300m)), Now);
+        deposit.Post(rig.Period, Now);
+        await rig.Ledger.AddEntryAsync(deposit);
+
+        var refund = JournalEntry.CreateDraft(Day, "Fake Vendor 7 refund", rig.Period,
+            Lines((Checking(), 50m), (expenseAcct, -50m)), Now);
+        refund.Post(rig.Period, Now);
+        await rig.Ledger.AddEntryAsync(refund);
+
+        var bankPayment = await rig.PostAsync(100m, "Fake Vendor 7 bank invoice");
+        var cardPayment = await rig.PostAsync(70m, "Fake Vendor 7 card invoice");
+
+        var suggestions = await rig.Suggestions.HandleAsync(rig.Vendor.Id, Year);
+        Assert.Contains(suggestions, s => s.EntryId == bankPayment.Id);
+        Assert.Contains(suggestions, s => s.EntryId == cardPayment.Id);
+        Assert.DoesNotContain(suggestions, s => s.EntryId == deposit.Id);
+        Assert.DoesNotContain(suggestions, s => s.EntryId == refund.Id);
+
+        var depositRefusal = await Assert.ThrowsAsync<VendorInputException>(() => rig.Link.HandleAsync(
+            new LinkPaymentsCommand(rig.Vendor.Id, new[] { new PaymentLinkInput(deposit.Id, PaidBy.BankOrCash) }, "local")));
+        Assert.Equal("Only a payment out of an account can be linked to a vendor.", depositRefusal.Message);
+        var refundRefusal = await Assert.ThrowsAsync<VendorInputException>(() => rig.Link.HandleAsync(
+            new LinkPaymentsCommand(rig.Vendor.Id, new[] { new PaymentLinkInput(refund.Id, PaidBy.Card) }, "local")));
+        Assert.Equal("Only a payment out of an account can be linked to a vendor.", refundRefusal.Message);
+
+        var rows = await rig.Link.HandleAsync(new LinkPaymentsCommand(rig.Vendor.Id, new[]
+        {
+            new PaymentLinkInput(bankPayment.Id, PaidBy.BankOrCash),
+            new PaymentLinkInput(cardPayment.Id, PaidBy.Card)
+        }, "local"));
+        Assert.Equal(2, rows.Count);
+        Assert.Empty(rig.Payments.Payments.Where(p => p.LedgerEntryId == deposit.Id || p.LedgerEntryId == refund.Id));
+    }
+
+    [Fact]
+    public async Task The_same_entry_twice_in_one_link_request_is_refused_before_anything_is_written()
+    {
+        var rig = Rig.Create();
+        var entry = await rig.PostAsync(100m);
+        var savesBefore = rig.Ledger.SaveCount;
+
+        var refusal = await Assert.ThrowsAsync<VendorInputException>(() => rig.Link.HandleAsync(
+            new LinkPaymentsCommand(rig.Vendor.Id, new[]
+            {
+                new PaymentLinkInput(entry.Id, PaidBy.BankOrCash),
+                new PaymentLinkInput(entry.Id, PaidBy.Card)
+            }, "local")));
+        Assert.Equal("The same payment is listed twice.", refusal.Message);
+        Assert.Empty(rig.Payments.Payments);
+        Assert.Equal(savesBefore, rig.Ledger.SaveCount);
+        Assert.Empty(rig.Ledger.AuditRecords.Where(r => r.Action == LedgerAction.VendorPaymentLinked));
+    }
+
+    [Fact]
+    public async Task Changing_how_paid_moves_the_amount_to_card_and_clears_the_not_known_flag()
+    {
+        var rig = Rig.Create();
+        var entry = await rig.PostAsync(700m);
+        await rig.Link.HandleAsync(new LinkPaymentsCommand(rig.Vendor.Id,
+            new[] { new PaymentLinkInput(entry.Id, PaidBy.NotKnown) }, "local")); // a Sort and post link starts NotKnown
+
+        var before = await rig.Summary.HandleAsync(Year);
+        var beforeRow = Assert.Single(before.Vendors);
+        Assert.Equal(700m, beforeRow.CountedTotal);
+        Assert.Equal(0m, beforeRow.CardTotal);
+        Assert.True(beforeRow.HasNotKnown);
+
+        var change = new ChangePaymentPaidBy(rig.Vendors, rig.Ledger, rig.Payments, new FakeClock());
+        var row = await change.HandleAsync(new ChangePaymentPaidByCommand(rig.Vendor.Id, entry.Id, PaidBy.Card, "local"));
+        Assert.Equal(PaidBy.Card, row.PaidBy);
+
+        var after = await rig.Summary.HandleAsync(Year);
+        var afterRow = Assert.Single(after.Vendors);
+        Assert.Equal(0m, afterRow.CountedTotal);
+        Assert.Equal(700m, afterRow.CardTotal);
+        Assert.False(afterRow.HasNotKnown);
+        Assert.Equal("Card only", afterRow.Status);
+
+        // One audit row: ids and the old and new PaidBy names only — never a name or memo.
+        var audit = Assert.Single(rig.Ledger.AuditRecords, r => r.Action == LedgerAction.VendorPaymentChanged);
+        Assert.Equal("VendorPaymentChanged", audit.EventType);
+        Assert.Equal((int)LedgerAction.VendorPaymentChanged, (int)audit.Action);
+        Assert.Equal(8, (int)LedgerAction.VendorPaymentChanged);
+        Assert.Equal($"vendor {rig.Vendor.Id} entry {entry.Id} paidBy NotKnown -> Card", audit.Details);
+        Assert.DoesNotContain("Fake Vendor 7", audit.Details, StringComparison.Ordinal);
+        Assert.DoesNotContain("invoice", audit.Details, StringComparison.Ordinal);
+
+        // Same value is a 400-style refusal; unknown link is 404-style; another vendor is a conflict.
+        await Assert.ThrowsAsync<VendorInputException>(() =>
+            change.HandleAsync(new ChangePaymentPaidByCommand(rig.Vendor.Id, entry.Id, PaidBy.Card, "local")));
+        await Assert.ThrowsAsync<VendorPaymentNotFoundException>(() =>
+            change.HandleAsync(new ChangePaymentPaidByCommand(rig.Vendor.Id, Guid.NewGuid(), PaidBy.Card, "local")));
+        var other = new Vendor { Id = Guid.NewGuid(), Name = "Fake Vendor 8", Issue1099 = true };
+        rig.Vendors.Vendors.Add(other);
+        await Assert.ThrowsAsync<VendorPaymentConflictException>(() =>
+            change.HandleAsync(new ChangePaymentPaidByCommand(other.Id, entry.Id, PaidBy.BankOrCash, "local")));
+    }
+
+    [Fact]
+    public async Task Posting_a_row_or_an_expense_with_an_unknown_vendor_is_refused_and_posts_nothing()
+    {
+        var rig = Rig.Create();
+        var imports = new FakeImportStoreWithAccounts();
+        var bank = Checking();
+        var category = Expense();
+        imports.Accounts.Add(bank.Id);
+        imports.Accounts.Add(category.Id);
+        var batch = ImportBatch.Queue(Guid.NewGuid(), ".csv", Now);
+        imports.Batches.Add(batch);
+        var row = StagedRow.Stage(batch, bank.Id, 1, Day, "Fake Vendor 7 invoice", -100m, null, false);
+        imports.Rows.Add(row);
+
+        var clock = new FakeClock();
+        var poster = new PostStagedRow(imports, rig.Ledger, clock, rig.Payments, rig.Vendors);
+        var savesBefore = rig.Ledger.SaveCount;
+        await Assert.ThrowsAsync<VendorNotFoundException>(() => poster.HandleAsync(
+            new PostStagedRowCommand(row.Id, category.Id, true, true, "local", Guid.NewGuid())));
+        Assert.Equal(savesBefore, rig.Ledger.SaveCount); // nothing posted
+        Assert.Empty(rig.Payments.Payments);
+
+        var expenses = new TrueBalance.Tests.Fakes.FakeExpenseStore();
+        var cash = ExpenseRecord.Stage(Day, "Fake Vendor 7", 40m, "Fake purpose", PaidWith.Cash, false, null, clock.UtcNow);
+        cash.SetCategory(Expense().Id);
+        cash.SetCreditAccount(Checking().Id);
+        await expenses.AddAsync(cash);
+        var expensePoster = new Application.Expenses.PostExpense(expenses, rig.Ledger, clock,
+            new MaskingPiiMasker(), rig.Payments, new DomainEventDispatcher(rig.Ledger), rig.Vendors);
+        await Assert.ThrowsAsync<VendorNotFoundException>(() => expensePoster.HandleAsync(cash.Id, default, Guid.NewGuid()));
+        Assert.NotEqual(ExpenseStatus.Posted, cash.Status); // nothing posted
+        Assert.Empty(rig.Payments.Payments);
     }
 
     private sealed class FakeSettingsStore(int taxYear) : IBookSettingsStore

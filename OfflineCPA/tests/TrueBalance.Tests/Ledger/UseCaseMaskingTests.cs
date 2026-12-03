@@ -5,6 +5,7 @@ using Backend.Endpoints;
 using Domain.Entities;
 using Domain.Pii;
 using Infrastructure.Data;
+using Infrastructure.Vendors;
 using Infrastructure.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
@@ -110,7 +111,7 @@ public class UseCaseMaskingTests
         db.AddRange(bank, category, YearPeriod(), batch, row);
         db.SaveChanges();
 
-        var id = await new PostStagedRow(new EfImportStore(db), new EfLedgerStore(db), new SystemClock())
+        var id = await new PostStagedRow(new EfImportStore(db), new EfLedgerStore(db), new SystemClock(), new EfVendorPaymentStore(db), new EfVendorStore(db))
             .HandleAsync(new PostStagedRowCommand(row.Id, category.Id, false, false, "local"));
 
         Assert.NotEqual(Masked, new MaskingPiiMasker().Mask(Masked));

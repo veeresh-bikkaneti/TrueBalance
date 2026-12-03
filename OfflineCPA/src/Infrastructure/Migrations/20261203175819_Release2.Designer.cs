@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Infrastructure.Migrations
 {
     [DbContext(typeof(OfflineCPADbContext))]
-    [Migration("20261203160613_Release2")]
+    [Migration("20261203175819_Release2")]
     partial class Release2
     {
         /// <inheritdoc />
@@ -702,6 +702,21 @@ namespace Infrastructure.Migrations
                     b.HasOne("Domain.Entities.ImportBatch", null)
                         .WithMany()
                         .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Entities.VendorPayment", b =>
+                {
+                    b.HasOne("Domain.Entities.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("LedgerEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Vendor", null)
+                        .WithMany()
+                        .HasForeignKey("VendorId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

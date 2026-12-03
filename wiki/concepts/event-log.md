@@ -2,7 +2,7 @@
 checked:
   docs/adr/0011-local-modular-monolith.md: 4792ef60fdc033c952b3dc6d252ba9138881bb26
   OfflineCPA/src/Domain/Ledger/IDomainEvent.cs: ba907ed5f4659c16c52c0e6250a48cf89af5390b
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 913fc168c5e1956f973508ad94724e264262dbdc
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 186fab3ccee75e8132654ad3554b8f175b55eeaf
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 60a5b3d1e5b424ba8d60bd599e5a6072b3de7e87
   OfflineCPA/src/Domain/Entities/Period.cs: 8fc4aa4ef88e8a3704f79f9eff1d8523f9745f9e
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d

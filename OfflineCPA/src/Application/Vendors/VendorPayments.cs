@@ -50,6 +50,33 @@ public static class VendorPaymentAudit
             entryId, null, $"vendor {vendorId} entry {entryId}");
         await ledger.AppendAuditAsync(record, ct);
     }
+
+    /// <summary>One row for a corrected "how paid": ids and the old and new PaidBy names only.</summary>
+    public static async Task AppendChangedAsync(ILedgerStore ledger, string localUserId,
+        DateTime occurredAtUtc, Guid vendorId, Guid entryId, PaidBy oldPaidBy, PaidBy newPaidBy, CancellationToken ct = default)
+    {
+        var record = LedgerAuditRecord.For(LedgerAction.VendorPaymentChanged, LedgerAction.VendorPaymentChanged.ToEventName(),
+            localUserId, occurredAtUtc, entryId, null, $"vendor {vendorId} entry {entryId} paidBy {oldPaidBy} -> {newPaidBy}");
+        await ledger.AppendAuditAsync(record, ct);
+    }
+}
+
+/// <summary>
+/// Only money out of an account can be a vendor payment: the entry must credit (a negative
+/// posting to) an asset or liability account. A deposit or a refund never qualifies.
+/// </summary>
+public static class PaymentOutRule
+{
+    public const string RefusalMessage = "Only a payment out of an account can be linked to a vendor.";
+
+    public static async Task<bool> IsPaymentOutAsync(ILedgerStore ledger, JournalEntry entry, CancellationToken ct = default)
+    {
+        var accounts = await ledger.GetAccountsAsync(ct);
+        var typeById = accounts.ToDictionary(a => a.Id, a => a.Type);
+        return entry.Postings.Any(p => p.Amount < 0m
+            && typeById.TryGetValue(p.AccountId, out var type)
+            && (type == AccountType.Asset || type == AccountType.Liability));
+    }
 }
 
 /// <summary>
@@ -61,6 +88,11 @@ public sealed class LinkPayments(IVendorStore vendors, ILedgerStore ledger, IVen
 {
     public async Task<IReadOnlyList<VendorPaymentRow>> HandleAsync(LinkPaymentsCommand command, CancellationToken ct = default)
     {
+        // Refuse the whole request before writing anything when one entry is listed twice.
+        if (command.Payments is not null
+            && command.Payments.GroupBy(p => p.EntryId).Any(g => g.Count() > 1))
+            throw new VendorInputException("The same payment is listed twice.");
+
         var vendor = await vendors.FindAsync(command.VendorId, ct) ?? throw new VendorNotFoundException();
         var now = clock.UtcNow;
         var rows = new List<VendorPaymentRow>();
@@ -70,6 +102,8 @@ public sealed class LinkPayments(IVendorStore vendors, ILedgerStore ledger, IVen
                 ?? throw new VendorInputException("That ledger entry does not exist.");
             if (entry.Status != JournalEntryStatus.Posted)
                 throw new VendorInputException("Only a posted entry can be linked to a vendor.");
+            if (!await PaymentOutRule.IsPaymentOutAsync(ledger, entry, ct))
+                throw new VendorInputException(PaymentOutRule.RefusalMessage);
             if (await payments.FindByEntryAsync(input.EntryId, ct) is not null)
                 throw new VendorPaymentConflictException("That payment is already linked to a vendor.");
 
@@ -97,6 +131,32 @@ public sealed class UnlinkPayment(IVendorStore vendors, ILedgerStore ledger, IVe
         await payments.RemoveAsync(payment, ct);
         await VendorPaymentAudit.AppendAsync(ledger, LedgerAction.VendorPaymentUnlinked, localUserId, clock.UtcNow, vendor.Id, entryId, ct);
         await ledger.SaveChangesAsync(ct);
+    }
+}
+
+public sealed record ChangePaymentPaidByCommand(Guid VendorId, Guid EntryId, PaidBy PaidBy, string LocalUserId);
+
+/// <summary>
+/// Corrects how one linked payment was made. The link must exist and belong to the vendor;
+/// one audit row (VendorPaymentChanged) holds the ids and the old and new PaidBy names only.
+/// </summary>
+public sealed class ChangePaymentPaidBy(IVendorStore vendors, ILedgerStore ledger, IVendorPaymentStore payments, IClock clock)
+{
+    public async Task<VendorPaymentRow> HandleAsync(ChangePaymentPaidByCommand command, CancellationToken ct = default)
+    {
+        var vendor = await vendors.FindAsync(command.VendorId, ct) ?? throw new VendorNotFoundException();
+        var payment = await payments.FindByEntryAsync(command.EntryId, ct) ?? throw new VendorPaymentNotFoundException();
+        if (payment.VendorId != vendor.Id)
+            throw new VendorPaymentConflictException("That payment is linked to a different vendor.");
+        if (payment.PaidBy == command.PaidBy)
+            throw new VendorInputException("That payment already says that.");
+
+        var oldPaidBy = payment.PaidBy;
+        payment.ChangePaidBy(command.PaidBy);
+        await VendorPaymentAudit.AppendChangedAsync(ledger, command.LocalUserId, clock.UtcNow,
+            vendor.Id, payment.LedgerEntryId, oldPaidBy, command.PaidBy, ct);
+        await ledger.SaveChangesAsync(ct);
+        return new VendorPaymentRow(payment.Id, payment.LedgerEntryId, payment.PaidBy);
     }
 }
 
@@ -239,6 +299,8 @@ public sealed class GetPaymentSuggestions(IVendorStore vendors, ILedgerStore led
             var entry = await ledger.FindEntryAsync(group.Key, ct);
             if (entry is null || entry.Status != JournalEntryStatus.Posted || entry.ReversesEntryId is not null)
                 continue;
+            if (!await PaymentOutRule.IsPaymentOutAsync(ledger, entry, ct))
+                continue; // a deposit or a refund is never a payment to this vendor
             if (!Words(entry.Memo).Overlaps(vendorWords))
                 continue;
             var amount = entry.Postings.Where(p => p.Amount > 0m).Sum(p => p.Amount);

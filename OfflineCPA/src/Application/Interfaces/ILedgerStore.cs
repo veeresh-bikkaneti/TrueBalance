@@ -16,6 +16,8 @@ public interface ILedgerStore
     Task AppendAuditAsync(LedgerAuditRecord record, CancellationToken ct = default);
     /// <summary>Audit rows for the given actions, newest first, at most <paramref name="take"/> rows.</summary>
     Task<IReadOnlyList<LedgerAuditRecord>> GetAuditRecordsAsync(IReadOnlyList<LedgerAction> actions, int take, CancellationToken ct = default);
+    /// <summary>Count of audit rows per action over all rows, not just the returned page.</summary>
+    Task<IReadOnlyDictionary<LedgerAction, int>> CountAuditRecordsByActionAsync(IReadOnlyList<LedgerAction> actions, CancellationToken ct = default);
     Task SaveChangesAsync(CancellationToken ct = default);
 }
 

@@ -85,6 +85,23 @@ public class NetworkAttemptsTests
     }
 
     [Fact]
+    public async Task Counts_cover_every_attempt_not_just_the_returned_rows()
+    {
+        var t = new DateTime(2026, 12, 3, 10, 0, 0, DateTimeKind.Utc);
+        var many = Enumerable.Range(0, 1005)
+            .Select(i => Attempt("weather", "api.example.com", false, t.AddMinutes(i)))
+            .Concat(new[] { Attempt("maps", "tiles.example.org", true, t.AddHours(100)) })
+            .ToArray();
+        var store = SeedStore(many);
+
+        var result = await new GetNetworkAttempts(store).HandleAsync(10);
+
+        Assert.Equal(10, result.Attempts.Count);
+        Assert.Equal(1005, result.Blocked);
+        Assert.Equal(1, result.Allowed);
+    }
+
+    [Fact]
     public async Task A_row_holding_more_than_adapter_and_host_is_stripped_to_adapter_and_host()
     {
         var t = new DateTime(2026, 12, 3, 10, 0, 0, DateTimeKind.Utc);

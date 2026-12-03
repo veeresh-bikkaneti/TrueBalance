@@ -5,6 +5,7 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.Ledger;
 using Infrastructure.Data;
+using Infrastructure.Vendors;
 using Infrastructure.Papers.Readers;
 using Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
@@ -53,7 +54,7 @@ public sealed class ImportFlowTests : IDisposable
     {
         var ledger = new EfLedgerStore(db);
         var clock = new SystemClock();
-        return new PostStagedRow(new EfImportStore(db), ledger, clock);
+        return new PostStagedRow(new EfImportStore(db), ledger, clock, new EfVendorPaymentStore(db), new EfVendorStore(db));
     }
 
     [Fact]

@@ -6,6 +6,7 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.Ledger;
 using Infrastructure.Data;
+using Infrastructure.Vendors;
 using Infrastructure.Papers.Readers;
 using Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
@@ -61,7 +62,7 @@ public sealed class CardBalanceDiscardTests : IDisposable
         => new DiscardStagedBatch(new EfImportStore(db), new EfLedgerStore(db), new SystemClock()).HandleAsync(id);
 
     private Task<Guid> PostAsync(OfflineCPADbContext db, Guid rowId)
-        => new PostStagedRow(new EfImportStore(db), new EfLedgerStore(db), new SystemClock())
+        => new PostStagedRow(new EfImportStore(db), new EfLedgerStore(db), new SystemClock(), new EfVendorPaymentStore(db), new EfVendorStore(db))
             .HandleAsync(new PostStagedRowCommand(rowId, _category.Id, true, true, "local"));
 
     [Fact]

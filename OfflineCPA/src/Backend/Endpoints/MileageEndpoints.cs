@@ -1,5 +1,6 @@
 using Application.Interfaces;
 using Application.Mileage;
+using Application.Vendors;
 using Domain.Ledger;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -47,6 +48,14 @@ public sealed class MileageEndpoints : IEndpointModule
         catch (LedgerRuleException ex)
         {
             return Results.BadRequest(new { error = masker.Mask(ex.Message) });
+        }
+        catch (VendorPaymentConflictException ex)
+        {
+            return Results.Conflict(new { error = ex.Message });
+        }
+        catch (VendorNotFoundException ex)
+        {
+            return Results.NotFound(new { error = ex.Message });
         }
         catch (ArgumentException ex)
         {

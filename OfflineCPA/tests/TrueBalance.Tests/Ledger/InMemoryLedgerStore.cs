@@ -82,6 +82,12 @@ public sealed class InMemoryLedgerStore : ILedgerStore
             .Take(take)
             .ToList());
 
+    public Task<IReadOnlyDictionary<LedgerAction, int>> CountAuditRecordsByActionAsync(IReadOnlyList<LedgerAction> actions, CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyDictionary<LedgerAction, int>>(_audit.Concat(_pendingAudit)
+            .Where(r => actions.Contains(r.Action))
+            .GroupBy(r => r.Action)
+            .ToDictionary(g => g.Key, g => g.Count()));
+
     public Task SaveChangesAsync(CancellationToken ct = default)
     {
         _audit.AddRange(_pendingAudit);

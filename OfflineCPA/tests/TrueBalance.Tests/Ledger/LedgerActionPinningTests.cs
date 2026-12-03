@@ -1,4 +1,4 @@
-using Application.Interfaces;
+﻿using Application.Interfaces;
 using Application.Ledger;
 using Domain.Entities;
 using Domain.Enums;
@@ -25,6 +25,7 @@ public class LedgerActionPinningTests
     [InlineData(LedgerAction.NetworkGateGranted, 5, "NetworkGateGranted")]
     [InlineData(LedgerAction.VendorPaymentLinked, 6, "VendorPaymentLinked")]
     [InlineData(LedgerAction.VendorPaymentUnlinked, 7, "VendorPaymentUnlinked")]
+    [InlineData(LedgerAction.VendorPaymentChanged, 8, "VendorPaymentChanged")]
     public void Every_action_value_and_event_name_is_pinned(LedgerAction action, int value, string eventName)
     {
         Assert.Equal(value, (int)action);
@@ -32,15 +33,15 @@ public class LedgerActionPinningTests
     }
 
     [Fact]
-    public void The_enum_has_exactly_these_eight_values()
+    public void The_enum_has_exactly_these_nine_values()
     {
-        Assert.Equal(8, Enum.GetValues<LedgerAction>().Length);
+        Assert.Equal(9, Enum.GetValues<LedgerAction>().Length);
         Assert.Equal(
             new[]
             {
                 LedgerAction.DraftCreated, LedgerAction.Posted, LedgerAction.Reversed, LedgerAction.PeriodLocked,
                 LedgerAction.NetworkGateDenied, LedgerAction.NetworkGateGranted,
-                LedgerAction.VendorPaymentLinked, LedgerAction.VendorPaymentUnlinked
+                LedgerAction.VendorPaymentLinked, LedgerAction.VendorPaymentUnlinked, LedgerAction.VendorPaymentChanged
             },
             Enum.GetValues<LedgerAction>());
     }
@@ -55,6 +56,7 @@ public class LedgerActionPinningTests
     [InlineData(LedgerAction.NetworkGateGranted, "NetworkGateGranted")]
     [InlineData(LedgerAction.VendorPaymentLinked, "VendorPaymentLinked")]
     [InlineData(LedgerAction.VendorPaymentUnlinked, "VendorPaymentUnlinked")]
+    [InlineData(LedgerAction.VendorPaymentChanged, "VendorPaymentChanged")]
     public void Audit_row_written_with_literal_strings_reads_the_same(LedgerAction action, string literalEventName)
     {
         var row = LedgerAuditRecord.For(action, literalEventName, "fake-user", Now, details: "seeded before the change");

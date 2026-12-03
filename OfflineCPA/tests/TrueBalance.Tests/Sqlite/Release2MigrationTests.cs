@@ -2,6 +2,7 @@ using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using TrueBalance.Tests.Ledger;
 
 namespace TrueBalance.Tests.Sqlite;
 
@@ -49,6 +50,11 @@ public sealed class Release2MigrationTests : SqliteStoreTestBase
             }
         }
         Assert.True(uniqueOnEntry, "VendorPayments needs a unique index on LedgerEntryId.");
+
+        // Foreign keys: every link points at a real vendor and a real entry, restrict on delete.
+        var fks = await ScalarStringsAsync(db, "PRAGMA foreign_key_list('VendorPayments')");
+        Assert.Contains(fks, f => f.Split('|').Contains("Vendors") && f.Split('|').Contains("RESTRICT"));
+        Assert.Contains(fks, f => f.Split('|').Contains("JournalEntries") && f.Split('|').Contains("RESTRICT"));
     }
 
     [Fact]
@@ -65,10 +71,15 @@ public sealed class Release2MigrationTests : SqliteStoreTestBase
             var db = scope.Db;
             var period = Domain.Entities.Period.Create("Fake Period 2026",
                 new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
+            // The link's foreign keys point at a real vendor and a real entry.
+            var vendor = new Vendor { Id = Guid.NewGuid(), Name = "Fake Vendor 7", Issue1099 = true };
+            var checking = LedgerTestData.Checking();
+            var expense = LedgerTestData.Expense();
+            var entry = LedgerTestData.PostedEntry(period, 100m);
             period.Lock(lockedAt);
-            var payment = VendorPayment.Create(Guid.NewGuid(), Guid.NewGuid(), PaidBy.Card, lockedAt);
+            var payment = VendorPayment.Create(vendor.Id, entry.Id, PaidBy.Card, lockedAt);
             paymentId = payment.Id;
-            db.AddRange(period, payment);
+            db.AddRange(period, vendor, checking, expense, entry, payment);
             await db.SaveChangesAsync();
         }
 

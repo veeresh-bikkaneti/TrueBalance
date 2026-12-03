@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Infrastructure.Data.Sqlite.Migrations
 {
     [DbContext(typeof(SqliteOfflineCPADbContext))]
-    [Migration("20261203160634_Release2")]
+    [Migration("20261203175831_Release2")]
     partial class Release2
     {
         /// <inheritdoc />
@@ -697,6 +697,21 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.HasOne("Domain.Entities.ImportBatch", null)
                         .WithMany()
                         .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Entities.VendorPayment", b =>
+                {
+                    b.HasOne("Domain.Entities.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("LedgerEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Vendor", null)
+                        .WithMany()
+                        .HasForeignKey("VendorId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

@@ -16,6 +16,8 @@ public sealed record ReplaceTaxIdRequest(string? TaxIdType, string? TaxId);
 
 public sealed record LinkPaymentsRequest(IReadOnlyList<PaymentLinkInput> Payments);
 
+public sealed record ChangePaymentPaidByRequest(PaidBy PaidBy);
+
 /// <summary>Vendor routes, including the 1099 summary and payment links. A response never holds a full tax ID.</summary>
 public sealed class VendorEndpoints : IEndpointModule
 {
@@ -24,6 +26,7 @@ public sealed class VendorEndpoints : IEndpointModule
         services.AddScoped<VendorUseCases>();
         services.AddScoped<LinkPayments>();
         services.AddScoped<UnlinkPayment>();
+        services.AddScoped<ChangePaymentPaidBy>();
         services.AddScoped<Get1099Summary>();
         services.AddScoped<GetPaymentSuggestions>();
     }
@@ -53,13 +56,11 @@ public sealed class VendorEndpoints : IEndpointModule
                 year = result.Year,
                 limit = result.Limit,
                 limitSource = result.LimitSource,
-                sourceUrl = result.LimitSource,
                 noLimitMessage = result.NoLimitMessage,
                 cardNote = result.CardNote,
                 notKnownNote = result.NotKnownNote,
                 note = "Recordkeeping support only; not tax advice.",
-                vendors = rows,
-                rows
+                vendors = rows
             });
         });
 
@@ -75,7 +76,6 @@ public sealed class VendorEndpoints : IEndpointModule
                 {
                     entryId = s.EntryId,
                     date = s.Date,
-                    description = s.Memo,
                     memo = s.Memo,
                     amount = s.Amount,
                     paidBy = PaidBy.NotKnown,
@@ -93,6 +93,14 @@ public sealed class VendorEndpoints : IEndpointModule
                     linked = rows.Count,
                     payments = rows.Select(p => (object)new { id = p.Id, entryId = p.EntryId, paidBy = p.PaidBy }).ToList()
                 };
+            }));
+
+        // Correct how one linked payment was made ("how paid" can be fixed after linking).
+        app.MapPut("/api/vendors/{id:guid}/payments/{entryId:guid}", async (Guid id, Guid entryId, ChangePaymentPaidByRequest request, ChangePaymentPaidBy change, CancellationToken ct) =>
+            await WriteAsync(async () =>
+            {
+                var row = await change.HandleAsync(new ChangePaymentPaidByCommand(id, entryId, request.PaidBy, "local"), ct);
+                return new { entryId = row.EntryId, paidBy = row.PaidBy };
             }));
 
         app.MapDelete("/api/vendors/{id:guid}/payments/{entryId:guid}", async (Guid id, Guid entryId, UnlinkPayment unlink, CancellationToken ct) =>
@@ -179,9 +187,7 @@ public sealed class VendorEndpoints : IEndpointModule
         taxId = row.TaxId,
         paidTotal = row.PaidTotal,
         countedTotal = row.CountedTotal,
-        paidCounted = row.CountedTotal,
         cardTotal = row.CardTotal,
-        paidByCard = row.CardTotal,
         hasNotKnown = row.HasNotKnown,
         hasReversed = row.HasReversed,
         status = row.Status,

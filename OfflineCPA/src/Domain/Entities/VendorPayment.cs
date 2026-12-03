@@ -18,6 +18,12 @@ public class VendorPayment
 
     private VendorPayment() { }
 
+    /// <summary>Corrects how the linked payment was made (the 1099 summary counts on it).</summary>
+    public void ChangePaidBy(PaidBy paidBy)
+    {
+        PaidBy = paidBy;
+    }
+
     /// <summary>Creates a link. Invariants: a vendor id and a ledger entry id are required.</summary>
     /// <exception cref="LedgerRuleException">An id is empty.</exception>
     public static VendorPayment Create(Guid vendorId, Guid ledgerEntryId, PaidBy paidBy, DateTime linkedAtUtc)

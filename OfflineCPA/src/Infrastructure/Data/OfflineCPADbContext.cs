@@ -139,6 +139,9 @@ public class OfflineCPADbContext : DbContext
             entity.HasIndex(e => e.LedgerEntryId).IsUnique();
             entity.Property(e => e.PaidBy).HasConversion<string>().HasMaxLength(20);
             entity.Property(e => e.LinkedAtUtc).IsRequired();
+            // A link always points at a real vendor and a real entry; neither can be deleted while linked.
+            entity.HasOne<Vendor>().WithMany().HasForeignKey(p => p.VendorId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<JournalEntry>().WithMany().HasForeignKey(p => p.LedgerEntryId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

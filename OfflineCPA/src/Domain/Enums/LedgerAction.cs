@@ -9,7 +9,8 @@ public enum LedgerAction
     NetworkGateDenied = 4,
     NetworkGateGranted = 5,
     VendorPaymentLinked = 6,
-    VendorPaymentUnlinked = 7
+    VendorPaymentUnlinked = 7,
+    VendorPaymentChanged = 8
 }
 
 /// <summary>One event list: the enum value and its stored string name are the same list.</summary>
@@ -25,6 +26,7 @@ public static class LedgerActionNames
         LedgerAction.NetworkGateGranted => "NetworkGateGranted",
         LedgerAction.VendorPaymentLinked => "VendorPaymentLinked",
         LedgerAction.VendorPaymentUnlinked => "VendorPaymentUnlinked",
+        LedgerAction.VendorPaymentChanged => "VendorPaymentChanged",
         _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Unknown ledger action.")
     };
 }
