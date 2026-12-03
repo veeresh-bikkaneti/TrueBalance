@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using Application.Charts;
+using ClosedXML.Excel;
 using Application.Interfaces;
 using Application.Reports;
 using Backend.Endpoints;
@@ -138,6 +139,74 @@ public class ReportTests
 
         Assert.Contains("\"Demo, title\"", csv);
         Assert.Contains("\"say \"\"hi\"\", ok\"", csv);
+    }
+
+    private static string[] CsvLines(string csv) =>
+        csv.Split('\n').Select(l => l.TrimEnd('\r')).ToArray();
+
+    [Theory]
+    [InlineData("=HYPERLINK(\"x\")", "\"'=HYPERLINK(\"\"x\"\")\"")]
+    [InlineData("+1+1", "'+1+1")]
+    [InlineData("@SUM(A1)", "'@SUM(A1)")]
+    [InlineData("\t=1+1", "'\t=1+1")]
+    [InlineData("\r=1+1", "\"'\r=1+1\"")]
+    public async Task Csv_export_prefixes_formula_leading_characters_with_a_single_quote(string cell, string expectedLine)
+    {
+        var exporter = new ReportFileExporter();
+        var report = new ReportData("demo", "Demo", "2026", new[] { "C" },
+            new IReadOnlyList<string>[] { new[] { cell } });
+
+        var csv = Encoding.UTF8.GetString(await exporter.ExportCsvAsync(report));
+
+        Assert.Contains(expectedLine, CsvLines(csv));
+    }
+
+    [Theory]
+    [InlineData("-12.50")]
+    [InlineData("0.00")]
+    [InlineData("+5.25")]
+    public async Task Csv_export_leaves_plain_numbers_unchanged(string cell)
+    {
+        var exporter = new ReportFileExporter();
+        var report = new ReportData("demo", "Demo", "2026", new[] { "C" },
+            new IReadOnlyList<string>[] { new[] { cell } });
+
+        var csv = Encoding.UTF8.GetString(await exporter.ExportCsvAsync(report));
+
+        Assert.Contains(cell, CsvLines(csv));
+    }
+
+    [Fact]
+    public async Task Xlsx_export_writes_a_formula_like_cell_as_text_with_no_formula()
+    {
+        var exporter = new ReportFileExporter();
+        var report = new ReportData("demo", "Demo", "2026", new[] { "C" },
+            new IReadOnlyList<string>[] { new[] { "=1+1" } });
+
+        var bytes = await exporter.ExportXlsxAsync(report);
+
+        using var workbook = new XLWorkbook(new MemoryStream(bytes));
+        var cell = workbook.Worksheets.First().Cell(5, 1); // header row is 4, first data row is 5
+        Assert.Equal("=1+1", cell.GetString());
+        Assert.False(cell.HasFormula);
+    }
+
+    [Fact]
+    public async Task The_general_ledger_csv_from_the_route_never_starts_the_memo_with_a_formula_character()
+    {
+        await using var app = await ReportHostAsync("=HYPERLINK(\"http://example.invalid\",\"click\")");
+        var client = app.GetTestClient();
+
+        var response = await client.GetAsync($"/api/reports/general-ledger?year={Year}&format=csv");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var csv = await response.Content.ReadAsStringAsync();
+        var memoLines = CsvLines(csv).Where(l => l.Contains("HYPERLINK")).ToList();
+        Assert.NotEmpty(memoLines);
+        foreach (var line in memoLines)
+        {
+            Assert.Contains("'=HYPERLINK", line);
+        }
     }
 
     private static readonly string PiiMemo =
