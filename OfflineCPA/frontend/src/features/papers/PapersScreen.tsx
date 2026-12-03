@@ -79,6 +79,7 @@ export function PapersScreen() {
   const [activeField, setActiveField] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
+  const [purposeFixes, setPurposeFixes] = useState<Record<number, string>>({});
   const fileInput = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(async () => {
@@ -172,8 +173,13 @@ export function PapersScreen() {
   const confirmAdd = async () => {
     if (!selected) return;
     try {
-      const result = await addPaper(selected, accountId || null);
-      setDone(`Added ${result.added} to the import batch. Sort and post shows them now.`);
+      const result = await addPaper(selected, accountId || null, purposeFixes);
+      setDone(
+        result.destination === 'import'
+          ? `Added ${result.added} to the import batch. Sort and post shows them now.`
+          : `Added ${result.added} to ${result.destination === 'mileage-log' ? 'the mileage log' : 'Expenses'}.`,
+      );
+      setPurposeFixes({});
       setStep('inbox');
       await refresh();
     } catch (err) {
@@ -535,53 +541,75 @@ export function PapersScreen() {
               </div>
             ))}
           </div>
-          <table className="data-grid">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Description</th>
-                <th>Amount</th>
-                <th>Balance</th>
-              </tr>
-            </thead>
-            <tbody>
-              {review.records.map((r, i) => (
-                <tr key={i}>
-                  <td className="mono">{r.values.date ?? ''}</td>
-                  <td>{r.values.description ?? ''}</td>
-                  <td className="mono">{r.values.amount ?? ''}</td>
-                  <td className="mono">{r.values.balance ?? ''}</td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="total-row">
-                <td colSpan={2}>Total</td>
-                <td className="mono">
-                  {review.records
-                    .reduce((sum, r) => sum + Number(r.values.amount ?? 0), 0)
-                    .toFixed(2)}
-                </td>
-                <td />
-              </tr>
-            </tfoot>
-          </table>
-          <label>
-            Bank account for these lines
-            <select
-              aria-label="Bank account"
-              value={accountId}
-              onFocus={() => void loadAccounts()}
-              onChange={(e) => setAccountId(e.target.value)}
-            >
-              <option value="">Pick the bank account…</option>
-              {accounts.map((a) => (
-                <option key={a.accountId} value={a.accountId}>
-                  {a.code} {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {(() => {
+            // One column per field of the confirmed kind, in the kind's field order.
+            const fields = suggestion?.fields ?? [];
+            const columns = fields.length > 0 ? fields.map((f) => f.name) : Object.keys(review.records[0]?.values ?? {});
+            return (
+              <table className="data-grid">
+                <thead>
+                  <tr>
+                    {columns.map((c) => (
+                      <th key={c}>{c}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {review.records.map((r, i) => (
+                    <tr key={i}>
+                      {columns.map((c) => (
+                        <td key={c} className="mono">
+                          {c === 'purpose' && kind === 'trip-log' ? (
+                            <input
+                              aria-label={`Purpose for row ${i + 1}`}
+                              value={purposeFixes[i] ?? r.values.purpose ?? ''}
+                              placeholder="Business purpose"
+                              onChange={(e) =>
+                                setPurposeFixes({ ...purposeFixes, [i]: e.target.value })
+                              }
+                            />
+                          ) : (
+                            (r.values[c] ?? '')
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+                {columns.includes('amount') && (
+                  <tfoot>
+                    <tr className="total-row">
+                      <td colSpan={columns.indexOf('amount')}>Total</td>
+                      <td className="mono">
+                        {review.records
+                          .reduce((sum, r) => sum + Number(r.values.amount ?? 0), 0)
+                          .toFixed(2)}
+                      </td>
+                      {columns.length - columns.indexOf('amount') - 1 > 0 && <td colSpan={columns.length - columns.indexOf('amount') - 1} />}
+                    </tr>
+                  </tfoot>
+                )}
+              </table>
+            );
+          })()}
+          {kind === 'statement' && (
+            <label>
+              Bank account for these lines
+              <select
+                aria-label="Bank account"
+                value={accountId}
+                onFocus={() => void loadAccounts()}
+                onChange={(e) => setAccountId(e.target.value)}
+              >
+                <option value="">Pick the bank account…</option>
+                {accounts.map((a) => (
+                  <option key={a.accountId} value={a.accountId}>
+                    {a.code} {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <button type="button" className="btn btn-primary" onClick={() => void confirmAdd()}>
             {review.primaryLabel}
           </button>

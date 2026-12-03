@@ -111,3 +111,25 @@ export function TemplateIcon(props: IconProps) {
     </svg>
   );
 }
+
+/** Mileage log: a car. */
+export function MileageIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 16.5 5.6 10a2 2 0 0 1 1.9-1.5h9a2 2 0 0 1 1.9 1.5l1.6 6.5" />
+      <path d="M4 16.5h16v3h-2.4M4 16.5v3h2.4" />
+      <circle cx="7.6" cy="19.5" r="1.6" />
+      <circle cx="16.4" cy="19.5" r="1.6" />
+    </svg>
+  );
+}
+
+/** Expenses: a receipt. */
+export function ExpensesIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z" />
+      <path d="M9 8.5h6M9 12h6M9 15.5h3.5" />
+    </svg>
+  );
+}

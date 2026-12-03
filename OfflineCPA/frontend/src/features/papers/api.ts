@@ -77,10 +77,10 @@ export const saveTemplate = (
   body: { templateId?: string; name?: string; fieldMap?: Record<string, FieldMapEntryDto | null>; options?: unknown },
 ) => api<{ id: string; templateId: string | null }>(`/papers/${id}/template`, { method: 'POST', body });
 export const reviewPaper = (id: string) => api<Review>(`/papers/${id}/review`);
-export const addPaper = (id: string, bankAccountId: string | null) =>
+export const addPaper = (id: string, bankAccountId: string | null, purposeOverrides?: Record<number, string>) =>
   api<{ destination: string; batchId: string; added: number }>(`/papers/${id}/add`, {
     method: 'POST',
-    body: { bankAccountId },
+    body: { bankAccountId, purposeOverrides },
   });
 
 /** JSON `api()` cannot send files. This one call uses the same base and launch token. */
