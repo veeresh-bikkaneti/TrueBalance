@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ExpensesScreen } from './ExpensesScreen';
 
@@ -135,6 +135,55 @@ describe('ExpensesScreen', () => {
     const optionValues = Array.from(accountSelect.querySelectorAll('option')).map((o) => o.value);
     expect(optionValues).toContain('a3');
     expect(optionValues).not.toContain('a1');
+  });
+
+  it('empties the account picker when paid with or the personal-card choice changes', async () => {
+
+    // The server clears the picked account when either choice changes, so the picker empties on reload.
+    let e2Credit: string | null = 'a1';
+    let e2PaidWith = 'Cash';
+    let e2Choice: string | null = null;
+    const calls = install((call) => {
+
+      if (call.url === '/api/expenses' && call.method === 'GET')
+        return json(rows.map((r) => (r.id === 'e2'
+          ? { ...r, creditAccountId: e2Credit, paidWith: e2PaidWith as typeof r.paidWith, personalCardChoice: e2Choice as typeof r.personalCardChoice }
+          : r)));
+      if (call.url === '/api/expenses/e2' && call.method === 'PUT') {
+
+        const body = call.body as { creditAccountId?: string | null; paidWith?: string; personalCardChoice?: string };
+        if (body.paidWith !== undefined) { e2PaidWith = body.paidWith; e2Credit = null; }
+        if (body.personalCardChoice !== undefined) { e2Choice = body.personalCardChoice; e2Credit = null; }
+        if (body.creditAccountId !== undefined) e2Credit = body.creditAccountId ?? null;
+        return json({ ...rows[1], creditAccountId: e2Credit, paidWith: e2PaidWith, personalCardChoice: e2Choice });
+      }
+      if (call.url === '/api/ledger/accounts') return json(accounts);
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ExpensesScreen />);
+    await waitFor(() => expect(screen.getByText('Taxi')).toBeTruthy());
+
+    const accountSelect = screen.getByLabelText('Account for Taxi') as HTMLSelectElement;
+    expect(accountSelect.value).toBe('a1');
+
+    // Changing how it was paid empties the picker.
+    fireEvent.change(screen.getByLabelText('Paid with for Taxi'), { target: { value: 'PersonalCard' } });
+    await waitFor(() =>
+      expect(
+        calls.some((c) => c.url === '/api/expenses/e2' && c.method === 'PUT' && (c.body as { paidWith: string }).paidWith === 'PersonalCard'),
+      ).toBe(true),
+    );
+    await waitFor(() => expect((screen.getByLabelText('Account for Taxi') as HTMLSelectElement).value).toBe(''));
+
+    // Pick a choice, pick the liability account, then flip the choice: the picker empties again.
+    const taxiRow = () => within(screen.getByText('Taxi').closest('tr') as HTMLElement);
+    fireEvent.click(taxiRow().getByRole('button', { name: 'Pay me back later' }));
+    await waitFor(() => expect(taxiRow().getByRole('button', { name: 'Pay me back later' }).getAttribute('aria-pressed')).toBe('true'));
+    fireEvent.change(screen.getByLabelText('Account for Taxi'), { target: { value: 'a3' } });
+    await waitFor(() => expect((screen.getByLabelText('Account for Taxi') as HTMLSelectElement).value).toBe('a3'));
+    fireEvent.click(taxiRow().getByRole('button', { name: 'Count it as money I put in' }));
+    await waitFor(() => expect((screen.getByLabelText('Account for Taxi') as HTMLSelectElement).value).toBe(''));
   });
 
   it('sends the picked paid-with value while the expense is not posted', async () => {

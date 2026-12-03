@@ -88,9 +88,11 @@ public class ExpenseRecord
         RecomputeStatus();
     }
 
-    /// <summary>Sets how the expense was paid. Leaving the business card un-matches a card line; never guesses.</summary>
+    /// <summary>Sets how the expense was paid. A different value clears the picked account: it was picked for the old way of paying. Leaving the business card un-matches a card line; never guesses.</summary>
     public void SetPaidWith(PaidWith paidWith)
     {
+        if (paidWith != PaidWith)
+            CreditAccountId = null;
         PaidWith = paidWith;
         if (paidWith != PaidWith.BusinessCard && Status == ExpenseStatus.Matched)
         {
@@ -100,7 +102,13 @@ public class ExpenseRecord
         RecomputeStatus();
     }
 
-    public void SetPersonalCardChoice(PersonalCardChoice choice) => PersonalCardChoice = choice;
+    /// <summary>Sets the person's own choice for a personal-card expense. A different choice clears the picked account: it was picked for the old choice.</summary>
+    public void SetPersonalCardChoice(PersonalCardChoice choice)
+    {
+        if (choice != PersonalCardChoice)
+            CreditAccountId = null;
+        PersonalCardChoice = choice;
+    }
 
     /// <summary>A card-paid expense that matches a line already in the books attaches to it instead of posting again.</summary>
     public void AttachToStagedRow(Guid stagedRowId)

@@ -439,6 +439,119 @@ public class TripsAndExpensesTests
     }
 
     [Fact]
+    public async Task Changing_how_an_expense_was_paid_clears_the_picked_account_and_posting_waits_for_a_matching_one()
+    {
+        var (ledger, _, cash, expenseAcct, _, equity) = LedgerWithAccounts();
+        var expenses = new FakeExpenseStore();
+        var clock = new FakeClock();
+        var update = UpdateUseCase(expenses, ledger);
+
+        var expense = ExpenseRecord.Stage(new DateOnly(2026, 1, 9), "Taxi", 23.00m, "Airport ride",
+            PaidWith.Cash, false, null, clock.UtcNow);
+        expense.SetCategory(expenseAcct.Id);
+        await expenses.AddAsync(expense);
+        await update.HandleAsync(new UpdateExpenseCommand(expense.Id, null, null, null, cash.Id, null));
+        Assert.Equal(cash.Id, (await expenses.FindAsync(expense.Id))!.CreditAccountId);
+
+        // Cash becomes a personal card: the asset pick was made for cash, so it is cleared.
+        await update.HandleAsync(new UpdateExpenseCommand(expense.Id, null, null, null, null, PaidWith.PersonalCard));
+        Assert.Null((await expenses.FindAsync(expense.Id))!.CreditAccountId);
+        await update.HandleAsync(new UpdateExpenseCommand(expense.Id, null, null, PersonalCardChoice.MoneyIPutIn, null, null));
+        Assert.Null((await expenses.FindAsync(expense.Id))!.CreditAccountId);
+
+        // Posting is refused until an account of the type this choice needs is picked; an asset account is refused.
+        var refused = await Assert.ThrowsAsync<LedgerRuleException>(() => new PostExpense(expenses, ledger, clock, Masker).HandleAsync(expense.Id));
+        Assert.Contains("Pick the account this came out of first", refused.Message, StringComparison.Ordinal);
+        await Assert.ThrowsAsync<LedgerRuleException>(() => update.HandleAsync(
+            new UpdateExpenseCommand(expense.Id, null, null, null, cash.Id, null))); // asset is not an equity account
+        await update.HandleAsync(new UpdateExpenseCommand(expense.Id, null, null, null, equity.Id, null));
+
+        var posted = await new PostExpense(expenses, ledger, clock, Masker).HandleAsync(expense.Id);
+        Assert.True(posted.Posted);
+        var entry = await ledger.FindEntryAsync(posted.EntryId!.Value);
+        Assert.Contains(entry!.Postings, p => p.AccountId == equity.Id && p.Amount == -23.00m);
+    }
+
+    [Fact]
+    public async Task Flipping_the_personal_card_choice_clears_the_picked_account()
+    {
+        var (ledger, _, _, expenseAcct, payable, equity) = LedgerWithAccounts();
+        var expenses = new FakeExpenseStore();
+        var clock = new FakeClock();
+        var update = UpdateUseCase(expenses, ledger);
+
+        var expense = ExpenseRecord.Stage(new DateOnly(2026, 1, 10), "Dinner place", 60.00m, "Client dinner",
+            PaidWith.PersonalCard, true, null, clock.UtcNow);
+        expense.SetCategory(expenseAcct.Id);
+        await expenses.AddAsync(expense);
+        await update.HandleAsync(new UpdateExpenseCommand(expense.Id, null, null, PersonalCardChoice.PayMeBackLater, null, null));
+        await update.HandleAsync(new UpdateExpenseCommand(expense.Id, null, null, null, payable.Id, null));
+        Assert.Equal(payable.Id, (await expenses.FindAsync(expense.Id))!.CreditAccountId);
+
+        // "Pay me back later" becomes "count it as money I put in": the liability pick is cleared.
+        await update.HandleAsync(new UpdateExpenseCommand(expense.Id, null, null, PersonalCardChoice.MoneyIPutIn, null, null));
+        Assert.Null((await expenses.FindAsync(expense.Id))!.CreditAccountId);
+
+        var refused = await Assert.ThrowsAsync<LedgerRuleException>(() => new PostExpense(expenses, ledger, clock, Masker).HandleAsync(expense.Id));
+        Assert.Contains("Pick the account this came out of first", refused.Message, StringComparison.Ordinal);
+        await update.HandleAsync(new UpdateExpenseCommand(expense.Id, null, null, null, equity.Id, null));
+
+        var posted = await new PostExpense(expenses, ledger, clock, Masker).HandleAsync(expense.Id);
+        Assert.True(posted.Posted);
+        var entry = await ledger.FindEntryAsync(posted.EntryId!.Value);
+        Assert.Contains(entry!.Postings, p => p.AccountId == equity.Id && p.Amount == -60.00m);
+    }
+
+    [Fact]
+    public async Task Posting_refuses_a_picked_account_that_is_missing_inactive_or_the_wrong_type()
+    {
+        var inactiveCash = new Account { Code = "1001", Name = "Old Cash", Type = AccountType.Asset, IsActive = false };
+        var period = LedgerTestData.YearPeriod();
+        var cash = new Account { Code = "1000", Name = "Cash", Type = AccountType.Asset };
+        var expenseAcct = new Account { Code = "5000", Name = "Fake Expense", Type = AccountType.Expense };
+        var payable = new Account { Code = "2000", Name = "Accounts Payable", Type = AccountType.Liability };
+        var ledger = LedgerTestData.StoreWith(period, new[] { cash, expenseAcct, payable, inactiveCash });
+        var expenses = new FakeExpenseStore();
+        var clock = new FakeClock();
+
+        ExpenseRecord NewCashExpense()
+        {
+            var e = ExpenseRecord.Stage(new DateOnly(2026, 1, 9), "Taxi", 23.00m, "Airport ride",
+                PaidWith.Cash, false, null, clock.UtcNow);
+            e.SetCategory(expenseAcct.Id);
+            return e;
+        }
+
+        // Picked account no longer in the chart.
+        var missing = NewCashExpense();
+        missing.SetCreditAccount(Guid.NewGuid());
+        await expenses.AddAsync(missing);
+        var missingRefusal = await Assert.ThrowsAsync<LedgerRuleException>(() => new PostExpense(expenses, ledger, clock, Masker).HandleAsync(missing.Id));
+        Assert.Contains("That account is not in your chart", missingRefusal.Message, StringComparison.Ordinal);
+
+        // Picked account is inactive.
+        var inactive = NewCashExpense();
+        inactive.SetCreditAccount(inactiveCash.Id);
+        await expenses.AddAsync(inactive);
+        var inactiveRefusal = await Assert.ThrowsAsync<LedgerRuleException>(() => new PostExpense(expenses, ledger, clock, Masker).HandleAsync(inactive.Id));
+        Assert.Contains("not active", inactiveRefusal.Message, StringComparison.Ordinal);
+
+        // Picked account is the wrong type for a cash expense (a liability instead of an asset).
+        var wrongType = NewCashExpense();
+        wrongType.SetCreditAccount(payable.Id);
+        await expenses.AddAsync(wrongType);
+        var wrongTypeRefusal = await Assert.ThrowsAsync<LedgerRuleException>(() => new PostExpense(expenses, ledger, clock, Masker).HandleAsync(wrongType.Id));
+        Assert.Contains("not a asset account", wrongTypeRefusal.Message, StringComparison.Ordinal);
+
+        // A good pick still posts.
+        var good = NewCashExpense();
+        good.SetCreditAccount(cash.Id);
+        await expenses.AddAsync(good);
+        var posted = await new PostExpense(expenses, ledger, clock, Masker).HandleAsync(good.Id);
+        Assert.True(posted.Posted);
+    }
+
+    [Fact]
     public async Task Empty_paid_with_is_a_question_until_picked_and_picking_business_card_runs_the_match()
     {
         var (ledger, _, cash, expenseAcct, _, _) = LedgerWithAccounts();

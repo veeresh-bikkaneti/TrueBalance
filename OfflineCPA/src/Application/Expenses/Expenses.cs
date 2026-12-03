@@ -66,15 +66,7 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
             var accounts = await ledger.GetAccountsAsync(ct);
             var account = accounts.FirstOrDefault(a => a.Id == creditAccountId)
                 ?? throw new LedgerRuleException("That account is not in your chart.");
-            var required = expense.PaidWith switch
-            {
-                PaidWith.Cash => AccountType.Asset,
-                PaidWith.PersonalCard => expense.PersonalCardChoice is null
-                    ? throw new LedgerRuleException("Choose how to record this personal-card expense first: pay me back later, or count it as money I put in.")
-                    : expense.PersonalCardChoice == PersonalCardChoice.PayMeBackLater ? AccountType.Liability : AccountType.Equity,
-                PaidWith.NotKnown => throw new LedgerRuleException("Pick how this was paid first."),
-                _ => throw new LedgerRuleException("This was paid with the business card; it attaches to the statement line, so there is no account to pick.")
-            };
+            var required = RequiredCreditAccountType(expense);
             if (account.Type != required)
                 throw new LedgerRuleException($"That account is not a {required.ToString().ToLowerInvariant()} account, which is what this expense needs.");
             expense.SetCreditAccount(creditAccountId);
@@ -86,6 +78,17 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
         await expenses.SaveChangesAsync(ct);
         return GetExpenses.ToDto(expense);
     }
+
+    /// <summary>The account type the expense's credit side needs: asset for cash; liability or equity for a personal card, per the person's choice.</summary>
+    internal static AccountType RequiredCreditAccountType(ExpenseRecord expense) => expense.PaidWith switch
+    {
+        PaidWith.Cash => AccountType.Asset,
+        PaidWith.PersonalCard => expense.PersonalCardChoice is null
+            ? throw new LedgerRuleException("Choose how to record this personal-card expense first: pay me back later, or count it as money I put in.")
+            : expense.PersonalCardChoice == PersonalCardChoice.PayMeBackLater ? AccountType.Liability : AccountType.Equity,
+        PaidWith.NotKnown => throw new LedgerRuleException("Pick how this was paid first."),
+        _ => throw new LedgerRuleException("This was paid with the business card; it attaches to the statement line, so there is no account to pick.")
+    };
 
     /// <summary>Picking business card runs the no-double-count match right then; a match attaches the expense to that line.</summary>
     private async Task MatchCardLineAsync(ExpenseRecord expense, CancellationToken ct)
@@ -133,7 +136,7 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
         if (string.IsNullOrWhiteSpace(expense.Purpose))
             throw new LedgerRuleException("A business expense needs a business purpose first.");
 
-        var creditAccountId = CreditAccountFor(expense);
+        var creditAccountId = await CreditAccountForAsync(expense, ct);
         var entryId = await new PostSimpleEntry(ledger, clock, masker).HandleAsync(
             new PostSimpleEntryCommand(expense.Date, $"Expense: {expense.PaidTo}",
                 expense.CategoryAccountId.Value, creditAccountId, expense.Amount, expense.Purpose, "local"), ct);
@@ -145,19 +148,27 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
 
     /// <summary>
     /// The credit side of the entry is the account the person picked on the Expenses screen —
-    /// never chosen by name, by order or by type alone. A business-card expense has no credit
-    /// account of its own: it waits for the statement line and attaches to it.
+    /// never chosen by name, by order or by type alone. The picked account is looked up again at
+    /// posting: it is refused if it is missing, inactive or not the type this expense needs.
+    /// A business-card expense has no credit account of its own: it waits for the statement line.
     /// </summary>
-    private static Guid CreditAccountFor(ExpenseRecord expense)
+    private async Task<Guid> CreditAccountForAsync(ExpenseRecord expense, CancellationToken ct)
     {
         switch (expense.PaidWith)
         {
             case PaidWith.Cash:
             case PaidWith.PersonalCard:
-                if (expense.PaidWith == PaidWith.PersonalCard && expense.PersonalCardChoice is null)
-                    throw new LedgerRuleException("Choose how to record this personal-card expense first: pay me back later, or count it as money I put in.");
-                return expense.CreditAccountId
-                    ?? throw new LedgerRuleException("Pick the account this came out of first.");
+                if (expense.CreditAccountId is not { } creditAccountId)
+                    throw new LedgerRuleException("Pick the account this came out of first.");
+                var required = UpdateExpense.RequiredCreditAccountType(expense);
+                var accounts = await ledger.GetAccountsAsync(ct);
+                var account = accounts.FirstOrDefault(a => a.Id == creditAccountId)
+                    ?? throw new LedgerRuleException("That account is not in your chart.");
+                if (!account.IsActive)
+                    throw new LedgerRuleException("That account is not active, so the expense cannot post to it.");
+                if (account.Type != required)
+                    throw new LedgerRuleException($"That account is not a {required.ToString().ToLowerInvariant()} account, which is what this expense needs.");
+                return creditAccountId;
             default:
                 throw new LedgerRuleException(
                     "This was paid with the business card and is not in your books yet. Import the statement line first; the expense then attaches to it.");
