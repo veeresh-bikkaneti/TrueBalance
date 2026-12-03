@@ -1,0 +1,56 @@
+.mileage .row-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.mileage .row-bar input {
+  width: 90px;
+  margin-left: 8px;
+}
+
+.mileage .vehicle-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.mileage .month-row td {
+  background: var(--surface2);
+  font-weight: 600;
+  color: var(--ink2);
+}
+
+.mileage .personal-row td {
+  color: var(--muted);
+}
+
+.mileage .add-trip {
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  padding: 12px 16px;
+  background: var(--surface);
+}
+
+.mileage .add-trip summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.mileage .form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px 14px;
+  margin: 12px 0;
+}
+
+.mileage .form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--ink2);
+}

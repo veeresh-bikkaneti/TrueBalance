@@ -1,0 +1,51 @@
+import { api } from '../../shared/api';
+
+export type PaidWith = 'BusinessCard' | 'Cash' | 'PersonalCard' | 'NotKnown';
+
+export interface ExpenseRow {
+  id: string;
+  date: string;
+  paidTo: string;
+  amount: number;
+  purpose: string;
+  paidWith: PaidWith;
+  receiptKept: boolean;
+  receiptPaperId: string | null;
+  categoryAccountId: string | null;
+  creditAccountId: string | null;
+  matchedStagedRowId: string | null;
+  matchedEntryId: string | null;
+  personalCardChoice: 'PayMeBackLater' | 'MoneyIPutIn' | null;
+  sourcePaperId: string | null;
+  status: 'NeedsDetails' | 'NeedsPaidWith' | 'Matched' | 'ReadyToPost' | 'Posted';
+  postedEntryId: string | null;
+}
+
+export interface Account {
+  accountId: string;
+  code: string;
+  name: string;
+  type: string;
+  isActive: boolean;
+}
+
+export const listExpenses = () => api<ExpenseRow[]>('/expenses');
+
+/** The whole chart of accounts (with type and active flag) for the category and "came out of" pickers. */
+export const listAccounts = () => api<Account[]>('/ledger/accounts');
+
+export const updateExpense = (
+  id: string,
+  body: {
+    categoryAccountId?: string | null;
+    purpose?: string | null;
+    personalCardChoice?: 'PayMeBackLater' | 'MoneyIPutIn' | null;
+    creditAccountId?: string | null;
+    paidWith?: PaidWith | null;
+  },
+) => api<ExpenseRow>(`/expenses/${id}`, { method: 'PUT', body });
+
+export const postExpense = (id: string) =>
+  api<{ expenseId: string; posted: boolean; entryId: string | null; note: string }>(`/expenses/${id}/post`, {
+    method: 'POST',
+  });

@@ -68,5 +68,13 @@ public static class LedgerEndpoints
         })
         .WithName("GetLedgerBalances")
         .WithOpenApi();
+
+        app.MapGet("/api/ledger/accounts", async (GetChartAccounts useCase, IPiiMasker masker, CancellationToken ct) =>
+        {
+            try { return Results.Ok(await useCase.HandleAsync(ct)); }
+            catch (LedgerRuleException ex) { return Results.BadRequest(new { error = masker.Mask(ex.Message) }); }
+        })
+        .WithName("GetChartAccounts")
+        .WithOpenApi();
     }
 }

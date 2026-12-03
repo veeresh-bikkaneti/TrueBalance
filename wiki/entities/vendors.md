@@ -7,7 +7,7 @@ checked:
   OfflineCPA/src/Infrastructure/Vendors/EfVendorStore.cs: 08808d4cf313b11b0c3acd9e64bab0b32155fa99
   OfflineCPA/src/Backend/Endpoints/VendorEndpoints.cs: 57769712b9ec30b1980a9cf51f1eb72670a41187
   OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs: c450984054e681bdd8bc27c348be7cd0d5ac91e8
-  OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs: b68ba01f1fc673bcf7d5d82cb84e510116254844
+  OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs: 6604ffdbaccd184513b6b58b1f614507aa2b04d6
 ---
 # Vendors
 

@@ -19,6 +19,7 @@ public class OfflineCPADbContext : DbContext
     public DbSet<StagedRow> StagedRows { get; set; } = null!;
     public DbSet<BookSettings> BookSettings { get; set; } = null!;
     public DbSet<MileageLogEntry> MileageLog { get; set; } = null!;
+    public DbSet<ExpenseRecord> Expenses { get; set; } = null!;
     public DbSet<Vendor> Vendors { get; set; } = null!;
     public DbSet<PaperTemplate> PaperTemplates { get; set; } = null!;
     public DbSet<PaperRecord> PaperRecords { get; set; } = null!;
@@ -30,6 +31,7 @@ public class OfflineCPADbContext : DbContext
         modelBuilder.ApplyConfiguration(new StagedRowConfiguration());
         modelBuilder.ApplyConfiguration(new PaperTemplateConfiguration());
         modelBuilder.ApplyConfiguration(new PaperRecordConfiguration());
+        modelBuilder.ApplyConfiguration(new ExpenseRecordConfiguration());
 
         modelBuilder.Entity<Account>(entity =>
         {
@@ -54,6 +56,11 @@ public class OfflineCPADbContext : DbContext
             entity.Property(e => e.Miles).HasColumnType("numeric(10,1)");
             entity.Property(e => e.StartOdometer).HasColumnType("numeric(10,1)");
             entity.Property(e => e.EndOdometer).HasColumnType("numeric(10,1)");
+            entity.Property(e => e.Destination).HasMaxLength(500);
+            entity.Property(e => e.StartingPoint).HasMaxLength(500);
+            entity.Property(e => e.Vehicle).HasMaxLength(200);
+            entity.HasIndex(e => e.Date);
+            entity.HasIndex(e => e.SourcePaperId);
         });
 
         modelBuilder.Entity<Transaction>(entity =>

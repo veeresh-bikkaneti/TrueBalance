@@ -14,8 +14,11 @@ namespace Infrastructure.Papers.Kinds;
 /// </summary>
 public sealed class StatementImportDestination(IImportStore imports) : IPaperKindDestination
 {
+    public string KindId => StatementKind.KindId;
+
     public async Task<AddPaperResult> DeliverAsync(IPaperKind kind, PaperRecord paper, PaperTemplate template,
-        IReadOnlyList<KindRecord> records, Guid? bankAccountId, CancellationToken ct = default)
+        IReadOnlyList<KindRecord> records, Guid? bankAccountId, IReadOnlyCollection<int>? skipRows = null,
+        CancellationToken ct = default)
     {
         if (kind.Id != StatementKind.KindId)
             throw new LedgerRuleException("This kind of paper has no destination yet.");

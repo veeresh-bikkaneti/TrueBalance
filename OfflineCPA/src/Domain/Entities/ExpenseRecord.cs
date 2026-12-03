@@ -1,0 +1,134 @@
+using Domain.Enums;
+
+namespace Domain.Entities;
+
+/// <summary>
+/// One expense from a paper (expense report or receipt) or typed by hand.
+/// Text fields are masked before they are stored. A matched expense attaches its
+/// purpose and receipt to the card line already in the books and posts nothing new.
+/// </summary>
+public class ExpenseRecord
+{
+    public const int MaxText = 500;
+
+    public Guid Id { get; private set; } = Guid.NewGuid();
+    public DateOnly Date { get; private set; }
+    /// <summary>Who was paid. Masked.</summary>
+    public string PaidTo { get; private set; } = string.Empty;
+    /// <summary>Positive amount paid.</summary>
+    public decimal Amount { get; private set; }
+    /// <summary>The business purpose. Masked.</summary>
+    public string Purpose { get; private set; } = string.Empty;
+    public PaidWith PaidWith { get; private set; }
+    public bool ReceiptKept { get; private set; }
+    /// <summary>The inbox paper that is the receipt, when one is attached.</summary>
+    public Guid? ReceiptPaperId { get; private set; }
+    /// <summary>The expense account the person picked from the chart. Never guessed from the paper.</summary>
+    public Guid? CategoryAccountId { get; private set; }
+    /// <summary>The account the money came out of, picked by the person (cash: an asset account; personal card: liability or equity per the person's choice). Never guessed.</summary>
+    public Guid? CreditAccountId { get; private set; }
+    /// <summary>The staged statement row this expense matches, when it does.</summary>
+    public Guid? MatchedStagedRowId { get; private set; }
+    /// <summary>The posted ledger entry this expense matches, when it does.</summary>
+    public Guid? MatchedEntryId { get; private set; }
+    public PersonalCardChoice? PersonalCardChoice { get; private set; }
+    /// <summary>The inbox paper this expense was read from, if any.</summary>
+    public Guid? SourcePaperId { get; private set; }
+    public ExpenseStatus Status { get; private set; } = ExpenseStatus.NeedsDetails;
+    public Guid? PostedEntryId { get; private set; }
+    public DateTime CreatedUtc { get; private set; }
+
+    private ExpenseRecord()
+    {
+    }
+
+    private static string Clip(string? text)
+    {
+        var t = (text ?? string.Empty).Trim();
+        return t.Length > MaxText ? t[..MaxText] : t;
+    }
+
+    /// <param name="maskedPaidTo">Text that has already passed the PII masker.</param>
+    /// <param name="maskedPurpose">Text that has already passed the PII masker.</param>
+    public static ExpenseRecord Stage(DateOnly date, string maskedPaidTo, decimal amount, string maskedPurpose,
+        PaidWith paidWith, bool receiptKept, Guid? sourcePaperId, DateTime nowUtc)
+    {
+        if (string.IsNullOrWhiteSpace(maskedPaidTo))
+            throw new ArgumentException("An expense needs who was paid.", nameof(maskedPaidTo));
+        var expense = new ExpenseRecord
+        {
+            Date = date,
+            PaidTo = Clip(maskedPaidTo),
+            Amount = Domain.Ledger.Money.Validated(amount, nameof(amount)),
+            Purpose = Clip(maskedPurpose),
+            PaidWith = paidWith,
+            ReceiptKept = receiptKept,
+            SourcePaperId = sourcePaperId,
+            CreatedUtc = nowUtc
+        };
+        expense.RecomputeStatus();
+        return expense;
+    }
+
+    /// <summary>Recomputes the working status from what is known; Posted and Matched are never recomputed.</summary>
+    private void RecomputeStatus()
+    {
+        if (Status is ExpenseStatus.Posted or ExpenseStatus.Matched) return;
+        if (PaidWith == PaidWith.NotKnown) { Status = ExpenseStatus.NeedsPaidWith; return; }
+        Status = string.IsNullOrWhiteSpace(Purpose) ? ExpenseStatus.NeedsDetails : ExpenseStatus.ReadyToPost;
+    }
+
+    public void SetCategory(Guid accountId) => CategoryAccountId = accountId;
+
+    public void SetCreditAccount(Guid accountId) => CreditAccountId = accountId;
+
+    public void SetPurpose(string maskedPurpose)
+    {
+        Purpose = Clip(maskedPurpose);
+        RecomputeStatus();
+    }
+
+    /// <summary>Sets how the expense was paid. A different value clears the picked account: it was picked for the old way of paying. Leaving the business card un-matches a card line; never guesses.</summary>
+    public void SetPaidWith(PaidWith paidWith)
+    {
+        if (paidWith != PaidWith)
+            CreditAccountId = null;
+        PaidWith = paidWith;
+        if (paidWith != PaidWith.BusinessCard && Status == ExpenseStatus.Matched)
+        {
+            MatchedStagedRowId = null;
+            MatchedEntryId = null;
+        }
+        RecomputeStatus();
+    }
+
+    /// <summary>Sets the person's own choice for a personal-card expense. A different choice clears the picked account: it was picked for the old choice.</summary>
+    public void SetPersonalCardChoice(PersonalCardChoice choice)
+    {
+        if (choice != PersonalCardChoice)
+            CreditAccountId = null;
+        PersonalCardChoice = choice;
+    }
+
+    /// <summary>A card-paid expense that matches a line already in the books attaches to it instead of posting again.</summary>
+    public void AttachToStagedRow(Guid stagedRowId)
+    {
+        MatchedStagedRowId = stagedRowId;
+        Status = ExpenseStatus.Matched;
+    }
+
+    public void AttachToEntry(Guid entryId)
+    {
+        MatchedEntryId = entryId;
+        Status = ExpenseStatus.Matched;
+    }
+
+    /// <summary>Attaching a receipt paper means a receipt is kept; nothing else ever sets kept to yes.</summary>
+    public void AttachReceipt(Guid paperId)
+    {
+        ReceiptPaperId = paperId;
+        ReceiptKept = true;
+    }
+
+    public void MarkPosted(Guid entryId) => (Status, PostedEntryId) = (ExpenseStatus.Posted, entryId);
+}

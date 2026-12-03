@@ -104,6 +104,7 @@ public static class BackendHost
         builder.Services.AddScoped<ReverseEntry>();
         builder.Services.AddScoped<LockPeriod>();
         builder.Services.AddScoped<GetAccountBalances>();
+        builder.Services.AddScoped<GetChartAccounts>();
         builder.Services.AddScoped<Application.Imports.QueueImport>();
         builder.Services.AddScoped<Application.Imports.ImportStatement>();
         builder.Services.AddScoped<Application.Imports.SaveCsvProfile>();

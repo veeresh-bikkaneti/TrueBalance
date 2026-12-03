@@ -1,0 +1,209 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ExpensesScreen } from './ExpensesScreen';
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+interface Call {
+  url: string;
+  method: string;
+  body: unknown;
+}
+
+function install(handler: (call: Call) => Response) {
+  const calls: Call[] = [];
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const call = { url, method: init?.method ?? 'GET', body: init?.body ? JSON.parse(String(init.body)) : null };
+    calls.push(call);
+    return handler(call);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return calls;
+}
+
+const rows = [
+  {
+    id: 'e1', date: '2026-01-04', paidTo: 'Office supplies store', amount: 45.2, purpose: 'Printer paper',
+    paidWith: 'BusinessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: null, creditAccountId: null,
+    matchedStagedRowId: 'r1', matchedEntryId: null, personalCardChoice: null, sourcePaperId: 'p1',
+    status: 'Matched', postedEntryId: null,
+  },
+  {
+    id: 'e2', date: '2026-01-09', paidTo: 'Taxi', amount: 23, purpose: 'Airport ride',
+    paidWith: 'Cash', receiptKept: false, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: null,
+    matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: 'p2',
+    status: 'ReadyToPost', postedEntryId: null,
+  },
+  {
+    id: 'e3', date: '2026-01-10', paidTo: 'Dinner place', amount: 60, purpose: 'Client dinner',
+    paidWith: 'PersonalCard', receiptKept: true, receiptPaperId: 'p3', categoryAccountId: 'a2', creditAccountId: null,
+    matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: null,
+    status: 'ReadyToPost', postedEntryId: null,
+  },
+  {
+    id: 'e4', date: '2026-01-11', paidTo: 'Parking', amount: 8, purpose: 'City parking',
+    paidWith: 'NotKnown', receiptKept: false, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: null,
+    matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: null,
+    status: 'NeedsPaidWith', postedEntryId: null,
+  },
+];
+
+const accounts = [
+  { accountId: 'a1', code: '1000', name: 'Checking', type: 'Asset', isActive: true },
+  { accountId: 'a2', code: '5000', name: 'Office supplies', type: 'Expense', isActive: true },
+  { accountId: 'a3', code: '2000', name: 'Card payable', type: 'Liability', isActive: true },
+];
+
+describe('ExpensesScreen', () => {
+  it('filters, picks a category inline and posts an expense once the account is picked', async () => {
+    let e2Credit: string | null = null;
+    const calls = install((call) => {
+      if (call.url === '/api/expenses' && call.method === 'GET')
+        return json(rows.map((r) => (r.id === 'e2' ? { ...r, creditAccountId: e2Credit } : r)));
+      if (call.url === '/api/expenses/e2' && call.method === 'PUT') {
+        e2Credit = (call.body as { creditAccountId?: string }).creditAccountId ?? e2Credit;
+        return json({ ...rows[1], creditAccountId: e2Credit });
+      }
+      if (call.url === '/api/expenses/e2/post') return json({ expenseId: 'e2', posted: true, entryId: 'j1', note: 'Posted as a balanced entry.' });
+      if (call.url === '/api/ledger/accounts') return json(accounts);
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ExpensesScreen />);
+
+    await waitFor(() => expect(screen.getByText('Taxi')).toBeTruthy());
+    expect(screen.getByText('Matches a card line already in your books')).toBeTruthy();
+    expect(screen.getByText('Needs paid with')).toBeTruthy();
+
+    // Filter: matched
+    fireEvent.click(screen.getByRole('button', { name: /matched \(/ }));
+    await waitFor(() => expect(screen.queryByText('Taxi')).toBeNull());
+    expect(screen.getByText('Office supplies store')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /all \(/ }));
+
+    // The cash expense cannot post until the account it came out of is picked.
+    const postButtons = screen.getAllByRole('button', { name: 'Post' }) as HTMLButtonElement[];
+    const taxiPost = postButtons.find((b) => !b.disabled === false)!;
+    expect(taxiPost.disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText('Account for Taxi'), { target: { value: 'a1' } });
+    await waitFor(() =>
+      expect(
+        calls.some((c) => c.url === '/api/expenses/e2' && c.method === 'PUT' && (c.body as { creditAccountId: string }).creditAccountId === 'a1'),
+      ).toBe(true),
+    );
+
+    const enabled = screen.getAllByRole('button', { name: 'Post' }).find((b) => !(b as HTMLButtonElement).disabled)!;
+    fireEvent.click(enabled);
+
+    await waitFor(() => expect(screen.getByText('Posted as a balanced entry.')).toBeTruthy());
+    expect(calls.some((c) => c.url === '/api/expenses/e2/post' && c.method === 'POST')).toBe(true);
+  });
+
+  it('shows the two personal-card choices and sends the picked one, then the liability account', async () => {
+    let e3Choice: 'PayMeBackLater' | 'MoneyIPutIn' | null = null;
+    const calls = install((call) => {
+      if (call.url === '/api/expenses' && call.method === 'GET')
+        return json(rows.map((r) => (r.id === 'e3' ? { ...r, personalCardChoice: e3Choice } : r)));
+      if (call.url === '/api/expenses/e3' && call.method === 'PUT') {
+        e3Choice = (call.body as { personalCardChoice?: typeof e3Choice }).personalCardChoice ?? e3Choice;
+        return json({ ...rows[2], personalCardChoice: e3Choice });
+      }
+      if (call.url === '/api/ledger/accounts') return json(accounts);
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ExpensesScreen />);
+    await waitFor(() => expect(screen.getByText('Dinner place')).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pay me back later' }));
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (c) => c.url === '/api/expenses/e3' && c.method === 'PUT' && (c.body as { personalCardChoice: string }).personalCardChoice === 'PayMeBackLater',
+        ),
+      ).toBe(true),
+    );
+
+    // After the choice, only liability accounts are offered for the personal card.
+    const accountSelect = screen.getByLabelText('Account for Dinner place');
+    const optionValues = Array.from(accountSelect.querySelectorAll('option')).map((o) => o.value);
+    expect(optionValues).toContain('a3');
+    expect(optionValues).not.toContain('a1');
+  });
+
+  it('empties the account picker when paid with or the personal-card choice changes', async () => {
+
+    // The server clears the picked account when either choice changes, so the picker empties on reload.
+    let e2Credit: string | null = 'a1';
+    let e2PaidWith = 'Cash';
+    let e2Choice: string | null = null;
+    const calls = install((call) => {
+
+      if (call.url === '/api/expenses' && call.method === 'GET')
+        return json(rows.map((r) => (r.id === 'e2'
+          ? { ...r, creditAccountId: e2Credit, paidWith: e2PaidWith as typeof r.paidWith, personalCardChoice: e2Choice as typeof r.personalCardChoice }
+          : r)));
+      if (call.url === '/api/expenses/e2' && call.method === 'PUT') {
+
+        const body = call.body as { creditAccountId?: string | null; paidWith?: string; personalCardChoice?: string };
+        if (body.paidWith !== undefined) { e2PaidWith = body.paidWith; e2Credit = null; }
+        if (body.personalCardChoice !== undefined) { e2Choice = body.personalCardChoice; e2Credit = null; }
+        if (body.creditAccountId !== undefined) e2Credit = body.creditAccountId ?? null;
+        return json({ ...rows[1], creditAccountId: e2Credit, paidWith: e2PaidWith, personalCardChoice: e2Choice });
+      }
+      if (call.url === '/api/ledger/accounts') return json(accounts);
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ExpensesScreen />);
+    await waitFor(() => expect(screen.getByText('Taxi')).toBeTruthy());
+
+    const accountSelect = screen.getByLabelText('Account for Taxi') as HTMLSelectElement;
+    expect(accountSelect.value).toBe('a1');
+
+    // Changing how it was paid empties the picker.
+    fireEvent.change(screen.getByLabelText('Paid with for Taxi'), { target: { value: 'PersonalCard' } });
+    await waitFor(() =>
+      expect(
+        calls.some((c) => c.url === '/api/expenses/e2' && c.method === 'PUT' && (c.body as { paidWith: string }).paidWith === 'PersonalCard'),
+      ).toBe(true),
+    );
+    await waitFor(() => expect((screen.getByLabelText('Account for Taxi') as HTMLSelectElement).value).toBe(''));
+
+    // Pick a choice, pick the liability account, then flip the choice: the picker empties again.
+    const taxiRow = () => within(screen.getByText('Taxi').closest('tr') as HTMLElement);
+    fireEvent.click(taxiRow().getByRole('button', { name: 'Pay me back later' }));
+    await waitFor(() => expect(taxiRow().getByRole('button', { name: 'Pay me back later' }).getAttribute('aria-pressed')).toBe('true'));
+    fireEvent.change(screen.getByLabelText('Account for Taxi'), { target: { value: 'a3' } });
+    await waitFor(() => expect((screen.getByLabelText('Account for Taxi') as HTMLSelectElement).value).toBe('a3'));
+    fireEvent.click(taxiRow().getByRole('button', { name: 'Count it as money I put in' }));
+    await waitFor(() => expect((screen.getByLabelText('Account for Taxi') as HTMLSelectElement).value).toBe(''));
+  });
+
+  it('sends the picked paid-with value while the expense is not posted', async () => {
+    const calls = install((call) => {
+      if (call.url === '/api/expenses' && call.method === 'GET') return json(rows);
+      if (call.url === '/api/expenses' && call.method === 'PUT') return json(rows[3]);
+      if (call.url === '/api/ledger/accounts') return json(accounts);
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ExpensesScreen />);
+    await waitFor(() => expect(screen.getByText('Parking')).toBeTruthy());
+
+    fireEvent.change(screen.getByLabelText('Paid with for Parking'), { target: { value: 'Cash' } });
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (c) => c.url === '/api/expenses/e4' && c.method === 'PUT' && (c.body as { paidWith: string }).paidWith === 'Cash',
+        ),
+      ).toBe(true),
+    );
+  });
+});

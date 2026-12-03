@@ -12,5 +12,6 @@ public sealed class DataModule : IAdapterModule
         services.AddScoped<IBookSettingsStore, EfBookSettingsStore>();
         services.AddScoped<IChartAccountCounter, EfChartAccountCounter>();
         services.AddScoped<IMileageLogStore, EfMileageLogStore>();
+        services.AddScoped<IExpenseStore, EfExpenseStore>();
     }
 }

@@ -75,6 +75,81 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.ToTable("BookSettings");
                 });
 
+            modelBuilder.Entity("Domain.Entities.ExpenseRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("CategoryAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("CreditAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("MatchedEntryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("MatchedStagedRowId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PaidTo")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PaidWith")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("PersonalCardChoice")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("PostedEntryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("ReceiptKept")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("ReceiptPaperId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("SourcePaperId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreditAccountId");
+
+                    b.HasIndex("Date");
+
+                    b.HasIndex("MatchedEntryId");
+
+                    b.HasIndex("MatchedStagedRowId");
+
+                    b.HasIndex("SourcePaperId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("Expenses");
+                });
+
             modelBuilder.Entity("Domain.Entities.ImportBatch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -206,8 +281,16 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Destination")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("EndOdometer")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsPersonal")
+                        .HasColumnType("INTEGER");
 
                     b.Property<decimal>("Miles")
                         .HasColumnType("TEXT");
@@ -217,10 +300,27 @@ namespace Infrastructure.Data.Sqlite.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("SourcePaperId")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("StartOdometer")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("StartingPoint")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Vehicle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Date");
+
+                    b.HasIndex("SourcePaperId");
 
                     b.ToTable("MileageLog");
                 });

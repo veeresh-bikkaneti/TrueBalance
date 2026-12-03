@@ -14,7 +14,9 @@ public sealed class BuildReport(
     IImportStore imports,
     IBookSettingsStore settings,
     ITaxMapCatalog taxMaps,
-    IPiiMasker masker)
+    IPiiMasker masker,
+    IMileageLogStore mileage,
+    IExpenseStore expenses)
 {
     public async Task<ReportResult> HandleAsync(ReportQuery query, CancellationToken ct = default)
     {
@@ -31,6 +33,8 @@ public sealed class BuildReport(
             ReportKind.GeneralLedger => GeneralLedger(query, accounts, lines),
             ReportKind.TaxLineSummary => await TaxLineSummaryAsync(query, accounts, lines, ct),
             ReportKind.ReceiptsIndex => await ReceiptsIndexAsync(query, ct),
+            ReportKind.MileageLog => await MileageLogAsync(query, ct),
+            ReportKind.ExpenseList => await ExpenseListAsync(query, accounts, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(query), $"Unknown report kind {query.Kind}.")
         };
         return new ReportResult(report, warnings);
@@ -220,6 +224,61 @@ public sealed class BuildReport(
         }
         return new ReportData("receipts-index", "Receipts and imported documents index", YearLabel(query.TaxYear),
             Cols("Document", "Type", "Batch status", "Imported at (UTC)", "Rows", "Posted rows"), rows);
+    }
+
+    /// <summary>Mileage log by date, with business miles by vehicle and in total, plus total miles for the year (personal trips included). The log is a record; no deduction or rate is computed.</summary>
+    private async Task<ReportData> MileageLogAsync(ReportQuery query, CancellationToken ct)
+    {
+        var from = new DateOnly(query.TaxYear, 1, 1);
+        var to = new DateOnly(query.TaxYear, 12, 31);
+        var entries = (await mileage.ListAsync(ct)).Where(e => e.Date >= from && e.Date <= to).ToList();
+        var rows = new List<IReadOnlyList<string>>();
+        decimal total = 0m, totalAll = 0m;
+        var byVehicle = new Dictionary<string, decimal>();
+        foreach (var e in entries.OrderBy(e => e.Date))
+        {
+            totalAll += e.Miles;
+            if (e.IsPersonal)
+            {
+                rows.Add(Row(e.Date.ToString("yyyy-MM-dd"), masker.Mask(e.Destination), masker.Mask(e.Purpose),
+                    "personal (not business miles)", masker.Mask(e.Vehicle), e.SourcePaperId?.ToString() ?? string.Empty));
+                continue;
+            }
+            total += e.Miles;
+            var vehicle = e.Vehicle.Length == 0 ? "(no vehicle named)" : e.Vehicle;
+            byVehicle[vehicle] = byVehicle.TryGetValue(vehicle, out var v) ? v + e.Miles : e.Miles;
+            rows.Add(Row(e.Date.ToString("yyyy-MM-dd"), masker.Mask(e.Destination), masker.Mask(e.Purpose),
+                e.Miles.ToString("0.0", CultureInfo.InvariantCulture), masker.Mask(e.Vehicle),
+                e.SourcePaperId?.ToString() ?? string.Empty));
+        }
+        foreach (var v in byVehicle.OrderByDescending(kv => kv.Value))
+            rows.Add(Row(string.Empty, $"Total — {masker.Mask(v.Key)}", string.Empty, v.Value.ToString("0.0", CultureInfo.InvariantCulture), string.Empty, string.Empty));
+        rows.Add(Row(string.Empty, "Total business miles", string.Empty, total.ToString("0.0", CultureInfo.InvariantCulture), string.Empty, string.Empty));
+        rows.Add(Row(string.Empty, "Total miles for the year", string.Empty, totalAll.ToString("0.0", CultureInfo.InvariantCulture), string.Empty, string.Empty));
+        return new ReportData("mileage-log", "Mileage log", YearLabel(query.TaxYear),
+            Cols("Date", "Destination", "Business purpose", "Miles", "Vehicle", "Source paper"), rows);
+    }
+
+    /// <summary>Expense list by category, with receipt kept yes or no. Free text is masked.</summary>
+    private async Task<ReportData> ExpenseListAsync(ReportQuery query, IReadOnlyList<Account> accounts, CancellationToken ct)
+    {
+        var from = new DateOnly(query.TaxYear, 1, 1);
+        var to = new DateOnly(query.TaxYear, 12, 31);
+        var accountById = accounts.ToDictionary(a => a.Id);
+        var rows = new List<IReadOnlyList<string>>();
+        decimal total = 0m;
+        foreach (var e in (await expenses.ListAsync(ct)).Where(e => e.Date >= from && e.Date <= to))
+        {
+            var account = e.CategoryAccountId is { } id && accountById.GetValueOrDefault(id) is { } a
+                ? $"{a.Code} {masker.Mask(a.Name)}" : "(no category picked)";
+            total += e.Amount;
+            rows.Add(Row(e.Date.ToString("yyyy-MM-dd"), masker.Mask(e.PaidTo), masker.Mask(e.Purpose),
+                Fmt(e.Amount), account, e.ReceiptKept ? "yes" : "no", e.Status.ToString(),
+                e.MatchedStagedRowId?.ToString() ?? e.MatchedEntryId?.ToString() ?? string.Empty));
+        }
+        rows.Add(Row(string.Empty, "Total", string.Empty, Fmt(total), string.Empty, string.Empty, string.Empty, string.Empty));
+        return new ReportData("expense-list", "Expense list", YearLabel(query.TaxYear),
+            Cols("Date", "Paid to", "Business purpose", "Amount", "Category", "Receipt kept", "Status", "Matched line"), rows);
     }
 
     private static Dictionary<Guid, decimal> SignedBalances(IReadOnlyList<LedgerLine> lines) =>

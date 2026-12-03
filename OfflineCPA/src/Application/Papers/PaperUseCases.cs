@@ -32,7 +32,8 @@ public sealed record PaperTableDto(IReadOnlyList<string> Headers, IReadOnlyList<
 
 public sealed record PaperReviewDto(
     string TemplateName, bool MatchedTemplate, IReadOnlyList<KindRecord> Records,
-    IReadOnlyList<PaperCheck> Checks, int AddCount, string DestinationLabel, string PrimaryLabel);
+    IReadOnlyList<PaperCheck> Checks, int AddCount, string DestinationLabel, string PrimaryLabel,
+    IReadOnlyList<string?> RowNotes);
 
 /// <summary>
 /// Stores each dropped file in the vault through the existing upload path, then runs
@@ -268,22 +269,28 @@ public sealed class SavePaperTemplate(
 }
 
 public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templates, IEnumerable<IPaperKind> kinds,
-    IImportStore imports)
+    IImportStore imports, IExpenseStore expenses, IMileageLogStore mileage)
 {
     public async Task<PaperReviewDto> HandleAsync(Guid id, CancellationToken ct = default)
     {
         var (paper, kind, template, records) = await LoadAsync(id, ct);
         var existing = await AllStagedRowsAsync(imports, ct);
-        var checks = kind.Check(Papers.DeserializeModel(paper.MaskedModelJson)!, template, records, existing);
-        var duplicateCount = checks.Count(c => c.Title == "Already in your books" && c.Status == PaperCheckStatus.Warning);
+        var existingExpenses = await expenses.ListAsync(ct);
+        var existingTrips = await mileage.ListAsync(ct);
+        var checks = kind.Check(Papers.DeserializeModel(paper.MaskedModelJson)!, template, records, existing,
+            existingExpenses, existingTrips);
+        // Rows already on file are marked per row and excluded from the Add count; Add skips them.
+        var notes = kind.DuplicateNotes(template, records, existingExpenses, existingTrips);
+        var addCount = records.Count - notes.Count(n => n is not null);
         return new PaperReviewDto(
             template.Name,
             template.TimesUsed > 0,
             records,
             checks,
-            records.Count,
+            addCount,
             kind.DestinationLabel,
-            $"Add {records.Count} entries to the ledger");
+            kind.AddLabel(addCount),
+            notes);
     }
 
     internal async Task<(PaperRecord Paper, IPaperKind Kind, PaperTemplate Template, IReadOnlyList<KindRecord> Records)>
@@ -309,22 +316,53 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
     }
 }
 
-public sealed record AddPaperRequest(Guid? BankAccountId);
+public sealed record AddPaperRequest(Guid? BankAccountId, IReadOnlyDictionary<int, string>? PurposeOverrides = null,
+    IReadOnlyList<int>? LeftOutRows = null);
 
 public sealed record AddPaperResult(string Destination, Guid BatchId, int Added);
 
 /// <summary>Hands confirmed records to the kind's destination. For statements that is an import batch.</summary>
 public sealed class AddPaper(
     IPaperStore papers, IPaperTemplateStore templates, IEnumerable<IPaperKind> kinds, IImportStore imports,
-    IPaperKindDestination destination, IClock clock)
+    IEnumerable<IPaperKindDestination> destinations, IPiiMasker masker, IClock clock,
+    IExpenseStore expenses, IMileageLogStore mileage)
 {
     public async Task<AddPaperResult> HandleAsync(Guid id, AddPaperRequest request, CancellationToken ct = default)
     {
-        var review = new GetPaperReview(papers, templates, kinds, imports);
+        var review = new GetPaperReview(papers, templates, kinds, imports, expenses, mileage);
         var (paper, kind, template, records) = await review.LoadAsync(id, ct);
         if (paper.ReadyStage != PaperStageState.NeedsYou && paper.ReadyStage != PaperStageState.Done)
             throw new LedgerRuleException("Finish the checks first.");
-        var result = await destination.DeliverAsync(kind, paper, template, records, request.BankAccountId, ct);
+
+        // Fixes typed on the check screen, for example a missing business purpose on one trip.
+        if (request.PurposeOverrides is { Count: > 0 })
+        {
+            var fixedRecords = records.ToList();
+            foreach (var (index, purpose) in request.PurposeOverrides)
+            {
+                if (index < 0 || index >= fixedRecords.Count) continue;
+                var values = new Dictionary<string, string>(fixedRecords[index].Values)
+                {
+                    ["purpose"] = masker.Mask(purpose)
+                };
+                fixedRecords[index] = new KindRecord(values);
+            }
+            records = fixedRecords;
+        }
+
+        var destination = destinations.FirstOrDefault(d => d.KindId == kind.Id)
+            ?? throw new LedgerRuleException("This kind of paper has no destination yet.");
+
+        // Rows already on file are skipped, and rows the person left out on the check screen are skipped too.
+        var skipRows = new HashSet<int>();
+        var notes = kind.DuplicateNotes(template, records, await expenses.ListAsync(ct), await mileage.ListAsync(ct));
+        for (var i = 0; i < notes.Count; i++)
+            if (notes[i] is not null) skipRows.Add(i);
+        if (request.LeftOutRows is not null)
+            foreach (var row in request.LeftOutRows)
+                if (row >= 0 && row < records.Count) skipRows.Add(row);
+
+        var result = await destination.DeliverAsync(kind, paper, template, records, request.BankAccountId, skipRows, ct);
         template.TimesUsed++;
         template.LastUsedUtc = clock.UtcNow;
         paper.ReadyStage = PaperStageState.Done;
@@ -338,6 +376,11 @@ public sealed class AddPaper(
 /// <summary>Where a kind's confirmed records go. Statements go to the import batch.</summary>
 public interface IPaperKindDestination
 {
+    /// <summary>The kind this destination delivers; the pipeline picks the one that matches the confirmed kind.</summary>
+    string KindId { get; }
+
+    /// <summary>Delivers confirmed records. <paramref name="skipRows"/> are row indexes Add skips (already on file, or left out on the check screen); indexes stay stable because the records are not filtered.</summary>
     Task<AddPaperResult> DeliverAsync(IPaperKind kind, PaperRecord paper, PaperTemplate template,
-        IReadOnlyList<KindRecord> records, Guid? bankAccountId, CancellationToken ct = default);
+        IReadOnlyList<KindRecord> records, Guid? bankAccountId, IReadOnlyCollection<int>? skipRows = null,
+        CancellationToken ct = default);
 }

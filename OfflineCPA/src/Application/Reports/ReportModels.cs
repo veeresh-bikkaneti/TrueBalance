@@ -7,7 +7,9 @@ public enum ReportKind
     BalanceSheet,
     GeneralLedger,
     TaxLineSummary,
-    ReceiptsIndex
+    ReceiptsIndex,
+    MileageLog,
+    ExpenseList
 }
 
 /// <summary>Which report to build and for which tax year. Free text is always masked.</summary>

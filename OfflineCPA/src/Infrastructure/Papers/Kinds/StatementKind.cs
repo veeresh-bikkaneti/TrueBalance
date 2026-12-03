@@ -101,7 +101,8 @@ public sealed class StatementKind : IPaperKind
     }
 
     public IReadOnlyList<PaperCheck> Check(PaperDocument document, PaperTemplate template,
-        IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows)
+        IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows,
+        IReadOnlyList<ExpenseRecord>? existingExpenses = null, IReadOnlyList<MileageLogEntry>? existingTrips = null)
     {
         var options = PaperOptions.Parse(template.OptionsJson);
         var rows = records.Select(r => Parse(r, options)).ToList();

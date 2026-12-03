@@ -21,9 +21,15 @@ public static class MapGuesser
         ("destination", new[] { "destination", "to", "where" }),
         ("purpose", new[] { "purpose", "business purpose", "reason" }),
         ("miles", new[] { "miles", "mileage" }),
+        ("odometerStart", new[] { "odometer start", "start", "starting odometer", "from odometer" }),
+        ("odometerEnd", new[] { "odometer end", "end", "ending odometer", "to odometer" }),
+        ("startingPoint", new[] { "starting point", "from", "origin" }),
         ("vehicle", new[] { "vehicle", "car" }),
+        ("personal", new[] { "personal", "personal flag" }),
         ("category", new[] { "category" }),
-        ("receipt", new[] { "receipt" })
+        ("receipt", new[] { "receipt", "receipt kept" }),
+        ("paidWith", new[] { "paid with", "payment method", "method" }),
+        ("paymentMethod", new[] { "payment method", "paid with", "method", "payment" })
     };
 
     public static IReadOnlyDictionary<string, FieldMapEntry?> Guess(IReadOnlyList<PaperField> fields, IReadOnlyList<string> headers)

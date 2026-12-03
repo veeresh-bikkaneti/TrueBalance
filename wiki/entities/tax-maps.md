@@ -4,7 +4,7 @@ checked:
   OfflineCPA/src/Infrastructure/TaxMaps/JsonTaxMapCatalog.cs: 1feceb3c4164cfb335d0b36f927e20ac491ad570
   OfflineCPA/src/Infrastructure/TaxMaps/TaxMapValidator.cs: 7450f184bae0286fba30d0860b155721c8875f4b
   OfflineCPA/src/Application/Charts/GetActiveTaxMap.cs: 30a4827bbe9cbbd4ca07f15b84e9ced489c34109
-  OfflineCPA/src/Domain/Entities/MileageLogEntry.cs: 0f48e65e1dbf929e5659bf503d07c0880f698d3b
+  OfflineCPA/src/Domain/Entities/MileageLogEntry.cs: fffe77b86e47d16209ff524b36adfb464fe63729
   tax-maps/1120s-2026.json: cc1a37a7f8c2b194550780ee8ecf9e60421c1ae5
   tax-maps/schedule-c-2026.json: 9f4269db303deaaf3b7bbc9c2515577730b3fbb1
   tax-maps/years/2026.json: d40653e44de6195f6189ef1d0ea496ab26c34e7b

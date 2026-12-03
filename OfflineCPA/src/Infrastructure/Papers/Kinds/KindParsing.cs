@@ -1,0 +1,38 @@
+using System.Globalization;
+
+namespace Infrastructure.Papers.Kinds;
+
+/// <summary>Small parsers shared by the paper kinds. Invariant culture, decimal money, miles to one decimal.</summary>
+public static class KindParsing
+{
+    /// <summary>Parses a plain number (miles, odometer). Parentheses mean negative.</summary>
+    public static bool NumberTryParse(string? text, out decimal value)
+    {
+        value = 0m;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        var t = text.Trim();
+        var negative = t.StartsWith('(') && t.EndsWith(')');
+        if (negative) t = t[1..^1];
+        if (!decimal.TryParse(t, NumberStyles.Number, CultureInfo.InvariantCulture, out value)) return false;
+        if (negative) value = -value;
+        return true;
+    }
+
+    public static bool YesNo(string? text, out bool yes)
+    {
+        yes = false;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        var t = text.Trim().ToLowerInvariant();
+        if (t is "yes" or "y" or "true" or "1") { yes = true; return true; }
+        if (t is "no" or "n" or "false" or "0") { yes = false; return true; }
+        return false;
+    }
+
+    public static bool IsPersonal(string? purpose, string? personalFlag)
+    {
+        if (!string.IsNullOrWhiteSpace(purpose)
+            && string.Equals(purpose.Trim(), "personal", StringComparison.OrdinalIgnoreCase))
+            return true;
+        return YesNo(personalFlag, out var flag) && flag;
+    }
+}

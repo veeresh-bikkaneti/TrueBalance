@@ -7,6 +7,7 @@ using Application.Uploads;
 using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Papers.Kinds;
+using TrueBalance.Tests.Fakes;
 using TrueBalance.Tests.Ledger;
 using TrueBalance.Tests.Pii;
 
@@ -282,7 +283,8 @@ public class PaperPipelineTests
         });
 
         var add = new AddPaper(papers, templates, new IPaperKind[] { kind }, imports,
-            new StatementImportDestination(imports), new FakeClock());
+            new IPaperKindDestination[] { new StatementImportDestination(imports) }, masker, new FakeClock(),
+            new FakeExpenseStore(), new FakeMileageLogStore());
         var result = await add.HandleAsync(ids[0], new AddPaperRequest(imports.BankAccount));
         Assert.Equal("import", result.Destination);
         Assert.Equal(3, result.Added);

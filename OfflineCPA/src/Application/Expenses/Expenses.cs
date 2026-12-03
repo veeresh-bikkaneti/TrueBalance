@@ -1,0 +1,177 @@
+using Application.Interfaces;
+using Application.Ledger;
+using Domain.Entities;
+using Domain.Enums;
+using Domain.Ledger;
+
+namespace Application.Expenses;
+
+public sealed record ExpenseDto(
+    Guid Id, DateOnly Date, string PaidTo, decimal Amount, string Purpose, PaidWith PaidWith,
+    bool ReceiptKept, Guid? ReceiptPaperId, Guid? CategoryAccountId, Guid? CreditAccountId, Guid? MatchedStagedRowId,
+    Guid? MatchedEntryId, PersonalCardChoice? PersonalCardChoice, Guid? SourcePaperId, ExpenseStatus Status,
+    Guid? PostedEntryId);
+
+public sealed class GetExpenses(IExpenseStore expenses)
+{
+    public async Task<IReadOnlyList<ExpenseDto>> HandleAsync(CancellationToken ct = default)
+    {
+        var list = await expenses.ListAsync(ct);
+        return list.Select(ToDto).ToList();
+    }
+
+    internal static ExpenseDto ToDto(ExpenseRecord e)
+        => new(e.Id, e.Date, e.PaidTo, e.Amount, e.Purpose, e.PaidWith, e.ReceiptKept, e.ReceiptPaperId,
+            e.CategoryAccountId, e.CreditAccountId, e.MatchedStagedRowId, e.MatchedEntryId, e.PersonalCardChoice,
+            e.SourcePaperId, e.Status, e.PostedEntryId);
+}
+
+public sealed record UpdateExpenseCommand(Guid Id, Guid? CategoryAccountId, string? Purpose,
+    PersonalCardChoice? PersonalCardChoice, Guid? CreditAccountId, PaidWith? PaidWith);
+
+/// <summary>Sets the category (always picked by the person, never guessed), the purpose, the personal-card choice,
+/// how the expense was paid, and the account the money came out of (also always picked, never guessed).</summary>
+public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, IImportStore imports, IPiiMasker masker)
+{
+    public async Task<ExpenseDto> HandleAsync(UpdateExpenseCommand command, CancellationToken ct = default)
+    {
+        var expense = await expenses.FindAsync(command.Id, ct)
+            ?? throw new LedgerRuleException("That expense is not on file.");
+        if (expense.Status == ExpenseStatus.Posted)
+            throw new LedgerRuleException("That expense is already posted.");
+
+        if (command.CategoryAccountId is { } accountId)
+        {
+            var accounts = await ledger.GetAccountsAsync(ct);
+            if (!accounts.Any(a => a.Id == accountId))
+                throw new LedgerRuleException("That account is not in your chart.");
+            expense.SetCategory(accountId);
+        }
+        if (command.Purpose is not null)
+            expense.SetPurpose(masker.Mask(command.Purpose));
+        if (command.PersonalCardChoice is { } choice)
+        {
+            if (expense.PaidWith != PaidWith.PersonalCard)
+                throw new LedgerRuleException("That choice is only for an expense paid with a personal card.");
+            expense.SetPersonalCardChoice(choice);
+        }
+        if (command.PaidWith is { } paidWith && paidWith != expense.PaidWith)
+        {
+            expense.SetPaidWith(paidWith);
+            if (paidWith == PaidWith.BusinessCard)
+                await MatchCardLineAsync(expense, ct);
+        }
+        if (command.CreditAccountId is { } creditAccountId)
+        {
+            var accounts = await ledger.GetAccountsAsync(ct);
+            var account = accounts.FirstOrDefault(a => a.Id == creditAccountId)
+                ?? throw new LedgerRuleException("That account is not in your chart.");
+            var required = RequiredCreditAccountType(expense);
+            if (account.Type != required)
+                throw new LedgerRuleException($"That account is not a {required.ToString().ToLowerInvariant()} account, which is what this expense needs.");
+            expense.SetCreditAccount(creditAccountId);
+        }
+
+        if (expense.Status == ExpenseStatus.ReadyToPost && expense.CategoryAccountId is null)
+            throw new LedgerRuleException("Pick a category account first.");
+
+        await expenses.SaveChangesAsync(ct);
+        return GetExpenses.ToDto(expense);
+    }
+
+    /// <summary>The account type the expense's credit side needs: asset for cash; liability or equity for a personal card, per the person's choice.</summary>
+    internal static AccountType RequiredCreditAccountType(ExpenseRecord expense) => expense.PaidWith switch
+    {
+        PaidWith.Cash => AccountType.Asset,
+        PaidWith.PersonalCard => expense.PersonalCardChoice is null
+            ? throw new LedgerRuleException("Choose how to record this personal-card expense first: pay me back later, or count it as money I put in.")
+            : expense.PersonalCardChoice == PersonalCardChoice.PayMeBackLater ? AccountType.Liability : AccountType.Equity,
+        PaidWith.NotKnown => throw new LedgerRuleException("Pick how this was paid first."),
+        _ => throw new LedgerRuleException("This was paid with the business card; it attaches to the statement line, so there is no account to pick.")
+    };
+
+    /// <summary>Picking business card runs the no-double-count match right then; a match attaches the expense to that line.</summary>
+    private async Task MatchCardLineAsync(ExpenseRecord expense, CancellationToken ct)
+    {
+        var stagedRows = new List<StagedRow>();
+        foreach (var batch in await imports.GetBatchesAsync(ct))
+            stagedRows.AddRange(await imports.GetRowsAsync(batch.Id, ct));
+        var ledgerLines = await ledger.GetLedgerLinesAsync(
+            expense.Date.AddDays(-ExpenseMatcher.DateWindowDays), expense.Date.AddDays(ExpenseMatcher.DateWindowDays), ct);
+        var others = (await expenses.ListAsync(ct)).Where(e => e.Id != expense.Id).ToList();
+        var claimedRows = others.Where(e => e.MatchedStagedRowId is not null).Select(e => e.MatchedStagedRowId!.Value).ToHashSet();
+        var claimedEntries = others.Where(e => e.MatchedEntryId is not null).Select(e => e.MatchedEntryId!.Value).ToHashSet();
+
+        var row = ExpenseMatcher.MatchStagedRow(PaidWith.BusinessCard, expense.Amount, expense.Date, expense.PaidTo, stagedRows, claimedRows);
+        if (row is not null) expense.AttachToStagedRow(row.Id);
+        else
+        {
+            var line = ExpenseMatcher.MatchLedgerLine(PaidWith.BusinessCard, expense.Amount, expense.Date, expense.PaidTo, ledgerLines, claimedEntries);
+            if (line is not null) expense.AttachToEntry(line.EntryId);
+        }
+    }
+}
+
+public sealed record PostExpenseResult(Guid ExpenseId, bool Posted, Guid? EntryId, string Note);
+
+/// <summary>
+/// Posts one expense as a balanced ledger entry through the existing ledger use cases.
+/// A matched expense posts nothing new; a business-card expense with no match waits for the statement line.
+/// </summary>
+public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, IClock clock, IPiiMasker masker)
+{
+    public async Task<PostExpenseResult> HandleAsync(Guid id, CancellationToken ct = default)
+    {
+        var expense = await expenses.FindAsync(id, ct)
+            ?? throw new LedgerRuleException("That expense is not on file.");
+        if (expense.Status == ExpenseStatus.Posted)
+            throw new LedgerRuleException("That expense is already posted.");
+        if (expense.Status == ExpenseStatus.Matched)
+            return new PostExpenseResult(expense.Id, false, null,
+                "Matches a card line already in your books, so it posts nothing new.");
+        if (expense.PaidWith == PaidWith.NotKnown)
+            throw new LedgerRuleException("Pick how this was paid first.");
+        if (expense.CategoryAccountId is null)
+            throw new LedgerRuleException("Pick a category account first.");
+        if (string.IsNullOrWhiteSpace(expense.Purpose))
+            throw new LedgerRuleException("A business expense needs a business purpose first.");
+
+        var creditAccountId = await CreditAccountForAsync(expense, ct);
+        var entryId = await new PostSimpleEntry(ledger, clock, masker).HandleAsync(
+            new PostSimpleEntryCommand(expense.Date, $"Expense: {expense.PaidTo}",
+                expense.CategoryAccountId.Value, creditAccountId, expense.Amount, expense.Purpose, "local"), ct);
+
+        expense.MarkPosted(entryId);
+        await expenses.SaveChangesAsync(ct);
+        return new PostExpenseResult(expense.Id, true, entryId, "Posted as a balanced entry.");
+    }
+
+    /// <summary>
+    /// The credit side of the entry is the account the person picked on the Expenses screen —
+    /// never chosen by name, by order or by type alone. The picked account is looked up again at
+    /// posting: it is refused if it is missing, inactive or not the type this expense needs.
+    /// A business-card expense has no credit account of its own: it waits for the statement line.
+    /// </summary>
+    private async Task<Guid> CreditAccountForAsync(ExpenseRecord expense, CancellationToken ct)
+    {
+        switch (expense.PaidWith)
+        {
+            case PaidWith.Cash:
+            case PaidWith.PersonalCard:
+                if (expense.CreditAccountId is not { } creditAccountId)
+                    throw new LedgerRuleException("Pick the account this came out of first.");
+                var required = UpdateExpense.RequiredCreditAccountType(expense);
+                var accounts = await ledger.GetAccountsAsync(ct);
+                var account = accounts.FirstOrDefault(a => a.Id == creditAccountId)
+                    ?? throw new LedgerRuleException("That account is not in your chart.");
+                if (!account.IsActive)
+                    throw new LedgerRuleException("That account is not active, so the expense cannot post to it.");
+                if (account.Type != required)
+                    throw new LedgerRuleException($"That account is not a {required.ToString().ToLowerInvariant()} account, which is what this expense needs.");
+                return creditAccountId;
+            default:
+                throw new LedgerRuleException(
+                    "This was paid with the business card and is not in your books yet. Import the statement line first; the expense then attaches to it.");
+        }
+    }
+}

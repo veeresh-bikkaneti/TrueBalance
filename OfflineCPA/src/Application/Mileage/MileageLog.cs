@@ -1,0 +1,55 @@
+using Application.Interfaces;
+using Domain.Entities;
+
+namespace Application.Mileage;
+
+public sealed record MileageTripDto(
+    Guid Id, DateOnly Date, string Purpose, decimal Miles, decimal StartOdometer, decimal EndOdometer,
+    string Destination, string StartingPoint, string Vehicle, Guid? SourcePaperId, bool IsPersonal);
+
+public sealed record VehicleTotal(string Vehicle, decimal BusinessMiles, decimal TotalMiles);
+
+public sealed record MileageYearDto(
+    int Year, IReadOnlyList<MileageTripDto> Trips, decimal TotalBusinessMiles, decimal TotalMiles,
+    IReadOnlyList<VehicleTotal> ByVehicle);
+
+/// <summary>Lists the mileage log for one year, with business miles and total miles in total and by vehicle. Personal trips count toward total miles only.</summary>
+public sealed class GetMileageLog(IMileageLogStore store)
+{
+    public async Task<MileageYearDto> HandleAsync(int? year, CancellationToken ct = default)
+    {
+        var all = await store.ListAsync(ct);
+        var y = year ?? (all.Count > 0 ? all[^1].Date.Year : DateTime.UtcNow.Year);
+        var trips = all.Where(e => e.Date.Year == y)
+            .Select(e => new MileageTripDto(e.Id, e.Date, e.Purpose, e.Miles, e.StartOdometer, e.EndOdometer,
+                e.Destination, e.StartingPoint, e.Vehicle, e.SourcePaperId, e.IsPersonal))
+            .ToList();
+        var business = trips.Where(t => !t.IsPersonal).ToList();
+        var byVehicle = trips
+            .GroupBy(t => t.Vehicle.Length == 0 ? "(no vehicle named)" : t.Vehicle)
+            .Select(g => new VehicleTotal(g.Key,
+                Math.Round(g.Where(t => !t.IsPersonal).Sum(t => t.Miles), 1),
+                Math.Round(g.Sum(t => t.Miles), 1)))
+            .OrderByDescending(v => v.BusinessMiles)
+            .ToList();
+        return new MileageYearDto(y, trips, Math.Round(business.Sum(t => t.Miles), 1),
+            Math.Round(trips.Sum(t => t.Miles), 1), byVehicle);
+    }
+}
+
+public sealed record AddTripCommand(
+    DateOnly Date, string Purpose, decimal Miles, decimal StartOdometer, decimal EndOdometer,
+    string Destination, string StartingPoint, string Vehicle);
+
+/// <summary>Adds one trip by hand with the same rules as a trip-log paper: a business trip needs a purpose.</summary>
+public sealed class AddTrip(IMileageLogStore store, IPiiMasker masker)
+{
+    public async Task<Guid> HandleAsync(AddTripCommand command, CancellationToken ct = default)
+    {
+        var entry = MileageLogEntry.Record(command.Date, masker.Mask(command.Purpose), command.Miles,
+            command.StartOdometer, command.EndOdometer, masker.Mask(command.Destination),
+            masker.Mask(command.StartingPoint), masker.Mask(command.Vehicle), null, isPersonal: false);
+        await store.AddAsync(entry, ct);
+        return entry.Id;
+    }
+}
