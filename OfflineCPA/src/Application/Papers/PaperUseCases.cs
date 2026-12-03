@@ -110,13 +110,14 @@ public sealed class IngestPapers(
         return ids;
     }
 
-    /// <summary>Masks every text in the neutral model. Originals stay sealed in the vault.</summary>
+    /// <summary>Masks every text in the neutral model, headers included. Originals stay sealed in the vault.</summary>
     public static PaperDocument MaskModel(PaperDocument document, IPiiMasker masker)
         => document with
         {
             Lines = document.Lines.Select(l => l with { Text = masker.Mask(l.Text) }).ToList(),
             Tables = document.Tables.Select(t => t with
             {
+                Headers = t.Headers.Select(h => masker.Mask(h)).ToList(),
                 Rows = t.Rows.Select(row => (IReadOnlyList<PaperCell>)row
                     .Select(c => c with { Text = masker.Mask(c.Text) }).ToList()).ToList()
             }).ToList()

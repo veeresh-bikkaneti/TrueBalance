@@ -3,9 +3,9 @@ checked:
   OfflineCPA/src/Application/Papers/Model/PaperModel.cs: 12df1a9279fb440fc5417106a9049bb8c50de206
   OfflineCPA/src/Application/Papers/Ports/IPaperReader.cs: 61e3897ab9d8cbe88939906ba30fb0e17d4e9668
   OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 3121e51ebc0102a95956367951b0ea0523364336
-  OfflineCPA/src/Application/Papers/PaperUseCases.cs: 68313a71fb67fdf19f850e9e0f92f432ae8a4c77
+  OfflineCPA/src/Application/Papers/PaperUseCases.cs: b7245967a881238c24a3f1e72a384121e595866d
   OfflineCPA/src/Application/Papers/PapersFingerprint.cs: d01a6844498056be253b31acd2627138bd9aa9bd
-  OfflineCPA/src/Application/Papers/MapGuesser.cs: afa7dae2ad1b28eef6335a9bb97ad1d5d3b1b1d7
+  OfflineCPA/src/Application/Papers/MapGuesser.cs: 8335d9af880eaec45ad125ef698257086ad4f4f0
   OfflineCPA/src/Domain/Entities/PaperTemplate.cs: 660357cff25bf64cf3d6e8b109774ef97706c0a0
   OfflineCPA/src/Domain/Entities/PaperRecord.cs: b89512c30340c712877510edeefc641eb45b31b3
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
@@ -32,7 +32,7 @@ One `IPaperReader` per format, chosen by extension and checked against first byt
 
 ## Mask before saving
 
-`IngestPapers` stores the file through the existing vault upload path, reads it, then runs `IPiiMasker` over every line and cell before anything is stored; only the masked model's JSON sits on the `PaperRecord`. Originals stay sealed in the vault (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L30-L110).
+`IngestPapers` stores the file through the existing vault upload path, reads it, then runs `IPiiMasker` over every line, table header and cell before anything is stored; only the masked model's JSON sits on the `PaperRecord`. Originals stay sealed in the vault (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L30-L110).
 
 ## Kinds and detectors
 
@@ -40,7 +40,7 @@ One `IPaperReader` per format, chosen by extension and checked against first byt
 
 ## Templates
 
-`PaperTemplate` (id, person-typed name, kind, format, SHA-256 layout fingerprint over format + column count + normalized headers, field map JSON, options JSON, times/last used, `LayoutConfirmed` set only by a person) replaces `CsvMappingProfile`; one migration per store copies every profile into a statement template and drops the old table (repo: OfflineCPA/src/Domain/Entities/PaperTemplate.cs) (repo: OfflineCPA/src/Application/Papers/PapersFingerprint.cs). The next paper with the same fingerprint skips the layout step. `MapGuesser` pre-selects columns from header words; a guess is only a guess (repo: OfflineCPA/src/Application/Papers/MapGuesser.cs).
+`PaperTemplate` (id, person-typed name, kind, format, SHA-256 layout fingerprint over format + column count + normalized headers, field map JSON, options JSON, times/last used, `LayoutConfirmed` set only by a person) replaces `CsvMappingProfile`; one migration per store copies every profile into a statement template and drops the old table (repo: OfflineCPA/src/Domain/Entities/PaperTemplate.cs) (repo: OfflineCPA/src/Application/Papers/PapersFingerprint.cs). The next paper with the same fingerprint skips the layout step. `MapGuesser` pre-selects columns by matching whole header words and phrases (never substrings); a guess is only a guess (repo: OfflineCPA/src/Application/Papers/MapGuesser.cs#L29-L80).
 
 ## Destination and API
 

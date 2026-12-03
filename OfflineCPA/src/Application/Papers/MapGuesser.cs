@@ -37,11 +37,44 @@ public static class MapGuesser
             var index = -1;
             foreach (var word in rule.Words)
             {
-                index = normalized.FindIndex(h => h.Contains(word));
+                index = normalized.FindIndex(h => ContainsPhrase(h, word));
                 if (index >= 0) break;
             }
             map[field.Name] = index >= 0 ? new FieldMapEntry(index) : null;
         }
         return map;
+    }
+
+    // Spaces and punctuation split a header into words, so "Total" never matches the word "to".
+    private static readonly char[] Separators =
+        Enumerable.Range(0, 128).Select(c => (char)c)
+            .Where(c => char.IsWhiteSpace(c) || char.IsPunctuation(c))
+            .Concat(new[] { '–', '—', '‘', '’', '“', '”' })
+            .ToArray();
+
+    /// <summary>Whole-word match: the phrase must appear as consecutive whole words of the header.</summary>
+    private static bool ContainsPhrase(string normalizedHeader, string phrase)
+    {
+        var tokens = normalizedHeader.Split(Separators, StringSplitOptions.RemoveEmptyEntries);
+        var words = phrase.Split(' ');
+        for (var i = 0; i + words.Length <= tokens.Length; i++)
+        {
+            var match = true;
+            for (var j = 0; j < words.Length; j++)
+            {
+                if (!string.Equals(tokens[i + j], words[j], StringComparison.Ordinal))
+                {
+                    match = false;
+                    break;
+                }
+            }
+
+            if (match)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

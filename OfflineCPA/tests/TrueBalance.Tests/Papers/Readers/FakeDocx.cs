@@ -87,6 +87,24 @@ internal static class FakeDocx
         return stream.ToArray();
     }
 
+    /// <summary>
+    /// A package whose big entry declares 1 byte uncompressed in the central
+    /// directory but decompresses past 50 MB, so the declared sizes lie.
+    /// </summary>
+    public static byte[] WithLyingEntrySize()
+    {
+        var bytes = WithHugeEntry();
+        for (var i = 0; i + 4 <= bytes.Length; i++)
+        {
+            if (bytes[i] == 0x50 && bytes[i + 1] == 0x4B && bytes[i + 2] == 0x01 && bytes[i + 3] == 0x02)
+            {
+                BitConverter.GetBytes(1).CopyTo(bytes, i + 24); // central directory: uncompressed size
+            }
+        }
+
+        return bytes;
+    }
+
     private static string Document(string bodyInner)
         => $"""
            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>

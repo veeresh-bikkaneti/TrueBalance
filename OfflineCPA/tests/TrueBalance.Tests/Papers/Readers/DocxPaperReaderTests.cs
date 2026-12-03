@@ -80,4 +80,11 @@ public class DocxPaperReaderTests
         var exception = await ReaderTestHost.RefusedAsync(_reader, FakeDocx.WithHugeEntry(), ".docx");
         Assert.Equal("The file's zip holds more than 50 MB uncompressed, so it was refused.", exception.Message);
     }
+
+    [Fact]
+    public async Task Zip_whose_entry_understates_its_declared_size_is_refused_by_counting_real_bytes()
+    {
+        var exception = await ReaderTestHost.RefusedAsync(_reader, FakeDocx.WithLyingEntrySize(), ".docx");
+        Assert.Equal("The file's zip holds more than 50 MB uncompressed, so it was refused.", exception.Message);
+    }
 }
