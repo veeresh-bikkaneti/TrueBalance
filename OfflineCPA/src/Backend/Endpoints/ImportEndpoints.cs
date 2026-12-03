@@ -1,6 +1,7 @@
 using Application.Imports;
 using Application.Interfaces;
 using Application.Ledger;
+using Application.Vendors;
 using Domain.Enums;
 using Domain.Ledger;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,7 @@ namespace Backend.Endpoints;
 
 public sealed record ImportBatchRequest(Guid BankAccountId, string? BankName, ConfirmedLayout? Layout = null);
 
-public sealed record PostRowRequest(Guid CategoryAccountId, bool AllowDuplicate = false, bool Reviewed = false);
+public sealed record PostRowRequest(Guid CategoryAccountId, bool AllowDuplicate = false, bool Reviewed = false, Guid? VendorId = null);
 
 /// <summary>Thin import routes: bind, call one use case, map rule violations to 400 or 409.</summary>
 public static class ImportEndpoints
@@ -56,7 +57,7 @@ public static class ImportEndpoints
                 => RunAsync(masker, async () => new
                 {
                     id = await useCase.HandleAsync(new PostStagedRowCommand(
-                        rowId, request.CategoryAccountId, request.AllowDuplicate, request.Reviewed, "local"), ct)
+                        rowId, request.CategoryAccountId, request.AllowDuplicate, request.Reviewed, "local", request.VendorId), ct)
                 }));
 
         // The old CSV profile route is gone: saved paper templates replace it (see /api/templates).
@@ -71,6 +72,14 @@ public static class ImportEndpoints
         catch (LedgerRuleException ex)
         {
             return Results.BadRequest(new { error = masker.Mask(ex.Message) });
+        }
+        catch (VendorPaymentConflictException ex)
+        {
+            return Results.Conflict(new { error = ex.Message });
+        }
+        catch (VendorNotFoundException ex)
+        {
+            return Results.NotFound(new { error = ex.Message });
         }
         catch (DbUpdateConcurrencyException)
         {

@@ -1,6 +1,6 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 2d4c9875b839e5115380abd060cb2d2a83cccaa9
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 4b31f63e710a02b0af061c922419729cdfc3cf06
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 43d8ef777126fa23ebe10c95be423e1de263b9d3
   docs/adr/0011-local-modular-monolith.md: 4792ef60fdc033c952b3dc6d252ba9138881bb26
   OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
@@ -10,7 +10,7 @@ checked:
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: ed5597384422c563393b95422f981c2d9dfd9d7b
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: c69366b8fc91f6a62ecd2756661e13b9c9efa988
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 6074abb6957ab861cd22f9b4e3737e4c23b7af5f
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 4222fb4a7b1cdcae3004c17f953d68b4b3e08429
   OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs: eb9d9a85324ec58feec91a70cb926d375c48342b
   OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs: e9a88657b2bea914a76921239982eba4df689c19
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962

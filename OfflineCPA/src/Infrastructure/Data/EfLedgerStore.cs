@@ -66,6 +66,22 @@ public sealed class EfLedgerStore : ILedgerStore
     public async Task AppendAuditAsync(LedgerAuditRecord record, CancellationToken ct = default)
         => await _db.LedgerAuditRecords.AddAsync(record, ct);
 
+    public async Task<IReadOnlyList<LedgerAuditRecord>> GetAuditRecordsAsync(IReadOnlyList<LedgerAction> actions, int take, CancellationToken ct = default)
+        => await _db.LedgerAuditRecords
+            .Where(r => actions.Contains(r.Action))
+            .OrderByDescending(r => r.OccurredAtUtc)
+            .ThenByDescending(r => r.Id)
+            .Take(take)
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyDictionary<LedgerAction, int>> CountAuditRecordsByActionAsync(IReadOnlyList<LedgerAction> actions, CancellationToken ct = default)
+        => (await _db.LedgerAuditRecords
+            .Where(r => actions.Contains(r.Action))
+            .GroupBy(r => r.Action)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToListAsync(ct))
+            .ToDictionary(r => r.Key, r => r.Count);
+
     public Task SaveChangesAsync(CancellationToken ct = default)
         => _db.SaveChangesAsync(ct);
 }

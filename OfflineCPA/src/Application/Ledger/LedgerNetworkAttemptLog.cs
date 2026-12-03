@@ -26,7 +26,7 @@ public sealed class LedgerNetworkAttemptLog : INetworkAttemptLog
     {
         var record = Domain.Entities.LedgerAuditRecord.For(
             attempt.Allowed ? LedgerAction.NetworkGateGranted : LedgerAction.NetworkGateDenied,
-            attempt.Allowed ? LedgerEventType.NetworkGranted : LedgerEventType.NetworkDenied,
+            (attempt.Allowed ? LedgerAction.NetworkGateGranted : LedgerAction.NetworkGateDenied).ToEventName(),
             localUserId,
             attempt.OccurredAtUtc,
             details: $"network {(attempt.Allowed ? "granted" : "denied")}: {Sanitize(attempt.AdapterName, MaxAdapterNameLength)} {Sanitize(attempt.Host, MaxHostLength)}");

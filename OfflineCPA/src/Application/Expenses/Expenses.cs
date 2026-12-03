@@ -1,5 +1,6 @@
 using Application.Interfaces;
 using Application.Ledger;
+using Application.Vendors;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Ledger;
@@ -118,17 +119,31 @@ public sealed record PostExpenseResult(Guid ExpenseId, bool Posted, Guid? EntryI
 /// Posts one expense as a balanced ledger entry through the existing ledger use cases.
 /// A matched expense posts nothing new; a business-card expense with no match waits for the statement line.
 /// </summary>
-public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, IClock clock, IPiiMasker masker)
+public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, IClock clock, IPiiMasker masker,
+    IVendorPaymentStore vendorPayments, IDomainEventDispatcher dispatcher, IVendorStore vendors)
 {
-    public async Task<PostExpenseResult> HandleAsync(Guid id, CancellationToken ct = default)
+    public async Task<PostExpenseResult> HandleAsync(Guid id, CancellationToken ct = default, Guid? vendorId = null)
     {
         var expense = await expenses.FindAsync(id, ct)
             ?? throw new LedgerRuleException("That expense is not on file.");
         if (expense.Status == ExpenseStatus.Posted)
             throw new LedgerRuleException("That expense is already posted.");
+        // A link always points at a real vendor: refuse before posting anything.
+        if (vendorId is { } checkVendorId && await vendors.FindAsync(checkVendorId, ct) is null)
+            throw new VendorNotFoundException();
         if (expense.Status == ExpenseStatus.Matched)
+        {
+            // A matched expense posts nothing new; it links the matched ledger entry instead.
+            if (vendorId is { } matchedVendorId && expense.MatchedEntryId is { } matchedEntryId)
+            {
+                await LinkAsync(matchedVendorId, matchedEntryId,
+                    expense.PaidWith == PaidWith.BusinessCard ? PaidBy.Card : PaidBy.NotKnown, ct);
+                // Save the link and its audit row in one save.
+                await ledger.SaveChangesAsync(ct);
+            }
             return new PostExpenseResult(expense.Id, false, null,
                 "Matches a card line already in your books, so it posts nothing new.");
+        }
         if (expense.PaidWith == PaidWith.NotKnown)
             throw new LedgerRuleException("Pick how this was paid first.");
         if (expense.CategoryAccountId is null)
@@ -137,13 +152,33 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
             throw new LedgerRuleException("A business expense needs a business purpose first.");
 
         var creditAccountId = await CreditAccountForAsync(expense, ct);
-        var entryId = await new PostSimpleEntry(ledger, clock, masker).HandleAsync(
+        var entryId = await new PostSimpleEntry(ledger, clock, masker, dispatcher).HandleAsync(
             new PostSimpleEntryCommand(expense.Date, $"Expense: {expense.PaidTo}",
                 expense.CategoryAccountId.Value, creditAccountId, expense.Amount, expense.Purpose, "local"), ct);
+
+        if (vendorId is { } linkedVendorId)
+            await LinkAsync(linkedVendorId, entryId, PaidByFor(expense.PaidWith), ct);
 
         expense.MarkPosted(entryId);
         await expenses.SaveChangesAsync(ct);
         return new PostExpenseResult(expense.Id, true, entryId, "Posted as a balanced entry.");
+    }
+
+    /// <summary>Card payments (business or personal) are Card; cash is BankOrCash; anything else is NotKnown. Never guessed from an account name.</summary>
+    internal static PaidBy PaidByFor(PaidWith paidWith) => paidWith switch
+    {
+        PaidWith.BusinessCard or PaidWith.PersonalCard => PaidBy.Card,
+        PaidWith.Cash => PaidBy.BankOrCash,
+        _ => PaidBy.NotKnown
+    };
+
+    /// <summary>Adds the link and its audit row in the same unit of work as the expense post (one shared store).</summary>
+    private async Task LinkAsync(Guid vendorId, Guid entryId, PaidBy paidBy, CancellationToken ct)
+    {
+        if (await vendorPayments.FindByEntryAsync(entryId, ct) is not null)
+            throw new VendorPaymentConflictException("That payment is already linked to a vendor.");
+        await vendorPayments.AddAsync(VendorPayment.Create(vendorId, entryId, paidBy, clock.UtcNow), ct);
+        await VendorPaymentAudit.AppendAsync(ledger, LedgerAction.VendorPaymentLinked, "local", clock.UtcNow, vendorId, entryId, ct);
     }
 
     /// <summary>

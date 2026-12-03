@@ -1,5 +1,6 @@
 using Application.Interfaces;
 using Domain.Entities;
+using Domain.Enums;
 
 namespace TrueBalance.Tests.Ledger;
 
@@ -72,6 +73,20 @@ public sealed class InMemoryLedgerStore : ILedgerStore
         _pendingAudit.Add(record);
         return Task.CompletedTask;
     }
+
+    public Task<IReadOnlyList<LedgerAuditRecord>> GetAuditRecordsAsync(IReadOnlyList<LedgerAction> actions, int take, CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<LedgerAuditRecord>>(_audit.Concat(_pendingAudit)
+            .Where(r => actions.Contains(r.Action))
+            .OrderByDescending(r => r.OccurredAtUtc)
+            .ThenByDescending(r => r.Id)
+            .Take(take)
+            .ToList());
+
+    public Task<IReadOnlyDictionary<LedgerAction, int>> CountAuditRecordsByActionAsync(IReadOnlyList<LedgerAction> actions, CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyDictionary<LedgerAction, int>>(_audit.Concat(_pendingAudit)
+            .Where(r => actions.Contains(r.Action))
+            .GroupBy(r => r.Action)
+            .ToDictionary(g => g.Key, g => g.Count()));
 
     public Task SaveChangesAsync(CancellationToken ct = default)
     {

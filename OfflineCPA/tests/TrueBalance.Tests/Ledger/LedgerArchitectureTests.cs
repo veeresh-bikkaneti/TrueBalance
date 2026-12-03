@@ -107,6 +107,9 @@ public class LedgerArchitectureTests
            || typeName == namespaceName;
 
     // Only ledger namespaces may touch journal entries, postings, periods, or the event log.
+    // Application.Networking is allowed for the read-only network-attempt list and
+    // Application.Vendors for the ids-only link audit rows: both read through stores and
+    // never mutate ledger state.
     [Fact]
     public void Only_ledger_namespaces_touch_journal_period_and_event_log()
     {
@@ -121,7 +124,7 @@ public class LedgerArchitectureTests
                 "Domain.Ledger.IDomainEvent")
             .Should()
             .ResideInNamespaceMatching(
-                @"^(Domain\.(Entities|Enums|Ledger)|Application\.(Ledger|Interfaces)|Infrastructure\.(Data|Migrations))$")
+                @"^(Domain\.(Entities|Enums|Ledger)|Application\.(Ledger|Interfaces|Networking|Vendors)|Infrastructure\.(Data|Migrations))$")
             .GetResult();
 
         var failures = (result.FailingTypeNames ?? Array.Empty<string>())

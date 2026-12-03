@@ -12,6 +12,8 @@ import {
   type PaidWith,
 } from './api';
 
+import { listVendorRefs, vendorMatchesPayee, type VendorRef } from '../../shared/vendors';
+
 import './expenses.css';
 
 const errorText = (error: unknown) =>
@@ -56,12 +58,19 @@ export function ExpensesScreen() {
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
   const [posting, setPosting] = useState<string | null>(null);
+  const [vendors, setVendors] = useState<VendorRef[]>([]);
+  const [vendorPick, setVendorPick] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     try {
-      const [list, accts] = await Promise.all([listExpenses(), listAccounts().catch(() => [] as Account[])]);
+      const [list, accts, vendorList] = await Promise.all([
+        listExpenses(),
+        listAccounts().catch(() => [] as Account[]),
+        listVendorRefs().catch(() => [] as VendorRef[]),
+      ]);
       setRows(list);
       setAccounts(accts);
+      setVendors(vendorList);
       setError('');
     } catch (err) {
       setError(errorText(err));
@@ -117,11 +126,16 @@ export function ExpensesScreen() {
     }
   };
 
+  /** The vendor whose name matches the expense's payee text, whole words only; null when none matches. */
+  const suggestedVendorId = (r: ExpenseRow): string | null =>
+    vendors.find((vendor) => vendorMatchesPayee(vendor.name, r.paidTo))?.id ?? null;
+
   const onPost = async (id: string) => {
     setPosting(id);
     setDone('');
     try {
-      const result = await postExpense(id);
+      const row = rows.find((r) => r.id === id);
+      const result = await postExpense(id, row ? vendorPick[id] ?? suggestedVendorId(row) ?? null : null);
       setDone(result.posted ? 'Posted as a balanced entry.' : result.note);
       await load();
     } catch (err) {
@@ -197,6 +211,7 @@ export function ExpensesScreen() {
             <th>Came out of</th>
             <th>Receipt</th>
             <th>Category</th>
+            <th>Vendor (for 1099)</th>
             <th>Status</th>
             <th />
           </tr>
@@ -299,6 +314,24 @@ export function ExpensesScreen() {
                 )}
               </td>
               <td>
+                {r.status === 'Posted' || r.status === 'Matched' ? (
+                  <span className="muted">
+                    {vendors.find((v) => v.id === (vendorPick[r.id] ?? suggestedVendorId(r)))?.name ?? '—'}
+                  </span>
+                ) : (
+                  <select
+                    aria-label={`Vendor for ${r.paidTo}`}
+                    value={vendorPick[r.id] ?? suggestedVendorId(r) ?? ''}
+                    onChange={(e) => setVendorPick((current) => ({ ...current, [r.id]: e.target.value }))}
+                  >
+                    <option value="">None</option>
+                    {vendors.map((v) => (
+                      <option key={v.id} value={v.id}>{v.name}</option>
+                    ))}
+                  </select>
+                )}
+              </td>
+              <td>
                 <span
                   className={`status-pill ${
                     r.status === 'Posted' ? 'ok' : r.status === 'Matched' ? 'warn' : r.status === 'ReadyToPost' ? '' : 'warn'
@@ -322,7 +355,7 @@ export function ExpensesScreen() {
             </tr>
           ))}
           {visible.length === 0 && (
-            <tr><td colSpan={10} className="muted">No expenses here. Drop an expense report or a receipt into the Paper inbox.</td></tr>
+            <tr><td colSpan={11} className="muted">No expenses here. Drop an expense report or a receipt into the Paper inbox.</td></tr>
           )}
         </tbody>
       </table>

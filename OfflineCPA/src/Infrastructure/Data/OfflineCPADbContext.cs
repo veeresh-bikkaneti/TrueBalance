@@ -21,6 +21,7 @@ public class OfflineCPADbContext : DbContext
     public DbSet<MileageLogEntry> MileageLog { get; set; } = null!;
     public DbSet<ExpenseRecord> Expenses { get; set; } = null!;
     public DbSet<Vendor> Vendors { get; set; } = null!;
+    public DbSet<VendorPayment> VendorPayments { get; set; } = null!;
     public DbSet<PaperTemplate> PaperTemplates { get; set; } = null!;
     public DbSet<PaperRecord> PaperRecords { get; set; } = null!;
 
@@ -73,6 +74,7 @@ public class OfflineCPADbContext : DbContext
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Name).IsRequired().HasMaxLength(100);
+            entity.Property(e => e.LockedAtUtc);
             entity.Ignore(e => e.DomainEvents);
         });
 
@@ -128,6 +130,18 @@ public class OfflineCPADbContext : DbContext
             entity.Property(e => e.TaxIdLastFour).HasMaxLength(4);
             entity.Property(e => e.TaxIdFingerprint).HasMaxLength(64);
             entity.HasIndex(e => e.TaxIdFingerprint);
+        });
+
+        modelBuilder.Entity<VendorPayment>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.VendorId);
+            entity.HasIndex(e => e.LedgerEntryId).IsUnique();
+            entity.Property(e => e.PaidBy).HasConversion<string>().HasMaxLength(20);
+            entity.Property(e => e.LinkedAtUtc).IsRequired();
+            // A link always points at a real vendor and a real entry; neither can be deleted while linked.
+            entity.HasOne<Vendor>().WithMany().HasForeignKey(p => p.VendorId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<JournalEntry>().WithMany().HasForeignKey(p => p.LedgerEntryId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

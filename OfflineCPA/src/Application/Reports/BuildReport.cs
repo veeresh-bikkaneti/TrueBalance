@@ -16,7 +16,8 @@ public sealed class BuildReport(
     ITaxMapCatalog taxMaps,
     IPiiMasker masker,
     IMileageLogStore mileage,
-    IExpenseStore expenses)
+    IExpenseStore expenses,
+    Application.Vendors.Get1099Summary vendor1099)
 {
     public async Task<ReportResult> HandleAsync(ReportQuery query, CancellationToken ct = default)
     {
@@ -35,6 +36,7 @@ public sealed class BuildReport(
             ReportKind.ReceiptsIndex => await ReceiptsIndexAsync(query, ct),
             ReportKind.MileageLog => await MileageLogAsync(query, ct),
             ReportKind.ExpenseList => await ExpenseListAsync(query, accounts, ct),
+            ReportKind.Vendor1099Summary => await Vendor1099SummaryAsync(query, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(query), $"Unknown report kind {query.Kind}.")
         };
         return new ReportResult(report, warnings);
@@ -279,6 +281,20 @@ public sealed class BuildReport(
         rows.Add(Row(string.Empty, "Total", string.Empty, Fmt(total), string.Empty, string.Empty, string.Empty, string.Empty));
         return new ReportData("expense-list", "Expense list", YearLabel(query.TaxYear),
             Cols("Date", "Paid to", "Business purpose", "Amount", "Category", "Receipt kept", "Status", "Matched line"), rows);
+    }
+
+    /// <summary>The 1099 vendor summary by tax year. Tax IDs are last four only; recordkeeping support only, not tax advice.</summary>
+    private async Task<ReportData> Vendor1099SummaryAsync(ReportQuery query, CancellationToken ct)
+    {
+        var summary = await vendor1099.HandleAsync(query.TaxYear, ct);
+        var rows = new List<IReadOnlyList<string>>();
+        foreach (var vendor in summary.Vendors)
+        {
+            rows.Add(Row(vendor.Name, vendor.TaxId, Fmt(vendor.PaidTotal), Fmt(vendor.CardTotal), vendor.Status ?? string.Empty));
+        }
+
+        return new ReportData("vendor-1099-summary", "1099 vendor summary", YearLabel(query.TaxYear),
+            Cols("Vendor", "Tax ID", $"Paid in {query.TaxYear}", "Paid by card", "1099"), rows);
     }
 
     private static Dictionary<Guid, decimal> SignedBalances(IReadOnlyList<LedgerLine> lines) =>

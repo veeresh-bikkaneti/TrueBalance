@@ -9,11 +9,13 @@ public sealed class PostEntry
 {
     private readonly ILedgerStore _store;
     private readonly IClock _clock;
+    private readonly IDomainEventDispatcher _dispatcher;
 
-    public PostEntry(ILedgerStore store, IClock clock)
+    public PostEntry(ILedgerStore store, IClock clock, IDomainEventDispatcher dispatcher)
     {
         _store = store;
         _clock = clock;
+        _dispatcher = dispatcher;
     }
 
     public async Task HandleAsync(PostEntryCommand command, CancellationToken ct = default)
@@ -26,7 +28,7 @@ public sealed class PostEntry
 
         entry.Post(period, now);
 
-        await new DomainEventDispatcher(_store).DispatchAsync(entry.PullEvents(), command.LocalUserId, now, ct);
+        await _dispatcher.DispatchAsync(entry.PullEvents(), command.LocalUserId, now, ct);
         await _store.SaveChangesAsync(ct);
     }
 }

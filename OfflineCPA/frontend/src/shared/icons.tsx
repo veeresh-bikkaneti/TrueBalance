@@ -124,6 +124,18 @@ export function MileageIcon(props: IconProps) {
   );
 }
 
+/** Settings: three slider rows with knobs. */
+export function SettingsIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+      <circle cx="15" cy="7" r="2.1" />
+      <circle cx="8.5" cy="12" r="2.1" />
+      <circle cx="16.5" cy="17" r="2.1" />
+    </svg>
+  );
+}
+
 /** Expenses: a receipt. */
 export function ExpensesIcon(props: IconProps) {
   return (

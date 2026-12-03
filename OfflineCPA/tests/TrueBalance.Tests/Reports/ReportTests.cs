@@ -6,6 +6,7 @@ using Application.Charts;
 using ClosedXML.Excel;
 using Application.Interfaces;
 using Application.Reports;
+using Application.Vendors;
 using Backend.Endpoints;
 using Domain.Entities;
 using Domain.Enums;
@@ -17,6 +18,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TrueBalance.Tests.Ledger;
+using TrueBalance.Tests.Vendors;
 using TrueBalance.Tests.Pii;
 using TrueBalance.Tests.Pii.Fixtures;
 using static TrueBalance.Tests.Ledger.LedgerTestData;
@@ -65,7 +67,8 @@ public class ReportTests
 
     private static BuildReport UseCase(InMemoryLedgerStore store, FakeImportStore? imports = null)
         => new(store, imports ?? new FakeImportStore(), new FakeSettingsStore(), new FakeTaxMapCatalog(), new MaskingPiiMasker(),
-            new TrueBalance.Tests.Fakes.FakeMileageLogStore(), new TrueBalance.Tests.Fakes.FakeExpenseStore());
+            new TrueBalance.Tests.Fakes.FakeMileageLogStore(), new TrueBalance.Tests.Fakes.FakeExpenseStore(),
+            new Get1099Summary(new FakeVendorStore(), store, new FakeVendorPaymentStore(), new FakeTaxMapCatalog()));
 
     [Fact]
     public async Task Fixed_dataset_produces_known_totals_and_balances()
@@ -178,6 +181,41 @@ public class ReportTests
     }
 
     [Fact]
+    public async Task The_vendor_1099_summary_report_shows_tax_ids_as_last_four_only()
+    {
+        var (store, period) = FixedDataset();
+        var entry = JournalEntry.CreateDraft(new DateOnly(Year, 6, 15), "Fake Vendor 1 purchase", period,
+            Lines((ExpenseAcct("5000", "Fake Expense", "1120S-20"), 2500m), (Asset("1000", "Fake Checking"), -2500m)), Now);
+        entry.Post(period, Now);
+        await store.AddEntryAsync(entry);
+
+        var vendors = new FakeVendorStore();
+        var vendor = new Vendor { Id = Guid.NewGuid(), Name = "Fake Vendor 1", Issue1099 = true, TaxIdKind = "ein", TaxIdLastFour = "4821" };
+        vendors.Vendors.Add(vendor);
+        var payments = new FakeVendorPaymentStore();
+        await payments.AddAsync(VendorPayment.Create(vendor.Id, entry.Id, PaidBy.BankOrCash, Now));
+
+        var useCase = new BuildReport(store, new FakeImportStore(), new FakeSettingsStore(), new FakeTaxMapCatalog(),
+            new MaskingPiiMasker(), new TrueBalance.Tests.Fakes.FakeMileageLogStore(), new TrueBalance.Tests.Fakes.FakeExpenseStore(),
+            new Get1099Summary(vendors, store, payments, new FakeTaxMapCatalog()));
+
+        var result = await useCase.HandleAsync(new ReportQuery(ReportKind.Vendor1099Summary, Year));
+
+        Assert.Equal("vendor-1099-summary", result.Report.Name);
+        Assert.Equal(new[] { "Vendor", "Tax ID", $"Paid in {Year}", "Paid by card", "1099" }, result.Report.Columns);
+        var row = Assert.Single(result.Report.Rows);
+        Assert.Equal("Fake Vendor 1", row[0]);
+        Assert.Equal("EIN ••-•••4821", row[1]);
+        Assert.Equal("2500.00", row[2]);
+        Assert.Equal("0.00", row[3]);
+        Assert.Equal("Needs a 1099", row[4]);
+        var csv = Encoding.UTF8.GetString(await new ReportFileExporter().ExportCsvAsync(result.Report));
+        Assert.Contains("4821", csv, StringComparison.Ordinal);
+        Assert.DoesNotContain("123456789", csv, StringComparison.Ordinal);
+        Assert.DoesNotContain("12-3456789", csv, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Xlsx_export_writes_a_formula_like_cell_as_text_with_no_formula()
     {
         var exporter = new ReportFileExporter();
@@ -225,6 +263,8 @@ public class ReportTests
         builder.Services.AddSingleton<IPiiMasker>(new MaskingPiiMasker());
         builder.Services.AddSingleton<IMileageLogStore>(new TrueBalance.Tests.Fakes.FakeMileageLogStore());
         builder.Services.AddSingleton<IExpenseStore>(new TrueBalance.Tests.Fakes.FakeExpenseStore());
+        builder.Services.AddSingleton<Application.Vendors.IVendorStore>(new FakeVendorStore());
+        builder.Services.AddSingleton<Application.Vendors.IVendorPaymentStore>(new FakeVendorPaymentStore());
         builder.Services.AddSingleton<IReportExporter>(new ReportFileExporter());
         builder.Services.AddScoped<ICpaPacketExporter, CpaPacketExporter>();
         builder.Services.AddDbContext<OfflineCPADbContext>(o => o.UseInMemoryDatabase("report-tests-" + Guid.NewGuid()));
@@ -288,7 +328,7 @@ public class ReportTests
     }
 
     [Fact]
-    public async Task The_cpa_packet_lists_eight_reports_no_1099_file_and_no_raw_pii()
+    public async Task The_cpa_packet_lists_nine_reports_including_the_1099_summary_and_no_raw_pii()
     {
         await using var app = await ReportHostAsync(PiiMemo);
 
@@ -302,13 +342,12 @@ public class ReportTests
         var expected = new[]
             {
                 "trial-balance", "profit-and-loss", "balance-sheet", "general-ledger", "tax-lines", "receipts-index",
-                "mileage-log", "expense-list"
+                "mileage-log", "expense-list", "vendor-1099-summary"
             }
             .SelectMany(n => new[] { $"{n}.csv", $"{n}.xlsx" })
             .Append("README.txt")
             .Order(StringComparer.Ordinal);
         Assert.Equal(expected, archive.Entries.Select(e => e.Name).Order(StringComparer.Ordinal));
-        Assert.DoesNotContain(archive.Entries, e => e.Name.Contains("1099"));
 
         foreach (var entry in archive.Entries)
         {
@@ -345,6 +384,13 @@ public class ReportTests
         public IReadOnlyList<int> YearsFor(string chart) => [Year];
 
         public decimal Form1099Threshold(int taxYear) => 2000m;
+
+        public bool TryGetForm1099Threshold(int taxYear, out decimal threshold, out string? sourceUrl)
+        {
+            threshold = 2000m;
+            sourceUrl = "https://www.irs.gov/pub/irs-pdf/i1099mec.pdf";
+            return taxYear == Year;
+        }
     }
 
     private sealed class FakeImportStore : IImportStore

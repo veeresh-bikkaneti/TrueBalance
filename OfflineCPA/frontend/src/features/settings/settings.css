@@ -1,0 +1,42 @@
+/* Settings screen. Colors come only from the theme tokens (docs/design/app-theme.md). */
+.settings { display: grid; gap: 14px; }
+.settings-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.settings-tab {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink2);
+  cursor: pointer;
+}
+.settings-tab.active { background: var(--accentSoft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.settings-panel { display: grid; gap: 14px; }
+.settings-net { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 20px; align-items: start; }
+.settings-table { width: 100%; border-collapse: collapse; }
+.settings-table th, .settings-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.settings-table th {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 500;
+}
+.settings-hint, .settings-note, .settings-empty { color: var(--muted); font-size: 0.85rem; margin: 0; }
+.settings-empty { color: var(--ink2); }
+.settings-side {
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface2);
+  padding: 14px 16px;
+  display: grid;
+  gap: 8px;
+}
+.settings-side h3 { margin: 0; }
+.settings-line { margin: 0; }
+.settings-error { color: var(--bad); margin: 0; }
+@media (max-width: 860px) {
+  .settings-net { grid-template-columns: minmax(0, 1fr); }
+}

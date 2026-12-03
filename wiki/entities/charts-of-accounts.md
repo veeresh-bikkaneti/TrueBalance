@@ -2,7 +2,7 @@
 checked:
   OfflineCPA/src/Infrastructure/Seed/household.json: 603fc448b8da598e21a8e99942e64fe4013f49e1
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: c69366b8fc91f6a62ecd2756661e13b9c9efa988
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 6074abb6957ab861cd22f9b4e3737e4c23b7af5f
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 4222fb4a7b1cdcae3004c17f953d68b4b3e08429
   OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
   OfflineCPA/tests/TrueBalance.Tests/ChartSeedTests.cs: b7688286f2722f0bcad02c6a22c5e4ad1fc918af
   OfflineCPA/src/Domain/Entities/Account.cs: 5b21ac6013a9220715e09ff0d27c2f1d48372295
@@ -12,7 +12,7 @@ checked:
   OfflineCPA/src/Application/Charts/BookKinds.cs: bcc3b91c94fc1b327712832abe151d0d6fac275d
   OfflineCPA/src/Infrastructure/Data/EfChartAccountCounter.cs: f256cd2e5d686c64ef4f4b81ec06c9512c0ab02f
   OfflineCPA/src/Infrastructure/Services/ServicesModule.cs: 74ac4042c067221776206fc5cfdf12704217d255
-  OfflineCPA/src/Infrastructure/TaxMaps/JsonTaxMapCatalog.cs: 1feceb3c4164cfb335d0b36f927e20ac491ad570
+  OfflineCPA/src/Infrastructure/TaxMaps/JsonTaxMapCatalog.cs: ea03a70c1e7b9bdc0d4bb5769d09ba88c2c3d0ed
   OfflineCPA/tests/TrueBalance.Tests/Charts/BookSettingsTests.cs: a90f2be4e91f78688bfb4ab1018727595d76ba75
 ---
 # Charts of accounts

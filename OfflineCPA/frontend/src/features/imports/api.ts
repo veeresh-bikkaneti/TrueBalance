@@ -91,7 +91,11 @@ export function importBatch(batchId: string, body: { bankAccountId: string; bank
   return api<{ rows: number }>(`/imports/${batchId}/import`, { method: 'POST', body });
 }
 
-export function postRow(rowId: string, body: { categoryAccountId: string; allowDuplicate: boolean; reviewed: boolean }) {
+/** Posts one staged row. `vendorId` links the posted entry to a vendor for the 1099 summary; null posts without a link. */
+export function postRow(
+  rowId: string,
+  body: { categoryAccountId: string; allowDuplicate: boolean; reviewed: boolean; vendorId: string | null },
+) {
   return api<{ id: string }>(`/imports/rows/${rowId}/post`, { method: 'POST', body });
 }
 

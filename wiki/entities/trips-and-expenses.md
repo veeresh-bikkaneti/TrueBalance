@@ -7,15 +7,15 @@ checked:
   OfflineCPA/src/Infrastructure/Papers/Kinds/Trip/TripLogKind.cs:1e25890cbd0e360e0ca50445cc8ba6dd2da69aec
   OfflineCPA/src/Infrastructure/Papers/Kinds/Expense/ExpenseReportKind.cs:04ed3025a4c9f23206f23dbaa104d38564b0bae6
   OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs:3b71661d9c8665bbb9b00966cbc60d4b48c20fb6
-  OfflineCPA/src/Application/Expenses/Expenses.cs:31680e4fd24532f23d7c29bbb0d7763092842faa
+  OfflineCPA/src/Application/Expenses/Expenses.cs:c15976430733e0d06b05193cf947598efd268832
   OfflineCPA/src/Infrastructure/Papers/Kinds/Receipt/ReceiptDestination.cs:abb98c53f9046aed46d59241b6d904ff16a060de
   OfflineCPA/src/Domain/Entities/ExpenseRecord.cs:038c03882f770c4ee46d4173dbe61b5cf096d56c
-  OfflineCPA/src/Backend/Endpoints/MileageEndpoints.cs:9e655eebf655a596519154981a518a3b0a2423b9
-  OfflineCPA/src/Backend/Endpoints/ExpenseEndpoints.cs:7939f8ba701d30946757b11558a80b7943453304
+  OfflineCPA/src/Backend/Endpoints/MileageEndpoints.cs:96ba6b32efa57877fa6e1e3c2b5544d6a82f1356
+  OfflineCPA/src/Backend/Endpoints/ExpenseEndpoints.cs:c2e4a495e7528ba684b866f61f3ab002000dc0c7
   OfflineCPA/src/Infrastructure/Migrations/20261203110604_TripsAndExpenses.cs:f4bb2aed5ded2deb4157f8a62a4f4d93110dfc51
   OfflineCPA/frontend/src/features/papers/PapersScreen.tsx:d8bd9e88138df51a6f09a2f3ea3f51a24286f72c
-  OfflineCPA/src/Application/Reports/BuildReport.cs:5bda6a83864c78246a4bce2341f8228fd3c6c9b8
-  OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs:8bd7843ccd6b443663a959f817d4b465b85ed6c4
+  OfflineCPA/src/Application/Reports/BuildReport.cs:87503471114a059828497e0127262a9cb7b1d33b
+  OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs:adf516bca41bf827166c84f254e6ead633655b52
 ---
 
 # Trips and expenses (slice M6)

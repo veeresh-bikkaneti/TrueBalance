@@ -1,13 +1,42 @@
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
+
 import { ApiError } from '../../shared/api';
+
 import type { Route } from '../../shared/route';
+
 import { getVaultStatus, loadVaultStatus, subscribeVaultStatus } from '../../shared/vaultStatus';
-import { addVendor, editVendor, listVendors, replaceTaxId, shownTaxId, type VendorRow } from './api';
+
+import {
+  addVendor,
+  changePaymentPaidBy,
+  editVendor,
+  linkPayments,
+  listPaymentSuggestions,
+  listVendor1099,
+  listVendors,
+  replaceTaxId,
+  shownTaxId,
+  summaryTaxId,
+  unlinkPayment,
+  type PaidBy,
+  type PaymentSuggestion,
+  type Vendor1099Row,
+  type Vendor1099Summary,
+  type VendorRow,
+} from './api';
+
 import './vendors.css';
 
 function errorText(error: unknown): string {
   return error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
 }
+
+type VendorTab = 'list' | 'summary';
+
+const VENDOR_TABS: { id: VendorTab; label: string }[] = [
+  { id: 'list', label: 'List' },
+  { id: 'summary', label: '1099 summary' },
+];
 
 /** Step 6. A full tax ID is typed into a password field and never shown again. */
 export function VendorsScreen({ routes }: { routes: readonly Route[] }) {
@@ -37,6 +66,37 @@ function Locked({ routes }: { routes: readonly Route[] }) {
 }
 
 function Open() {
+  const [tab, setTab] = useState<VendorTab>('list');
+
+  return (
+    <section className="vendor-open">
+      <p className="eyebrow">Step 6 of 6</p>
+      <h2>Vendors</h2>
+      <p>Contractors you may need to send a 1099. TrueBalance adds up what you paid each one this year from your posted books.</p>
+
+      <div className="vendor-tabs" role="tablist" aria-label="Vendor tabs">
+        {VENDOR_TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            id={`vendor-tab-${item.id}`}
+            aria-selected={tab === item.id}
+            aria-controls={`vendor-panel-${item.id}`}
+            className={tab === item.id ? 'vendor-tab active' : 'vendor-tab'}
+            onClick={() => setTab(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'list' ? <ListTab /> : <SummaryTab />}
+    </section>
+  );
+}
+
+function ListTab() {
   const [rows, setRows] = useState<VendorRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -61,10 +121,7 @@ function Open() {
   }, []);
 
   return (
-    <section className="vendor-open">
-      <p className="eyebrow">Step 6 of 6</p>
-      <h2>1099 vendors</h2>
-      <p>Contractors you paid for work. Mark the ones who may need a 1099-NEC. Your CPA confirms the yearly threshold.</p>
+    <div className="vendor-list" role="tabpanel" id="vendor-panel-list" aria-labelledby="vendor-tab-list">
       {loadError && <p role="alert" className="vendor-error">{loadError}</p>}
       {rows === null && !loadError && <p>Loading vendors…</p>}
       {rows !== null && (
@@ -109,6 +166,325 @@ function Open() {
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** The 1099 pill for one vendor row. At exactly the limit the vendor needs a 1099. */
+function statusPill(row: Vendor1099Row, limit: number | null) {
+  if (!row.issue1099) return <span className="status-pill">Not marked for 1099</span>;
+  if (row.countedTotal === 0 && row.cardTotal > 0) return <span className="status-pill">Card only</span>;
+  if (limit === null) return <span className="muted">—</span>;
+  if (row.countedTotal >= limit) return <span className="status-pill warn">Needs a 1099</span>;
+  return <span className="status-pill">Under the limit</span>;
+}
+
+function SummaryTab() {
+  const thisYear = new Date().getFullYear();
+  const years = [thisYear, thisYear - 1];
+  const [year, setYear] = useState(thisYear);
+  const [data, setData] = useState<Vendor1099Summary | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [linkFor, setLinkFor] = useState<Vendor1099Row | null>(null);
+  const [paymentsFor, setPaymentsFor] = useState<Vendor1099Row | null>(null);
+
+  const load = async (y: number) => {
+    try {
+      setData(await listVendor1099(y));
+      setError(null);
+    } catch (caught: unknown) {
+      setError(errorText(caught));
+    }
+  };
+
+  useEffect(() => {
+    void load(year);
+  }, [year]);
+
+  return (
+    <div className="vendor-summary" role="tabpanel" id="vendor-panel-summary" aria-labelledby="vendor-tab-summary">
+      <div className="vendor-years" role="group" aria-label="Tax year">
+        {years.map((y) => (
+          <button
+            key={y}
+            type="button"
+            className={y === year ? 'vendor-tab active' : 'vendor-tab'}
+            aria-pressed={y === year}
+            onClick={() => setYear(y)}
+          >
+            {y}
+          </button>
+        ))}
+      </div>
+
+      {error && <p role="alert" className="vendor-error">{error}</p>}
+      {data === null && !error && <p>Loading the 1099 summary…</p>}
+
+      {data !== null && (
+        <div className="vendor-1099-wrap">
+          <table className="vendor-table">
+            <caption className="vendor-hint">What was paid each vendor in {year}, from posted books</caption>
+            <thead>
+              <tr>
+                <th scope="col">Vendor</th>
+                <th scope="col">Tax ID</th>
+                <th scope="col" className="num">Paid in {year}</th>
+                <th scope="col" className="num">Paid by card</th>
+                <th scope="col">1099</th>
+                <th scope="col"><span className="vendor-sr">Link payments</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.vendors.length === 0 && (
+                <tr>
+                  <td colSpan={6}>No payments are linked to a vendor for {year} yet.</td>
+                </tr>
+              )}
+              {data.vendors.map((row) => {
+                const cardOnly = row.issue1099 && row.countedTotal === 0 && row.cardTotal > 0;
+                return (
+                  <tr key={row.vendorId} className={cardOnly ? 'vendor-dim' : undefined}>
+                    <td>{row.name}</td>
+                    <td className="mono">{summaryTaxId(row.taxIdType, row.taxIdLastFour)}</td>
+                    <td className="num">{row.countedTotal.toFixed(2)}</td>
+                    <td className="num">{row.cardTotal.toFixed(2)}</td>
+                    <td>
+                      {statusPill(row, data.limit)}
+                      {row.hasNotKnown && <div className="vendor-hint">Some payments don't say how they were paid</div>}
+                    </td>
+                    <td>
+                      <button type="button" onClick={() => setLinkFor(row)}>Link payments</button>{' '}
+                      <button type="button" onClick={() => setPaymentsFor(row)}>Linked payments</button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+
+          <aside className="vendor-side" aria-label="How this is counted">
+            <h3>How this is counted</h3>
+            {data.limit !== null ? (
+              <>
+                <p>1099 limit for {year}: ${data.limit.toFixed(2)}</p>
+                <p>Your tax-year data file, with its IRS link:</p>
+                <p className="mono vendor-source">{data.limitSource ?? 'Data not available.'}</p>
+              </>
+            ) : (
+              <p>No 1099 limit in the tax-year data for this year</p>
+            )}
+            <p>Card payments are shown but not counted: the card company reports those.</p>
+            <p>Missing tax ID: add it on the List tab before you file</p>
+          </aside>
+        </div>
+      )}
+
+      {linkFor && (
+        <LinkPaymentsPanel
+          vendor={linkFor}
+          year={year}
+          onClose={async () => {
+            setLinkFor(null);
+            await load(year);
+          }}
+        />
+      )}
+
+      {paymentsFor && (
+        <LinkedPaymentsPanel
+          vendor={paymentsFor}
+          onClose={async () => {
+            setPaymentsFor(null);
+            await load(year);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The linked payments for one vendor: date, amount, a "How paid" picker that corrects the link, and Unlink. */
+function LinkedPaymentsPanel({ vendor, onClose }: { vendor: Vendor1099Row; onClose: () => void | Promise<void> }) {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const changePaidBy = async (entryId: string, paidBy: PaidBy) => {
+    setBusy(entryId);
+    setError(null);
+    try {
+      await changePaymentPaidBy(vendor.vendorId, entryId, paidBy);
+      await onClose();
+    } catch (caught: unknown) {
+      setError(errorText(caught));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const unlink = async (entryId: string) => {
+    setBusy(entryId);
+    setError(null);
+    try {
+      await unlinkPayment(vendor.vendorId, entryId);
+      await onClose();
+    } catch (caught: unknown) {
+      setError(errorText(caught));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section className="vendor-link" aria-labelledby="vendor-payments-heading">
+      <h3 id="vendor-payments-heading">Linked payments for {vendor.name}</h3>
+      <p>Each linked payment, with how it was paid. Change "How paid" to correct what counts toward the 1099.</p>
+      {error && <p role="alert" className="vendor-error">{error}</p>}
+      {vendor.payments.length === 0 && <p>No payments are linked to this vendor yet.</p>}
+      {vendor.payments.length > 0 && (
+        <table className="vendor-table">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col" className="num">Amount</th>
+              <th scope="col">How paid</th>
+              <th scope="col"><span className="vendor-sr">Unlink</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {vendor.payments.map((item) => (
+              <tr key={item.entryId}>
+                <td>{String(item.date).slice(0, 10)}{item.reversed ? ' (Reversed)' : ''}</td>
+                <td className="num">{item.amount.toFixed(2)}</td>
+                <td>
+                  <select
+                    aria-label={`How paid for payment on ${String(item.date).slice(0, 10)}`}
+                    value={item.paidBy}
+                    disabled={busy === item.entryId || item.reversed}
+                    onChange={(event) => void changePaidBy(item.entryId, event.target.value as PaidBy)}
+                  >
+                    <option value="BankOrCash">Bank or cash</option>
+                    <option value="Card">Card</option>
+                    <option value="NotKnown">Not known</option>
+                  </select>
+                </td>
+                <td>
+                  <button type="button" disabled={busy === item.entryId} onClick={() => void unlink(item.entryId)}>Unlink</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <div className="vendor-actions">
+        <button type="button" className="vendor-quiet" onClick={() => void onClose()}>Close</button>
+      </div>
+    </section>
+  );
+}
+
+/** The link list for one vendor: posted, unlinked entries that may belong to them. Nothing links until ticked. */
+function LinkPaymentsPanel({ vendor, year, onClose }: { vendor: Vendor1099Row; year: number; onClose: () => void | Promise<void> }) {
+  const [suggestions, setSuggestions] = useState<PaymentSuggestion[] | null>(null);
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const [paidBy, setPaidBy] = useState<Record<string, PaidBy>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    listPaymentSuggestions(vendor.vendorId, year)
+      .then((list) => {
+        if (!active) return;
+        setSuggestions(list);
+        const initial: Record<string, PaidBy> = {};
+        for (const item of list) initial[item.entryId] = item.paidBy;
+        setPaidBy(initial);
+      })
+      .catch((caught: unknown) => {
+        if (active) setError(errorText(caught));
+      });
+    return () => {
+      active = false;
+    };
+  }, [vendor.vendorId, year]);
+
+  const selected = (suggestions ?? []).filter((item) => checked[item.entryId] && !item.reversed);
+
+  const link = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await linkPayments(
+        vendor.vendorId,
+        selected.map((item) => ({ entryId: item.entryId, paidBy: paidBy[item.entryId] ?? 'NotKnown' })),
+      );
+      await onClose();
+    } catch (caught: unknown) {
+      setError(errorText(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="vendor-link" aria-labelledby="vendor-link-heading">
+      <h3 id="vendor-link-heading">Link payments for {vendor.name}</h3>
+      <p>Tick the posted payments that belong to this vendor for {year}. Nothing is linked until you tick it.</p>
+      {error && <p role="alert" className="vendor-error">{error}</p>}
+      {suggestions === null && !error && <p>Loading suggestions…</p>}
+      {suggestions !== null && suggestions.length === 0 && <p>No unlinked posted payments match this vendor for {year}.</p>}
+      {suggestions !== null && suggestions.length > 0 && (
+        <table className="vendor-table">
+          <thead>
+            <tr>
+              <th scope="col"><span className="vendor-sr">Link</span></th>
+              <th scope="col">Date</th>
+              <th scope="col">Payee</th>
+              <th scope="col" className="num">Amount</th>
+              <th scope="col">Paid from</th>
+            </tr>
+          </thead>
+          <tbody>
+            {suggestions.map((item) => (
+              <tr key={item.entryId}>
+                <td>
+                  <input
+                    type="checkbox"
+                    aria-label={`Link payment on ${String(item.date).slice(0, 10)} to ${item.memo}`}
+                    checked={Boolean(checked[item.entryId])}
+                    disabled={item.reversed}
+                    onChange={(event) => setChecked((current) => ({ ...current, [item.entryId]: event.target.checked }))}
+                  />
+                </td>
+                <td>{String(item.date).slice(0, 10)}</td>
+                <td>{item.reversed ? 'Reversed' : item.memo}</td>
+                <td className="num">{item.amount.toFixed(2)}</td>
+                <td>
+                  {item.reversed ? (
+                    <span className="vendor-hint">Reversed</span>
+                  ) : (
+                    <select
+                      aria-label={`Paid from for ${item.memo}`}
+                      value={paidBy[item.entryId] ?? 'NotKnown'}
+                      onChange={(event) => setPaidBy((current) => ({ ...current, [item.entryId]: event.target.value as PaidBy }))}
+                    >
+                      <option value="BankOrCash">Bank or cash</option>
+                      <option value="Card">Card</option>
+                      <option value="NotKnown">Not known</option>
+                    </select>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <div className="vendor-actions">
+        <button type="button" className="vendor-quiet" onClick={() => void onClose()}>Cancel</button>
+        <button type="button" disabled={busy || selected.length === 0} onClick={() => void link()}>
+          Link {selected.length} payments
+        </button>
+      </div>
     </section>
   );
 }

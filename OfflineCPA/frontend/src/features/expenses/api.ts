@@ -45,7 +45,9 @@ export const updateExpense = (
   },
 ) => api<ExpenseRow>(`/expenses/${id}`, { method: 'PUT', body });
 
-export const postExpense = (id: string) =>
+/** Posts the expense. `vendorId` links the posted entry (or the matched one) to a vendor for the 1099 summary. */
+export const postExpense = (id: string, vendorId: string | null) =>
   api<{ expenseId: string; posted: boolean; entryId: string | null; note: string }>(`/expenses/${id}/post`, {
     method: 'POST',
+    body: { vendorId },
   });

@@ -22,8 +22,8 @@ public sealed class EncryptedSqliteMoneyTests : SqliteStoreTestBase
             await db.SaveChangesAsync();
 
             var store = new EfLedgerStore(db);
-            var create = new CreateDraftEntry(store, new FakeClock(), new MaskingPiiMasker());
-            var post = new PostEntry(store, new FakeClock());
+            var create = new CreateDraftEntry(store, new FakeClock(), new MaskingPiiMasker(), new DomainEventDispatcher(store));
+            var post = new PostEntry(store, new FakeClock(), new DomainEventDispatcher(store));
 
             var cents = await create.HandleAsync(new CreateDraftEntryCommand(
                 LedgerTestData.Day, "Fake Vendor 1 cents", period.Id, new List<DraftPostingLine>
@@ -81,16 +81,16 @@ public sealed class EncryptedSqliteMoneyTests : SqliteStoreTestBase
             await db.SaveChangesAsync();
 
             var store = new EfLedgerStore(db);
-            var id = await new CreateDraftEntry(store, new FakeClock(), new MaskingPiiMasker()).HandleAsync(
+            var id = await new CreateDraftEntry(store, new FakeClock(), new MaskingPiiMasker(), new DomainEventDispatcher(store)).HandleAsync(
                 new CreateDraftEntryCommand(LedgerTestData.Day, "Fake Vendor 1 purchase", period.Id, lines, "fake-user"));
-            await new PostEntry(store, new FakeClock()).HandleAsync(new PostEntryCommand(id, "fake-user"));
+            await new PostEntry(store, new FakeClock(), new DomainEventDispatcher(store)).HandleAsync(new PostEntryCommand(id, "fake-user"));
             sqlite = (await store.GetAccountBalancesAsync()).ToList();
         }
 
         var memory = LedgerTestData.StoreWith(period, accounts);
-        var memoryId = await new CreateDraftEntry(memory, new FakeClock(), new MaskingPiiMasker()).HandleAsync(
+        var memoryId = await new CreateDraftEntry(memory, new FakeClock(), new MaskingPiiMasker(), new DomainEventDispatcher(memory)).HandleAsync(
             new CreateDraftEntryCommand(LedgerTestData.Day, "Fake Vendor 1 purchase", period.Id, lines, "fake-user"));
-        await new PostEntry(memory, new FakeClock()).HandleAsync(new PostEntryCommand(memoryId, "fake-user"));
+        await new PostEntry(memory, new FakeClock(), new DomainEventDispatcher(memory)).HandleAsync(new PostEntryCommand(memoryId, "fake-user"));
         var inMemory = (await memory.GetAccountBalancesAsync()).ToList();
 
         Assert.Equal(inMemory.Count, sqlite.Count);

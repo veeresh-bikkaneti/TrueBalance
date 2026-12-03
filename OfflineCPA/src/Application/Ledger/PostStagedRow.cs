@@ -1,20 +1,27 @@
 using Application.Interfaces;
+using Application.Vendors;
+
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Ledger;
 using Domain.Pii;
 
 namespace Application.Ledger;
 
 public sealed record PostStagedRowCommand(
-    Guid RowId, Guid CategoryAccountId, bool AllowDuplicate, bool Reviewed, string LocalUserId);
+    Guid RowId, Guid CategoryAccountId, bool AllowDuplicate, bool Reviewed, string LocalUserId, Guid? VendorId = null);
 
-/// <summary>Turns one staged row into one balanced entry: bank account against the chosen category.</summary>
-public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, IClock clock)
+/// <summary>Turns one staged row into one balanced entry: bank account against the chosen category.
+/// A money-out row with a vendor picked links the new entry to that vendor in the same unit of work.</summary>
+public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, IClock clock, IVendorPaymentStore vendorPayments, IVendorStore vendors)
 {
     public async Task<Guid> HandleAsync(PostStagedRowCommand command, CancellationToken ct = default)
     {
         var row = await imports.FindRowAsync(command.RowId, ct)
             ?? throw new LedgerRuleException("The staged row does not exist.");
+        // A link always points at a real vendor: refuse before posting anything.
+        if (command.VendorId is { } vid && await vendors.FindAsync(vid, ct) is null)
+            throw new VendorNotFoundException();
         row.EnsureCanPost(command.AllowDuplicate, command.Reviewed);
         if (command.CategoryAccountId == row.BankAccountId
             || !await imports.AccountExistsAsync(command.CategoryAccountId, ct))
@@ -27,17 +34,28 @@ public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, ICl
         // Positive amounts are debits: money in debits the bank account.
         var memo = row.Description.Length == 0 ? "Imported statement row" : row.Description;
         // Both ledger use cases run against one buffered store, so the draft, the
-        // post and the row are saved together or not at all.
+        // post and the row are saved together or not at all. The dispatcher is built
+        // here (not injected) because it must write through that same buffered store.
         var once = new SingleSaveLedger(ledger);
-        var entryId = await new CreateDraftEntry(once, clock, new AlreadyMasked()).HandleAsync(new CreateDraftEntryCommand(row.Date, memo, period.Id,
+        var dispatcher = new DomainEventDispatcher(once);
+        var entryId = await new CreateDraftEntry(once, clock, new AlreadyMasked(), dispatcher).HandleAsync(new CreateDraftEntryCommand(row.Date, memo, period.Id,
             new[]
             {
                 new DraftPostingLine(row.BankAccountId, row.Amount, null),
                 new DraftPostingLine(command.CategoryAccountId, -row.Amount, null)
             }, command.LocalUserId), ct);
 
-        await new PostEntry(once, clock).HandleAsync(new PostEntryCommand(entryId, command.LocalUserId), ct);
+        await new PostEntry(once, clock, dispatcher).HandleAsync(new PostEntryCommand(entryId, command.LocalUserId), ct);
         row.MarkPosted(entryId, command.CategoryAccountId, clock.UtcNow);
+        // Money out (a negative row) can pay a vendor; money in never links.
+        if (command.VendorId is { } vendorId && row.Amount < 0m)
+        {
+            var payment = VendorPayment.Create(vendorId, entryId, PaidBy.NotKnown, clock.UtcNow);
+            await vendorPayments.AddAsync(payment, ct);
+            await VendorPaymentAudit.AppendAsync(once, LedgerAction.VendorPaymentLinked, command.LocalUserId,
+                clock.UtcNow, vendorId, entryId, ct);
+        }
+
         await ledger.SaveChangesAsync(ct);
         return entryId;
     }
@@ -86,6 +104,12 @@ internal sealed class SingleSaveLedger(ILedgerStore inner) : ILedgerStore
 
     public Task AppendAuditAsync(LedgerAuditRecord record, CancellationToken ct = default)
         => inner.AppendAuditAsync(record, ct);
+
+    public Task<IReadOnlyList<LedgerAuditRecord>> GetAuditRecordsAsync(IReadOnlyList<LedgerAction> actions, int take, CancellationToken ct = default)
+        => inner.GetAuditRecordsAsync(actions, take, ct);
+
+    public Task<IReadOnlyDictionary<LedgerAction, int>> CountAuditRecordsByActionAsync(IReadOnlyList<LedgerAction> actions, CancellationToken ct = default)
+        => inner.CountAuditRecordsByActionAsync(actions, ct);
 
     public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
 }

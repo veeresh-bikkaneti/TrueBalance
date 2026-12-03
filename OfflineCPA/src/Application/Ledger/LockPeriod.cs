@@ -9,11 +9,13 @@ public sealed class LockPeriod
 {
     private readonly ILedgerStore _store;
     private readonly IClock _clock;
+    private readonly IDomainEventDispatcher _dispatcher;
 
-    public LockPeriod(ILedgerStore store, IClock clock)
+    public LockPeriod(ILedgerStore store, IClock clock, IDomainEventDispatcher dispatcher)
     {
         _store = store;
         _clock = clock;
+        _dispatcher = dispatcher;
     }
 
     public async Task HandleAsync(LockPeriodCommand command, CancellationToken ct = default)
@@ -22,9 +24,9 @@ public sealed class LockPeriod
             ?? throw new LedgerRuleException($"Period {command.PeriodId} does not exist.");
         var now = _clock.UtcNow;
 
-        period.Lock();
+        period.Lock(now);
 
-        await new DomainEventDispatcher(_store).DispatchAsync(period.PullEvents(), command.LocalUserId, now, ct);
+        await _dispatcher.DispatchAsync(period.PullEvents(), command.LocalUserId, now, ct);
         await _store.SaveChangesAsync(ct);
     }
 }

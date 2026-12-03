@@ -27,6 +27,7 @@ public class AdapterModuleTests
         // The packet exporter's use case is registered by ReportEndpoints;
         // the scan only covers adapters, so the test registers it directly.
         services.AddScoped<Application.Reports.BuildReport>();
+        services.AddScoped<Application.Vendors.Get1099Summary>();
 
         using var provider = services.BuildServiceProvider();
         Assert.IsType<Infrastructure.Networking.LocalNetworkGate>(provider.GetRequiredService<INetworkGate>());

@@ -1,27 +1,29 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 2d4c9875b839e5115380abd060cb2d2a83cccaa9
   OfflineCPA/src/Application/Networking/INetworkGate.cs: 77fab7a5d681fe7d25f236857a96c4ab8fe25914
   OfflineCPA/src/Infrastructure/Networking/LocalNetworkGate.cs: 9b776c957e947fa9159fe6cc21371dfa74ae1058
   OfflineCPA/src/Infrastructure/Networking/DisabledIntegrationSettings.cs: bcfebc42ced358fbc1f2fd78bc986a04e2812e0e
-  OfflineCPA/src/Application/Ledger/LedgerNetworkAttemptLog.cs: 03a17539428b4a0688487187c90809a791b87335
-  OfflineCPA/src/Domain/Ledger/LedgerEvents.cs: dbf804ef2d845a43757fb28b13e0765a4e0cb54e
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: b171c1e27fcdf7c9af5c2770a95219939dfcba3e
+  OfflineCPA/src/Application/Ledger/LedgerNetworkAttemptLog.cs: 97acf66ec4e0ad83f2dffc3397c4a2bf57d5d27a
+  OfflineCPA/src/Domain/Ledger/LedgerEvents.cs: 0f2353cb70b036d5ee51ecaab0ff79afe6a6b5f7
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 186fab3ccee75e8132654ad3554b8f175b55eeaf
   OfflineCPA/src/Infrastructure/Networking/ScopedNetworkAttemptLog.cs: 89c699f17af6648406dd0896dc1907cf71a05b0d
   OfflineCPA/src/Infrastructure/Networking/NetworkingModule.cs: 6b71a6d1751dd5e52d395f2e9084f4af2ad754bd
-  OfflineCPA/src/Infrastructure/Throttle/ThrottleModule.cs: c93d3bd375057cdb2533a14ce45e9e0de35c55ac
-  OfflineCPA/src/Infrastructure/Vendors/VendorsModule.cs: 2884412a76137f47efc568782f56f105775e5690
+  OfflineCPA/src/Backend/Endpoints/NetworkEndpoints.cs: b772dfb75723e8370a98c3bee24412399615e83a
+  OfflineCPA/src/Application/Networking/GetNetworkAttempts.cs: c090367160df62fe0795d8a48a812f2c24cafeac
+  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: 7b0f6b911b6bc99576adddfe7d2de5d0cff2885c
   OfflineCPA/src/Application/Ai/IAiAssist.cs: b32faecea493216c82c0db7e88de674f29554945
   OfflineCPA/src/Infrastructure/IAdapterModule.cs: d8fef4533ad154804d873af75694525f05154305
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c
-  OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 4b31f63e710a02b0af061c922419729cdfc3cf06
+  OfflineCPA/src/Infrastructure/Throttle/ThrottleModule.cs: c93d3bd375057cdb2533a14ce45e9e0de35c55ac
+  OfflineCPA/src/Infrastructure/Vendors/VendorsModule.cs: bcf5892b14a4a33e139b83483f9745521bfc500d
   OfflineCPA/tests/TrueBalance.Tests/Networking/NetworkGateTests.cs: 9462be3d36fd4af7a920053bc0c86173e91c2ad1
-  OfflineCPA/tests/TrueBalance.Tests/Networking/AdapterModuleTests.cs: 1b99080eea7a13ea11a4f7b4cee1a93cc24ce3dd
+  OfflineCPA/tests/TrueBalance.Tests/Networking/AdapterModuleTests.cs: 2dff26e876550f037296f69e3b768fd75ac32f09
   OfflineCPA/tests/TrueBalance.Tests/Networking/GateLogIsolationTests.cs: 6fc0135e933a05e783edb15705f3b48891f0e462
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: c241452235c4fd1d5dbe64d134c98008fc5cf610
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 3cb0c254118d7df61540a670dad51a0f059f9bf8
   OfflineCPA/tests/TrueBalance.Tests/Ledger/TypeNameHelper.cs: f04a70cc2a904c6be3bc1426315b5f50a10bf8d4
   OfflineCPA/tests/TrueBalance.Tests/Ledger/TypeNameHelperTests.cs: 6670dbca3b10d74c40588d8ce761a84a9e0642ad
-  OfflineCPA/tests/TrueBalance.Tests/Networking/NetworkSentinelTests.cs: d662a71e331fb6b9ad2ddb065946e30671fd2cd7
+  OfflineCPA/tests/TrueBalance.Tests/Networking/NetworkSentinelTests.cs: d31751ecef85a60ceecdabca182732ab9da27265
 ---
 # Network gate
 
@@ -32,8 +34,9 @@ checked:
 - The adapter name and host are trimmed and lowercased; the host must match a host-only pattern, so paths, queries, and user info are refused before any decision (repo: OfflineCPA/src/Infrastructure/Networking/LocalNetworkGate.cs#L18-L42).
 - `DisabledIntegrationSettings` is the shipped settings source: every integration stays off until the user's own settings say otherwise (repo: OfflineCPA/src/Infrastructure/Networking/DisabledIntegrationSettings.cs#L8-L14).
 - When enabled, the gate returns an `HttpClient` whose handler refuses any request for a host other than the approved one (repo: OfflineCPA/src/Infrastructure/Networking/LocalNetworkGate.cs#L52-L93).
-- Each attempt writes one `LedgerAuditRecords` row with `NetworkGateDenied` or `NetworkGateGranted` and a masked summary; the two name fields keep only lowercase letters, digits, dots, dashes, and colons (repo: OfflineCPA/src/Application/Ledger/LedgerNetworkAttemptLog.cs#L25-L45) (repo: OfflineCPA/src/Domain/Ledger/LedgerEvents.cs#L3-L10) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L3-L11).
+- Each attempt writes one `LedgerAuditRecords` row with `NetworkGateDenied` or `NetworkGateGranted` and a masked summary; the two name fields keep only lowercase letters, digits, dots, dashes, and colons (repo: OfflineCPA/src/Application/Ledger/LedgerNetworkAttemptLog.cs#L25-L45) (repo: OfflineCPA/src/Domain/Ledger/LedgerEvents.cs#L3-L9) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L3-L11).
 - The wired log is the `ScopedNetworkAttemptLog` decorator: it opens a fresh scope per attempt, so the gate row is the only change that scope saves and a gate call made mid-use-case cannot commit the caller's pending work (repo: OfflineCPA/src/Infrastructure/Networking/ScopedNetworkAttemptLog.cs#L13-L27) (repo: OfflineCPA/src/Infrastructure/Networking/NetworkingModule.cs#L12-L15).
+- `GET /api/network/attempts?take=` (default 200, at most 1000) lists every attempt newest first — time, the sanitized adapter name, the sanitized host only, and blocked/allowed — plus the two counts. `NetworkEndpoints` serves it and `GetNetworkAttempts` reads the audit rows through `ILedgerStore.GetAuditRecordsAsync` and parses the fixed summary, dropping anything beyond adapter and host; nothing new is stored (repo: OfflineCPA/src/Backend/Endpoints/NetworkEndpoints.cs#L17-L31) (repo: OfflineCPA/src/Application/Networking/GetNetworkAttempts.cs#L18-L70). The blocked/allowed counts come from one `ILedgerStore.CountAuditRecordsByActionAsync` count query over all gate rows, so they do not stop at the page size `take` (repo: OfflineCPA/src/Application/Networking/GetNetworkAttempts.cs#L38-L46) (repo: OfflineCPA/src/Application/Interfaces/ILedgerStore.cs#L19-L20).
 - `IAiAssist` is the AI port. No implementation is registered, and any future one receives tokenized text from the PII layer, never raw values (repo: OfflineCPA/src/Application/Ai/IAiAssist.cs#L5-L18).
 
 ## Adapter registration

@@ -5,6 +5,7 @@ using Backend.Endpoints;
 using Domain.Entities;
 using Domain.Pii;
 using Infrastructure.Data;
+using Infrastructure.Vendors;
 using Infrastructure.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
@@ -29,7 +30,7 @@ public class UseCaseMaskingTests
         var store = StoreWith(period);
         var masker = new MaskingPiiMasker();
 
-        var id = await new CreateDraftEntry(store, new FakeClock(), masker)
+        var id = await new CreateDraftEntry(store, new FakeClock(), masker, new DomainEventDispatcher(store))
             .HandleAsync(new CreateDraftEntryCommand(Day, Memo, period.Id,
                 [new(Expense().Id, 5m, LineMemo), new(Checking().Id, -5m, null)], "local"));
 
@@ -50,7 +51,7 @@ public class UseCaseMaskingTests
         await store.AddEntryAsync(original);
         var masker = new MaskingPiiMasker();
 
-        var id = await new ReverseEntry(store, new FakeClock(), masker)
+        var id = await new ReverseEntry(store, new FakeClock(), masker, new DomainEventDispatcher(store))
             .HandleAsync(new ReverseEntryCommand(original.Id, Day, Memo, "local"));
 
         var reversal = (await store.FindEntryAsync(id))!;
@@ -68,6 +69,7 @@ public class UseCaseMaskingTests
         builder.Services.AddSingleton<IPiiMasker, WrappingMasker>();
         builder.Services.AddSingleton<ILedgerStore>(store);
         builder.Services.AddSingleton<IClock, FakeClock>();
+        builder.Services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         builder.Services.AddScoped<CreateDraftEntry>();
         builder.Services.AddScoped<PostEntry>();
         builder.Services.AddScoped<ReverseEntry>();
@@ -109,7 +111,7 @@ public class UseCaseMaskingTests
         db.AddRange(bank, category, YearPeriod(), batch, row);
         db.SaveChanges();
 
-        var id = await new PostStagedRow(new EfImportStore(db), new EfLedgerStore(db), new SystemClock())
+        var id = await new PostStagedRow(new EfImportStore(db), new EfLedgerStore(db), new SystemClock(), new EfVendorPaymentStore(db), new EfVendorStore(db))
             .HandleAsync(new PostStagedRowCommand(row.Id, category.Id, false, false, "local"));
 
         Assert.NotEqual(Masked, new MaskingPiiMasker().Mask(Masked));

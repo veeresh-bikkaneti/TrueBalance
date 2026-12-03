@@ -99,6 +99,7 @@ public static class BackendHost
             builder.Services.AddHostedService<LocalFileProcessorService>();
         }
 
+        builder.Services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         builder.Services.AddScoped<CreateDraftEntry>();
         builder.Services.AddScoped<PostEntry>();
         builder.Services.AddScoped<ReverseEntry>();

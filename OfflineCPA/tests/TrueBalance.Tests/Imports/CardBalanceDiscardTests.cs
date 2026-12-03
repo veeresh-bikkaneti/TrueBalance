@@ -6,6 +6,7 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.Ledger;
 using Infrastructure.Data;
+using Infrastructure.Vendors;
 using Infrastructure.Papers.Readers;
 using Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
@@ -61,7 +62,7 @@ public sealed class CardBalanceDiscardTests : IDisposable
         => new DiscardStagedBatch(new EfImportStore(db), new EfLedgerStore(db), new SystemClock()).HandleAsync(id);
 
     private Task<Guid> PostAsync(OfflineCPADbContext db, Guid rowId)
-        => new PostStagedRow(new EfImportStore(db), new EfLedgerStore(db), new SystemClock())
+        => new PostStagedRow(new EfImportStore(db), new EfLedgerStore(db), new SystemClock(), new EfVendorPaymentStore(db), new EfVendorStore(db))
             .HandleAsync(new PostStagedRowCommand(rowId, _category.Id, true, true, "local"));
 
     [Fact]
@@ -149,7 +150,8 @@ public sealed class CardBalanceDiscardTests : IDisposable
         Assert.Equal("Reverse the posted entries from this batch first. Rows still posted: 1.", ex.Message);
         Assert.Equal(ImportBatchStatus.Staged, db.ImportBatches.Single().Status);
 
-        await new ReverseEntry(new EfLedgerStore(db), new SystemClock(), new TrueBalance.Tests.Pii.MaskingPiiMasker())
+        var ledger = new EfLedgerStore(db);
+        await new ReverseEntry(ledger, new SystemClock(), new TrueBalance.Tests.Pii.MaskingPiiMasker(), new DomainEventDispatcher(ledger))
             .HandleAsync(new ReverseEntryCommand(entry, LedgerTestData.Day, "Fake reversal", "local"));
         Assert.Equal(3, await DiscardAsync(db, id));
     }
