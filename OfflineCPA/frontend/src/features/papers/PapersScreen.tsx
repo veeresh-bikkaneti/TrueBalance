@@ -80,6 +80,7 @@ export function PapersScreen() {
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
   const [purposeFixes, setPurposeFixes] = useState<Record<number, string>>({});
+  const [leftOut, setLeftOut] = useState<Record<number, boolean>>({});
   const fileInput = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(async () => {
@@ -173,13 +174,15 @@ export function PapersScreen() {
   const confirmAdd = async () => {
     if (!selected) return;
     try {
-      const result = await addPaper(selected, accountId || null, purposeFixes);
+      const leftOutRows = Object.keys(leftOut).filter((k) => leftOut[Number(k)]).map(Number);
+      const result = await addPaper(selected, accountId || null, purposeFixes, leftOutRows);
       setDone(
         result.destination === 'import'
           ? `Added ${result.added} to the import batch. Sort and post shows them now.`
           : `Added ${result.added} to ${result.destination === 'mileage-log' ? 'the mileage log' : 'Expenses'}.`,
       );
       setPurposeFixes({});
+      setLeftOut({});
       setStep('inbox');
       await refresh();
     } catch (err) {
@@ -557,17 +560,33 @@ export function PapersScreen() {
                 <tbody>
                   {review.records.map((r, i) => (
                     <tr key={i}>
-                      {columns.map((c) => (
+                      {columns.map((c, ci) => (
                         <td key={c} className="mono">
+                          {ci === 0 && review.rowNotes?.[i] && (
+                            <span className="status-pill warn">{review.rowNotes[i]}</span>
+                          )}
                           {c === 'purpose' && kind === 'trip-log' ? (
-                            <input
-                              aria-label={`Purpose for row ${i + 1}`}
-                              value={purposeFixes[i] ?? r.values.purpose ?? ''}
-                              placeholder="Business purpose"
-                              onChange={(e) =>
-                                setPurposeFixes({ ...purposeFixes, [i]: e.target.value })
-                              }
-                            />
+                            <span className="choice-row">
+                              <input
+                                aria-label={`Purpose for row ${i + 1}`}
+                                value={purposeFixes[i] ?? r.values.purpose ?? ''}
+                                placeholder="Business purpose"
+                                disabled={leftOut[i] === true}
+                                onChange={(e) =>
+                                  setPurposeFixes({ ...purposeFixes, [i]: e.target.value })
+                                }
+                              />
+                              {!((r.values.purpose ?? '').trim()) && (
+                                <button
+                                  type="button"
+                                  className={leftOut[i] ? 'fchip active' : 'fchip'}
+                                  aria-pressed={leftOut[i] === true}
+                                  onClick={() => setLeftOut({ ...leftOut, [i]: !leftOut[i] })}
+                                >
+                                  Leave this trip out
+                                </button>
+                              )}
+                            </span>
                           ) : (
                             (r.values[c] ?? '')
                           )}
@@ -611,7 +630,9 @@ export function PapersScreen() {
             </label>
           )}
           <button type="button" className="btn btn-primary" onClick={() => void confirmAdd()}>
-            {review.primaryLabel}
+            {kind === 'trip-log'
+              ? `Add ${Math.max(0, review.addCount - Object.values(leftOut).filter(Boolean).length)} trips to the mileage log`
+              : review.primaryLabel}
           </button>
         </div>
       )}

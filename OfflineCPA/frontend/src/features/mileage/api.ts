@@ -17,12 +17,14 @@ export interface MileageTrip {
 export interface VehicleTotal {
   vehicle: string;
   businessMiles: number;
+  totalMiles: number;
 }
 
 export interface MileageYear {
   year: number;
   trips: MileageTrip[];
   totalBusinessMiles: number;
+  totalMiles: number;
   byVehicle: VehicleTotal[];
 }
 

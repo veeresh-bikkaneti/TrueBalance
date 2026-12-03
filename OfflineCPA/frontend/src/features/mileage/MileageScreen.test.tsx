@@ -29,7 +29,8 @@ function install(handler: (call: Call) => Response) {
 const year = {
   year: 2026,
   totalBusinessMiles: 46.5,
-  byVehicle: [{ vehicle: 'Sedan', businessMiles: 46.5 }],
+  totalMiles: 51.5,
+  byVehicle: [{ vehicle: 'Sedan', businessMiles: 46.5, totalMiles: 51.5 }],
   trips: [
     {
       id: 't1', date: '2026-01-03', purpose: 'Client meeting', miles: 12.5,
@@ -56,9 +57,10 @@ describe('MileageScreen', () => {
 
     await waitFor(() => expect(screen.getByText('2026-01')).toBeTruthy());
     expect(screen.getByText('Client meeting')).toBeTruthy();
-    expect(screen.getByText('46.5 business miles in 2026')).toBeTruthy();
-    expect(screen.getByText('Sedan: 46.5 mi')).toBeTruthy();
-    expect(screen.getByText('Left out (personal)')).toBeTruthy();
+    expect(screen.getByText('46.5 business miles · 51.5 total miles in 2026')).toBeTruthy();
+    expect(screen.getByText('Sedan: 46.5 business / 51.5 total mi')).toBeTruthy();
+    expect(screen.getByText('Personal')).toBeTruthy();
+    expect(screen.getByText('Total miles for the year')).toBeTruthy();
 
     fireEvent.click(screen.getByText('Add a trip'));
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-03-01' } });

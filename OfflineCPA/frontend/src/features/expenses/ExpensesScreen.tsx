@@ -9,6 +9,7 @@ import {
   updateExpense,
   type Account,
   type ExpenseRow,
+  type PaidWith,
 } from './api';
 
 import './expenses.css';
@@ -16,17 +17,38 @@ import './expenses.css';
 const errorText = (error: unknown) =>
   error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
 
-type Filter = 'all' | 'needs a category' | 'no receipt' | 'matched' | 'posted';
+type Filter = 'all' | 'needs a category' | 'needs paid with' | 'no receipt' | 'matched' | 'posted';
 
-const FILTERS: Filter[] = ['all', 'needs a category', 'no receipt', 'matched', 'posted'];
+const FILTERS: Filter[] = ['all', 'needs a category', 'needs paid with', 'no receipt', 'matched', 'posted'];
 
-const PAID_WITH: Record<ExpenseRow['paidWith'], string> = {
+const PAID_WITH: Record<PaidWith, string> = {
   BusinessCard: 'Business card',
   Cash: 'Cash',
   PersonalCard: 'Personal card',
+  NotKnown: 'Not known',
 };
 
-/** The Expenses screen: filter the list, pick a category from the chart, choose the personal-card option, post. */
+const PAID_WITH_ORDER: PaidWith[] = ['NotKnown', 'BusinessCard', 'Cash', 'PersonalCard'];
+
+const STATUS_LABEL: Record<ExpenseRow['status'], string> = {
+  NeedsDetails: 'Needs details',
+  NeedsPaidWith: 'Needs paid with',
+  Matched: 'Matches a card line already in your books',
+  ReadyToPost: 'Ready to post',
+  Posted: 'Posted',
+};
+
+/** The account the money came out of: cash from active asset accounts; a personal card from the type the person's choice implies. */
+const creditAccountOptions = (r: ExpenseRow, accounts: Account[]): Account[] => {
+  if (r.paidWith === 'Cash') return accounts.filter((a) => a.type === 'Asset' && a.isActive);
+  if (r.paidWith === 'PersonalCard') {
+    if (r.personalCardChoice === 'PayMeBackLater') return accounts.filter((a) => a.type === 'Liability' && a.isActive);
+    if (r.personalCardChoice === 'MoneyIPutIn') return accounts.filter((a) => a.type === 'Equity' && a.isActive);
+  }
+  return [];
+};
+
+/** The Expenses screen: filter the list, pick a category from the chart, say how it was paid, pick the account it came out of, post. */
 export function ExpensesScreen() {
   const [rows, setRows] = useState<ExpenseRow[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -77,6 +99,24 @@ export function ExpensesScreen() {
     }
   };
 
+  const onPaidWith = async (id: string, paidWith: PaidWith) => {
+    try {
+      await updateExpense(id, { paidWith });
+      await load();
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
+
+  const onCreditAccount = async (id: string, creditAccountId: string) => {
+    try {
+      await updateExpense(id, { creditAccountId: creditAccountId || null });
+      await load();
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
+
   const onPost = async (id: string) => {
     setPosting(id);
     setDone('');
@@ -91,10 +131,22 @@ export function ExpensesScreen() {
     }
   };
 
+  const needsPaidWith = (r: ExpenseRow) => r.status === 'NeedsPaidWith';
+  const needsCategory = (r: ExpenseRow) => r.status !== 'Posted' && !r.categoryAccountId && r.status !== 'Matched';
+  const canPost = (r: ExpenseRow) =>
+    r.status !== 'Posted' &&
+    r.status !== 'Matched' &&
+    !!r.categoryAccountId &&
+    !!r.purpose &&
+    r.paidWith !== 'NotKnown' &&
+    (r.paidWith === 'BusinessCard' || !!r.creditAccountId);
+
   const visible = rows.filter((r) => {
     switch (filter) {
       case 'needs a category':
-        return r.status !== 'Posted' && !r.categoryAccountId && r.status !== 'Matched';
+        return needsCategory(r);
+      case 'needs paid with':
+        return needsPaidWith(r);
       case 'no receipt':
         return !r.receiptKept;
       case 'matched':
@@ -106,9 +158,10 @@ export function ExpensesScreen() {
     }
   });
 
-  const counts = {
+  const counts: Record<Filter, number> = {
     all: rows.length,
-    'needs a category': rows.filter((r) => r.status !== 'Posted' && !r.categoryAccountId && r.status !== 'Matched').length,
+    'needs a category': rows.filter(needsCategory).length,
+    'needs paid with': rows.filter(needsPaidWith).length,
     'no receipt': rows.filter((r) => !r.receiptKept).length,
     matched: rows.filter((r) => r.status === 'Matched').length,
     posted: rows.filter((r) => r.status === 'Posted').length,
@@ -141,6 +194,7 @@ export function ExpensesScreen() {
             <th>Amount</th>
             <th>Purpose</th>
             <th>Paid with</th>
+            <th>Came out of</th>
             <th>Receipt</th>
             <th>Category</th>
             <th>Status</th>
@@ -164,7 +218,21 @@ export function ExpensesScreen() {
                 />
               </td>
               <td>
-                {PAID_WITH[r.paidWith]}
+                {r.status === 'Posted' || r.status === 'Matched' ? (
+                  PAID_WITH[r.paidWith]
+                ) : (
+                  <select
+                    aria-label={`Paid with for ${r.paidTo}`}
+                    value={r.paidWith}
+                    onChange={(e) => void onPaidWith(r.id, e.target.value as PaidWith)}
+                  >
+                    {PAID_WITH_ORDER.map((p) => (
+                      <option key={p} value={p}>
+                        {PAID_WITH[p]}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 {r.paidWith === 'PersonalCard' && r.status !== 'Posted' && (
                   <span className="choice-row">
                     <button
@@ -184,6 +252,28 @@ export function ExpensesScreen() {
                       Count it as money I put in
                     </button>
                   </span>
+                )}
+              </td>
+              <td>
+                {(r.paidWith === 'Cash' || r.paidWith === 'PersonalCard') && r.status !== 'Posted' && r.status !== 'Matched' ? (
+                  <select
+                    aria-label={`Account for ${r.paidTo}`}
+                    value={r.creditAccountId ?? ''}
+                    onChange={(e) => void onCreditAccount(r.id, e.target.value)}
+                  >
+                    <option value="">
+                      {r.paidWith === 'PersonalCard' && !r.personalCardChoice
+                        ? 'Pick a choice first…'
+                        : 'Pick the account…'}
+                    </option>
+                    {creditAccountOptions(r, accounts).map((a) => (
+                      <option key={a.accountId} value={a.accountId}>
+                        {a.code} {a.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <span className="muted">{r.creditAccountId ? 'picked' : '—'}</span>
                 )}
               </td>
               <td>
@@ -209,8 +299,12 @@ export function ExpensesScreen() {
                 )}
               </td>
               <td>
-                <span className={`status-pill ${r.status === 'Posted' ? 'ok' : r.status === 'Matched' ? 'warn' : ''}`}>
-                  {r.status === 'Matched' ? 'Matches a card line already in your books' : r.status}
+                <span
+                  className={`status-pill ${
+                    r.status === 'Posted' ? 'ok' : r.status === 'Matched' ? 'warn' : r.status === 'ReadyToPost' ? '' : 'warn'
+                  }`}
+                >
+                  {STATUS_LABEL[r.status]}
                 </span>
               </td>
               <td>
@@ -218,7 +312,7 @@ export function ExpensesScreen() {
                   <button
                     type="button"
                     className="btn btn-primary"
-                    disabled={posting === r.id || !r.categoryAccountId || !r.purpose}
+                    disabled={posting === r.id || !canPost(r)}
                     onClick={() => void onPost(r.id)}
                   >
                     Post
@@ -228,7 +322,7 @@ export function ExpensesScreen() {
             </tr>
           ))}
           {visible.length === 0 && (
-            <tr><td colSpan={9} className="muted">No expenses here. Drop an expense report or a receipt into the Paper inbox.</td></tr>
+            <tr><td colSpan={10} className="muted">No expenses here. Drop an expense report or a receipt into the Paper inbox.</td></tr>
           )}
         </tbody>
       </table>

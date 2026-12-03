@@ -39,6 +39,23 @@ public class TripsAndExpensesTests
         Total 68.20
         """;
 
+    // Same rows as FakeExpenseReportCsv but the Paid With column is empty: not known is a question, not business card.
+    private const string FakeExpenseReportNoPaidWithCsv = """
+        Expense Report January 2026
+        Date,Paid To,Amount,Purpose,Paid With,Receipt
+        01/04/2026,Office supplies store,45.20,Printer paper,,
+        01/09/2026,Taxi,23.00,Airport ride,,
+        Total 68.20
+        """;
+
+    // No receipt column at all: receipt kept is never assumed.
+    private const string FakeExpenseReportNoReceiptCsv = """
+        Expense Report January 2026
+        Date,Paid To,Amount,Purpose,Paid With
+        01/09/2026,Taxi,23.00,Airport ride,Cash
+        Total 23.00
+        """;
+
     private const string FakeStatementCsv = """
         Statement Period 01/01/2026 - 01/31/2026
         Date,Description,Amount,Balance
@@ -124,7 +141,7 @@ public class TripsAndExpensesTests
     // --- Trip checks ---
 
     [Fact]
-    public void Trip_checks_catch_odometer_overlap_and_missing_purpose_and_leave_personal_out()
+    public void Trip_checks_catch_odometer_overlap_and_missing_purpose_and_keep_personal()
     {
         var kind = new TripLogKind();
         var doc = Doc("""
@@ -141,18 +158,20 @@ public class TripsAndExpensesTests
 
         Assert.Contains(checks, c => c.Title == "Odometer adds up" && c.Status == PaperCheckStatus.Warning);
         Assert.Contains(checks, c => c.Title == "Every business trip has a purpose" && c.Status == PaperCheckStatus.Warning);
-        var personal = checks.Single(c => c.Title == "Personal trips left out");
+
+        var personal = checks.Single(c => c.Title == "Personal trips");
         Assert.Contains("1 trip(s) are marked personal", personal.Detail, StringComparison.Ordinal);
+
         var miles = checks.Single(c => c.Title == "Business miles");
-        Assert.Contains("42.5", miles.Detail, StringComparison.Ordinal); // 12.5 + 30.0, personal 5.0 left out
+        Assert.Contains("42.5", miles.Detail, StringComparison.Ordinal); // 12.5 + 30.0, personal 5.0 not business
     }
 
     [Fact]
-    public void Trip_destination_adds_trips_blocks_missing_purpose_and_skips_personal()
+    public void Trip_destination_adds_trips_keeps_personal_blocks_missing_purpose_and_honors_left_out_rows()
     {
         var kind = new TripLogKind();
         var mileage = new FakeMileageLogStore();
-        var destination = new TripDestination(mileage, new FakeClock());
+        var destination = new TripDestination(mileage);
         var paper = new PaperRecord { Id = Guid.NewGuid(), KindId = TripLogKind.KindId };
         var template = Template(TripLogKind.KindId, CsvMap(
             ("date", 0), ("destination", 1), ("purpose", 2), ("miles", 3),
@@ -166,14 +185,66 @@ public class TripsAndExpensesTests
         Assert.Equal("Client office", mileage.Entries[0].Destination);
         Assert.Equal("Sedan", mileage.Entries[0].Vehicle);
         Assert.Equal(paper.Id, mileage.Entries[0].SourcePaperId);
+        Assert.False(mileage.Entries[0].IsPersonal);
 
+        // A personal trip is saved with IsPersonal, so the year's total miles exist; it never counts as business miles.
+        var personalDoc = Doc("""
+            Date,Destination,Purpose,Miles,Odometer Start,Odometer End,Vehicle
+            01/08/2026,Home,personal,5.0,10046.5,10051.5,Sedan
+            """);
+        var personalResult = destination.DeliverAsync(kind, paper, template, kind.BuildRecords(personalDoc, template), null).Result;
+        Assert.Equal(1, personalResult.Added);
+        var personal = mileage.Entries.Single(e => e.Date == new DateOnly(2026, 1, 8));
+        Assert.True(personal.IsPersonal);
+        Assert.Equal(5.0m, personal.Miles);
+
+        // A business trip with no purpose blocks Add and the message names the row.
         var badDoc = Doc("""
             Date,Destination,Purpose,Miles
             01/03/2026,Client office,,12.5
             """);
         var badTemplate = Template(TripLogKind.KindId, CsvMap(("date", 0), ("destination", 1), ("purpose", 2), ("miles", 3)));
-        Assert.Throws<LedgerRuleException>(() =>
+        var ex = Assert.Throws<LedgerRuleException>(() =>
             destination.DeliverAsync(kind, paper, badTemplate, kind.BuildRecords(badDoc, badTemplate), null).GetAwaiter().GetResult());
+        Assert.Contains("Trip 1", ex.Message, StringComparison.Ordinal);
+
+        // A row left out on the check screen is not added and does not block.
+        var mixedDoc = Doc("""
+            Date,Destination,Purpose,Miles,Odometer Start,Odometer End
+            01/03/2026,Client office,Meeting,12.5,10000.0,10012.5
+            01/07/2026,Airport,,30.0,10012.5,10042.5
+            """);
+        var mixedTemplate = Template(TripLogKind.KindId, CsvMap(
+            ("date", 0), ("destination", 1), ("purpose", 2), ("miles", 3), ("odometerStart", 4), ("odometerEnd", 5)));
+        var freshMileage = new FakeMileageLogStore();
+        var freshDestination = new TripDestination(freshMileage);
+        var leftOut = freshDestination.DeliverAsync(kind, paper, mixedTemplate, kind.BuildRecords(mixedDoc, mixedTemplate), null, new[] { 1 }).Result;
+        Assert.Equal(1, leftOut.Added);
+        Assert.Single(freshMileage.Entries);
+        Assert.DoesNotContain(freshMileage.Entries, e => e.Destination == "Airport");
+    }
+
+    [Fact]
+    public void Trip_duplicate_notes_mark_rows_already_in_the_mileage_log()
+    {
+        var kind = new TripLogKind();
+        var template = Template(TripLogKind.KindId, CsvMap(
+            ("date", 0), ("destination", 1), ("purpose", 2), ("miles", 3), ("vehicle", 6)));
+        var doc = Doc(FakeTripLogCsv);
+        var records = kind.BuildRecords(doc, template);
+        var existing = new List<MileageLogEntry>
+        {
+            MileageLogEntry.Record(new DateOnly(2026, 1, 3), "Client meeting", 12.5m, 10000m, 10012.5m,
+                "Client office", "Home", "Sedan", null, false)
+        };
+        var notes = kind.DuplicateNotes(template, records, null, existing);
+        Assert.Equal("Already in the mileage log", notes[0]);
+        Assert.Null(notes[1]);
+
+        var checks = kind.Check(doc, template, records, Array.Empty<StagedRow>(), null, existing);
+        var dup = checks.Single(c => c.Title == "Already in the mileage log");
+        Assert.Equal(PaperCheckStatus.Warning, dup.Status);
+        Assert.Contains("1 trip(s) are already in the mileage log", dup.Detail, StringComparison.Ordinal);
     }
 
     // --- Expense checks, matching, posting ---
@@ -188,6 +259,9 @@ public class TripsAndExpensesTests
         var store = LedgerTestData.StoreWith(period, new[] { cash, expense, payable, equity });
         return (store, period, cash, expense, payable, equity);
     }
+
+    private static UpdateExpense UpdateUseCase(IExpenseStore expenses, ILedgerStore ledger)
+        => new(expenses, ledger, new FakeImportStore(), Masker);
 
     [Fact]
     public void Expense_checks_warn_on_total_mismatch_and_missing_receipt_and_personal_card()
@@ -206,7 +280,64 @@ public class TripsAndExpensesTests
     }
 
     [Fact]
-    public async Task Card_expense_matching_a_staged_row_attaches_and_creates_no_second_entry()
+    public void Expense_check_warns_when_rows_do_not_say_how_they_were_paid()
+    {
+        var kind = new ExpenseReportKind();
+        var doc = Doc(FakeExpenseReportNoPaidWithCsv);
+        var template = Template(ExpenseReportKind.KindId, CsvMap(
+            ("date", 0), ("paidTo", 1), ("amount", 2), ("purpose", 3), ("paidWith", 4), ("receipt", 5)));
+        var records = kind.BuildRecords(doc, template);
+        var checks = kind.Check(doc, template, records, Array.Empty<StagedRow>());
+
+        var paidWith = checks.Single(c => c.Title == "Paid with");
+        Assert.Equal(PaperCheckStatus.Warning, paidWith.Status);
+        Assert.Contains("2 row(s) don't say how they were paid", paidWith.Detail, StringComparison.Ordinal);
+
+        // An empty paid-with column parses as NotKnown, never as business card.
+        var options = PaperOptions.Parse(template.OptionsJson);
+        Assert.All(records.Select(r => ExpenseReportKind.Parse(r, options)), p => Assert.Equal(PaidWith.NotKnown, p.PaidWith));
+    }
+
+    [Fact]
+    public async Task Card_expense_matching_a_staged_row_attaches_but_cash_never_matches()
+    {
+        var imports = new FakeImportStore();
+        var batch = ImportBatch.Queue(Guid.NewGuid(), ".csv", DateTime.UtcNow);
+        await imports.AddBatchAsync(batch);
+        await imports.AddRowsAsync(new[]
+        {
+            StagedRow.Stage(batch, imports.BankAccount, 1, new DateOnly(2026, 1, 4),
+                "Office supplies store", -45.20m, null, false),
+            // Same amount, date and payee as the cash taxi row: cash must still not match.
+            StagedRow.Stage(batch, imports.BankAccount, 2, new DateOnly(2026, 1, 9),
+                "Taxi", -23.00m, null, false)
+        });
+
+        var expenses = new FakeExpenseStore();
+        var ledger = LedgerTestData.StoreWith(LedgerTestData.YearPeriod());
+        var destination = new ExpenseDestination(expenses, imports, ledger, new FakeClock());
+        var kind = new ExpenseReportKind();
+
+        var doc = Doc(FakeExpenseReportCsv);
+        var template = Template(ExpenseReportKind.KindId, CsvMap(
+            ("date", 0), ("paidTo", 1), ("amount", 2), ("purpose", 3), ("paidWith", 4), ("receipt", 5)));
+        var paper = new PaperRecord { Id = Guid.NewGuid(), KindId = ExpenseReportKind.KindId };
+
+        var result = await destination.DeliverAsync(kind, paper, template, kind.BuildRecords(doc, template), null);
+        Assert.Equal(2, result.Added);
+
+        var matched = expenses.Records.Single(e => e.PaidTo.Contains("Office supplies", StringComparison.Ordinal));
+        Assert.Equal(ExpenseStatus.Matched, matched.Status);
+        Assert.NotNull(matched.MatchedStagedRowId);
+
+        var cash = expenses.Records.Single(e => e.PaidTo.Contains("Taxi", StringComparison.Ordinal));
+        Assert.Equal(PaidWith.Cash, cash.PaidWith);
+        Assert.Equal(ExpenseStatus.ReadyToPost, cash.Status); // still needs posting, never matched
+        Assert.Null(cash.MatchedStagedRowId);
+    }
+
+    [Fact]
+    public async Task Two_identical_card_expenses_cannot_both_claim_one_statement_row()
     {
         var imports = new FakeImportStore();
         var batch = ImportBatch.Queue(Guid.NewGuid(), ".csv", DateTime.UtcNow);
@@ -221,36 +352,54 @@ public class TripsAndExpensesTests
         var ledger = LedgerTestData.StoreWith(LedgerTestData.YearPeriod());
         var destination = new ExpenseDestination(expenses, imports, ledger, new FakeClock());
         var kind = new ExpenseReportKind();
-        var doc = Doc(FakeExpenseReportCsv);
         var template = Template(ExpenseReportKind.KindId, CsvMap(
             ("date", 0), ("paidTo", 1), ("amount", 2), ("purpose", 3), ("paidWith", 4), ("receipt", 5)));
         var paper = new PaperRecord { Id = Guid.NewGuid(), KindId = ExpenseReportKind.KindId };
 
-        var result = await destination.DeliverAsync(kind, paper, template, kind.BuildRecords(doc, template), null);
-        Assert.Equal(2, result.Added);
+        var oneRow = Doc("""
+            Date,Paid To,Amount,Purpose,Paid With,Receipt
+            01/04/2026,Office supplies store,45.20,Printer paper,Business Card,yes
+            """);
+        await destination.DeliverAsync(kind, paper, template, kind.BuildRecords(oneRow, template), null);
+        Assert.Equal(ExpenseStatus.Matched, expenses.Records.Single().Status);
 
-        var matched = expenses.Records.Single(e => e.PaidTo.Contains("Office supplies", StringComparison.Ordinal));
-        Assert.Equal(ExpenseStatus.Matched, matched.Status);
-        Assert.NotNull(matched.MatchedStagedRowId);
-        var cash = expenses.Records.Single(e => e.PaidTo.Contains("Taxi", StringComparison.Ordinal));
-        Assert.Equal(PaidWith.Cash, cash.PaidWith);
-        Assert.Equal(ExpenseStatus.ReadyToPost, cash.Status);
+        // The same row again from another paper: the staged row is already claimed, so it stays unmatched.
+        var paper2 = new PaperRecord { Id = Guid.NewGuid(), KindId = ExpenseReportKind.KindId };
+        await destination.DeliverAsync(kind, paper2, template, kind.BuildRecords(oneRow, template), null);
+        Assert.Equal(2, expenses.Records.Count);
+        Assert.Equal(ExpenseStatus.Matched, expenses.Records[0].Status);
+        Assert.Equal(ExpenseStatus.ReadyToPost, expenses.Records[1].Status);
+        Assert.Null(expenses.Records[1].MatchedStagedRowId);
     }
 
     [Fact]
-    public async Task Cash_expense_posts_one_balanced_entry_and_personal_card_needs_a_choice()
+    public async Task Cash_expense_cannot_post_until_the_account_is_picked_and_it_credits_exactly_that_account()
     {
         var (ledger, _, cash, expenseAcct, payable, equity) = LedgerWithAccounts();
         var expenses = new FakeExpenseStore();
         var clock = new FakeClock();
+        var update = UpdateUseCase(expenses, ledger);
 
         var cashExpense = ExpenseRecord.Stage(new DateOnly(2026, 1, 9), "Taxi", 23.00m, "Airport ride",
             PaidWith.Cash, false, null, clock.UtcNow);
         cashExpense.SetCategory(expenseAcct.Id);
         await expenses.AddAsync(cashExpense);
 
+        // Posting refuses until the account the money came out of is picked.
+        var refused = await Assert.ThrowsAsync<LedgerRuleException>(() => new PostExpense(expenses, ledger, clock, Masker).HandleAsync(cashExpense.Id));
+        Assert.Contains("Pick the account this came out of first", refused.Message, StringComparison.Ordinal);
+
+        // A wrong-type account (a liability for a cash expense) is refused.
+        await Assert.ThrowsAsync<LedgerRuleException>(() => update.HandleAsync(
+            new UpdateExpenseCommand(cashExpense.Id, null, null, null, payable.Id, null)));
+        // An account not in the chart is refused.
+        await Assert.ThrowsAsync<LedgerRuleException>(() => update.HandleAsync(
+            new UpdateExpenseCommand(cashExpense.Id, null, null, null, Guid.NewGuid(), null)));
+
+        await update.HandleAsync(new UpdateExpenseCommand(cashExpense.Id, null, null, null, cash.Id, null));
         var result = await new PostExpense(expenses, ledger, clock, Masker).HandleAsync(cashExpense.Id);
         Assert.True(result.Posted);
+
         var entry = await ledger.FindEntryAsync(result.EntryId!.Value);
         Assert.NotNull(entry);
         Assert.Equal(0m, entry!.Imbalance);
@@ -259,15 +408,22 @@ public class TripsAndExpensesTests
         Assert.Contains(entry.Postings, p => p.AccountId == cash.Id && p.Amount == -23.00m);
         Assert.Equal(ExpenseStatus.Posted, (await expenses.FindAsync(cashExpense.Id))!.Status);
 
-        // Personal card: cannot post until the person picks one of the two choices.
+        // Personal card: cannot post until the choice is made and the matching-type account is picked.
         var personal = ExpenseRecord.Stage(new DateOnly(2026, 1, 10), "Dinner place", 60.00m, "Client dinner",
             PaidWith.PersonalCard, true, null, clock.UtcNow);
         personal.SetCategory(expenseAcct.Id);
         await expenses.AddAsync(personal);
+
         await Assert.ThrowsAsync<LedgerRuleException>(() => new PostExpense(expenses, ledger, clock, Masker).HandleAsync(personal.Id));
 
-        await new UpdateExpense(expenses, ledger, Masker).HandleAsync(
-            new UpdateExpenseCommand(personal.Id, null, null, PersonalCardChoice.PayMeBackLater));
+        // The credit account is picked only after the two plain choices; wrong type for the choice is refused.
+        await Assert.ThrowsAsync<LedgerRuleException>(() => update.HandleAsync(
+            new UpdateExpenseCommand(personal.Id, null, null, null, cash.Id, null))); // choice not made yet
+        await update.HandleAsync(new UpdateExpenseCommand(personal.Id, null, null, PersonalCardChoice.PayMeBackLater, null, null));
+        await Assert.ThrowsAsync<LedgerRuleException>(() => update.HandleAsync(
+            new UpdateExpenseCommand(personal.Id, null, null, null, cash.Id, null))); // asset is not a liability
+        await update.HandleAsync(new UpdateExpenseCommand(personal.Id, null, null, null, payable.Id, null));
+
         var posted = await new PostExpense(expenses, ledger, clock, Masker).HandleAsync(personal.Id);
         Assert.True(posted.Posted);
         var personalEntry = await ledger.FindEntryAsync(posted.EntryId!.Value);
@@ -280,6 +436,113 @@ public class TripsAndExpensesTests
         await expenses.AddAsync(matched);
         var matchedResult = await new PostExpense(expenses, ledger, clock, Masker).HandleAsync(matched.Id);
         Assert.False(matchedResult.Posted);
+    }
+
+    [Fact]
+    public async Task Empty_paid_with_is_a_question_until_picked_and_picking_business_card_runs_the_match()
+    {
+        var (ledger, _, cash, expenseAcct, _, _) = LedgerWithAccounts();
+        var expenses = new FakeExpenseStore();
+        var imports = new FakeImportStore();
+        var clock = new FakeClock();
+        var update = new UpdateExpense(expenses, ledger, imports, Masker);
+
+        // A staged statement line exists for the office supplies row.
+        var batch = ImportBatch.Queue(Guid.NewGuid(), ".csv", DateTime.UtcNow);
+        await imports.AddBatchAsync(batch);
+        await imports.AddRowsAsync(new[]
+        {
+            StagedRow.Stage(batch, imports.BankAccount, 1, new DateOnly(2026, 1, 4),
+                "Office supplies store", -45.20m, null, false)
+        });
+
+        var kind = new ExpenseReportKind();
+        var doc = Doc(FakeExpenseReportNoPaidWithCsv);
+        var template = Template(ExpenseReportKind.KindId, CsvMap(
+            ("date", 0), ("paidTo", 1), ("amount", 2), ("purpose", 3), ("paidWith", 4), ("receipt", 5)));
+        var destination = new ExpenseDestination(expenses, imports, ledger, clock);
+        var paper = new PaperRecord { Id = Guid.NewGuid(), KindId = ExpenseReportKind.KindId };
+        await destination.DeliverAsync(kind, paper, template, kind.BuildRecords(doc, template), null);
+
+        var office = expenses.Records.Single(e => e.PaidTo.Contains("Office supplies", StringComparison.Ordinal));
+        var taxi = expenses.Records.Single(e => e.PaidTo.Contains("Taxi", StringComparison.Ordinal));
+        Assert.Equal(ExpenseStatus.NeedsPaidWith, office.Status);
+        Assert.Equal(ExpenseStatus.NeedsPaidWith, taxi.Status);
+
+        // Neither matches nor posts while paid with is not known.
+        Assert.Null(office.MatchedStagedRowId);
+        await Assert.ThrowsAsync<LedgerRuleException>(() => new PostExpense(expenses, ledger, clock, Masker).HandleAsync(office.Id));
+
+        // Picking business card runs the match right then.
+        await update.HandleAsync(new UpdateExpenseCommand(office.Id, null, null, null, null, PaidWith.BusinessCard));
+        var officeAfter = await expenses.FindAsync(office.Id);
+        Assert.Equal(ExpenseStatus.Matched, officeAfter!.Status);
+        Assert.NotNull(officeAfter.MatchedStagedRowId);
+
+        // Picking cash lets it post once the category and the account are picked.
+        await update.HandleAsync(new UpdateExpenseCommand(taxi.Id, expenseAcct.Id, null, null, cash.Id, PaidWith.Cash));
+        Assert.Equal(ExpenseStatus.ReadyToPost, (await expenses.FindAsync(taxi.Id))!.Status);
+        var posted = await new PostExpense(expenses, ledger, clock, Masker).HandleAsync(taxi.Id);
+        Assert.True(posted.Posted);
+    }
+
+    [Fact]
+    public async Task Adding_the_same_expense_report_twice_leaves_the_count_unchanged()
+    {
+        var imports = new FakeImportStore();
+        var expenses = new FakeExpenseStore();
+        var ledger = LedgerTestData.StoreWith(LedgerTestData.YearPeriod());
+        var clock = new FakeClock();
+        var destination = new ExpenseDestination(expenses, imports, ledger, clock);
+        var kind = new ExpenseReportKind();
+        var template = Template(ExpenseReportKind.KindId, CsvMap(
+            ("date", 0), ("paidTo", 1), ("amount", 2), ("purpose", 3), ("paidWith", 4), ("receipt", 5)));
+        var doc = Doc(FakeExpenseReportCsv);
+        var records = kind.BuildRecords(doc, template);
+
+        var paper1 = new PaperRecord { Id = Guid.NewGuid(), KindId = ExpenseReportKind.KindId };
+        var first = await destination.DeliverAsync(kind, paper1, template, records, null);
+        Assert.Equal(2, first.Added);
+        Assert.Equal(2, expenses.Records.Count);
+
+        // The second drop: both rows are already in Expenses (any status, from any paper).
+        var notes = kind.DuplicateNotes(template, records, await expenses.ListAsync(), null);
+        Assert.All(notes, n => Assert.Equal("Already in Expenses", n));
+        var skip = new List<int>();
+        for (var i = 0; i < notes.Count; i++) if (notes[i] is not null) skip.Add(i);
+
+        var paper2 = new PaperRecord { Id = Guid.NewGuid(), KindId = ExpenseReportKind.KindId };
+        var second = await destination.DeliverAsync(kind, paper2, template, records, null, skip);
+        Assert.Equal(0, second.Added);
+        Assert.Equal(2, expenses.Records.Count);
+
+        var checks = kind.Check(doc, template, records, Array.Empty<StagedRow>(), await expenses.ListAsync(), null);
+        var dup = checks.Single(c => c.Title == "Already in Expenses");
+        Assert.Equal(PaperCheckStatus.Warning, dup.Status);
+        Assert.Contains("2 row(s) are already in Expenses", dup.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_report_with_no_receipt_column_lands_with_receipt_kept_no_and_the_report_shows_it()
+    {
+        var imports = new FakeImportStore();
+        var expenses = new FakeExpenseStore();
+        var ledger = LedgerTestData.StoreWith(LedgerTestData.YearPeriod());
+        var clock = new FakeClock();
+        var destination = new ExpenseDestination(expenses, imports, ledger, clock);
+        var kind = new ExpenseReportKind();
+        var template = Template(ExpenseReportKind.KindId, CsvMap(
+            ("date", 0), ("paidTo", 1), ("amount", 2), ("purpose", 3), ("paidWith", 4)));
+        var paper = new PaperRecord { Id = Guid.NewGuid(), KindId = ExpenseReportKind.KindId };
+
+        await destination.DeliverAsync(kind, paper, template, kind.BuildRecords(Doc(FakeExpenseReportNoReceiptCsv), template), null);
+        var expense = expenses.Records.Single();
+        Assert.False(expense.ReceiptKept); // not known is never stored as yes
+
+        var useCase = new BuildReport(ledger, imports, new FakeSettingsStore2(), new FakeTaxMapCatalog2(), Masker,
+            new FakeMileageLogStore(), expenses);
+        var report = await useCase.HandleAsync(new ReportQuery(ReportKind.ExpenseList, 2026));
+        Assert.Contains(report.Report.Rows, r => r[5] == "no");
     }
 
     // --- Receipts ---
@@ -305,7 +568,9 @@ public class TripsAndExpensesTests
         var records = kind.BuildRecords(doc, template);
         var result = await destination.DeliverAsync(kind, paper, template, records, null);
         Assert.Equal(1, result.Added);
+
         Assert.Equal(paper.Id, (await expenses.FindAsync(existing.Id))!.ReceiptPaperId);
+        Assert.True((await expenses.FindAsync(existing.Id))!.ReceiptKept); // attaching a receipt paper sets kept to yes
         Assert.Single(expenses.Records);
 
         // A receipt with no match creates an expense that needs a purpose and a category.
@@ -319,15 +584,44 @@ public class TripsAndExpensesTests
         var result2 = await destination.DeliverAsync(kind, paper2, template, kind.BuildRecords(doc2, template), null);
         Assert.Equal(1, result2.Added);
         var created = expenses.Records.Single(e => e.PaidTo.Contains("Unknown shop", StringComparison.Ordinal));
-        Assert.Equal(ExpenseStatus.NeedsDetails, created.Status);
+        Assert.Equal(ExpenseStatus.NeedsPaidWith, created.Status); // no payment method on the paper either
         Assert.Equal(paper2.Id, created.ReceiptPaperId);
         Assert.True(created.ReceiptKept);
+        Assert.Equal(PaidWith.NotKnown, created.PaidWith); // no payment method on the paper: not assumed card
+    }
+
+    [Fact]
+    public async Task A_receipt_for_a_posted_expense_attaches_to_it_instead_of_creating_a_new_one()
+    {
+        var (ledger, _, cash, expenseAcct, _, _) = LedgerWithAccounts();
+        var expenses = new FakeExpenseStore();
+        var imports = new FakeImportStore();
+        var clock = new FakeClock();
+
+        var posted = ExpenseRecord.Stage(new DateOnly(2026, 1, 9), "Taxi", 23.00m, "Airport ride",
+            PaidWith.Cash, false, null, clock.UtcNow);
+        posted.SetCategory(expenseAcct.Id);
+        await expenses.AddAsync(posted);
+        await new UpdateExpense(expenses, ledger, imports, Masker).HandleAsync(
+            new UpdateExpenseCommand(posted.Id, null, null, null, cash.Id, null));
+        await new PostExpense(expenses, ledger, clock, Masker).HandleAsync(posted.Id);
+        Assert.Equal(ExpenseStatus.Posted, (await expenses.FindAsync(posted.Id))!.Status);
+
+        var destination = new ReceiptDestination(expenses, imports, ledger, clock);
+        var kind = new ReceiptKind();
+        var template = Template(ReceiptKind.KindId, new Dictionary<string, FieldMapEntry?>());
+        var paper = new PaperRecord { Id = Guid.NewGuid(), KindId = ReceiptKind.KindId };
+        var result = await destination.DeliverAsync(kind, paper, template, kind.BuildRecords(ReceiptDoc(FakeReceiptTxt), template), null);
+
+        Assert.Equal(1, result.Added);
+        Assert.Single(expenses.Records); // no second expense created
+        Assert.Equal(paper.Id, (await expenses.FindAsync(posted.Id))!.ReceiptPaperId);
     }
 
     // --- Mileage log use case ---
 
     [Fact]
-    public async Task Mileage_log_lists_by_year_with_totals_by_vehicle_and_add_trip_needs_a_purpose()
+    public async Task Mileage_log_lists_by_year_with_business_and_total_miles_by_vehicle_and_add_trip_needs_a_purpose()
     {
         var mileage = new FakeMileageLogStore();
         var clock = new FakeClock();
@@ -344,8 +638,10 @@ public class TripsAndExpensesTests
         Assert.Equal(2026, year.Year);
         Assert.Equal(3, year.Trips.Count);
         Assert.Equal(46.5m, year.TotalBusinessMiles);
+        Assert.Equal(51.5m, year.TotalMiles); // business plus personal: the year's total miles exist
         var sedan = year.ByVehicle.Single(v => v.Vehicle == "Sedan");
         Assert.Equal(46.5m, sedan.BusinessMiles);
+        Assert.Equal(51.5m, sedan.TotalMiles);
 
         await Assert.ThrowsAsync<ArgumentException>(() => new AddTrip(mileage, Masker).HandleAsync(
             new AddTripCommand(new DateOnly(2026, 3, 1), "  ", 10m, 0m, 10m, "X", "Y", "Sedan")));
@@ -377,7 +673,9 @@ public class TripsAndExpensesTests
         Assert.Equal("mileage-log", mileageReport.Report.Name);
         var totalRow = mileageReport.Report.Rows.Single(r => r[1] == "Total business miles");
         Assert.Equal("12.5", totalRow[3]);
-        Assert.Contains(mileageReport.Report.Rows, r => r[3] == "left out (personal)");
+        var totalAllRow = mileageReport.Report.Rows.Single(r => r[1] == "Total miles for the year");
+        Assert.Equal("17.5", totalAllRow[3]); // 12.5 business + 5.0 personal
+        Assert.Contains(mileageReport.Report.Rows, r => r[3] == "personal (not business miles)");
 
         var expenseReport = await useCase.HandleAsync(new ReportQuery(ReportKind.ExpenseList, 2026));
         Assert.Equal("expense-list", expenseReport.Report.Name);

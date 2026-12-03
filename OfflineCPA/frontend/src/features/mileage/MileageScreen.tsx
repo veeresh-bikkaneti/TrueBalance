@@ -80,7 +80,9 @@ export function MileageScreen() {
           />
         </label>
         <p className="muted">
-          {data ? `${data.totalBusinessMiles.toFixed(1)} business miles in ${data.year}` : ''}
+          {data
+            ? `${data.totalBusinessMiles.toFixed(1)} business miles · ${data.totalMiles.toFixed(1)} total miles in ${data.year}`
+            : ''}
         </p>
       </div>
 
@@ -88,7 +90,7 @@ export function MileageScreen() {
         <div className="vehicle-totals">
           {data.byVehicle.map((v) => (
             <span key={v.vehicle} className="status-pill ok">
-              {v.vehicle}: {v.businessMiles.toFixed(1)} mi
+              {v.vehicle}: {v.businessMiles.toFixed(1)} business / {v.totalMiles.toFixed(1)} total mi
             </span>
           ))}
         </div>
@@ -116,7 +118,7 @@ export function MileageScreen() {
                   <tr key={t.id} className={t.isPersonal ? 'personal-row' : ''}>
                     <td className="mono">{t.date}</td>
                     <td>{t.destination}</td>
-                    <td>{t.purpose}{t.isPersonal && <span className="status-pill warn"> Left out (personal)</span>}</td>
+                    <td>{t.purpose}{t.isPersonal && <span className="status-pill warn"> Personal</span>}</td>
                     <td className="mono">{t.isPersonal ? '—' : t.miles.toFixed(1)}</td>
                     <td>{t.vehicle}</td>
                     <td className="muted">{t.sourcePaperId ? 'paper inbox' : 'typed'}</td>
@@ -132,6 +134,11 @@ export function MileageScreen() {
             <tr className="total-row">
               <td colSpan={3}>Total business miles</td>
               <td className="mono">{data.totalBusinessMiles.toFixed(1)}</td>
+              <td colSpan={2} />
+            </tr>
+            <tr className="total-row">
+              <td colSpan={3}>Total miles for the year</td>
+              <td className="mono">{data.totalMiles.toFixed(1)}</td>
               <td colSpan={2} />
             </tr>
           </tfoot>

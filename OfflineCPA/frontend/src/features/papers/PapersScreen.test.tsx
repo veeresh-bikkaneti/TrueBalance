@@ -107,6 +107,7 @@ const review = {
   addCount: 3,
   destinationLabel: 'Goes to: Sort and post',
   primaryLabel: 'Add 3 entries to the ledger',
+  rowNotes: [null, null, null],
 };
 
 describe('PapersScreen', () => {
@@ -165,5 +166,95 @@ describe('PapersScreen', () => {
       expect(calls.some((c) => c.url === '/api/papers/p1/add' && c.method === 'POST' && (c.body as { bankAccountId: string }).bankAccountId === 'a1')).toBe(true);
     });
     expect(await screen.findByText(/Added 3 to the import batch/)).toBeTruthy();
+  });
+
+  it('on a trip log, a trip with no purpose gets "Leave this trip out" and the button count drops', async () => {
+    const tripPreview = {
+      ...preview,
+      suggestions: [
+        {
+          kindId: 'trip-log',
+          displayName: 'Trip log (mileage)',
+          enabled: true,
+          score: 95,
+          evidence: ['A miles column.'],
+          destinationLabel: 'Goes to: Mileage log',
+          fields: [
+            { name: 'date', needed: true, meaning: 'The day of the trip.', type: 'Date' },
+            { name: 'destination', needed: true, meaning: 'Where you went.', type: 'Text' },
+            { name: 'purpose', needed: true, meaning: 'The business purpose.', type: 'Text' },
+            { name: 'miles', needed: false, meaning: 'Miles driven.', type: 'Number' },
+          ],
+          guessedMap: { date: { column: 0 }, destination: { column: 1 }, purpose: { column: 2 }, miles: { column: 3 } },
+        },
+      ],
+    };
+    const tripReview = {
+      templateName: 'My log',
+      matchedTemplate: false,
+      records: [
+        { values: { date: '01/03/2026', destination: 'Client office', purpose: 'Meeting', miles: '12.5' } },
+        { values: { date: '01/07/2026', destination: 'Airport', purpose: '', miles: '30.0' } },
+      ],
+      checks: [{ title: 'Every business trip has a purpose', status: 'Warning', detail: '1 business trip(s) have no purpose.' }],
+      addCount: 2,
+      destinationLabel: 'Goes to: Mileage log',
+      primaryLabel: 'Add 2 trips to the mileage log',
+      rowNotes: [null, null],
+    };
+    const calls = install((call) => {
+      if (call.url === '/api/papers')
+        return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou', suggestedKindId: 'trip-log', fileName: 'trips.csv' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(tripPreview);
+      if (call.url === '/api/papers/p1/review') return json(tripReview);
+      if (call.url === '/api/papers/p1/add') return json({ destination: 'mileage-log', batchId: 'p1', added: 1 });
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('trips.csv'));
+
+    const button = await screen.findByRole('button', { name: 'Add 2 trips to the mileage log' });
+    expect(button).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Leave this trip out' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Add 1 trips to the mileage log' })).toBeTruthy(),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 trips to the mileage log' }));
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (c) =>
+            c.url === '/api/papers/p1/add' &&
+            c.method === 'POST' &&
+            Array.isArray((c.body as { leftOutRows?: unknown }).leftOutRows) &&
+            (c.body as { leftOutRows: number[] }).leftOutRows.includes(1),
+        ),
+      ).toBe(true),
+    );
+    expect(await screen.findByText(/Added 1 to the mileage log/)).toBeTruthy();
+  });
+
+  it('marks rows already on file on the check screen', async () => {
+    const dupReview = {
+      ...review,
+      addCount: 2,
+      primaryLabel: 'Add 2 entries to the ledger',
+      rowNotes: ['Already in Expenses', null, 'Already in Expenses'],
+    };
+    install((call) => {
+      if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/review') return json(dupReview);
+      if (call.url === '/api/ledger/balances') return json([{ accountId: 'a1', code: '1000', name: 'Checking' }]);
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+    expect((await screen.findAllByText('Already in Expenses')).length).toBe(2);
+    expect(await screen.findByRole('button', { name: 'Add 2 entries to the ledger' })).toBeTruthy();
   });
 });
