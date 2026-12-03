@@ -12,6 +12,12 @@ public static class FolderRules
             throw new BackupException(BackupMessages.PickFolderFirst);
         }
 
+        // The UNC check runs on the raw input too: GetFullPath would mangle a \\server\share prefix on a non-Windows host.
+        if (paths.IsNetworkPath(folder))
+        {
+            throw new BackupException(BackupMessages.NetworkFolder);
+        }
+
         var full = Path.GetFullPath(folder);
         if (paths.IsNetworkPath(full))
         {
