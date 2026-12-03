@@ -50,6 +50,7 @@ public class PiiNoLeakTests
         builder.Services.AddScoped<Application.Ledger.ReverseEntry>();
         builder.Services.AddScoped<Application.Ledger.LockPeriod>();
         builder.Services.AddScoped<Application.Ledger.GetAccountBalances>();
+        builder.Services.AddScoped<Application.Ledger.GetChartAccounts>();
 
         builder.Services.AddScoped<Application.Interfaces.IImportStore, Infrastructure.Data.EfImportStore>();
         builder.Services.AddScoped<Application.Imports.QueueImport>();

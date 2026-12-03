@@ -1,6 +1,6 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: d06c36b768515a164cd3c40498e7a15860bddba7
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 2d4c9875b839e5115380abd060cb2d2a83cccaa9
   OfflineCPA/src/Application/Networking/INetworkGate.cs: 77fab7a5d681fe7d25f236857a96c4ab8fe25914
   OfflineCPA/src/Infrastructure/Networking/LocalNetworkGate.cs: 9b776c957e947fa9159fe6cc21371dfa74ae1058
   OfflineCPA/src/Infrastructure/Networking/DisabledIntegrationSettings.cs: bcfebc42ced358fbc1f2fd78bc986a04e2812e0e

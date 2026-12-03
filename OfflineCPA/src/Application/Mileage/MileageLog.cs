@@ -7,12 +7,13 @@ public sealed record MileageTripDto(
     Guid Id, DateOnly Date, string Purpose, decimal Miles, decimal StartOdometer, decimal EndOdometer,
     string Destination, string StartingPoint, string Vehicle, Guid? SourcePaperId, bool IsPersonal);
 
-public sealed record VehicleTotal(string Vehicle, decimal BusinessMiles);
+public sealed record VehicleTotal(string Vehicle, decimal BusinessMiles, decimal TotalMiles);
 
 public sealed record MileageYearDto(
-    int Year, IReadOnlyList<MileageTripDto> Trips, decimal TotalBusinessMiles, IReadOnlyList<VehicleTotal> ByVehicle);
+    int Year, IReadOnlyList<MileageTripDto> Trips, decimal TotalBusinessMiles, decimal TotalMiles,
+    IReadOnlyList<VehicleTotal> ByVehicle);
 
-/// <summary>Lists the mileage log for one year, with business-mile totals in total and by vehicle.</summary>
+/// <summary>Lists the mileage log for one year, with business miles and total miles in total and by vehicle. Personal trips count toward total miles only.</summary>
 public sealed class GetMileageLog(IMileageLogStore store)
 {
     public async Task<MileageYearDto> HandleAsync(int? year, CancellationToken ct = default)
@@ -24,12 +25,15 @@ public sealed class GetMileageLog(IMileageLogStore store)
                 e.Destination, e.StartingPoint, e.Vehicle, e.SourcePaperId, e.IsPersonal))
             .ToList();
         var business = trips.Where(t => !t.IsPersonal).ToList();
-        var byVehicle = business
+        var byVehicle = trips
             .GroupBy(t => t.Vehicle.Length == 0 ? "(no vehicle named)" : t.Vehicle)
-            .Select(g => new VehicleTotal(g.Key, Math.Round(g.Sum(t => t.Miles), 1)))
+            .Select(g => new VehicleTotal(g.Key,
+                Math.Round(g.Where(t => !t.IsPersonal).Sum(t => t.Miles), 1),
+                Math.Round(g.Sum(t => t.Miles), 1)))
             .OrderByDescending(v => v.BusinessMiles)
             .ToList();
-        return new MileageYearDto(y, trips, Math.Round(business.Sum(t => t.Miles), 1), byVehicle);
+        return new MileageYearDto(y, trips, Math.Round(business.Sum(t => t.Miles), 1),
+            Math.Round(trips.Sum(t => t.Miles), 1), byVehicle);
     }
 }
 

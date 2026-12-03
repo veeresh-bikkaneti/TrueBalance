@@ -3,14 +3,18 @@ using Application.Interfaces;
 using Application.Papers;
 using Application.Papers.Ports;
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Ledger;
 
 namespace Infrastructure.Papers.Kinds.Expense;
 
 /// <summary>
-/// The expense report destination: confirmed rows become expense records. Each is matched against
-/// staged statement rows and posted ledger lines (same amount, date within 3 days, payee similar);
-/// a match attaches the expense to that line instead of creating a second entry.
+/// The expense report destination: confirmed rows become expense records. Only a business-card
+/// row is matched against staged statement rows and posted ledger lines (same amount, date within
+/// 3 days, payee similar), and a line already claimed by another expense is skipped; a match attaches
+/// the expense to that line instead of creating a second entry. Cash, personal-card and not-known
+/// rows never match and post their own entry once the person picks the account. A row already in
+/// Expenses (same date, amount and paid to) is skipped. A receipt is kept only when the paper says so.
 /// </summary>
 public sealed class ExpenseDestination(IExpenseStore expenses, IImportStore imports, ILedgerStore ledger, IClock clock)
     : IPaperKindDestination
@@ -18,7 +22,8 @@ public sealed class ExpenseDestination(IExpenseStore expenses, IImportStore impo
     public string KindId => ExpenseReportKind.KindId;
 
     public async Task<AddPaperResult> DeliverAsync(IPaperKind kind, PaperRecord paper, PaperTemplate template,
-        IReadOnlyList<KindRecord> records, Guid? bankAccountId, CancellationToken ct = default)
+        IReadOnlyList<KindRecord> records, Guid? bankAccountId, IReadOnlyCollection<int>? skipRows = null,
+        CancellationToken ct = default)
     {
         if (kind.Id != ExpenseReportKind.KindId)
             throw new LedgerRuleException("This kind of paper has no destination yet.");
@@ -33,20 +38,26 @@ public sealed class ExpenseDestination(IExpenseStore expenses, IImportStore impo
         var to = parsed.Count > 0 ? parsed.Max(p => p.Date).AddDays(ExpenseMatcher.DateWindowDays) : new DateOnly(2100, 1, 1);
         var ledgerLines = await ledger.GetLedgerLinesAsync(from, to, ct);
 
-        var added = 0;
-        foreach (var p in parsed)
-        {
-            var expense = ExpenseRecord.Stage(p.Date, p.PaidTo, p.Amount, p.Purpose, p.PaidWith,
-                p.ReceiptKept || !p.ReceiptKnown, paper.Id, clock.UtcNow);
+        var existing = await expenses.ListAsync(ct);
+        var claimedRows = existing.Where(e => e.MatchedStagedRowId is not null).Select(e => e.MatchedStagedRowId!.Value).ToHashSet();
+        var claimedEntries = existing.Where(e => e.MatchedEntryId is not null).Select(e => e.MatchedEntryId!.Value).ToHashSet();
 
-            var row = ExpenseMatcher.MatchStagedRow(p.Amount, p.Date, p.PaidTo, stagedRows);
+        var added = 0;
+        foreach (var (p, index) in parsed.Select((p, i) => (p, i)))
+        {
+            if (skipRows is not null && skipRows.Contains(index)) continue;
+
+            var expense = ExpenseRecord.Stage(p.Date, p.PaidTo, p.Amount, p.Purpose, p.PaidWith,
+                p.ReceiptKnown && p.ReceiptKept, paper.Id, clock.UtcNow);
+
+            var row = ExpenseMatcher.MatchStagedRow(p.PaidWith, p.Amount, p.Date, p.PaidTo, stagedRows, claimedRows);
             if (row is not null)
             {
                 expense.AttachToStagedRow(row.Id);
             }
             else
             {
-                var line = ExpenseMatcher.MatchLedgerLine(p.Amount, p.Date, p.PaidTo, ledgerLines);
+                var line = ExpenseMatcher.MatchLedgerLine(p.PaidWith, p.Amount, p.Date, p.PaidTo, ledgerLines, claimedEntries);
                 if (line is not null) expense.AttachToEntry(line.EntryId);
             }
 

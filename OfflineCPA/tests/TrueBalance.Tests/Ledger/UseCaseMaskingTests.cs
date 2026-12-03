@@ -73,6 +73,7 @@ public class UseCaseMaskingTests
         builder.Services.AddScoped<ReverseEntry>();
         builder.Services.AddScoped<LockPeriod>();
         builder.Services.AddScoped<GetAccountBalances>();
+        builder.Services.AddScoped<GetChartAccounts>();
         await using var app = builder.Build();
         app.MapLedgerEndpoints();
         await app.StartAsync();

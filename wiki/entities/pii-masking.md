@@ -1,6 +1,6 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: d06c36b768515a164cd3c40498e7a15860bddba7
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 2d4c9875b839e5115380abd060cb2d2a83cccaa9
   docs/adr/0010-pii-masking-before-import.md: 99d7139b39965aef01e0ff0e94963e7b5e5db733
   OfflineCPA/src/Domain/Pii/PiiPolicy.cs: b86194ed3255139fe53b42cbc7cd7ada6557f149
   OfflineCPA/src/Application/Interfaces/IPiiMasker.cs: c5a61065c626451d907e20e5f30172d52478ddaf
@@ -18,12 +18,12 @@ checked:
   OfflineCPA/src/Infrastructure/Pii/Detectors/EmailDetector.cs: 0d40ef03c2d9715aa534baf01fcb72cfe17a55f8
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: b40f48ed88f2f9d964860b83e41cb07207e54ffa
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: 805229d6fa35cd9101942801206aa721a7e39baa
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 01685af3dfbc1a4547ff17a824dbafdc08d9afdd
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 43d8ef777126fa23ebe10c95be423e1de263b9d3
   OfflineCPA/src/Backend/Extensions/PiiRedactionLoggerProvider.cs: 50ff20605e62fc05011c5f6a16392eeb23aeb600
   OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
   OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 8eebefad33f134ade84e8f918dda3c647dbe3be3
   OfflineCPA/tests/TrueBalance.Tests/Pii/Fixtures/FakePii.cs: 862083bc55b6f480ea7f19694bc08750f2eaacf4
-  OfflineCPA/tests/TrueBalance.Tests/Pii/PiiNoLeakTests.cs: 45e5f32fb2357c5946dbd4d3585b58136789fce3
+  OfflineCPA/tests/TrueBalance.Tests/Pii/PiiNoLeakTests.cs: 4e93a527b28471ebb4d919792cf4c8da3422d985
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
 ---
 # PII masking core

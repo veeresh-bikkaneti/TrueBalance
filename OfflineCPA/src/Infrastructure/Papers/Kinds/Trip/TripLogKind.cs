@@ -90,7 +90,8 @@ public sealed class TripLogKind : IPaperKind
     }
 
     public IReadOnlyList<PaperCheck> Check(PaperDocument document, PaperTemplate template,
-        IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows)
+        IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows,
+        IReadOnlyList<ExpenseRecord>? existingExpenses = null, IReadOnlyList<MileageLogEntry>? existingTrips = null)
     {
         var options = PaperOptions.Parse(template.OptionsJson);
         var trips = records.Select(r => Parse(r, options)).ToList();
@@ -118,11 +119,21 @@ public sealed class TripLogKind : IPaperKind
             : new PaperCheck("Every business trip has a purpose", PaperCheckStatus.Warning,
                 $"{missingPurpose} business trip(s) have no purpose. Type one on the check screen or leave that trip out; Add stays blocked until then."));
 
-        // Personal trips stay out of business miles.
+        // Trips already in the mileage log (same date, destination and miles) are marked and Add skips them.
+        if (existingTrips is not null)
+        {
+            var duplicates = DuplicateNotes(template, records, null, existingTrips).Count(n => n is not null);
+            checks.Add(duplicates == 0
+                ? new PaperCheck("Already in the mileage log", PaperCheckStatus.Passed, "No trip is already in the mileage log.")
+                : new PaperCheck("Already in the mileage log", PaperCheckStatus.Warning,
+                    $"{duplicates} trip(s) are already in the mileage log and Add will skip them."));
+        }
+
+        // Personal trips stay in the log (so the year's total miles exist) but out of business miles.
         var personal = trips.Count(t => t.IsPersonal);
-        checks.Add(new PaperCheck("Personal trips left out", PaperCheckStatus.Passed,
+        checks.Add(new PaperCheck("Personal trips", PaperCheckStatus.Passed,
             personal == 0 ? "No trips are marked personal."
-                : $"{personal} trip(s) are marked personal and stay out of business miles."));
+                : $"{personal} trip(s) are marked personal: kept in the log for total miles, never counted as business miles."));
 
         var businessMiles = Math.Round(trips.Where(t => !t.IsPersonal).Sum(t => t.Miles), 1);
         checks.Add(new PaperCheck("Business miles", PaperCheckStatus.Passed,
@@ -160,4 +171,19 @@ public sealed class TripLogKind : IPaperKind
     public sealed record Trip(
         DateOnly Date, string Purpose, decimal Miles, decimal Start, decimal End,
         string Destination, string StartingPoint, string Vehicle, bool IsPersonal, bool HasOdometer);
+
+    /// <summary>Marks each row that is already in the mileage log (same date, destination and miles, any trip).</summary>
+    public IReadOnlyList<string?> DuplicateNotes(PaperTemplate template, IReadOnlyList<KindRecord> records,
+        IReadOnlyList<ExpenseRecord>? existingExpenses = null, IReadOnlyList<MileageLogEntry>? existingTrips = null)
+    {
+        if (existingTrips is null) return records.Select(_ => (string?)null).ToList();
+        var options = PaperOptions.Parse(template.OptionsJson);
+        return records.Select(r =>
+        {
+            var t = Parse(r, options);
+            var duplicate = existingTrips.Any(e => e.Date == t.Date && e.Miles == t.Miles
+                && string.Equals(e.Destination.Trim(), t.Destination.Trim(), StringComparison.OrdinalIgnoreCase));
+            return duplicate ? "Already in the mileage log" : (string?)null;
+        }).ToList();
+    }
 }

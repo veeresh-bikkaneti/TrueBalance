@@ -226,21 +226,22 @@ public sealed class BuildReport(
             Cols("Document", "Type", "Batch status", "Imported at (UTC)", "Rows", "Posted rows"), rows);
     }
 
-    /// <summary>Mileage log by date, with business miles by vehicle and in total. The log is a record; no deduction or rate is computed.</summary>
+    /// <summary>Mileage log by date, with business miles by vehicle and in total, plus total miles for the year (personal trips included). The log is a record; no deduction or rate is computed.</summary>
     private async Task<ReportData> MileageLogAsync(ReportQuery query, CancellationToken ct)
     {
         var from = new DateOnly(query.TaxYear, 1, 1);
         var to = new DateOnly(query.TaxYear, 12, 31);
         var entries = (await mileage.ListAsync(ct)).Where(e => e.Date >= from && e.Date <= to).ToList();
         var rows = new List<IReadOnlyList<string>>();
-        decimal total = 0m;
+        decimal total = 0m, totalAll = 0m;
         var byVehicle = new Dictionary<string, decimal>();
         foreach (var e in entries.OrderBy(e => e.Date))
         {
+            totalAll += e.Miles;
             if (e.IsPersonal)
             {
                 rows.Add(Row(e.Date.ToString("yyyy-MM-dd"), masker.Mask(e.Destination), masker.Mask(e.Purpose),
-                    "left out (personal)", masker.Mask(e.Vehicle), e.SourcePaperId?.ToString() ?? string.Empty));
+                    "personal (not business miles)", masker.Mask(e.Vehicle), e.SourcePaperId?.ToString() ?? string.Empty));
                 continue;
             }
             total += e.Miles;
@@ -253,6 +254,7 @@ public sealed class BuildReport(
         foreach (var v in byVehicle.OrderByDescending(kv => kv.Value))
             rows.Add(Row(string.Empty, $"Total — {masker.Mask(v.Key)}", string.Empty, v.Value.ToString("0.0", CultureInfo.InvariantCulture), string.Empty, string.Empty));
         rows.Add(Row(string.Empty, "Total business miles", string.Empty, total.ToString("0.0", CultureInfo.InvariantCulture), string.Empty, string.Empty));
+        rows.Add(Row(string.Empty, "Total miles for the year", string.Empty, totalAll.ToString("0.0", CultureInfo.InvariantCulture), string.Empty, string.Empty));
         return new ReportData("mileage-log", "Mileage log", YearLabel(query.TaxYear),
             Cols("Date", "Destination", "Business purpose", "Miles", "Vehicle", "Source paper"), rows);
     }

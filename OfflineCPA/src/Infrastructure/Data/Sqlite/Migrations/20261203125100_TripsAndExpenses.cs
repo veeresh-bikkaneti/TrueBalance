@@ -61,6 +61,7 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     ReceiptKept = table.Column<bool>(type: "INTEGER", nullable: false),
                     ReceiptPaperId = table.Column<Guid>(type: "TEXT", nullable: true),
                     CategoryAccountId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    CreditAccountId = table.Column<Guid>(type: "TEXT", nullable: true),
                     MatchedStagedRowId = table.Column<Guid>(type: "TEXT", nullable: true),
                     MatchedEntryId = table.Column<Guid>(type: "TEXT", nullable: true),
                     PersonalCardChoice = table.Column<int>(type: "INTEGER", nullable: true),
@@ -83,6 +84,11 @@ namespace Infrastructure.Data.Sqlite.Migrations
                 name: "IX_MileageLog_SourcePaperId",
                 table: "MileageLog",
                 column: "SourcePaperId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Expenses_CreditAccountId",
+                table: "Expenses",
+                column: "CreditAccountId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Expenses_Date",

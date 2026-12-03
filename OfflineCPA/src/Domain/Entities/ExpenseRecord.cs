@@ -25,6 +25,8 @@ public class ExpenseRecord
     public Guid? ReceiptPaperId { get; private set; }
     /// <summary>The expense account the person picked from the chart. Never guessed from the paper.</summary>
     public Guid? CategoryAccountId { get; private set; }
+    /// <summary>The account the money came out of, picked by the person (cash: an asset account; personal card: liability or equity per the person's choice). Never guessed.</summary>
+    public Guid? CreditAccountId { get; private set; }
     /// <summary>The staged statement row this expense matches, when it does.</summary>
     public Guid? MatchedStagedRowId { get; private set; }
     /// <summary>The posted ledger entry this expense matches, when it does.</summary>
@@ -53,7 +55,7 @@ public class ExpenseRecord
     {
         if (string.IsNullOrWhiteSpace(maskedPaidTo))
             throw new ArgumentException("An expense needs who was paid.", nameof(maskedPaidTo));
-        return new ExpenseRecord
+        var expense = new ExpenseRecord
         {
             Date = date,
             PaidTo = Clip(maskedPaidTo),
@@ -62,18 +64,40 @@ public class ExpenseRecord
             PaidWith = paidWith,
             ReceiptKept = receiptKept,
             SourcePaperId = sourcePaperId,
-            Status = string.IsNullOrWhiteSpace(maskedPurpose) ? ExpenseStatus.NeedsDetails : ExpenseStatus.ReadyToPost,
             CreatedUtc = nowUtc
         };
+        expense.RecomputeStatus();
+        return expense;
+    }
+
+    /// <summary>Recomputes the working status from what is known; Posted and Matched are never recomputed.</summary>
+    private void RecomputeStatus()
+    {
+        if (Status is ExpenseStatus.Posted or ExpenseStatus.Matched) return;
+        if (PaidWith == PaidWith.NotKnown) { Status = ExpenseStatus.NeedsPaidWith; return; }
+        Status = string.IsNullOrWhiteSpace(Purpose) ? ExpenseStatus.NeedsDetails : ExpenseStatus.ReadyToPost;
     }
 
     public void SetCategory(Guid accountId) => CategoryAccountId = accountId;
 
+    public void SetCreditAccount(Guid accountId) => CreditAccountId = accountId;
+
     public void SetPurpose(string maskedPurpose)
     {
         Purpose = Clip(maskedPurpose);
-        if (Status == ExpenseStatus.NeedsDetails && !string.IsNullOrWhiteSpace(Purpose))
-            Status = ExpenseStatus.ReadyToPost;
+        RecomputeStatus();
+    }
+
+    /// <summary>Sets how the expense was paid. Leaving the business card un-matches a card line; never guesses.</summary>
+    public void SetPaidWith(PaidWith paidWith)
+    {
+        PaidWith = paidWith;
+        if (paidWith != PaidWith.BusinessCard && Status == ExpenseStatus.Matched)
+        {
+            MatchedStagedRowId = null;
+            MatchedEntryId = null;
+        }
+        RecomputeStatus();
     }
 
     public void SetPersonalCardChoice(PersonalCardChoice choice) => PersonalCardChoice = choice;
@@ -91,7 +115,12 @@ public class ExpenseRecord
         Status = ExpenseStatus.Matched;
     }
 
-    public void AttachReceipt(Guid paperId) => ReceiptPaperId = paperId;
+    /// <summary>Attaching a receipt paper means a receipt is kept; nothing else ever sets kept to yes.</summary>
+    public void AttachReceipt(Guid paperId)
+    {
+        ReceiptPaperId = paperId;
+        ReceiptKept = true;
+    }
 
     public void MarkPosted(Guid entryId) => (Status, PostedEntryId) = (ExpenseStatus.Posted, entryId);
 }

@@ -87,7 +87,8 @@ public sealed class ExpenseReportKind : IPaperKind
     }
 
     public IReadOnlyList<PaperCheck> Check(PaperDocument document, PaperTemplate template,
-        IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows)
+        IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows,
+        IReadOnlyList<ExpenseRecord>? existingExpenses = null, IReadOnlyList<MileageLogEntry>? existingTrips = null)
     {
         var options = PaperOptions.Parse(template.OptionsJson);
         var expenses = records.Select(r => Parse(r, options)).ToList();
@@ -113,6 +114,24 @@ public sealed class ExpenseReportKind : IPaperKind
                 ? new PaperCheck("Total adds up", PaperCheckStatus.Passed, "The rows add up to the report's total.")
                 : new PaperCheck("Total adds up", PaperCheckStatus.Warning,
                     $"The rows add up to {sum:0.00} but the paper's total line says {Math.Abs(totalLine.Value):0.00}. Review each row before adding."));
+        }
+
+        // Paid with: a row that does not say how it was paid is a question, not a business-card row.
+        var unknownPaidWith = expenses.Count(e => e.PaidWith == PaidWith.NotKnown);
+        checks.Add(unknownPaidWith == 0
+            ? new PaperCheck("Paid with", PaperCheckStatus.Passed, "Every row says how it was paid.")
+            : new PaperCheck("Paid with", PaperCheckStatus.Warning,
+                $"{unknownPaidWith} row(s) don't say how they were paid; you'll pick on the Expenses screen."));
+
+        // Rows already in Expenses (same date, amount and paid to, any status) are marked and Add skips them.
+        if (existingExpenses is not null)
+        {
+            var duplicates = DuplicateNotes(template, records, existingExpenses, null)
+                .Count(n => n is not null);
+            checks.Add(duplicates == 0
+                ? new PaperCheck("Already in Expenses", PaperCheckStatus.Passed, "No row is already in Expenses.")
+                : new PaperCheck("Already in Expenses", PaperCheckStatus.Warning,
+                    $"{duplicates} row(s) are already in Expenses and Add will skip them."));
         }
 
         // Receipts: each row that says no warns; nothing is dropped.
@@ -164,7 +183,8 @@ public sealed class ExpenseReportKind : IPaperKind
         var paidWithText = (values.GetValueOrDefault("paidWith") ?? string.Empty).ToLowerInvariant();
         var paidWith = paidWithText.Contains("personal") ? PaidWith.PersonalCard
             : paidWithText.Contains("cash") ? PaidWith.Cash
-            : PaidWith.BusinessCard; // includes an empty column: card-paid rows usually match a statement line
+            : paidWithText.Contains("business") || paidWithText.Contains("card") || paidWithText.Contains("bank") ? PaidWith.BusinessCard
+            : PaidWith.NotKnown; // includes an empty column: not known is a question, never assumed to be the business card
         var receiptKnown = KindParsing.YesNo(values.GetValueOrDefault("receipt"), out var receiptYes);
 
         return new ParsedExpense(date, values.GetValueOrDefault("paidTo") ?? string.Empty,
@@ -173,4 +193,18 @@ public sealed class ExpenseReportKind : IPaperKind
 
     public sealed record ParsedExpense(
         DateOnly Date, string PaidTo, decimal Amount, string Purpose, PaidWith PaidWith, bool ReceiptKnown, bool ReceiptKept);
+
+    /// <summary>Marks each row that is already in Expenses (same date, amount and paid to, any status, from any paper).</summary>
+    public IReadOnlyList<string?> DuplicateNotes(PaperTemplate template, IReadOnlyList<KindRecord> records,
+        IReadOnlyList<ExpenseRecord>? existingExpenses = null, IReadOnlyList<MileageLogEntry>? existingTrips = null)
+    {
+        if (existingExpenses is null) return records.Select(_ => (string?)null).ToList();
+        var options = PaperOptions.Parse(template.OptionsJson);
+        return records.Select(r =>
+        {
+            var p = Parse(r, options);
+            return Application.Expenses.ExpenseMatcher.MatchesExisting(p.Amount, p.Date, p.PaidTo, existingExpenses)
+                ? "Already in Expenses" : (string?)null;
+        }).ToList();
+    }
 }

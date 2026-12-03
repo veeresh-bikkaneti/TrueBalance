@@ -99,7 +99,8 @@ public sealed class ReceiptKind : IPaperKind
     }
 
     public IReadOnlyList<PaperCheck> Check(PaperDocument document, PaperTemplate template,
-        IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows)
+        IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows,
+        IReadOnlyList<ExpenseRecord>? existingExpenses = null, IReadOnlyList<MileageLogEntry>? existingTrips = null)
     {
         var options = PaperOptions.Parse(template.OptionsJson);
         var parsed = records.Select(r => Parse(r, options)).ToList();
@@ -107,7 +108,7 @@ public sealed class ReceiptKind : IPaperKind
 
         var matched = parsed.Count(p =>
         {
-            var row = Application.Expenses.ExpenseMatcher.MatchStagedRow(p.Amount, p.Date, p.PaidTo, existingRows);
+            var row = Application.Expenses.ExpenseMatcher.MatchStagedRow(Domain.Enums.PaidWith.BusinessCard, p.Amount, p.Date, p.PaidTo, existingRows);
             return row is not null;
         });
         checks.Add(new PaperCheck("Already in your books", PaperCheckStatus.Passed,

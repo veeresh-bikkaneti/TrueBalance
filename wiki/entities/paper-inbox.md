@@ -2,20 +2,20 @@
 checked:
   OfflineCPA/src/Application/Papers/Model/PaperModel.cs: 12df1a9279fb440fc5417106a9049bb8c50de206
   OfflineCPA/src/Application/Papers/Ports/IPaperReader.cs: 61e3897ab9d8cbe88939906ba30fb0e17d4e9668
-  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 428144f18a6db309aac07291f810ac7c1ce19e52
-  OfflineCPA/src/Application/Papers/PaperUseCases.cs: 450ac393ade336f993ae157159497f87a848ec92
+  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: ffbc93116d1e5256279fe3b19d1056ea6b2a7270
+  OfflineCPA/src/Application/Papers/PaperUseCases.cs: b96a6c801b5a7c17e71a98fc89a445cf8ad4bc85
   OfflineCPA/src/Application/Papers/PapersFingerprint.cs: d01a6844498056be253b31acd2627138bd9aa9bd
   OfflineCPA/src/Application/Papers/MapGuesser.cs: 4b0da720b8ba0d2494f760fabe9a2c938cc3c932
   OfflineCPA/src/Domain/Entities/PaperTemplate.cs: 660357cff25bf64cf3d6e8b109774ef97706c0a0
   OfflineCPA/src/Domain/Entities/PaperRecord.cs: b89512c30340c712877510edeefc641eb45b31b3
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
   OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: eeef6674485033a8311fd0f18f460b4b51c898f4
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: ed9a5639100d77fa828f2bc649999b57022a869c
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 7d0f9ab111bbd65583a16558b6935f55f2c5a72e
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 7a48f6ef658d8e33817dfeeae8b1ad78b32b81d3
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 19874a17c8fac916da4314a107fca9e8c3a20447
   OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs: 1e66c04c6264b7d64f259dc8aba501b569ca0349
   OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: 8db701c70665c8355d6d57d15630f360699719fa
   OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
-  OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: cbf5e33ef0d2f4db26ea9e4217ec887f69c0b34d
+  OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: f61f86dd3bc43321f6f81de460803f3d0bcf661e
 ---
 
 # Paper inbox

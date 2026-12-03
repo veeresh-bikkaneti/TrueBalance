@@ -6,7 +6,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Backend.Endpoints;
 
-public sealed record UpdateExpenseRequest(Guid? CategoryAccountId, string? Purpose, PersonalCardChoice? PersonalCardChoice);
+public sealed record UpdateExpenseRequest(Guid? CategoryAccountId, string? Purpose, PersonalCardChoice? PersonalCardChoice,
+    Guid? CreditAccountId, PaidWith? PaidWith);
 
 /// <summary>
 /// The expenses routes: list, update (category, purpose, the personal-card choice) and post one as a
@@ -30,7 +31,7 @@ public sealed class ExpenseEndpoints : IEndpointModule
                 IPiiMasker masker, CancellationToken ct)
             => await MileageEndpoints.RunAsync(masker,
                 () => useCase.HandleAsync(new UpdateExpenseCommand(id, request.CategoryAccountId, request.Purpose,
-                    request.PersonalCardChoice), ct))).WithName("UpdateExpense");
+                    request.PersonalCardChoice, request.CreditAccountId, request.PaidWith), ct))).WithName("UpdateExpense");
 
         app.MapPost("/api/expenses/{id:guid}/post", async (Guid id, PostExpense useCase, IPiiMasker masker, CancellationToken ct)
             => await MileageEndpoints.RunAsync(masker, () => useCase.HandleAsync(id, ct))).WithName("PostExpense");

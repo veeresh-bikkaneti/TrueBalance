@@ -5,7 +5,9 @@ public enum PaidWith
 {
     BusinessCard,
     Cash,
-    PersonalCard
+    PersonalCard,
+    /// <summary>The paper or the person did not say how it was paid. A question, never assumed to be the business card.</summary>
+    NotKnown
 }
 
 /// <summary>Where an expense record stands.</summary>
@@ -13,6 +15,8 @@ public enum ExpenseStatus
 {
     /// <summary>Needs a business purpose and a category picked by the person.</summary>
     NeedsDetails,
+    /// <summary>The paper did not say how it was paid; the person picks on the Expenses screen.</summary>
+    NeedsPaidWith,
     /// <summary>Matched a card line already in the books; posts nothing new.</summary>
     Matched,
     /// <summary>Ready: has purpose and category; can be posted.</summary>

@@ -62,7 +62,14 @@ public interface IPaperKind
     /// <summary>Maps the document's rows through the template into typed records.</summary>
     IReadOnlyList<KindRecord> BuildRecords(PaperDocument document, PaperTemplate template);
 
-    /// <summary>The kind's own checks over the built records; existing staged rows feed the duplicate check.</summary>
+    /// <summary>The kind's own checks over the built records; existing staged rows feed the duplicate check.
+    /// Existing expenses and trips (when given) feed the "already on file" checks for the expense and trip kinds.</summary>
     IReadOnlyList<PaperCheck> Check(PaperDocument document, PaperTemplate template,
-        IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows);
+        IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows,
+        IReadOnlyList<ExpenseRecord>? existingExpenses = null, IReadOnlyList<MileageLogEntry>? existingTrips = null);
+
+    /// <summary>One note per record when that row is already on file (for example "Already in Expenses"), else null. Add skips noted rows; the default marks nothing.</summary>
+    IReadOnlyList<string?> DuplicateNotes(PaperTemplate template, IReadOnlyList<KindRecord> records,
+        IReadOnlyList<ExpenseRecord>? existingExpenses = null, IReadOnlyList<MileageLogEntry>? existingTrips = null)
+        => records.Select(_ => (string?)null).ToList();
 }

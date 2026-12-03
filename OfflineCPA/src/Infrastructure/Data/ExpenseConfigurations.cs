@@ -15,6 +15,7 @@ public sealed class ExpenseRecordConfiguration : IEntityTypeConfiguration<Expens
         entity.HasIndex(e => e.Date);
         entity.HasIndex(e => e.Status);
         entity.HasIndex(e => e.SourcePaperId);
+        entity.HasIndex(e => e.CreditAccountId);
         entity.HasIndex(e => e.MatchedStagedRowId);
         entity.HasIndex(e => e.MatchedEntryId);
     }

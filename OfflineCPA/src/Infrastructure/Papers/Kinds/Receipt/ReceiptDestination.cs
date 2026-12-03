@@ -9,9 +9,11 @@ using Domain.Ledger;
 namespace Infrastructure.Papers.Kinds.Receipt;
 
 /// <summary>
-/// The receipt destination: a receipt attaches as proof of payment to the expense it matches, or to the
-/// card line (staged row or posted entry) it matches; with no match it creates an expense record that
-/// still needs a business purpose and a category. The original stays sealed in the vault.
+/// The receipt destination: a receipt attaches as proof of payment to the expense it matches
+/// (any status, including posted), or to the card line (staged row or posted entry) it matches —
+/// and only when the receipt says card or bank; with no match it creates an expense record that
+/// still needs a business purpose and a category. Attaching a receipt paper means a receipt is kept.
+/// The original stays sealed in the vault.
 /// </summary>
 public sealed class ReceiptDestination(IExpenseStore expenses, IImportStore imports, ILedgerStore ledger, IClock clock)
     : IPaperKindDestination
@@ -19,7 +21,8 @@ public sealed class ReceiptDestination(IExpenseStore expenses, IImportStore impo
     public string KindId => ReceiptKind.KindId;
 
     public async Task<AddPaperResult> DeliverAsync(IPaperKind kind, PaperRecord paper, PaperTemplate template,
-        IReadOnlyList<KindRecord> records, Guid? bankAccountId, CancellationToken ct = default)
+        IReadOnlyList<KindRecord> records, Guid? bankAccountId, IReadOnlyCollection<int>? skipRows = null,
+        CancellationToken ct = default)
     {
         if (kind.Id != ReceiptKind.KindId)
             throw new LedgerRuleException("This kind of paper has no destination yet.");
@@ -35,9 +38,14 @@ public sealed class ReceiptDestination(IExpenseStore expenses, IImportStore impo
         var to = parsed.Count > 0 ? parsed.Max(p => p.Date).AddDays(ExpenseMatcher.DateWindowDays) : new DateOnly(2100, 1, 1);
         var ledgerLines = await ledger.GetLedgerLinesAsync(from, to, ct);
 
+        var claimedRows = allExpenses.Where(e => e.MatchedStagedRowId is not null).Select(e => e.MatchedStagedRowId!.Value).ToHashSet();
+        var claimedEntries = allExpenses.Where(e => e.MatchedEntryId is not null).Select(e => e.MatchedEntryId!.Value).ToHashSet();
+
         var added = 0;
-        foreach (var p in parsed)
+        foreach (var (p, index) in parsed.Select((p, i) => (p, i)))
         {
+            if (skipRows is not null && skipRows.Contains(index)) continue;
+
             var existing = ExpenseMatcher.MatchExpense(p.Amount, p.Date, p.PaidTo, allExpenses);
             if (existing is not null)
             {
@@ -47,16 +55,19 @@ public sealed class ReceiptDestination(IExpenseStore expenses, IImportStore impo
                 continue;
             }
 
-            var paidWith = p.PaymentMethod.ToLowerInvariant().Contains("cash") ? PaidWith.Cash : PaidWith.BusinessCard;
+            var method = p.PaymentMethod.ToLowerInvariant();
+            var paidWith = method.Contains("cash") ? PaidWith.Cash
+                : method.Contains("card") || method.Contains("bank") ? PaidWith.BusinessCard
+                : PaidWith.NotKnown;
             var expense = ExpenseRecord.Stage(p.Date, p.PaidTo, p.Amount, string.Empty, paidWith,
                 receiptKept: true, paper.Id, clock.UtcNow);
             expense.AttachReceipt(paper.Id);
 
-            var row = ExpenseMatcher.MatchStagedRow(p.Amount, p.Date, p.PaidTo, stagedRows);
+            var row = ExpenseMatcher.MatchStagedRow(paidWith, p.Amount, p.Date, p.PaidTo, stagedRows, claimedRows);
             if (row is not null) expense.AttachToStagedRow(row.Id);
             else
             {
-                var line = ExpenseMatcher.MatchLedgerLine(p.Amount, p.Date, p.PaidTo, ledgerLines);
+                var line = ExpenseMatcher.MatchLedgerLine(paidWith, p.Amount, p.Date, p.PaidTo, ledgerLines, claimedEntries);
                 if (line is not null) expense.AttachToEntry(line.EntryId);
             }
 
