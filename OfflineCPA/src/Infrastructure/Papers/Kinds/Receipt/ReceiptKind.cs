@@ -85,10 +85,13 @@ public sealed class ReceiptKind : IPaperKind
             var values = Fields.ToDictionary(f => f.Name, _ => string.Empty);
             foreach (var line in document.Lines)
             {
+                // A "Label: value" line yields the value; the label is never a parsed field.
+                var value = line.Text.Contains(':') ? line.Text.Split(':', 2)[1].Trim() : line.Text;
                 var lower = line.Text.ToLowerInvariant();
-                if (values["date"].Length == 0 && lower.Contains("date")) values["date"] = line.Text;
-                else if (values["paidTo"].Length == 0 && (lower.Contains("paid to") || lower.Contains("merchant") || lower.Contains("vendor"))) values["paidTo"] = line.Text;
-                else if (values["amount"].Length == 0 && (lower.Contains("total") || lower.Contains("amount"))) values["amount"] = line.Text;
+                if (values["date"].Length == 0 && lower.Contains("date")) values["date"] = value;
+                else if (values["paidTo"].Length == 0 && (lower.Contains("paid to") || lower.Contains("merchant") || lower.Contains("vendor") || lower.Contains("store"))) values["paidTo"] = value;
+                else if (values["amount"].Length == 0 && (lower.Contains("total") || lower.Contains("amount"))) values["amount"] = value;
+                else if (values["paymentMethod"].Length == 0 && (lower.Contains("payment") || lower.Contains("paid with"))) values["paymentMethod"] = value;
             }
             if (values.Values.Any(v => v.Length > 0)) records.Add(new KindRecord(values));
         }

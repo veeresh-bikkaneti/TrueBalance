@@ -1,7 +1,37 @@
 using Application.Interfaces;
 using Domain.Entities;
+using Domain.Enums;
 
 namespace TrueBalance.Tests.Fakes;
+
+/// <summary>Minimal in-memory import store for pipeline tests: batches and staged rows.</summary>
+public sealed class FakeImportStore : IImportStore
+{
+    public List<ImportBatch> Batches { get; } = new();
+    public List<StagedRow> Rows { get; } = new();
+    public Guid BankAccount { get; set; } = Guid.NewGuid();
+
+    public Task AddBatchAsync(ImportBatch batch, CancellationToken ct = default) { Batches.Add(batch); return Task.CompletedTask; }
+    public Task<ImportBatch?> FindBatchAsync(Guid id, CancellationToken ct = default)
+        => Task.FromResult(Batches.FirstOrDefault(b => b.Id == id));
+    public Task<IReadOnlyList<ImportBatch>> GetBatchesAsync(CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<ImportBatch>>(Batches.ToList());
+    public Task AddRowsAsync(IEnumerable<StagedRow> rows, CancellationToken ct = default) { Rows.AddRange(rows); return Task.CompletedTask; }
+    public Task<StagedRow?> FindRowAsync(Guid id, CancellationToken ct = default)
+        => Task.FromResult(Rows.FirstOrDefault(r => r.Id == id));
+    public Task<IReadOnlyList<StagedRow>> GetRowsAsync(Guid batchId, CancellationToken ct = default, bool includeDiscarded = false)
+        => Task.FromResult<IReadOnlyList<StagedRow>>(Rows.Where(r => r.BatchId == batchId && (includeDiscarded || r.Status != StagedRowStatus.Discarded)).ToList());
+    public Task<IReadOnlyList<StagedRow>> GetAccountRowsAsync(Guid bankAccountId, DateOnly from, DateOnly to, CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<StagedRow>>(Rows.Where(r => r.BankAccountId == bankAccountId && r.Date >= from && r.Date <= to).ToList());
+    public Task<Guid?> LastPostedCategoryAsync(string matchKey, CancellationToken ct = default)
+        => Task.FromResult<Guid?>(Rows.Where(r => r.MatchKey == matchKey && r.Status == StagedRowStatus.Posted).OrderByDescending(r => r.PostedAtUtc).Select(r => r.CategoryAccountId).FirstOrDefault());
+    public Task<bool> AccountExistsAsync(Guid accountId, CancellationToken ct = default) => Task.FromResult(accountId == BankAccount);
+    public Task<AccountType?> FindAccountTypeAsync(Guid accountId, CancellationToken ct = default)
+        => Task.FromResult(accountId == BankAccount ? AccountType.Asset : (AccountType?)null);
+    public Task<CsvMappingProfile?> FindProfileAsync(string bankName, CancellationToken ct = default) => Task.FromResult<CsvMappingProfile?>(null);
+    public Task AddProfileAsync(CsvMappingProfile profile, CancellationToken ct = default) => Task.CompletedTask;
+    public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
+}
 
 public sealed class FakeMileageLogStore : IMileageLogStore
 {
