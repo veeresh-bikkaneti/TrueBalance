@@ -128,7 +128,7 @@ public sealed class VendorTests : IDisposable
         var options = new DbContextOptionsBuilder<SqliteOfflineCPADbContext>().UseSqlite($"Data Source={DbPath}").Options;
         var db = new SqliteOfflineCPADbContext(options);
         var migrations = db.Database.GetMigrations().ToList();
-        Assert.Contains("Release2", migrations[^1], StringComparison.Ordinal);
+        Assert.Contains("BackupSettings", migrations[^1], StringComparison.Ordinal);
         await db.Database.MigrateAsync();
         return db;
     }

@@ -39,6 +39,8 @@ public static class SqliteStoreRegistration
             Directory.CreateDirectory(directory);
         }
 
+        services.AddSingleton(new BooksDatabaseLocation(database));
+
         var keyPath = Path.Combine(directory ?? ".", Path.GetFileNameWithoutExtension(database) + ".bookskey");
 
         if (keyStore is null)

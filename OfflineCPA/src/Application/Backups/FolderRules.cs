@@ -1,0 +1,60 @@
+namespace Application.Backups;
+
+/// <summary>The backup-folder rules: local folders only, never inside the data folder, always reachable and writable.</summary>
+public static class FolderRules
+{
+    /// <summary>Validates a folder for writing backups. Throws <see cref="BackupException"/> with the screen message.</summary>
+    /// <param name="allowInsideDataFolder">True only for the internal safety-copy folder, which lives under the data folder on purpose.</param>
+    public static void ValidateForWrite(IBackupPaths paths, string folder, bool allowInsideDataFolder = false)
+    {
+        if (string.IsNullOrWhiteSpace(folder))
+        {
+            throw new BackupException(BackupMessages.PickFolderFirst);
+        }
+
+        var full = Path.GetFullPath(folder);
+        if (paths.IsNetworkPath(full))
+        {
+            throw new BackupException(BackupMessages.NetworkFolder);
+        }
+
+        if (!allowInsideDataFolder && paths.IsInsideDataFolder(full))
+        {
+            throw new BackupException(BackupMessages.InsideDataFolder);
+        }
+
+        if (!Directory.Exists(full))
+        {
+            throw new BackupException(BackupMessages.FolderNotThere);
+        }
+
+        if (!paths.FolderExistsAndWritable(full))
+        {
+            throw new BackupException(BackupMessages.FolderNotWritable);
+        }
+    }
+
+    /// <summary>Resolves a plain file name (never a path) inside the backup folder or the safety-copy folder.</summary>
+    public static string ResolveListedFile(IBackupPaths paths, string? backupFolder, string fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName)
+            || fileName.IndexOfAny(new[] { '/', '\\', ':' }) >= 0
+            || fileName.Contains("..", StringComparison.Ordinal)
+            || !fileName.EndsWith(".tbbackup", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new BackupException(BackupMessages.Damaged);
+        }
+
+        var candidates = new List<string>();
+        if (!string.IsNullOrWhiteSpace(backupFolder) && Directory.Exists(backupFolder))
+        {
+            candidates.Add(Path.Combine(Path.GetFullPath(backupFolder), fileName));
+        }
+
+        candidates.Add(Path.Combine(paths.SafetyCopiesFolder, fileName));
+
+        var found = candidates.FirstOrDefault(File.Exists)
+            ?? throw new BackupException(BackupMessages.FolderMissing);
+        return found;
+    }
+}

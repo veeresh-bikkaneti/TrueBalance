@@ -48,6 +48,8 @@ public class OfflineCPADbContext : DbContext
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Id).ValueGeneratedNever();
             entity.Property(e => e.Chart).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.BackupFolder).HasMaxLength(1000);
+            entity.Property(e => e.BackupTipDismissedForFolder).HasMaxLength(1000);
         });
 
         modelBuilder.Entity<MileageLogEntry>(entity =>

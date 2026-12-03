@@ -67,10 +67,32 @@ namespace Infrastructure.Migrations
                     b.Property<int>("Id")
                         .HasColumnType("integer");
 
+                    b.Property<string>("BackupFolder")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("BackupRemindAfterUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("BackupReminderDays")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BackupTipDismissedForFolder")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<string>("Chart")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("LastBackupAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastPassphraseChangeAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("TaxYear")
                         .HasColumnType("integer");

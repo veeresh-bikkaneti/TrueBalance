@@ -62,9 +62,31 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.Property<int>("Id")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("BackupFolder")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("BackupRemindAfterUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("BackupReminderDays")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("BackupTipDismissedForFolder")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Chart")
                         .IsRequired()
                         .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastBackupAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastPassphraseChangeAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("TaxYear")

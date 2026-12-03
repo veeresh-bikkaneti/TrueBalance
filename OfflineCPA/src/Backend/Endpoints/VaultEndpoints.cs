@@ -63,10 +63,11 @@ public sealed class VaultEndpoints : IEndpointModule
                 return Results.Ok(new { unlocked = true, plainFilesEncrypted = encrypted });
             }));
 
-        app.MapPost("/api/vault/change-passphrase", async (ChangePassphraseRequest request, [FromServices] IVaultControl vault, [FromServices] IWrongTryThrottle throttle, CancellationToken ct) =>
+        app.MapPost("/api/vault/change-passphrase", async (ChangePassphraseRequest request, HttpContext http, [FromServices] IVaultControl vault, [FromServices] IWrongTryThrottle throttle, CancellationToken ct) =>
             await TryAsync(throttle, recovery: false, async () =>
             {
                 await vault.ChangePassphraseAsync(request.CurrentPassphrase, request.NewPassphrase, ct);
+                await MarkPassphraseChangedAsync(http, ct);
                 return Results.Ok(new { changed = true });
             }));
 
@@ -78,10 +79,11 @@ public sealed class VaultEndpoints : IEndpointModule
                 return Results.Ok(new { recoveryCode = await vault.CreateRecoveryCodeAsync(request.Passphrase, ct) });
             }));
 
-        app.MapPost("/api/vault/recover", async (RecoverRequest request, [FromServices] IVaultControl vault, [FromServices] IWrongTryThrottle throttle, CancellationToken ct) =>
+        app.MapPost("/api/vault/recover", async (RecoverRequest request, HttpContext http, [FromServices] IVaultControl vault, [FromServices] IWrongTryThrottle throttle, CancellationToken ct) =>
             await TryAsync(throttle, recovery: true, async () =>
             {
                 var encrypted = await vault.RecoverAsync(request.RecoveryCode, request.NewPassphrase, ct);
+                await MarkPassphraseChangedAsync(http, ct);
                 return Results.Ok(new { unlocked = true, plainFilesEncrypted = encrypted, makeNewCode = true });
             }));
 
@@ -97,6 +99,24 @@ public sealed class VaultEndpoints : IEndpointModule
                 return Results.BadRequest(new { error = ex.Message });
             }
         });
+    }
+
+    /// <summary>Records the passphrase change so the Backups tab can say older backups open with the old one.</summary>
+    private static async Task MarkPassphraseChangedAsync(HttpContext http, CancellationToken ct)
+    {
+        var settings = http.RequestServices.GetService<IBookSettingsStore>();
+        var clock = http.RequestServices.GetService<IClock>();
+        if (settings is null || clock is null)
+        {
+            return;
+        }
+
+        var book = await settings.GetAsync(ct);
+        if (book is not null)
+        {
+            book.LastPassphraseChangeAtUtc = clock.UtcNow;
+            await settings.SaveAsync(book, ct);
+        }
     }
 
     /// <summary>Checks the wait first. A wait returns 429 and does not touch the vault.</summary>
