@@ -9,7 +9,7 @@ checked:
   OfflineCPA/src/Application/Backups/MakeBackup.cs: 161d0f0fe539b48ca843f541dcf821c94b2ff0b0
   OfflineCPA/src/Application/Backups/OpenRestore.cs: 260ce9684f795c3abd19609c63a6fee70e869d5e
   OfflineCPA/src/Application/Backups/ConfirmRestore.cs: b567cc44f6e15eb3c912de334a3bcd0efc4a27de
-  OfflineCPA/src/Application/Backups/FolderRules.cs: d59fc5bd7f7fcccb40189c9ec07c37e666389910
+  OfflineCPA/src/Application/Backups/FolderRules.cs: e8df24c8e326081b91298003cf2ed0ef35b5a57e
   OfflineCPA/src/Application/Backups/ListAndCheckBackups.cs: 7e60b44df0597b16b042bca560d459a4db5c2461
   OfflineCPA/src/Application/Backups/BackupStatus.cs: f0f3df20d40d159c90e435668380da093f144505
   OfflineCPA/src/Application/Backups/ReminderIcs.cs: 69005ebd4a4ccfc8d1e258add34920e698f19548
