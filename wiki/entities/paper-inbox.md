@@ -2,20 +2,20 @@
 checked:
   OfflineCPA/src/Application/Papers/Model/PaperModel.cs: 12df1a9279fb440fc5417106a9049bb8c50de206
   OfflineCPA/src/Application/Papers/Ports/IPaperReader.cs: 61e3897ab9d8cbe88939906ba30fb0e17d4e9668
-  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 3121e51ebc0102a95956367951b0ea0523364336
-  OfflineCPA/src/Application/Papers/PaperUseCases.cs: b7245967a881238c24a3f1e72a384121e595866d
+  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 428144f18a6db309aac07291f810ac7c1ce19e52
+  OfflineCPA/src/Application/Papers/PaperUseCases.cs: 450ac393ade336f993ae157159497f87a848ec92
   OfflineCPA/src/Application/Papers/PapersFingerprint.cs: d01a6844498056be253b31acd2627138bd9aa9bd
-  OfflineCPA/src/Application/Papers/MapGuesser.cs: 8335d9af880eaec45ad125ef698257086ad4f4f0
+  OfflineCPA/src/Application/Papers/MapGuesser.cs: 4b0da720b8ba0d2494f760fabe9a2c938cc3c932
   OfflineCPA/src/Domain/Entities/PaperTemplate.cs: 660357cff25bf64cf3d6e8b109774ef97706c0a0
   OfflineCPA/src/Domain/Entities/PaperRecord.cs: b89512c30340c712877510edeefc641eb45b31b3
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
   OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: eeef6674485033a8311fd0f18f460b4b51c898f4
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: ed9a5639100d77fa828f2bc649999b57022a869c
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: e3154102b954c4c95a1d48350894e786bbca9767
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 7d0f9ab111bbd65583a16558b6935f55f2c5a72e
   OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs: 1e66c04c6264b7d64f259dc8aba501b569ca0349
   OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: 8db701c70665c8355d6d57d15630f360699719fa
   OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
-  OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: 1315ab0879c49feb51428d06e8054021ba027584
+  OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: cbf5e33ef0d2f4db26ea9e4217ec887f69c0b34d
 ---
 
 # Paper inbox
@@ -36,7 +36,7 @@ One `IPaperReader` per format, chosen by extension and checked against first byt
 
 ## Kinds and detectors
 
-`IPaperKind` has an id, display name, field list, a rule-based `Score` (0–100 plus evidence sentences that hold no values), `BuildRecords`, and `Check`. The statement kind ships; the receipt kind is a disabled "Coming next" stub. Detectors are rules, never AI; the person always confirms (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L12-L40). Statement checks: balance adds up (via `RunningBalance`), every line read, already in your books (flagged, never dropped).
+`IPaperKind` has an id, display name, field list, a rule-based `Score` (0–100 plus evidence sentences that hold no values), `BuildRecords`, `Check`, and a default `AddLabel(count)` for the check screen's primary button. The statement kind ships; M6 adds the trip log, expense report and receipt kinds, each in its own folder with one line in `KindsModule` (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L12-L40). Detectors are rules, never AI; the person always confirms. Statement checks: balance adds up (via `RunningBalance`), every line read, already in your books (flagged, never dropped). See [[trips-and-expenses]] for the M6 kinds.
 
 ## Templates
 
