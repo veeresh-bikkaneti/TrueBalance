@@ -1,7 +1,7 @@
 ---
 checked:
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: c69366b8fc91f6a62ecd2756661e13b9c9efa988
-  OfflineCPA/src/Infrastructure/TaxMaps/JsonTaxMapCatalog.cs: 1feceb3c4164cfb335d0b36f927e20ac491ad570
+  OfflineCPA/src/Infrastructure/TaxMaps/JsonTaxMapCatalog.cs: ea03a70c1e7b9bdc0d4bb5769d09ba88c2c3d0ed
   OfflineCPA/src/Infrastructure/TaxMaps/TaxMapValidator.cs: 7450f184bae0286fba30d0860b155721c8875f4b
   OfflineCPA/src/Application/Charts/GetActiveTaxMap.cs: 30a4827bbe9cbbd4ca07f15b84e9ced489c34109
   OfflineCPA/src/Domain/Entities/MileageLogEntry.cs: fffe77b86e47d16209ff524b36adfb464fe63729

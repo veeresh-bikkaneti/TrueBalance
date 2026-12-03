@@ -3,11 +3,11 @@ checked:
   OfflineCPA/frontend/src/main.tsx: 3d7150da80e43e3650342aa4758fa8b74e95d6d6
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
   AGENTS.md: d4872b7b8ff1b9704748aee4d5756e10b01624ae
-  OfflineCPA/frontend/src/shared/route.ts: 1112608398cb4cca55836fc6552a476692717ee4
+  OfflineCPA/frontend/src/shared/route.ts: ba48b9129749341940f4626605722e3f5012d1a8
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
-  OfflineCPA/frontend/src/shell/Shell.tsx: 2006cafe5a874a948a9e287984c9ebd4845650bf
+  OfflineCPA/frontend/src/shell/Shell.tsx: 6577da62720c6a5a11085d251d6eb7bc031d4f24
   OfflineCPA/frontend/src/shared/vaultStatus.ts: b5c103a5700f0197c9803fe63d940e8d3dd95b9d
-  OfflineCPA/frontend/src/features/vault/route.tsx: fa4892a84ad605eb84c6ea6da39a32a6a94c1635
+  OfflineCPA/frontend/src/features/vault/route.tsx: e199c3d053b3e97642435d4561f95c43b7b49588
   OfflineCPA/frontend/src/features/vendors/route.tsx: 121237b45404a19c5895cc559495682c15e287a0
   OfflineCPA/frontend/src/features/setup/route.tsx: 983b396b7c5cd9b6ef83ea77cd17623a23b2cc4b
   OfflineCPA/frontend/src/shell/useHashPath.ts: 10cd8757d2da966c2282cc5f5398ee38a244e586

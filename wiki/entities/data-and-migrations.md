@@ -1,24 +1,25 @@
 ---
 checked:
-  OfflineCPA/src/Infrastructure/Migrations/20261203124912_TripsAndExpenses.cs:dc14c58c005df8fd658bc2b81872053f6b43efa9
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 2d4c9875b839e5115380abd060cb2d2a83cccaa9
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 6074abb6957ab861cd22f9b4e3737e4c23b7af5f
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 660f2fcb90be6692cffef7f16c828cedd2e68118
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs: eb9d9a85324ec58feec91a70cb926d375c48342b
   OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs: e9a88657b2bea914a76921239982eba4df689c19
   OfflineCPA/src/Infrastructure/Migrations/20261127135749_CardBalanceAndDiscard.cs: f722d2f1aa50070d35441554477d14bcda624505
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: c241452235c4fd1d5dbe64d134c98008fc5cf610
-  OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 3cb0c254118d7df61540a670dad51a0f059f9bf8
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 4b31f63e710a02b0af061c922419729cdfc3cf06
   OfflineCPA/src/Infrastructure/Migrations/20261127054233_StatementImport.cs: b1a5dc047d31c5c85b864e2fddc5f23f3cf8d2c4
   OfflineCPA/src/Infrastructure/Data/ImportConfigurations.cs: dcab12a9e4ec604cd77ac8fa57b7892344848e0d
-  OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs: c450984054e681bdd8bc27c348be7cd0d5ac91e8
   OfflineCPA/src/Infrastructure/Migrations/20261203023143_PaperTemplates.cs: 90f27f8d1d235e945f7215cc4a6d67c95d147e80
+  OfflineCPA/src/Infrastructure/Migrations/20261203124912_TripsAndExpenses.cs: dc14c58c005df8fd658bc2b81872053f6b43efa9
+  OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs: c450984054e681bdd8bc27c348be7cd0d5ac91e8
+  OfflineCPA/src/Infrastructure/Migrations/20261203160613_Release2.cs: 2cc70baf7bca26e32d5785a5d11218c88139b27c
+  OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261203160634_Release2.cs: 0b62accc0e5374bbe46fcbab686cdda19adcc99c
   OfflineCPA/src/Infrastructure/Migrations/20261127185050_TaxLineIds.cs: 02788d132741c47b24d2ac28336dfd1dfb4ff246
   docs/ledger.md: 2eba6c35c8c780c81a1572e5362ff66584445921
 ---
 # Data and migrations
 
-`OfflineCPADbContext` is the EF Core model. Sets are `Accounts`, `Transactions`, `JournalEntries`, `Periods`, `Postings`, `LedgerAuditRecords`, `BookSettings`, `MileageLog`, and `Vendors` (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L6-L23). Account `Code` is required, max 50, and unique. Posting `Amount` is `numeric(18,2)`. Audit `EventType` is required, max 40 (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L31-L113). Domain event lists are ignored by EF (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L66) (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L88).
+`OfflineCPADbContext` is the EF Core model. Sets are `Accounts`, `Transactions`, `JournalEntries`, `Periods`, `Postings`, `LedgerAuditRecords`, `BookSettings`, `MileageLog`, `Vendors`, and `VendorPayments` (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L6-L24). Account `Code` is required, max 50, and unique. Posting `Amount` is `numeric(18,2)`. Audit `EventType` is required, max 40 (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L31-L113). Domain event lists are ignored by EF (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L66) (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L88).
 
 ## Stores
 
@@ -37,6 +38,8 @@ Two stores can sit behind this model. With `ConnectionStrings:DefaultConnection`
 `TripsAndExpenses` adds `Destination`, `StartingPoint`, `Vehicle`, `SourcePaperId` and `IsPersonal` to the mileage log, and creates the `Expenses` table with `CreditAccountId`, in both stores (repo: OfflineCPA/src/Infrastructure/Migrations/20261203124912_TripsAndExpenses.cs#L1-L40). See [[trips-and-expenses]].
 
 `Vendors` creates the vendor table: name, the 1099 flag, tax ID kind, last four, fingerprint, and the sealed tax ID. The fingerprint index is not unique (repo: OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs#L14-L35) (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L114-L122).
+
+`Release2` adds nullable `LockedAtUtc` to `Periods` and creates the `VendorPayments` link table with a unique index on `LedgerEntryId`, in both stores (repo: OfflineCPA/src/Infrastructure/Migrations/20261203160613_Release2.cs) (repo: OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261203160634_Release2.cs). See [[ledger]] and [[vendors]].
 
 `TaxLineIds` adds `TaxLineId`, `IsMeals`, the mileage log table, and the book settings table. It copies each old tax line number to a 1120-S line ID, then drops `TaxFormLine` (repo: OfflineCPA/src/Infrastructure/Migrations/20261127185050_TaxLineIds.cs#L56-L79). `Down` restores the column; travel and meals come back as other deductions (repo: OfflineCPA/src/Infrastructure/Migrations/20261127185050_TaxLineIds.cs#L113-L139). See [[tax-maps]].
 

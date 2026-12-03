@@ -1,15 +1,15 @@
 ---
 checked:
-  OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: ccc0efe4536b10e8bba60d492033c530a2ac1466
+  OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 4f2df01b4be497d0dae9157040106fda8158d19d
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: 05d1968589c9e9fbbce4a99cc5316a406f19063e
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: 7a503963374e18376d00fbeebd049f72a72bd08c
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 7b2b145144f849988b8a0081707daf6da86fe181
   OfflineCPA/src/Infrastructure/Services/CsvStatementImporter.cs: 694dde98371cc72074c90d97a415fe5f7d300d80
   OfflineCPA/src/Application/Imports/ImportUseCases.cs: ebf042aa23c3d06c4bc0876ef6687a4ff6c544f5
-  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 9e24bef885ca5a40c0af18f0a954d67e95e63ba1
+  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 382eac5e6283f46fe1de33c46c7841f93fe2f776
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
-  OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: c37ba0861370c064347451cfb83c09074ebb3fcd
+  OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: 366c4a947cb7680511767b6b69ffb48bbba35bd9
   OfflineCPA/src/Domain/Entities/StagedRow.cs: ac9b99c78eb91a6da2ac50ca72891c2781ac0f51
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportFlowTests.cs: 60c9319b1a88e20d1eca0c90b1d7a997606e11c3
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
