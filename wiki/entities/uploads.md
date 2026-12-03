@@ -5,9 +5,10 @@ checked:
   OfflineCPA/src/Application/Uploads/StoredUpload.cs: d0f89183d09d583b499dbb4352993efda461b885
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Infrastructure/Options/UploadOptions.cs: fc001e7133419e9f39b450e2ec17defc33b9f264
-  OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: ed5597384422c563393b95422f981c2d9dfd9d7b
+  OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: 1c5a6e487b7ebceea2f3731b9c6a973ed8f160fa
   OfflineCPA/src/Infrastructure/Vault/VaultModule.cs: c2262c2a53bcd338af103e0879133fdcea1a6212
-  OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 0b5148f920a80d068e3b0b98aba8e95c5403318e
+  OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 871d56e3483c44a9d572e8d4bf9eb6c796292899
+  OfflineCPA/src/Backend/Endpoints/BackupEndpoints.cs: 749f4d9d265a1ef0d225dcd0831e184b8f939153
   OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 8eebefad33f134ade84e8f918dda3c647dbe3be3
   OfflineCPA/src/Application/Uploads/PurgeOriginals.cs: 0be9488eb3fbae8596b74925e8332eb09fe16df1
   OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
@@ -41,6 +42,8 @@ Files are sealed with AES-256-GCM: nonce, tag, ciphertext, with the file name au
 ## Changing the passphrase
 
 A change opens the data key with the current passphrase and seals it again under the new one, which needs at least 12 characters. No stored document is touched (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L73-L92). On the first unlock of a version 1 vault, its passphrase key becomes the data key, so no document is encrypted again (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L284-L293). `vault.json` is written to a temporary file, flushed, then renamed over the old one (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L365-L375).
+
+A passphrase change or recovery also records `LastPassphraseChangeAtUtc` in the book settings, so the Backups tab can say older backups still open with the old passphrase (repo: OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs#L104-L121). For backups, the vault exposes `CurrentDataKey()` while unlocked and the static `OpenKeySlots(settingsJson, secret, recovery)` to open a backup's own copy of `vault.json` (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L487-L520). See [[backups]].
 
 A change does not replace the data key. Someone who has an older copy of `vault.json` and the passphrase it was made with can still recover that key. For a vault upgraded from version 1, the old passphrase and the old salt are enough. (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L284-L293) (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L348-L362)
 

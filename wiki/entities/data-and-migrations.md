@@ -1,11 +1,11 @@
 ---
 checked:
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 4222fb4a7b1cdcae3004c17f953d68b4b3e08429
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 1e685b5a9118cb505c5ecc1fcbe097f3a39389c5
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs: eb9d9a85324ec58feec91a70cb926d375c48342b
   OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs: e9a88657b2bea914a76921239982eba4df689c19
   OfflineCPA/src/Infrastructure/Migrations/20261127135749_CardBalanceAndDiscard.cs: f722d2f1aa50070d35441554477d14bcda624505
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 3cb0c254118d7df61540a670dad51a0f059f9bf8
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 225e9f7f80cfc2f35b9735d79cc82121acbfae04
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 4b31f63e710a02b0af061c922419729cdfc3cf06
   OfflineCPA/src/Infrastructure/Migrations/20261127054233_StatementImport.cs: b1a5dc047d31c5c85b864e2fddc5f23f3cf8d2c4
   OfflineCPA/src/Infrastructure/Data/ImportConfigurations.cs: dcab12a9e4ec604cd77ac8fa57b7892344848e0d
@@ -16,6 +16,10 @@ checked:
   OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261203175831_Release2.cs: 85296f733f2be8d5070a2f733f1b1003d4c46f9f
   OfflineCPA/src/Infrastructure/Migrations/20261127185050_TaxLineIds.cs: 02788d132741c47b24d2ac28336dfd1dfb4ff246
   docs/ledger.md: 2eba6c35c8c780c81a1572e5362ff66584445921
+  OfflineCPA/src/Domain/Entities/BookSettings.cs: 727c3cb0248fab78af9ef99cbd60cb267060b663
+  OfflineCPA/src/Infrastructure/Data/EfBookSettingsStore.cs: a411f3430bcc6128d6816cef4acfa067294a8036
+  OfflineCPA/src/Infrastructure/Migrations/20261203190359_BackupSettings.cs: 3b4235d2e2a4d096407ce4459992ad2d92ca5f87
+  OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261203190404_BackupSettings.cs: 3a72271cad1f717bc8d4c306738bb24016d79068
 ---
 # Data and migrations
 
@@ -44,6 +48,8 @@ Two stores can sit behind this model. With `ConnectionStrings:DefaultConnection`
 `TaxLineIds` adds `TaxLineId`, `IsMeals`, the mileage log table, and the book settings table. It copies each old tax line number to a 1120-S line ID, then drops `TaxFormLine` (repo: OfflineCPA/src/Infrastructure/Migrations/20261127185050_TaxLineIds.cs#L56-L79). `Down` restores the column; travel and meals come back as other deductions (repo: OfflineCPA/src/Infrastructure/Migrations/20261127185050_TaxLineIds.cs#L113-L139). See [[tax-maps]].
 
 The migration keeps the meals flag: old value 21 sets `IsMeals`, and `Down` brings 21 back (repo: OfflineCPA/src/Infrastructure/Migrations/20261127185050_TaxLineIds.cs#L76) (repo: OfflineCPA/src/Infrastructure/Migrations/20261127185050_TaxLineIds.cs#L132).
+
+`BackupSettings` adds the backup folder, last backup time, reminder days, snooze, tip and passphrase-change columns to `BookSettings`, in both stores (repo: OfflineCPA/src/Infrastructure/Migrations/20261203190359_BackupSettings.cs#L1-L40) (repo: OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261203190404_BackupSettings.cs#L1-L40). See [[backups]].
 
 ## Change it safely
 

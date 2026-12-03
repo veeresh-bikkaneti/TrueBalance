@@ -11,10 +11,10 @@ checked:
   OfflineCPA/src/Application/Ledger/PostEntry.cs: 217aa96c2eb36a46c284a071ff1002b382aab670
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: 665601117957cf54098fa1a016081635d485de52
   OfflineCPA/src/Application/Ledger/LockPeriod.cs: 833e569f4f81c885c9e12ac0fba0a33822b74f06
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 186fab3ccee75e8132654ad3554b8f175b55eeaf
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 665bd731432a20ced6b326b434a8c548e65b7d43
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs: 2acbc125af3c0bb70537d24866961e3bf0b47815
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 3cb0c254118d7df61540a670dad51a0f059f9bf8
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 225e9f7f80cfc2f35b9735d79cc82121acbfae04
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
 ---
 # Ledger
