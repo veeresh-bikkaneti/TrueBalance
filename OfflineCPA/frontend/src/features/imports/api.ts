@@ -87,10 +87,6 @@ export function previewLayout(batchId: string) {
   return api<LayoutPreview>(`/imports/${batchId}/layout-preview`);
 }
 
-export function saveProfile(body: { bankName: string; columns: ProfileColumns }) {
-  return api<{ saved: boolean }>('/imports/profiles', { method: 'PUT', body });
-}
-
 export function importBatch(batchId: string, body: { bankAccountId: string; bankName: string; layout: LayoutBody }) {
   return api<{ rows: number }>(`/imports/${batchId}/import`, { method: 'POST', body });
 }

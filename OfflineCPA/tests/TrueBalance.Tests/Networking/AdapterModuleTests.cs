@@ -31,8 +31,8 @@ public class AdapterModuleTests
         using var provider = services.BuildServiceProvider();
         Assert.IsType<Infrastructure.Networking.LocalNetworkGate>(provider.GetRequiredService<INetworkGate>());
         Assert.Equal(
-            new[] { "CsvStatementImporter", "OfxStatementImporter", "PdfFileParser" },
-            provider.GetServices<IStatementImporter>().Select(i => i.GetType().Name));
+            new[] { "CsvPaperReader", "DocxPaperReader", "HtmlPaperReader", "OfxPaperReader", "PdfPaperReader", "TxtPaperReader" },
+            provider.GetServices<Application.Papers.Ports.IPaperReader>().Select(i => i.GetType().Name).OrderBy(n => n, StringComparer.Ordinal));
         Assert.IsType<Infrastructure.Vault.EncryptedFileVault>(provider.GetRequiredService<IDocumentVault>());
         Assert.IsType<Infrastructure.Reporting.ReportFileExporter>(provider.GetRequiredService<IReportExporter>());
         Assert.IsType<Infrastructure.Reporting.CpaPacketExporter>(provider.GetRequiredService<ICpaPacketExporter>());
@@ -52,6 +52,9 @@ public class AdapterModuleTests
             {
                 "Infrastructure.Data",
                 "Infrastructure.Networking",
+                "Infrastructure.Papers.Kinds",
+                "Infrastructure.Papers.Readers",
+                "Infrastructure.Papers.Templates",
                 "Infrastructure.Pii",
                 "Infrastructure.Reporting",
                 "Infrastructure.Services",

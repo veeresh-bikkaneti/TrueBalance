@@ -263,7 +263,7 @@ function Recover({ onBack, onReset }: { onBack: () => void; onReset: () => void 
 }
 
 function OpenBooks({ routes, makeNewCode }: { routes: readonly Route[]; makeNewCode: boolean }) {
-  const next = routes.find((item) => item.step === 3);
+  const next = routes.find((item) => item.path === '/intake');
   const nextHref = next ? `#${next.path}` : '#/folder';
   const [current, setCurrent] = useState('');
   const [nextPass, setNextPass] = useState('');

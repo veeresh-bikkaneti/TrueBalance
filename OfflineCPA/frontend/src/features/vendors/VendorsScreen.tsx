@@ -24,7 +24,7 @@ export function VendorsScreen({ routes }: { routes: readonly Route[] }) {
 }
 
 function Locked({ routes }: { routes: readonly Route[] }) {
-  const step2 = routes.find((item) => item.step === 2);
+  const step2 = routes.find((item) => item.path === '/vault');
   const href = step2 ? `#${step2.path}` : '#/vault';
   return (
     <section>

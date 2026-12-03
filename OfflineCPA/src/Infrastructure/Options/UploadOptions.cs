@@ -9,7 +9,7 @@ public class UploadOptions
     public long MaxBytes { get; set; } = 20 * 1024 * 1024;
 
     public List<string> AllowedExtensions { get; set; } =
-        new() { ".csv", ".ofx", ".qfx", ".pdf", ".png", ".jpg", ".jpeg" };
+        new() { ".csv", ".ofx", ".qfx", ".pdf", ".png", ".jpg", ".jpeg", ".docx", ".html", ".htm", ".txt" };
 
     public List<string> AllowedContentTypes { get; set; } =
         new()
@@ -20,6 +20,9 @@ public class UploadOptions
             "application/qfx",
             "application/pdf",
             "image/png",
-            "image/jpeg"
+            "image/jpeg",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "text/html",
+            "text/plain"
         };
 }

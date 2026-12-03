@@ -49,12 +49,44 @@ public sealed class EfImportStore(OfflineCPADbContext db) : IImportStore
     public Task<AccountType?> FindAccountTypeAsync(Guid accountId, CancellationToken ct = default)
         => db.Accounts.Where(a => a.Id == accountId).Select(a => (AccountType?)a.Type).FirstOrDefaultAsync(ct);
 
-    public Task<CsvMappingProfile?> FindProfileAsync(string bankName, CancellationToken ct = default)
-        => db.CsvMappingProfiles.FirstOrDefaultAsync(p => p.BankName == bankName, ct);
+    // The old CsvMappingProfiles table is gone: profiles live in PaperTemplates
+    // (kind "statement"). Profiles handed out are remembered so a later save
+    // writes their changes back into the template row.
+    private readonly Dictionary<CsvMappingProfile, PaperTemplate> _profiles = new();
+
+    public async Task<CsvMappingProfile?> FindProfileAsync(string bankName, CancellationToken ct = default)
+    {
+        var template = await db.PaperTemplates
+            .FirstOrDefaultAsync(t => t.KindId == CsvProfileTemplates.StatementKindId && t.Name == bankName, ct);
+        if (template is null)
+        {
+            return null;
+        }
+
+        var profile = CsvProfileTemplates.ToProfile(template);
+        _profiles[profile] = template;
+        return profile;
+    }
 
     public async Task AddProfileAsync(CsvMappingProfile profile, CancellationToken ct = default)
-        => await db.CsvMappingProfiles.AddAsync(profile, ct);
+    {
+        var template = new PaperTemplate
+        {
+            Name = profile.BankName,
+            KindId = CsvProfileTemplates.StatementKindId,
+            Format = PaperFormat.Csv
+        };
+        await db.PaperTemplates.AddAsync(template, ct);
+        _profiles[profile] = template;
+    }
 
-    public Task SaveChangesAsync(CancellationToken ct = default)
-        => db.SaveChangesAsync(ct);
+    public async Task SaveChangesAsync(CancellationToken ct = default)
+    {
+        foreach (var (profile, template) in _profiles)
+        {
+            CsvProfileTemplates.ApplyToTemplate(profile, template);
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
 }

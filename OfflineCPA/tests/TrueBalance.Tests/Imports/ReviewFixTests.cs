@@ -2,6 +2,7 @@ using Application.Interfaces;
 using Backend.Services;
 using Infrastructure;
 using Infrastructure.Data;
+using Infrastructure.Papers.Readers;
 using Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -92,7 +93,7 @@ public sealed class ReviewFixTests : IDisposable
     public async Task Pdf_running_balance_is_not_read_as_the_amount()
     {
         await Task.CompletedTask;
-        var row = Assert.Single(PdfFileParser.ParseText("01/05/2026 Fake Vendor 1 -4.50 995.50").Rows);
+        var row = Assert.Single(ReaderStatementImporter.ParsePdfText("01/05/2026 Fake Vendor 1 -4.50 995.50").Rows);
         Assert.Equal(-4.50m, row.Amount);
         Assert.Equal(995.50m, row.Balance);
         Assert.Equal("Fake Vendor 1", row.Description);
@@ -106,7 +107,7 @@ public sealed class ReviewFixTests : IDisposable
     public async Task Negative_debits_follow_the_file_convention(string body, double[] expected)
     {
         var path = Write("d.csv", "date,description,debit,credit\n" + body);
-        var parsed = await new CsvStatementImporter().ParseAsync(new MemoryStream(File.ReadAllBytes(path)), null);
+        var parsed = await new ReaderStatementImporter(new CsvPaperReader(), ".csv").ParseAsync(new MemoryStream(File.ReadAllBytes(path)), null);
         Assert.Equal(expected.Select(v => (decimal)v), parsed.Rows.Select(r => r.Amount));
     }
 
@@ -115,6 +116,6 @@ public sealed class ReviewFixTests : IDisposable
     {
         const string One = "<STMTRS><STMTTRN><DTPOSTED>20260615<TRNAMT>1.00</STMTTRN></STMTRS>";
         var path = Write("m.ofx", One + One.Replace("STMTRS", "CCSTMTRS"));
-        await Assert.ThrowsAsync<StatementParseException>(() => new OfxStatementImporter().ParseAsync(new MemoryStream(File.ReadAllBytes(path)), null));
+        await Assert.ThrowsAsync<StatementParseException>(() => new ReaderStatementImporter(new OfxPaperReader(), ".ofx").ParseAsync(new MemoryStream(File.ReadAllBytes(path)), null));
     }
 }

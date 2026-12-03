@@ -1,23 +1,37 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import type { Route } from '../shared/route';
+
 import { resetVaultStatusForTests } from '../shared/vaultStatus';
+
 import { Shell } from './Shell';
 
-const route = (path: string, label: string, order: number, step?: number): Route => ({
+const route = (
+  path: string,
+  label: string,
+  order: number,
+  section: 'main' | 'setup',
+  badge?: Route['badge'],
+): Route => ({
   path,
   label,
   order,
-  step,
+  section,
+  icon: () => null,
+  badge,
   component: () => <h2>{label} screen</h2>,
 });
 
-// Handed over out of order on purpose. "/notes" has no step, so it stays off the path.
-const routes = [
-  route('/third', 'Third step', 30, 3),
-  route('/', 'Home', 0),
-  route('/first', 'First step', 10, 1),
-  route('/notes', 'Notes', 40),
+// Handed over out of order on purpose, with gaps so new routes fit between.
+const routes: Route[] = [
+  route('/third', 'Third', 30, 'main'),
+  route('/', 'Home', 0, 'main', () => <span className="badge">7</span>),
+  route('/first', 'First', 10, 'main'),
+  route('/notes', 'Notes', 40, 'main'),
+  route('/lock', 'Lock and privacy', 200, 'setup'),
+  route('/books', 'Books', 100, 'setup'),
 ];
 
 const goTo = (hash: string) =>
@@ -25,6 +39,9 @@ const goTo = (hash: string) =>
     window.location.hash = hash;
     window.dispatchEvent(new HashChangeEvent('hashchange'));
   });
+
+const vaultResponse = (created: boolean, unlocked: boolean) =>
+  new Response(JSON.stringify({ created, unlocked }), { status: 200 });
 
 beforeEach(() => {
   resetVaultStatusForTests();
@@ -37,56 +54,81 @@ afterEach(() => {
   window.location.hash = '';
 });
 
-describe('Shell path', () => {
-  it('shows all six steps, and a feature with step 3 appears third', () => {
+describe('Shell menu', () => {
+  it('shows every route in the left menu, with the setup routes under a Setup group label', () => {
     render(<Shell routes={routes} />);
 
-    const items = within(screen.getByRole('navigation', { name: 'Setup path' })).getAllByRole('listitem');
-    expect(items).toHaveLength(6);
-    expect(items[2].textContent).toContain('Third step');
-    expect(items[0].textContent).toContain('First step');
+    const nav = screen.getByRole('navigation', { name: 'Menu' });
+    for (const label of ['Home', 'First', 'Third', 'Notes', 'Books', 'Lock and privacy']) {
+      expect(within(nav).getByRole('link', { name: new RegExp(label) })).toBeTruthy();
+    }
+    expect(within(nav).getByText('Setup')).toBeTruthy();
+    // Main routes come first, setup routes after the group label.
+    const labels = within(nav).getAllByRole('link').map((link) => link.textContent);
+    expect(labels).toEqual(['Home7', 'First', 'Third', 'Notes', 'Books', 'Lock and privacy']);
   });
 
-  it('marks steps with no feature as not available, and keeps a screen with no step off the path', () => {
-    render(<Shell routes={routes} />);
-
-    const nav = screen.getByRole('navigation', { name: 'Setup path' });
-    expect(within(nav).getAllByText('Not available yet')).toHaveLength(4);
-    expect(within(nav).queryByText('Notes')).toBeNull();
-    expect(within(nav).queryByText('Home')).toBeNull();
-  });
-
-  it('marks the current step with aria-current="step" and ticks the steps before it', () => {
+  it('marks the current menu item with aria-current="page" on the accent pill', () => {
     render(<Shell routes={routes} />);
     goTo('#/third');
 
-    const current = screen.getByRole('link', { name: /Third step/ });
-    expect(current.getAttribute('aria-current')).toBe('step');
-    expect(screen.getByRole('link', { name: /First step/ }).className).toContain('done');
-    expect(current.className).not.toContain('done');
+    const nav = screen.getByRole('navigation', { name: 'Menu' });
+    const link = within(nav).getByRole('link', { name: /Third/ });
+    expect(link.getAttribute('aria-current')).toBe('page');
+    expect(link.className).toContain('menu-item');
   });
 
-  it('keeps every step link reachable by keyboard', () => {
+  it('renders the badge count inside its menu item', () => {
     render(<Shell routes={routes} />);
 
-    const links = within(screen.getByRole('navigation', { name: 'Setup path' })).getAllByRole('link');
-    expect(links).toHaveLength(2);
-    links.forEach((link) => expect(link.getAttribute('tabindex')).toBeNull());
+    const nav = screen.getByRole('navigation', { name: 'Menu' });
+    const home = within(nav).getByRole('link', { name: /Home/ });
+    expect(within(home).getByText('7').className).toContain('badge');
   });
 
-  it('adds the load-in motion class only when reduced motion is not requested', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
-    const { container, unmount } = render(<Shell routes={routes} />);
-    expect(container.querySelector('.load-in')).toBeNull();
-    unmount();
+  it('keeps every menu link reachable by keyboard', () => {
+    render(<Shell routes={routes} />);
 
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    const motion = render(<Shell routes={routes} />);
-    expect(motion.container.querySelector('.load-in')).not.toBeNull();
+    within(screen.getByRole('navigation', { name: 'Menu' }))
+      .getAllByRole('link')
+      .forEach((link) => expect(link.getAttribute('tabindex')).toBeNull());
   });
 
-  it('shows the footer that a feature passes, and hides the network count it leaves out', () => {
-    const withFooter: Route = { ...route('/first', 'First step', 10, 1), footer: { networkCalls: 0 } };
+  it('folds the menu behind the menu button, which toggles it open', () => {
+    render(<Shell routes={routes} />);
+
+    const nav = screen.getByRole('navigation', { name: 'Menu' });
+    const button = screen.getByRole('button', { name: 'Menu' });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(nav.className).not.toContain('open');
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(nav.className).toContain('open');
+  });
+});
+
+describe('Shell canvas', () => {
+  it('shows step pills for the multi-step section, with the current one marked', () => {
+    render(<Shell routes={routes} />);
+    goTo('#/third');
+
+    const steps = screen.getByRole('list', { name: 'Steps in this section' });
+    expect(within(steps).getAllByRole('listitem')).toHaveLength(4);
+    const current = within(steps).getByRole('link', { name: 'Third' });
+    expect(current.getAttribute('aria-current')).toBe('step');
+    expect(within(steps).getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBeNull();
+  });
+
+  it('shows the page heading in the current route and its one-line explanation', () => {
+    render(<Shell routes={routes} />);
+    goTo('#/lock');
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Lock and privacy' })).toBeTruthy();
+    expect(screen.getByText('Set up and lock your books before you start.')).toBeTruthy();
+  });
+
+  it('shows the footer a route passes, and hides the network count it leaves out', () => {
+    const withFooter: Route = { ...route('/first', 'First', 10, 'main'), footer: { networkCalls: 0 } };
     render(<Shell routes={[withFooter]} />);
     goTo('#/first');
 
@@ -94,16 +136,59 @@ describe('Shell path', () => {
     expect(screen.getByText('Network calls: 0')).toBeTruthy();
   });
 
-  it('shows Books locked until a status read says they are open', async () => {
-    const locked = render(<Shell routes={routes} />);
-    const seal = screen.getByRole('group', { name: 'Status' });
-    const mark = within(seal).getByText('Books: locked');
-    expect(mark.className).toContain('lock');
-    locked.unmount();
+  it('puts Back and Continue on the action bar for the flow steps', () => {
+    render(<Shell routes={routes} />);
+    goTo('#/third');
+
+    expect(screen.getByRole('link', { name: /Back/ }).getAttribute('href')).toBe('#/first');
+    expect(screen.getByRole('link', { name: /Continue/ }).getAttribute('href')).toBe('#/notes');
+    expect(screen.getByText(/Esc back/)).toBeTruthy();
+  });
+});
+
+describe('Shell status and first run', () => {
+  it('shows the offline chip, and Books locked until a status read says unlocked', async () => {
+    const first = render(<Shell routes={routes} />);
+    const status = screen.getByRole('group', { name: 'Status' });
+    expect(within(status).getByText('Offline · 0 network calls')).toBeTruthy();
+    expect(within(status).getByText('Books locked')).toBeTruthy();
+    first.unmount();
 
     resetVaultStatusForTests();
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ created: true, unlocked: true }), { status: 200 })));
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => vaultResponse(true, true)));
     render(<Shell routes={routes} />);
-    expect(await screen.findByText('Books: open')).toBeTruthy();
+    expect(await screen.findByText('Books unlocked')).toBeTruthy();
+  });
+
+  it('opens on the setup books screen until the books are set up', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => vaultResponse(false, false)));
+    render(<Shell routes={routes} />);
+
+    await waitFor(() => expect(window.location.hash).toBe('#/books'));
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(await screen.findByRole('heading', { name: 'Books screen' })).toBeTruthy();
+  });
+
+  it('opens on the lock screen while the books exist but are locked', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => vaultResponse(true, false)));
+    render(<Shell routes={routes} />);
+
+    await waitFor(() => expect(window.location.hash).toBe('#/lock'));
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(await screen.findByRole('heading', { name: 'Lock and privacy screen' })).toBeTruthy();
+  });
+
+  it('lets the reader navigate once the books are unlocked', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => vaultResponse(true, true)));
+    render(<Shell routes={routes} />);
+    goTo('#/third');
+
+    expect(await screen.findByText('Books unlocked')).toBeTruthy();
+    expect(window.location.hash).toBe('#/third');
+    expect(screen.getByRole('heading', { name: 'Third screen' })).toBeTruthy();
   });
 });

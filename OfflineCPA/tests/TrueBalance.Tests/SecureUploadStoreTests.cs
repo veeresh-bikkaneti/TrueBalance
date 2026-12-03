@@ -101,6 +101,6 @@ public class SecureUploadStoreTests : IDisposable
         var store = CreateStore();
 
         await Assert.ThrowsAsync<InvalidUploadException>(
-            () => store.SaveAsync(Content("a,b\n1,2\n"), 8, "statement.csv", "text/html"));
+            () => store.SaveAsync(Content("a,b\n1,2\n"), 8, "statement.csv", "application/x-msdownload"));
     }
 }

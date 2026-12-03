@@ -1,90 +1,40 @@
-/* Step 6. Colors come only from the theme tokens. */
-.vendor-open,
-.vendor-form,
-.vendor-edit {
-  display: grid;
-  gap: 14px;
-}
-.vendor-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.vendor-table th,
-.vendor-table td {
-  text-align: left;
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--rule);
-  vertical-align: top;
-}
+/* 1099 vendors screen. Colors come only from the theme tokens (docs/design/app-theme.md). */
+.vendor-open, .vendor-form, .vendor-edit { display: grid; gap: 14px; }
+.vendor-table { width: 100%; border-collapse: collapse; }
+.vendor-table th, .vendor-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .vendor-table th {
-  font-family: var(--mono);
-  font-size: 0.74rem;
-  letter-spacing: 0.06em;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
-  font-weight: 400;
+  font-weight: 500;
 }
-.vendor-field {
-  display: grid;
-  gap: 6px;
-  max-width: 24rem;
-}
-.vendor-field label,
-.vendor-tick {
-  font-weight: 600;
-}
-.vendor-field input,
-.vendor-field select {
+.vendor-field { display: grid; gap: 6px; max-width: 24rem; }
+.vendor-field label, .vendor-tick { font-weight: 600; }
+.vendor-field input, .vendor-field select {
   font: inherit;
-  padding: 6px 8px;
-  border: 1px solid var(--rule-strong);
-  border-radius: 3px;
-  background: var(--sheet);
+  padding: 7px 10px;
+  border: 1px solid var(--lineStrong);
+  border-radius: var(--r-btn);
+  background: var(--surface);
   color: var(--ink);
 }
-.vendor-tick {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.vendor-note,
-.vendor-hint {
-  color: var(--muted);
-  font-size: 0.85rem;
-  margin: 0;
-}
-.vendor-error {
-  color: var(--red);
-  margin: 0;
-}
-.vendor-form button,
-.vendor-edit button,
-.vendor-table button {
+.vendor-tick { display: flex; gap: 8px; align-items: center; }
+.vendor-note, .vendor-hint { color: var(--muted); font-size: 0.85rem; margin: 0; }
+.vendor-error { color: var(--bad); margin: 0; }
+.vendor-form button, .vendor-edit button, .vendor-table button {
   font: inherit;
   font-weight: 600;
   padding: 8px 16px;
-  border: 1px solid var(--green);
-  border-radius: 3px;
-  background: var(--green);
-  color: var(--sheet);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-btn);
+  background: var(--accent);
+  color: var(--accentInk);
   cursor: pointer;
   justify-self: start;
 }
-.vendor-table button {
-  padding: 4px 10px;
-}
-.vendor-form button:disabled,
-.vendor-edit button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-.vendor-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.vendor-actions .vendor-quiet {
-  background: var(--sheet);
-  color: var(--ink);
-  border-color: var(--rule-strong);
-}
+.vendor-table button { padding: 4px 10px; }
+.vendor-form button:disabled, .vendor-edit button:disabled { opacity: 0.6; cursor: not-allowed; }
+.vendor-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.vendor-actions .vendor-quiet { background: var(--surface); color: var(--ink); border-color: var(--lineStrong); }

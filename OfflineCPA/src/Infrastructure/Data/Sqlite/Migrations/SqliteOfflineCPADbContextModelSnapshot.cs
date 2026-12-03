@@ -75,79 +75,6 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.ToTable("BookSettings");
                 });
 
-            modelBuilder.Entity("Domain.Entities.CsvMappingProfile", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("AmountColumn")
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("AmountLayout")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("BalanceColumn")
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("BalanceMeaning")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("BankName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("CreditColumn")
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("DateColumn")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("DateFormat")
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("DebitColumn")
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.Property<bool>("DebitsCarryMinus")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("DescriptionColumn")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("IndicatorColumn")
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.Property<bool>("LayoutConfirmed")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("MoneyInMarker")
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("MoneyOutMarker")
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("BankName")
-                        .IsUnique();
-
-                    b.ToTable("CsvMappingProfiles");
-                });
-
             modelBuilder.Entity("Domain.Entities.ImportBatch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -296,6 +223,124 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("MileageLog");
+                });
+
+            modelBuilder.Entity("Domain.Entities.PaperRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Format")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("IdentifyStage")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("KindId")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("LayoutStage")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MaskStage")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("MaskedModelJson")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ReadStage")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ReadyStage")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SuggestedEvidenceJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SuggestedKindId")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SuggestedScore")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("TemplateId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KindId");
+
+                    b.HasIndex("TemplateId");
+
+                    b.ToTable("PaperRecords");
+                });
+
+            modelBuilder.Entity("Domain.Entities.PaperTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FieldMapJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Format")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("KindId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastUsedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("LayoutConfirmed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("LayoutFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OptionsJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TimesUsed")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KindId", "Format", "LayoutFingerprint");
+
+                    b.ToTable("PaperTemplates");
                 });
 
             modelBuilder.Entity("Domain.Entities.Period", b =>

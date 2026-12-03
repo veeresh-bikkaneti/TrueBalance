@@ -1,86 +1,188 @@
-import { useEffect, useSyncExternalStore } from 'react';
-import '../shared/theme.css';
-import type { Route } from '../shared/route';
-import { getVaultStatus, loadVaultStatus, subscribeVaultStatus } from '../shared/vaultStatus';
-import { NotFound } from './NotFound';
-import { PATH_STEPS } from './steps';
-import { useHashPath } from './useHashPath';
-import { usePrefersMotion } from './useMotion';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
-/** Layout, the six-step path and the sheet. It knows nothing about any particular screen. */
+import { api } from '../shared/api';
+
+import type { Route, RouteSection } from '../shared/route';
+
+import { AppMark } from '../shared/icons';
+
+import { getVaultStatus, loadVaultStatus, subscribeVaultStatus } from '../shared/vaultStatus';
+
+import { NotFound } from './NotFound';
+
+import { useHashPath } from './useHashPath';
+
+interface BooksSettings {
+  kinds: { kind: string; label: string }[];
+  current: { kind: string; taxYear: number } | null;
+}
+
+/** "Sole proprietor · 2026" in the title bar, once the books exist. Empty until a read succeeds. */
+function useBooksMeta(): string | null {
+  const [meta, setMeta] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    api<BooksSettings>('/books/settings')
+      .then((data) => {
+        const current = data.current;
+        if (!active || !current) return;
+        const label = data.kinds.find((kind) => kind.kind === current.kind)?.label ?? current.kind;
+        setMeta(`${label} · ${current.taxYear}`);
+      })
+      .catch(() => {
+        // No books yet, or the read failed: the title bar just leaves the meta out.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return meta;
+}
+
+/** The one-line explanation under the page heading, per menu section. */
+const LEDE: Record<RouteSection, string> = {
+  main: 'Your books and papers, kept on this computer.',
+  setup: 'Set up and lock your books before you start.',
+};
+
+/** Layout, title bar, left menu and work canvas. It knows nothing about any particular screen. */
 export function Shell({ routes }: { routes: readonly Route[] }) {
   const path = useHashPath();
-  const motion = usePrefersMotion();
   const books = useSyncExternalStore(subscribeVaultStatus, getVaultStatus, getVaultStatus);
+  const meta = useBooksMeta();
+  const [menuOpen, setMenuOpen] = useState(false);
+
   useEffect(() => {
     void loadVaultStatus();
   }, []);
+
   const sorted = [...routes].sort((a, b) => a.order - b.order);
   const current = sorted.find((route) => route.path === path);
+  const main = sorted.filter((route) => route.section === 'main');
+  const setup = sorted.filter((route) => route.section === 'setup');
+  // First-run order: the setup screen with the lowest order sets the books up, the highest locks them.
+  const booksRoute = setup[0];
+  const lockRoute = setup[setup.length - 1] ?? booksRoute;
+
+  useEffect(() => {
+    if (!books.loaded || !booksRoute) return;
+    if (!books.created && current?.path !== booksRoute.path) {
+      window.location.hash = booksRoute.path;
+    } else if (books.created && !books.unlocked && current?.path !== lockRoute.path) {
+      window.location.hash = lockRoute.path;
+    }
+  }, [books, booksRoute, lockRoute, current]);
+
+  // The steps of the flow the current screen belongs to: every route in its section.
+  const flow = current ? sorted.filter((route) => route.section === current.section) : [];
+  const flowIndex = flow.findIndex((route) => route.path === path);
+  const next = flowIndex >= 0 ? flow[flowIndex + 1] : undefined;
+  const back = flowIndex > 0 ? flow[flowIndex - 1] : sorted[0]?.path === path ? undefined : sorted[0];
+
+  useEffect(() => {
+    if (!back) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') window.location.hash = back.path;
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [back]);
+
   const Screen = current?.component;
-  const currentStep = current?.step;
 
   return (
-    <div className={motion ? 'wrap load-in' : 'wrap'}>
-      <header className="masthead">
-        <div>
-          <h1>TrueBalance</h1>
-          <p className="lede">
-            Bookkeeping that stays on this computer. TrueBalance is a Windows app on your PC. No account, no uploads,
-            no AI, and it works with the internet off.
-          </p>
+    <div className="app">
+      <header className="titlebar">
+        <div className="brand">
+          <AppMark />
+          <span className="brand-name">TrueBalance</span>
+          {meta && <span className="brand-meta mono">{meta}</span>}
         </div>
-        <div className="seal" role="group" aria-label="Status">
-          <span>Windows app, this PC</span>
-          <span>Internet: not used</span>
-          <span className={books.unlocked ? undefined : 'lock'}>{books.unlocked ? 'Books: open' : 'Books: locked'}</span>
+        <div className="chips" role="group" aria-label="Status">
+          <span className="chip">
+            <span className="dot dot-ok" />
+            Offline · 0 network calls
+          </span>
+          <span className="chip">
+            <span className={books.unlocked ? 'dot dot-ok' : 'dot dot-locked'} />
+            {books.unlocked ? 'Books unlocked' : 'Books locked'}
+          </span>
         </div>
+        <button type="button" className="menu-btn" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
+          Menu
+        </button>
       </header>
 
-      <nav aria-label="Setup path">
-        <ol className="path">
-          {PATH_STEPS.map((step) => {
-            const feature = sorted.find((route) => route.step === step.n);
-            const isCurrent = feature !== undefined && feature.path === path;
-            const done = currentStep !== undefined && step.n < currentStep;
-            const inner = (
-              <>
-                <span className="n">{step.n}</span>
-                <b>{feature?.label ?? step.label}</b>
-                <small>{feature ? step.small : 'Not available yet'}</small>
-              </>
-            );
-            return (
-              <li key={step.n}>
-                {feature ? (
-                  <a
-                    href={`#${feature.path}`}
-                    className={done ? 'done' : undefined}
-                    aria-current={isCurrent ? 'step' : undefined}
-                  >
-                    {inner}
-                  </a>
-                ) : (
-                  <span className="na" aria-disabled="true">
-                    {inner}
-                  </span>
-                )}
-              </li>
-            );
-          })}
+      <nav aria-label="Menu" className={menuOpen ? 'menu open' : 'menu'} onClick={() => setMenuOpen(false)}>
+        <ol>
+          {main.map((route) => (
+            <MenuItem key={route.path} route={route} current={route.path === path} />
+          ))}
+          {setup.length > 0 && <li className="menu-group">Setup</li>}
+          {setup.map((route) => (
+            <MenuItem key={route.path} route={route} current={route.path === path} />
+          ))}
         </ol>
       </nav>
 
-      <section className="sheet" aria-label="Screen">
-        <main>{Screen ? <Screen routes={sorted} /> : <NotFound />}</main>
-        {current?.footer && (
-          <footer className="sheet-foot">
-            <span>Stored: this PC, encrypted</span>
-            {current.footer.networkCalls !== undefined && <span>Network calls: {current.footer.networkCalls}</span>}
-            {current.footer.note && <span>{current.footer.note}</span>}
-          </footer>
+      <div className="canvas">
+        {flow.length > 1 && (
+          <ol className="steps" aria-label="Steps in this section">
+            {flow.map((route) => (
+              <li key={route.path}>
+                <a href={`#${route.path}`} aria-current={route.path === path ? 'step' : undefined}>
+                  {route.label}
+                </a>
+              </li>
+            ))}
+          </ol>
         )}
-      </section>
+        {current && (
+          <div className="page-head">
+            <h1 className="page-title">{current.label}</h1>
+            <p className="page-lede">{LEDE[current.section]}</p>
+          </div>
+        )}
+        <section className="panel" aria-label="Screen">
+          <main>{Screen ? <Screen routes={sorted} /> : <NotFound />}</main>
+          {current?.footer && (
+            <footer className="panel-foot">
+              <span>Stored: this PC, encrypted</span>
+              {current.footer.networkCalls !== undefined && <span>Network calls: {current.footer.networkCalls}</span>}
+              {current.footer.note && <span>{current.footer.note}</span>}
+            </footer>
+          )}
+        </section>
+        <div className="actionbar">
+          {back && (
+            <a className="btn btn-quiet" href={`#${back.path}`}>
+              Back{flowIndex > 0 ? ` to ${back.label}` : ''}
+            </a>
+          )}
+          <div className="action-right">
+            <span className="kbd-hints mono">Tab moves · Enter opens · Esc back</span>
+            {next && (
+              <a className="btn btn-primary" href={`#${next.path}`}>
+                Continue: {next.label}
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
+  );
+}
+
+function MenuItem({ route, current }: { route: Route; current: boolean }) {
+  const Icon = route.icon;
+  const Badge = route.badge;
+  return (
+    <li>
+      <a href={`#${route.path}`} className="menu-item" aria-current={current ? 'page' : undefined}>
+        <Icon />
+        <span className="menu-label">{route.label}</span>
+        {Badge ? <Badge /> : null}
+      </a>
+    </li>
   );
 }

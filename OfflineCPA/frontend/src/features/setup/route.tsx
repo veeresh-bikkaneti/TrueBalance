@@ -1,11 +1,15 @@
 import type { Route } from '../../shared/route';
+
+import { BooksIcon } from '../../shared/icons';
+
 import { SetupScreen } from './SetupScreen';
 
 export const route: Route = {
   path: '/setup',
-  label: 'Set up books',
-  order: 10,
-  step: 1,
+  label: 'Books',
+  order: 100,
+  section: 'setup',
+  icon: BooksIcon,
   footer: { networkCalls: 0, note: 'Not tax advice.' },
   component: SetupScreen,
 };

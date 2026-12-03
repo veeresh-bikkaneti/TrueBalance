@@ -1,82 +1,31 @@
-/* Step 2. Colors come only from the theme tokens. The countdown is text, so reduced motion needs no extra rule. */
-.vault-form,
-.vault-open,
-.vault-box {
-  display: grid;
-  gap: 14px;
-}
-.vault-box {
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  padding: 14px;
-  background: var(--sheet);
-}
-.vault-field {
-  display: grid;
-  gap: 6px;
-  max-width: 24rem;
-}
-.vault-field label,
-.vault-tick {
-  font-weight: 600;
-}
-.vault-field input,
-.vault-box input[type='password'] {
+/* Lock and privacy screen. Colors come only from the theme tokens (docs/design/app-theme.md). */
+.vault-form, .vault-open, .vault-box { display: grid; gap: 14px; }
+.vault-box { border: 1px solid var(--line); border-radius: var(--r-panel); padding: 16px; background: var(--surface2); }
+.vault-field { display: grid; gap: 6px; max-width: 24rem; }
+.vault-field label, .vault-tick { font-weight: 600; }
+.vault-field input, .vault-box input[type='password'] {
   font: inherit;
-  padding: 6px 8px;
-  border: 1px solid var(--rule-strong);
-  border-radius: 3px;
-  background: var(--sheet);
+  padding: 7px 10px;
+  border: 1px solid var(--lineStrong);
+  border-radius: var(--r-btn);
+  background: var(--surface);
   color: var(--ink);
 }
-.vault-hint,
-.vault-note {
-  color: var(--muted);
-  font-size: 0.85rem;
-  margin: 0;
-}
-.vault-error {
-  color: var(--red);
-  margin: 0;
-}
-.vault-form button,
-.vault-box button,
-.vault-bar button {
+.vault-hint, .vault-note { color: var(--muted); font-size: 0.85rem; margin: 0; }
+.vault-error { color: var(--bad); margin: 0; }
+.vault-form button, .vault-box button, .vault-bar button {
   font: inherit;
   font-weight: 600;
   padding: 8px 16px;
-  border: 1px solid var(--green);
-  border-radius: 3px;
-  background: var(--green);
-  color: var(--sheet);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-btn);
+  background: var(--accent);
+  color: var(--accentInk);
   cursor: pointer;
   justify-self: start;
 }
-.vault-form button:disabled,
-.vault-box button:disabled,
-.vault-bar button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-.vault-tick {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.vault-code {
-  margin: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--rule-strong);
-  border-radius: 3px;
-  background: var(--paper);
-}
-.vault-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: center;
-}
-.vault-bar a {
-  color: var(--green);
-  font-weight: 600;
-}
+.vault-form button:disabled, .vault-box button:disabled, .vault-bar button:disabled { opacity: 0.6; cursor: not-allowed; }
+.vault-tick { display: flex; gap: 8px; align-items: center; }
+.vault-code { margin: 0; padding: 10px 12px; border: 1px solid var(--lineStrong); border-radius: var(--r-btn); background: var(--bg2); }
+.vault-bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.vault-bar a { color: var(--accent); font-weight: 600; }

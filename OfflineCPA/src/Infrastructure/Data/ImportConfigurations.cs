@@ -34,23 +34,3 @@ public sealed class StagedRowConfiguration : IEntityTypeConfiguration<StagedRow>
         entity.HasIndex(e => e.MatchKey);
     }
 }
-
-public sealed class CsvMappingProfileConfiguration : IEntityTypeConfiguration<CsvMappingProfile>
-{
-    public void Configure(EntityTypeBuilder<CsvMappingProfile> entity)
-    {
-        entity.HasKey(e => e.Id);
-        entity.Property(e => e.BankName).IsRequired().HasMaxLength(100);
-        entity.HasIndex(e => e.BankName).IsUnique();
-        entity.Property(e => e.DateColumn).IsRequired().HasMaxLength(100);
-        entity.Property(e => e.DescriptionColumn).IsRequired().HasMaxLength(100);
-        entity.Property(e => e.AmountColumn).HasMaxLength(100);
-        entity.Property(e => e.DebitColumn).HasMaxLength(100);
-        entity.Property(e => e.CreditColumn).HasMaxLength(100);
-        entity.Property(e => e.BalanceColumn).HasMaxLength(100);
-        entity.Property(e => e.DateFormat).HasMaxLength(100);
-        entity.Property(e => e.IndicatorColumn).HasMaxLength(100);
-        entity.Property(e => e.MoneyInMarker).HasMaxLength(100);
-        entity.Property(e => e.MoneyOutMarker).HasMaxLength(100);
-    }
-}

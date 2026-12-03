@@ -1,18 +1,8 @@
-/* Setup screen styles. Colors come only from the theme tokens. */
-.setup-form,
-.setup-summary {
-  display: grid;
-  gap: 16px;
-}
-.setup-kinds {
-  border: 0;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
+/* Books setup screen. Colors come only from the theme tokens (docs/design/app-theme.md). */
+.setup-form, .setup-summary { display: grid; gap: 16px; }
+.setup-kinds { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; }
 .setup-kinds legend {
-  font-family: var(--mono);
+  font-family: var(--font-mono);
   font-size: 0.72rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -25,34 +15,22 @@
   gap: 10px;
   align-items: start;
   padding: 12px 14px;
-  border: 1px solid var(--rule-strong);
-  border-radius: 4px;
-  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface2);
   cursor: pointer;
 }
-.setup-card b,
-.setup-card small {
-  display: block;
-}
-.setup-card small,
-.setup-hint {
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-.setup-field {
-  display: grid;
-  gap: 6px;
-  max-width: 14rem;
-}
-.setup-field label {
-  font-weight: 600;
-}
+.setup-card:has(input:checked) { border-color: var(--accent); background: var(--accentSoft); }
+.setup-card b, .setup-card small { display: block; }
+.setup-card small, .setup-hint { color: var(--muted); font-size: 0.85rem; }
+.setup-field { display: grid; gap: 6px; max-width: 14rem; }
+.setup-field label { font-weight: 600; }
 .setup-field select {
   font: inherit;
-  padding: 6px 8px;
-  border: 1px solid var(--rule-strong);
-  border-radius: 3px;
-  background: var(--sheet);
+  padding: 7px 10px;
+  border: 1px solid var(--lineStrong);
+  border-radius: var(--r-btn);
+  background: var(--surface);
   color: var(--ink);
 }
 .setup-bar {
@@ -61,41 +39,22 @@
   gap: 12px;
   align-items: center;
   justify-content: space-between;
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--line);
   padding-top: 14px;
 }
-.setup-bar p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
+.setup-bar p { margin: 0; color: var(--muted); font-size: 0.85rem; }
 .setup-bar button {
   font: inherit;
   font-weight: 600;
   padding: 8px 16px;
-  border: 1px solid var(--green);
-  border-radius: 3px;
-  background: var(--green);
-  color: var(--sheet);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-btn);
+  background: var(--accent);
+  color: var(--accentInk);
   cursor: pointer;
 }
-.setup-bar button:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
-.setup-error {
-  color: var(--red);
-  margin: 0;
-}
-.setup-summary dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 8px 18px;
-  margin: 0;
-}
-.setup-summary dt {
-  color: var(--muted);
-}
-.setup-summary dd {
-  margin: 0;
-}
+.setup-bar button:disabled { opacity: 0.6; cursor: progress; }
+.setup-error { color: var(--bad); margin: 0; }
+.setup-summary dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0; }
+.setup-summary dt { color: var(--muted); }
+.setup-summary dd { margin: 0; }

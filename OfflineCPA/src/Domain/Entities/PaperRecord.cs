@@ -1,0 +1,42 @@
+using System.Text.Json.Serialization;
+using Domain.Enums;
+
+namespace Domain.Entities;
+
+[JsonConverter(typeof(JsonStringEnumConverter<PaperStageState>))]
+public enum PaperStageState
+{
+    NotReached,
+    Done,
+    /// <summary>Stopped for the person, shown amber.</summary>
+    NeedsYou,
+    Failed
+}
+
+/// <summary>
+/// One dropped paper in the inbox. The id is the vault document id. The masked
+/// model is JSON; raw file bytes stay sealed in the vault and never reach this row.
+/// </summary>
+public class PaperRecord
+{
+    public Guid Id { get; set; }
+    /// <summary>Sanitized and masked original file name.</summary>
+    public string FileName { get; set; } = string.Empty;
+    public PaperFormat Format { get; set; }
+    public PaperStageState ReadStage { get; set; } = PaperStageState.NotReached;
+    public PaperStageState MaskStage { get; set; } = PaperStageState.NotReached;
+    public PaperStageState IdentifyStage { get; set; } = PaperStageState.NotReached;
+    public PaperStageState LayoutStage { get; set; } = PaperStageState.NotReached;
+    public PaperStageState ReadyStage { get; set; } = PaperStageState.NotReached;
+    public string? SuggestedKindId { get; set; }
+    public int SuggestedScore { get; set; }
+    public string SuggestedEvidenceJson { get; set; } = "[]";
+    public string? KindId { get; set; }
+    public Guid? TemplateId { get; set; }
+    /// <summary>All, Needs you, Ready, Can't read.</summary>
+    public string Status { get; set; } = "Needs you";
+    /// <summary>A fixed sentence, or one naming a page or row only. Never a value from the file.</summary>
+    public string? ErrorMessage { get; set; }
+    public string? MaskedModelJson { get; set; }
+    public DateTime CreatedUtc { get; set; }
+}

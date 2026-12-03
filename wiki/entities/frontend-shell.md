@@ -3,20 +3,18 @@ checked:
   OfflineCPA/frontend/src/main.tsx: 3d7150da80e43e3650342aa4758fa8b74e95d6d6
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
   AGENTS.md: d4872b7b8ff1b9704748aee4d5756e10b01624ae
-  OfflineCPA/frontend/src/shared/route.ts: 21941430db3d97d017d87b933d43c7e747d5d149
-  OfflineCPA/frontend/src/features/home/route.tsx: cb99d97eb74140f42391fea28fb5c6d69c274529
-  OfflineCPA/frontend/src/shell/Shell.tsx: 192a9e20289e2c7465bdcb3e04cb00b6c08f63d8
-  OfflineCPA/frontend/src/shared/vaultStatus.ts: 4966e48a963b891cc4a0ebfab37f6c8824e3217d
-  OfflineCPA/frontend/src/features/vault/route.tsx: ad9a533bd138a86250906d3c294126c6e53e8330
-  OfflineCPA/frontend/src/features/vendors/route.tsx: 6316a3168efc700e77fa926dc78af9d8922a725b
-  OfflineCPA/frontend/src/features/setup/route.tsx: 2055cf044fcdefddf719afaaa03a751e64519401
-  OfflineCPA/frontend/src/shell/steps.ts: 33d8fbcacf84467a905ba9fd4e075f6a3757923a
-  OfflineCPA/frontend/src/shell/useMotion.ts: de1e60f27bca6cca4c65f1c539edecf5273b172d
+  OfflineCPA/frontend/src/shared/route.ts: 1112608398cb4cca55836fc6552a476692717ee4
+  OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
+  OfflineCPA/frontend/src/shell/Shell.tsx: 2006cafe5a874a948a9e287984c9ebd4845650bf
+  OfflineCPA/frontend/src/shared/vaultStatus.ts: b5c103a5700f0197c9803fe63d940e8d3dd95b9d
+  OfflineCPA/frontend/src/features/vault/route.tsx: fa4892a84ad605eb84c6ea6da39a32a6a94c1635
+  OfflineCPA/frontend/src/features/vendors/route.tsx: 121237b45404a19c5895cc559495682c15e287a0
+  OfflineCPA/frontend/src/features/setup/route.tsx: 983b396b7c5cd9b6ef83ea77cd17623a23b2cc4b
   OfflineCPA/frontend/src/shell/useHashPath.ts: 10cd8757d2da966c2282cc5f5398ee38a244e586
   OfflineCPA/frontend/src/shared/api.ts: 8bb52b159e176a72f44ad7586adae9fe0b0c3b19
   OfflineCPA/frontend/vite.config.ts: 951e75222113e0d31523c078e517ead190074877
   OfflineCPA/frontend/.eslintrc.cjs: ce2ca463a55b5470104563a55db8ef1b3e1fa13e
-  OfflineCPA/frontend/package.json: 75c25c2df0286defcd1bd081d29ff77972ff9749
+  OfflineCPA/frontend/package.json: e30a9a2dc93f83fd19b70844f99f7ca514a5c4db
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
 ---
 # Frontend shell
@@ -29,13 +27,13 @@ Make a folder. Shared files and the shell stay as they are. A folder with one sc
 
 1. Draw the mockup in `docs/mockups/` first (repo: AGENTS.md#L72).
 2. Add `src/features/<name>/` with your component.
-3. Add `src/features/<name>/route.tsx` that exports `route`: `path`, `label`, `order` and `component`, and optionally `step` (1 to 6, puts the screen on the path) and `footer` (repo: OfflineCPA/frontend/src/shared/route.ts#L1-L25). Copy Home (repo: OfflineCPA/frontend/src/features/home/route.tsx#L1-L4). The setup screen is the example with a step (repo: OfflineCPA/frontend/src/features/setup/route.tsx#L1-L10).
+3. Add `src/features/<name>/route.tsx` that exports `route`: `path`, `label`, `order` and `component`, and `section` ('main' or 'setup', which menu group it sits in), `icon` and an optional `badge` and `footer` (repo: OfflineCPA/frontend/src/shared/route.ts#L1-L25). Copy Home (repo: OfflineCPA/frontend/src/features/home/route.tsx#L1-L4). The setup screen is the example with a step (repo: OfflineCPA/frontend/src/features/setup/route.tsx#L1-L10).
 
 `App` finds the file with `import.meta.glob('./features/*/route.tsx', { eager: true })` and keeps a feature that exports `route` or `routes` (repo: OfflineCPA/frontend/src/App.tsx#L7-L9). Vite replaces that call at build time, and the pattern has to be a literal string ([Vite 6 glob import docs](https://github.com/vitejs/vite/blob/v6.4.5/docs/guide/features.md#glob-import-caveats)) [High 1/1]. Pick an unused `path`, and leave gaps in `order` so the next screen fits. Home is `/` at order 0.
 
 ## Shell
 
-`Shell` sorts the routes by `order`, fills the six fixed path slots from the screens' `step` (a missing feature shows "Not available yet"), draws the current screen or the not-found page in the sheet, and passes the sorted routes to the screen (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L1-L86). The Books seal follows vault status. It shows "Books: locked", in the amber lock color, until a status read says the books are open. A failed read leaves it locked (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L33-L36) (repo: OfflineCPA/frontend/src/shared/vaultStatus.ts#L1-L68). Step 2 is `#/vault` and step 6 is `#/vendors` (repo: OfflineCPA/frontend/src/features/vault/route.tsx#L1-L11) (repo: OfflineCPA/frontend/src/features/vendors/route.tsx#L1-L11). The six slots and their small lines are in `steps.ts` (repo: OfflineCPA/frontend/src/shell/steps.ts#L1-L15). The look is in `shared/theme.css`; see [[local-server-lock]] for the token that the page carries. Motion runs only when reduced motion is not requested (repo: OfflineCPA/frontend/src/shell/useMotion.ts#L1-L13). Addresses look like `#/accounts`, read by `useHashPath`, so there is no router library and no server fallback to set up (repo: OfflineCPA/frontend/src/shell/useHashPath.ts#L1-L9).
+`Shell` draws the modern app window: a title bar with the app mark, the business name and year, an offline chip and the Books lock chip, then a 212px left menu built from the routes (`section` main or setup, `icon`, optional `badge`) and the work canvas with step pills, a Fraunces page heading and a sticky action bar (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L36-L188). First-run order holds: the lowest-order setup route (Books) until the books are created, the highest (Lock and privacy) while they are locked. The look is in `shared/theme.css` per `docs/design/app-theme.md`; motion runs only when reduced motion is not requested. The Paper inbox screen and the pipeline behind it are in [[paper-inbox]]. Addresses look like `#/accounts`, read by `useHashPath`, so there is no router library and no server fallback to set up (repo: OfflineCPA/frontend/src/shell/useHashPath.ts#L1-L9).
 
 ## Talking to the backend
 

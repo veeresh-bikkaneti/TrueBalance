@@ -6,6 +6,7 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.Ledger;
 using Infrastructure.Data;
+using Infrastructure.Papers.Readers;
 using Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using TrueBalance.Tests.Ledger;
@@ -46,7 +47,7 @@ public sealed class CardBalanceDiscardTests : IDisposable
 
     private ImportStatement Importer(OfflineCPADbContext db)
         => new(new EfImportStore(db), new Vault(_path),
-            new IStatementImporter[] { new CsvStatementImporter() }, new MaskingPiiMasker());
+            new IStatementImporter[] { new ReaderStatementImporter(new CsvPaperReader(), ".csv") }, new MaskingPiiMasker());
 
     private Task<int> ImportAsync(OfflineCPADbContext db, Guid id, ConfirmedLayout? layout = null)
         => Importer(db).HandleAsync(new ImportStatementCommand(
@@ -54,7 +55,7 @@ public sealed class CardBalanceDiscardTests : IDisposable
 
     private Task<CsvLayoutPreview> PreviewAsync(OfflineCPADbContext db, Guid id, Guid? account)
         => new PreviewCsvLayout(new EfImportStore(db), new Vault(_path),
-            new IStatementImporter[] { new CsvStatementImporter() }, new MaskingPiiMasker()).HandleAsync(id, Bank, account);
+            new IStatementImporter[] { new ReaderStatementImporter(new CsvPaperReader(), ".csv") }, new MaskingPiiMasker()).HandleAsync(id, Bank, account);
 
     private static Task<int> DiscardAsync(OfflineCPADbContext db, Guid id)
         => new DiscardStagedBatch(new EfImportStore(db), new EfLedgerStore(db), new SystemClock()).HandleAsync(id);
@@ -91,7 +92,7 @@ public sealed class CardBalanceDiscardTests : IDisposable
         await Importer(db).HandleAsync(new ImportStatementCommand(next, _card.Id, Bank));
 
         Assert.All(db.ImportBatches.ToList(), b => Assert.Equal(BalanceCheck.Passed, b.BalanceCheck));
-        Assert.Equal(BalanceMeaning.Available, db.CsvMappingProfiles.Single().BalanceMeaning);
+        Assert.Equal(BalanceMeaning.Available, (await new EfImportStore(db).FindProfileAsync(Bank))!.BalanceMeaning);
     }
 
     [Fact]
@@ -194,7 +195,7 @@ public sealed class CardBalanceDiscardTests : IDisposable
         var next = await QueueAsync(db, csv);
         await ImportAsync(db, next, new ConfirmedLayout(AmountLayout.Signed));
 
-        Assert.Equal(BalanceMeaning.Available, db.CsvMappingProfiles.Single().BalanceMeaning);
+        Assert.Equal(BalanceMeaning.Available, (await new EfImportStore(db).FindProfileAsync(Bank))!.BalanceMeaning);
         Assert.Equal(BalanceCheck.Passed, db.ImportBatches.Single(b => b.Id == next).BalanceCheck);
     }
 

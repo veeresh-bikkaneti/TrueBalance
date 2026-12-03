@@ -64,7 +64,7 @@ function toPapers(files: readonly File[]): Paper[] {
 }
 
 function LockedHint({ message, routes }: { message: string; routes: readonly Route[] }) {
-  const step2 = routes.find((route) => route.step === 2);
+  const step2 = routes.find((route) => route.path === '/vault');
   if (!message.includes('Unlock the books first.')) {
     return <span role="alert">{message}</span>;
   }

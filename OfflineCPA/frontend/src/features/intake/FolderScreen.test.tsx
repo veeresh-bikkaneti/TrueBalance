@@ -5,7 +5,7 @@ import { FolderScreen } from './FolderScreen';
 import { clearRememberedUploads, rememberedUploads } from './handoff';
 
 const routes: Route[] = [
-  { path: '/vault', label: 'Lock them', order: 20, step: 2, component: () => null },
+  { path: '/vault', label: 'Lock them', order: 20, section: 'setup', icon: () => null, component: () => null },
 ];
 
 const json = (body: unknown, status = 200) =>

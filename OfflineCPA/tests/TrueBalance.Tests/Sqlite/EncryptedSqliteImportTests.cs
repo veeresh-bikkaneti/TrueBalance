@@ -4,6 +4,7 @@ using Application.Interfaces;
 using Application.Uploads;
 using Domain.Enums;
 using Infrastructure.Data;
+using Infrastructure.Papers.Readers;
 using Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using TrueBalance.Tests.Ledger;
@@ -47,7 +48,7 @@ public sealed class EncryptedSqliteImportTests : SqliteStoreTestBase, IDisposabl
             var batchId = await new QueueImport(new EfImportStore(db), new SystemClock())
                 .HandleAsync(Guid.NewGuid(), ".csv");
             var staged = await new ImportStatement(new EfImportStore(db), new Vault(_csvPath),
-                    new IStatementImporter[] { new CsvStatementImporter() }, new MaskingPiiMasker())
+                    new IStatementImporter[] { new ReaderStatementImporter(new CsvPaperReader(), ".csv") }, new MaskingPiiMasker())
                 .HandleAsync(new ImportStatementCommand(batchId, checking.Id, Bank,
                     new ConfirmedLayout(AmountLayout.Signed)));
 

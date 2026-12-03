@@ -6,6 +6,7 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.Ledger;
 using Infrastructure.Data;
+using Infrastructure.Papers.Readers;
 using Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using TrueBalance.Tests.Ledger;
@@ -36,7 +37,7 @@ public sealed class SignLayoutTests : IDisposable
 
     private ImportStatement Importer(OfflineCPADbContext db)
         => new(new EfImportStore(db), new Vault(_path),
-            new IStatementImporter[] { new CsvStatementImporter() }, new MaskingPiiMasker());
+            new IStatementImporter[] { new ReaderStatementImporter(new CsvPaperReader(), ".csv") }, new MaskingPiiMasker());
 
     private async Task<Guid> QueueAsync(OfflineCPADbContext db, string csv)
     {
@@ -53,7 +54,7 @@ public sealed class SignLayoutTests : IDisposable
 
     private Task<CsvLayoutPreview> PreviewAsync(OfflineCPADbContext db, Guid id)
         => new PreviewCsvLayout(new EfImportStore(db), new Vault(_path),
-            new IStatementImporter[] { new CsvStatementImporter() }, new MaskingPiiMasker()).HandleAsync(id, Bank);
+            new IStatementImporter[] { new ReaderStatementImporter(new CsvPaperReader(), ".csv") }, new MaskingPiiMasker()).HandleAsync(id, Bank);
 
     private static PostStagedRow Poster(OfflineCPADbContext db)
         => new(new EfImportStore(db), new EfLedgerStore(db), new SystemClock());
@@ -100,7 +101,7 @@ public sealed class SignLayoutTests : IDisposable
         Assert.Equal(new[] { 5m, 7m, 2m }, preview.Rows.Select(r => r.Amount));
         using var check = NewDb();
         Assert.Empty(check.StagedRows);
-        Assert.Empty(check.CsvMappingProfiles);
+        Assert.Empty(check.PaperTemplates);
         Assert.Equal(ImportBatchStatus.Queued, check.ImportBatches.Single().Status);
     }
 
@@ -136,7 +137,8 @@ public sealed class SignLayoutTests : IDisposable
             id, _bank.Id, Bank, new ConfirmedLayout(AmountLayout.SignedReversed)));
 
         using var check = NewDb();
-        var profile = check.CsvMappingProfiles.Single();
+        var profile = await new EfImportStore(check).FindProfileAsync(Bank);
+        Assert.NotNull(profile);
         Assert.True(profile.LayoutConfirmed);
         Assert.Equal(AmountLayout.SignedReversed, profile.AmountLayout);
         Assert.Equal(-5m, check.StagedRows.Single().Amount);

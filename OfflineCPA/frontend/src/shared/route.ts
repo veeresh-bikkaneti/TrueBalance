@@ -1,6 +1,9 @@
 import type { ComponentType } from 'react';
 
-/** What the sheet footer shows for a screen. Each value is optional; a missing one is hidden. */
+/** Which group of the left menu a screen belongs to. */
+export type RouteSection = 'main' | 'setup';
+
+/** What the panel footer shows for a screen. Each value is optional; a missing one is hidden. */
 export interface RouteFooter {
   /** Shown as "Network calls: N". The screen passes its own count. */
   networkCalls?: number;
@@ -12,13 +15,17 @@ export interface RouteFooter {
 export interface Route {
   /** Hash path, such as `/` or `/setup`. */
   path: string;
-  /** Text in the nav and on the path. */
+  /** Text in the left menu, on the step pills and on the page heading. */
   label: string;
   /** Lower numbers come first. Leave gaps so new screens fit between. */
   order: number;
-  /** Position on the six-step path (1 to 6). A screen with no step stays off the path. */
-  step?: number;
-  /** Footer text for this sheet. */
+  /** 'main' screens sit at the top of the left menu; 'setup' screens sit under the "Setup" group label. */
+  section: RouteSection;
+  /** Inline SVG icon drawn in-repo (src/shared/icons.tsx). Strokes use currentColor. */
+  icon: ComponentType;
+  /** Optional count pill rendered inside the menu item, such as how many vendors are on file. */
+  badge?: ComponentType;
+  /** Footer text for this panel. */
   footer?: RouteFooter;
   /** Gets every route, already sorted, in case the screen wants to list them. */
   component: ComponentType<{ routes: readonly Route[] }>;

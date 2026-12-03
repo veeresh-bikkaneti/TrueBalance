@@ -1,0 +1,343 @@
+using System.Text.Json;
+using Application.Interfaces;
+using Application.Papers.Model;
+using Application.Papers.Ports;
+using Application.Uploads;
+using Domain.Entities;
+using Domain.Enums;
+using Domain.Ledger;
+
+namespace Application.Papers;
+
+/// <summary>One in-memory form file, as the host keeps form bodies in memory.</summary>
+public sealed record PaperUpload(Stream Content, long Length, string FileName, string? ContentType);
+
+/// <summary>Inbox row for the list endpoint.</summary>
+public sealed record PaperInboxRow(
+    Guid Id, string FileName, PaperFormat Format,
+    PaperStageState Read, PaperStageState Mask, PaperStageState Identify, PaperStageState Layout, PaperStageState Ready,
+    string? SuggestedKindId, int SuggestedScore, string? MatchedTemplateName, string Status, string? ErrorMessage);
+
+public sealed record PaperFieldDto(string Name, bool Needed, string Meaning, string Type);
+
+public sealed record PaperSuggestionDto(string KindId, string DisplayName, bool Enabled, int Score,
+    IReadOnlyList<string> Evidence, string DestinationLabel, IReadOnlyList<PaperFieldDto> Fields,
+    IReadOnlyDictionary<string, FieldMapEntry?> GuessedMap);
+
+public sealed record PaperPreviewDto(
+    IReadOnlyList<PaperLine> Lines, IReadOnlyList<PaperTableDto> Tables, IReadOnlyList<string> Warnings,
+    IReadOnlyList<PaperSuggestionDto> Suggestions);
+
+public sealed record PaperTableDto(IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<PaperCell>> Rows);
+
+public sealed record PaperReviewDto(
+    string TemplateName, bool MatchedTemplate, IReadOnlyList<KindRecord> Records,
+    IReadOnlyList<PaperCheck> Checks, int AddCount, string DestinationLabel, string PrimaryLabel);
+
+/// <summary>
+/// Stores each dropped file in the vault through the existing upload path, then runs
+/// Read and Mask. The masked neutral model is all that is ever stored on the record;
+/// originals stay sealed in the vault.
+/// </summary>
+public sealed class IngestPapers(
+    IDocumentVault vault, IEnumerable<IPaperReader> readers, IPiiMasker masker, IPaperStore papers, IClock clock)
+{
+    public async Task<IReadOnlyList<Guid>> HandleAsync(IReadOnlyList<PaperUpload> files, CancellationToken ct = default)
+    {
+        vault.EnsureUnlocked();
+        var ids = new List<Guid>();
+        foreach (var file in files)
+        {
+            await using var content = file.Content;
+            var stored = await vault.SaveAsync(content, file.Length, file.FileName, file.ContentType, ct);
+            var paper = new PaperRecord
+            {
+                Id = stored.Id,
+                FileName = masker.Mask(Path.GetFileName(file.FileName)),
+                Format = Papers.FormatFromExtension(stored.Extension) ?? PaperFormat.Text,
+                CreatedUtc = clock.UtcNow
+            };
+            var reader = readers.FirstOrDefault(r => r.SupportsExtension(stored.Extension));
+            if (reader is null || Papers.FormatFromExtension(stored.Extension) is null)
+            {
+                paper.ReadStage = PaperStageState.Failed;
+                paper.Status = "Can't read";
+                paper.ErrorMessage = "That file type is not supported yet.";
+                await papers.AddAsync(paper, ct);
+                ids.Add(paper.Id);
+                continue;
+            }
+
+            PaperDocument document;
+            try
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                timeout.CancelAfter(TimeSpan.FromSeconds(30));
+                await using var stream = await vault.OpenReadAsync(stored.Id, stored.Extension, ct)
+                                           ?? throw new PaperReadException("The stored file is missing.");
+                document = await reader.ReadAsync(stream, stored.Extension, timeout.Token);
+                paper.ReadStage = PaperStageState.Done;
+            }
+            catch (PaperReadException ex)
+            {
+                paper.ReadStage = PaperStageState.Failed;
+                paper.Status = "Can't read";
+                paper.ErrorMessage = ex.Message;
+                await papers.AddAsync(paper, ct);
+                ids.Add(paper.Id);
+                continue;
+            }
+            catch (OperationCanceledException)
+            {
+                paper.ReadStage = PaperStageState.Failed;
+                paper.Status = "Can't read";
+                paper.ErrorMessage = "Reading took too long and was stopped.";
+                await papers.AddAsync(paper, ct);
+                ids.Add(paper.Id);
+                continue;
+            }
+
+            var masked = MaskModel(document, masker);
+            paper.MaskStage = PaperStageState.Done;
+            paper.MaskedModelJson = Papers.SerializeModel(masked);
+            paper.IdentifyStage = PaperStageState.NeedsYou;
+            paper.Status = "Needs you";
+            await papers.AddAsync(paper, ct);
+            ids.Add(paper.Id);
+        }
+
+        await papers.SaveChangesAsync(ct);
+        return ids;
+    }
+
+    /// <summary>Masks every text in the neutral model, headers included. Originals stay sealed in the vault.</summary>
+    public static PaperDocument MaskModel(PaperDocument document, IPiiMasker masker)
+        => document with
+        {
+            Lines = document.Lines.Select(l => l with { Text = masker.Mask(l.Text) }).ToList(),
+            Tables = document.Tables.Select(t => t with
+            {
+                Headers = t.Headers.Select(h => masker.Mask(h)).ToList(),
+                Rows = t.Rows.Select(row => (IReadOnlyList<PaperCell>)row
+                    .Select(c => c with { Text = masker.Mask(c.Text) }).ToList()).ToList()
+            }).ToList()
+        };
+}
+
+public sealed class GetPaperInbox(IPaperStore papers, IPaperTemplateStore templates)
+{
+    public async Task<IReadOnlyList<PaperInboxRow>> HandleAsync(CancellationToken ct = default)
+    {
+        var list = await papers.ListAsync(ct);
+        var rows = new List<PaperInboxRow>();
+        foreach (var p in list.OrderByDescending(p => p.CreatedUtc))
+        {
+            string? templateName = null;
+            if (p.TemplateId is { } tid)
+                templateName = (await templates.FindAsync(tid, ct))?.Name;
+            rows.Add(new PaperInboxRow(p.Id, p.FileName, p.Format, p.ReadStage, p.MaskStage, p.IdentifyStage,
+                p.LayoutStage, p.ReadyStage, p.SuggestedKindId, p.SuggestedScore, templateName, p.Status, p.ErrorMessage));
+        }
+        return rows;
+    }
+}
+
+public sealed class GetPaperPreview(IPaperStore papers, IEnumerable<IPaperKind> kinds)
+{
+    public async Task<PaperPreviewDto> HandleAsync(Guid id, int rows, CancellationToken ct = default)
+    {
+        var paper = await papers.FindAsync(id, ct) ?? throw new LedgerRuleException("That paper is not in the inbox.");
+        var model = Papers.DeserializeModel(paper.MaskedModelJson)
+            ?? throw new LedgerRuleException("That paper could not be read.");
+        var take = Math.Clamp(rows, 1, 100);
+        var table = model.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault();
+        var headers = table?.Headers ?? (IReadOnlyList<string>)Array.Empty<string>();
+        var suggestions = kinds.Select(k =>
+        {
+            var s = k.Score(model);
+            return new PaperSuggestionDto(k.Id, k.DisplayName, k.Enabled, s.Score, s.Evidence, k.DestinationLabel,
+                k.Fields.Select(f => new PaperFieldDto(f.Name, f.Needed, f.Meaning, f.Type.ToString())).ToList(),
+                k.GuessMap(headers));
+        }).OrderByDescending(s => s.Score).ToList();
+        if (paper.SuggestedKindId is null && suggestions.Count > 0)
+        {
+            paper.SuggestedKindId = suggestions[0].KindId;
+            paper.SuggestedScore = suggestions[0].Score;
+            paper.SuggestedEvidenceJson = JsonSerializer.Serialize(suggestions[0].Evidence);
+            await papers.SaveChangesAsync(ct);
+        }
+        return new PaperPreviewDto(
+            model.Lines.Take(take).ToList(),
+            model.Tables.Select(t => new PaperTableDto(t.Headers, t.Rows.Take(take).ToList())).ToList(),
+            model.Warnings,
+            suggestions);
+    }
+}
+
+/// <summary>The person confirms the kind; a matched confirmed template skips the layout step.</summary>
+public sealed class SetPaperKind(IPaperStore papers, IPaperTemplateStore templates, IEnumerable<IPaperKind> kinds,
+    IPiiMasker masker)
+{
+    public async Task<PaperRecord> HandleAsync(Guid id, string kindId, CancellationToken ct = default)
+    {
+        var paper = await papers.FindAsync(id, ct) ?? throw new LedgerRuleException("That paper is not in the inbox.");
+        var kind = kinds.FirstOrDefault(k => k.Id == kindId && k.Enabled)
+            ?? throw new LedgerRuleException("Pick one of the listed kinds.");
+        paper.KindId = kind.Id;
+        paper.IdentifyStage = PaperStageState.Done;
+        var model = Papers.DeserializeModel(paper.MaskedModelJson)
+            ?? throw new LedgerRuleException("That paper could not be read.");
+        var headers = model.Tables.Select(t => t.Headers).OrderByDescending(h => h.Count).FirstOrDefault()
+                      ?? (IReadOnlyList<string>)Array.Empty<string>();
+        var fingerprint = PapersFingerprint.Compute(paper.Format, headers);
+        var template = await templates.FindByFingerprintAsync(kind.Id, paper.Format, fingerprint, ct);
+        if (template is { LayoutConfirmed: true })
+        {
+            paper.TemplateId = template.Id;
+            paper.LayoutStage = PaperStageState.Done;
+            paper.ReadyStage = PaperStageState.NeedsYou;
+        }
+        else
+        {
+            paper.LayoutStage = PaperStageState.NeedsYou;
+        }
+        await papers.SaveChangesAsync(ct);
+        return paper;
+    }
+}
+
+public sealed record SaveTemplateRequest(Guid? TemplateId, string? Name, IReadOnlyDictionary<string, FieldMapEntry?>? FieldMap,
+    PaperOptions? Options);
+
+/// <summary>Saves (or picks) a template for the paper and moves it to the check step.</summary>
+public sealed class SavePaperTemplate(
+    IPaperStore papers, IPaperTemplateStore templates, IEnumerable<IPaperKind> kinds, IPiiMasker masker)
+{
+    public async Task<PaperRecord> HandleAsync(Guid id, SaveTemplateRequest request, CancellationToken ct = default)
+    {
+        var paper = await papers.FindAsync(id, ct) ?? throw new LedgerRuleException("That paper is not in the inbox.");
+        var kind = kinds.FirstOrDefault(k => k.Id == paper.KindId && k.Enabled)
+            ?? throw new LedgerRuleException("Confirm what the paper is first.");
+        var model = Papers.DeserializeModel(paper.MaskedModelJson)
+            ?? throw new LedgerRuleException("That paper could not be read.");
+        var table = model.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault()
+            ?? throw new LedgerRuleException("No table was found on this paper.");
+
+        PaperTemplate template;
+        if (request.TemplateId is { } tid)
+        {
+            template = await templates.FindAsync(tid, ct)
+                ?? throw new LedgerRuleException("That template is not saved.");
+            if (template.KindId != kind.Id) throw new LedgerRuleException("That template is for another kind of paper.");
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(request.Name))
+                throw new LedgerRuleException("Give the template your own name.");
+            var map = request.FieldMap ?? new Dictionary<string, FieldMapEntry?>();
+            foreach (var entry in map.Values)
+            {
+                if (entry?.Column is { } c && (c < 0 || c >= table.Headers.Count))
+                    throw new LedgerRuleException("A mapped column is not on this paper.");
+            }
+            var needed = kind.Fields.Where(f => f.Needed).Select(f => f.Name).ToList();
+            foreach (var field in needed)
+                if (!map.TryGetValue(field, out var e) || e is null || e.ResolveColumn(table.Headers) is null)
+                    throw new LedgerRuleException($"Map the {field} column first.");
+            template = new PaperTemplate
+            {
+                Name = masker.Mask(request.Name.Trim()),
+                KindId = kind.Id,
+                Format = paper.Format,
+                LayoutFingerprint = PapersFingerprint.Compute(paper.Format, table.Headers),
+                FieldMapJson = FieldMapEntry.ToJson(map),
+                OptionsJson = (request.Options ?? PaperOptions.Default).ToJson(),
+                LayoutConfirmed = true
+            };
+            await templates.AddAsync(template, ct);
+        }
+
+        paper.TemplateId = template.Id;
+        paper.LayoutStage = PaperStageState.Done;
+        paper.ReadyStage = PaperStageState.NeedsYou;
+        paper.Status = "Needs you";
+        await papers.SaveChangesAsync(ct);
+        await templates.SaveChangesAsync(ct);
+        return paper;
+    }
+}
+
+public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templates, IEnumerable<IPaperKind> kinds,
+    IImportStore imports)
+{
+    public async Task<PaperReviewDto> HandleAsync(Guid id, CancellationToken ct = default)
+    {
+        var (paper, kind, template, records) = await LoadAsync(id, ct);
+        var existing = await AllStagedRowsAsync(imports, ct);
+        var checks = kind.Check(Papers.DeserializeModel(paper.MaskedModelJson)!, template, records, existing);
+        var duplicateCount = checks.Count(c => c.Title == "Already in your books" && c.Status == PaperCheckStatus.Warning);
+        return new PaperReviewDto(
+            template.Name,
+            template.TimesUsed > 0,
+            records,
+            checks,
+            records.Count,
+            kind.DestinationLabel,
+            $"Add {records.Count} entries to the ledger");
+    }
+
+    internal async Task<(PaperRecord Paper, IPaperKind Kind, PaperTemplate Template, IReadOnlyList<KindRecord> Records)>
+        LoadAsync(Guid id, CancellationToken ct)
+    {
+        var paper = await papers.FindAsync(id, ct) ?? throw new LedgerRuleException("That paper is not in the inbox.");
+        var kind = kinds.FirstOrDefault(k => k.Id == paper.KindId && k.Enabled)
+            ?? throw new LedgerRuleException("Confirm what the paper is first.");
+        if (paper.TemplateId is null) throw new LedgerRuleException("Match the layout first.");
+        var template = await templates.FindAsync(paper.TemplateId.Value, ct)
+            ?? throw new LedgerRuleException("That template is not saved.");
+        var model = Papers.DeserializeModel(paper.MaskedModelJson)
+            ?? throw new LedgerRuleException("That paper could not be read.");
+        return (paper, kind, template, kind.BuildRecords(model, template));
+    }
+
+    internal static async Task<IReadOnlyList<StagedRow>> AllStagedRowsAsync(IImportStore imports, CancellationToken ct)
+    {
+        var rows = new List<StagedRow>();
+        foreach (var batch in await imports.GetBatchesAsync(ct))
+            rows.AddRange(await imports.GetRowsAsync(batch.Id, ct));
+        return rows;
+    }
+}
+
+public sealed record AddPaperRequest(Guid? BankAccountId);
+
+public sealed record AddPaperResult(string Destination, Guid BatchId, int Added);
+
+/// <summary>Hands confirmed records to the kind's destination. For statements that is an import batch.</summary>
+public sealed class AddPaper(
+    IPaperStore papers, IPaperTemplateStore templates, IEnumerable<IPaperKind> kinds, IImportStore imports,
+    IPaperKindDestination destination, IClock clock)
+{
+    public async Task<AddPaperResult> HandleAsync(Guid id, AddPaperRequest request, CancellationToken ct = default)
+    {
+        var review = new GetPaperReview(papers, templates, kinds, imports);
+        var (paper, kind, template, records) = await review.LoadAsync(id, ct);
+        if (paper.ReadyStage != PaperStageState.NeedsYou && paper.ReadyStage != PaperStageState.Done)
+            throw new LedgerRuleException("Finish the checks first.");
+        var result = await destination.DeliverAsync(kind, paper, template, records, request.BankAccountId, ct);
+        template.TimesUsed++;
+        template.LastUsedUtc = clock.UtcNow;
+        paper.ReadyStage = PaperStageState.Done;
+        paper.Status = "Ready";
+        await papers.SaveChangesAsync(ct);
+        await templates.SaveChangesAsync(ct);
+        return result;
+    }
+}
+
+/// <summary>Where a kind's confirmed records go. Statements go to the import batch.</summary>
+public interface IPaperKindDestination
+{
+    Task<AddPaperResult> DeliverAsync(IPaperKind kind, PaperRecord paper, PaperTemplate template,
+        IReadOnlyList<KindRecord> records, Guid? bankAccountId, CancellationToken ct = default);
+}

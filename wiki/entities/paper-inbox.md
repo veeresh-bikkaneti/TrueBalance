@@ -1,0 +1,59 @@
+---
+checked:
+  OfflineCPA/src/Application/Papers/Model/PaperModel.cs: 12df1a9279fb440fc5417106a9049bb8c50de206
+  OfflineCPA/src/Application/Papers/Ports/IPaperReader.cs: 61e3897ab9d8cbe88939906ba30fb0e17d4e9668
+  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 3121e51ebc0102a95956367951b0ea0523364336
+  OfflineCPA/src/Application/Papers/PaperUseCases.cs: b7245967a881238c24a3f1e72a384121e595866d
+  OfflineCPA/src/Application/Papers/PapersFingerprint.cs: d01a6844498056be253b31acd2627138bd9aa9bd
+  OfflineCPA/src/Application/Papers/MapGuesser.cs: 8335d9af880eaec45ad125ef698257086ad4f4f0
+  OfflineCPA/src/Domain/Entities/PaperTemplate.cs: 660357cff25bf64cf3d6e8b109774ef97706c0a0
+  OfflineCPA/src/Domain/Entities/PaperRecord.cs: b89512c30340c712877510edeefc641eb45b31b3
+  OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
+  OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: eeef6674485033a8311fd0f18f460b4b51c898f4
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: ed9a5639100d77fa828f2bc649999b57022a869c
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: e3154102b954c4c95a1d48350894e786bbca9767
+  OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs: 1e66c04c6264b7d64f259dc8aba501b569ca0349
+  OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: 8db701c70665c8355d6d57d15630f360699719fa
+  OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
+  OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: 1315ab0879c49feb51428d06e8054021ba027584
+---
+
+# Paper inbox
+
+The paper inbox turns a dropped file into typed records through one pipeline with four layers: format readers, kind detectors, templates, and kinds. Each layer is an interface in Application with adapters in Infrastructure, registered through `IAdapterModule`, so the next slice adds kinds without touching the pipeline (repo: OfflineCPA/src/Application/Papers/Ports/IPaperReader.cs#L8-L20) (repo: OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs#L30-L60).
+
+## The neutral document model
+
+`PaperDocument(Format, Lines, Tables, Warnings)` carries no raw bytes and no path; every text is masked before the model is stored or shown (repo: OfflineCPA/src/Application/Papers/Model/PaperModel.cs#L5-L20). A `PaperTable` has `Headers` and rows of `PaperCell`s, each with its page, row and column. Header lines (statement period, opening balance) stay as `Lines`.
+
+## Readers
+
+One `IPaperReader` per format, chosen by extension and checked against first bytes: PDF (PdfPig, 50-page cap, scanned PDFs stop with "This PDF is a scan. Reading scans comes later."), Word `.docx` (DocumentFormat.OpenXml 3.5.1, MIT [High 2/2]; zip pre-check ≤200 entries / ≤50 MB, `.docm`/`.doc` refused, main part only, no external relationships), saved web page (AngleSharp 1.11.0, MIT [High 2/2]; no loader, so nothing is fetched or run), text (lines plus a fixed-width guess at ≥5 shared gaps), CSV and OFX/QFX (the moved parsers). Every reader keeps the 20 MB cap and a 30-second cancellation, and errors name a page or row only (repo: OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs#L1-L30). The legacy `IStatementImporter` consumers keep working through `ReaderStatementImporter`, one adapter per format over the readers (repo: OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs#L14-L40).
+
+## Mask before saving
+
+`IngestPapers` stores the file through the existing vault upload path, reads it, then runs `IPiiMasker` over every line, table header and cell before anything is stored; only the masked model's JSON sits on the `PaperRecord`. Originals stay sealed in the vault (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L30-L110).
+
+## Kinds and detectors
+
+`IPaperKind` has an id, display name, field list, a rule-based `Score` (0–100 plus evidence sentences that hold no values), `BuildRecords`, and `Check`. The statement kind ships; the receipt kind is a disabled "Coming next" stub. Detectors are rules, never AI; the person always confirms (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L12-L40). Statement checks: balance adds up (via `RunningBalance`), every line read, already in your books (flagged, never dropped).
+
+## Templates
+
+`PaperTemplate` (id, person-typed name, kind, format, SHA-256 layout fingerprint over format + column count + normalized headers, field map JSON, options JSON, times/last used, `LayoutConfirmed` set only by a person) replaces `CsvMappingProfile`; one migration per store copies every profile into a statement template and drops the old table (repo: OfflineCPA/src/Domain/Entities/PaperTemplate.cs) (repo: OfflineCPA/src/Application/Papers/PapersFingerprint.cs). The next paper with the same fingerprint skips the layout step. `MapGuesser` pre-selects columns by matching whole header words and phrases (never substrings); a guess is only a guess (repo: OfflineCPA/src/Application/Papers/MapGuesser.cs#L29-L80).
+
+## Destination and API
+
+Confirmed statement records become an import batch through the existing import store, so Sort and post works unchanged (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs#L12-L30). Routes (all behind the launch-token lock, masked text only, "Unlock the books first." while locked): `POST /api/papers`, `GET /api/papers`, `GET /api/papers/{id}/preview`, `POST /api/papers/{id}/kind`, `POST /api/papers/{id}/template`, `GET /api/papers/{id}/review`, `POST /api/papers/{id}/add`, and `GET/PUT/DELETE /api/templates` (repo: OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs#L20-L50) (repo: OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs). The old `PUT /api/imports/profiles` route is gone.
+
+## Frontend
+
+The modern app window (left menu, title bar with offline and lock chips) is in [[frontend-shell]]; the look is `docs/design/app-theme.md`. The inbox, what-is-it, layout and check screens live in `OfflineCPA/frontend/src/features/papers/`, the Templates screen under Setup in `features/templates/` (repo: OfflineCPA/frontend/src/features/papers/route.tsx).
+
+## Tests
+
+`Papers/Readers` (33 tests: each reader, byte-mismatch refusals, scan message, zip limits, no-loader HTML), `Papers/Templates` (fingerprint, guesser, stores, both-store migration), `Papers/PaperPipelineTests` (detector scores, masking, template match skipping layout, balance/duplicate checks, Add creating the batch) (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs#L1-L40). Frontend: `PapersScreen.test.tsx`, `TemplatesScreen.test.tsx`, `Shell.test.tsx`.
+
+## Change it safely
+
+New formats go in a new reader plus one `ReaderStatementImporter` registration; new kinds in a new folder under `Infrastructure/Papers/Kinds` with one line in `KindsModule`. Never store or echo unmasked text, and never let a file decide its own layout — `LayoutConfirmed` is set by a person only.

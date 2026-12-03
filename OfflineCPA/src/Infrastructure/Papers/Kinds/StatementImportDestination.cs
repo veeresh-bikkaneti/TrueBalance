@@ -1,0 +1,62 @@
+using Application.Interfaces;
+using Application.Papers;
+using Application.Papers.Ports;
+using Domain.Entities;
+using Domain.Enums;
+using Domain.Ledger;
+
+namespace Infrastructure.Papers.Kinds;
+
+/// <summary>
+/// The statement destination: confirmed records become an import batch through the
+/// existing import store, so Sort and post works unchanged. Duplicate rows are flagged,
+/// never dropped.
+/// </summary>
+public sealed class StatementImportDestination(IImportStore imports) : IPaperKindDestination
+{
+    public async Task<AddPaperResult> DeliverAsync(IPaperKind kind, PaperRecord paper, PaperTemplate template,
+        IReadOnlyList<KindRecord> records, Guid? bankAccountId, CancellationToken ct = default)
+    {
+        if (kind.Id != StatementKind.KindId)
+            throw new LedgerRuleException("This kind of paper has no destination yet.");
+        if (bankAccountId is null || bankAccountId == Guid.Empty)
+            throw new LedgerRuleException("Pick the bank account these lines belong to.");
+        if (!await imports.AccountExistsAsync(bankAccountId.Value, ct))
+            throw new LedgerRuleException("The bank account does not exist.");
+
+        var options = PaperOptions.Parse(template.OptionsJson);
+        var extension = Application.Papers.Papers.ExtensionOf(paper.Format);
+        var batch = ImportBatch.Queue(paper.Id, extension, DateTime.UtcNow);
+        await imports.AddBatchAsync(batch, ct);
+
+        var parsed = records.Select(r => StatementKind.Parse(r, options)).ToList();
+        var rows = parsed.Select((r, i) => StagedRow.Stage(batch, bankAccountId.Value, i + 1, r.Date,
+            r.Description, r.Amount, r.Balance, isExperimental: false)).ToList();
+
+        var earlier = new List<StagedRow>();
+        foreach (var b in await imports.GetBatchesAsync(ct))
+        {
+            if (b.Id == batch.Id) continue;
+            earlier.AddRange(await imports.GetRowsAsync(b.Id, ct));
+        }
+        var existing = earlier.Select(r => (r.Date, r.Amount, r.MatchKey)).ToHashSet();
+        foreach (var row in rows)
+            if (existing.Contains((row.Date, row.Amount, row.MatchKey)))
+                row.FlagDuplicate();
+
+        var meaning = RunningBalance.Resolve(options.Meaning,
+            await imports.FindAccountTypeAsync(bankAccountId.Value, ct));
+        var check = RunningBalance.Check(parsed.Select(r => (r.Amount, r.Balance)).ToList(), meaning);
+        var other = meaning == BalanceMeaning.Owed ? BalanceMeaning.Available : BalanceMeaning.Owed;
+        batch.RecordBalanceCheck(check, meaning,
+            check == Domain.Enums.BalanceCheck.Failed
+            && RunningBalance.Check(parsed.Select(r => (r.Amount, r.Balance)).ToList(), other)
+                == Domain.Enums.BalanceCheck.Passed);
+        if (check == Domain.Enums.BalanceCheck.Failed) rows.ForEach(r => r.FlagBalanceFailed());
+
+        await imports.AddRowsAsync(rows, ct);
+        batch.MarkStaged();
+        await imports.SaveChangesAsync(ct);
+        return new AddPaperResult("import", batch.Id, rows.Count);
+    }
+}
