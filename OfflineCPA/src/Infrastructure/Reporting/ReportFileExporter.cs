@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Application.Interfaces;
 using Application.Reports;
@@ -50,8 +51,25 @@ public sealed class ReportFileExporter : IReportExporter
         return Task.FromResult(stream.ToArray());
     }
 
-    private static string Csv(string value) =>
-        value.Contains(',') || value.Contains('"') || value.Contains('\n') || value.Contains('\r')
-            ? "\"" + value.Replace("\"", "\"\"") + "\""
-            : value;
+    private static string Csv(string value)
+    {
+        var cell = StartsLikeFormula(value) ? "'" + value : value;
+        return cell.Contains(',') || cell.Contains('"') || cell.Contains('\n') || cell.Contains('\r')
+            ? "\"" + cell.Replace("\"", "\"\"") + "\""
+            : cell;
+    }
+
+    /// <summary>
+    /// A cell starting with =, +, -, @, a tab or a carriage return is read as a
+    /// formula when the CSV is opened in a spreadsheet (OWASP CSV injection), so a
+    /// single-quote prefix forces text. Plain numbers such as -12.50 stay numeric.
+    /// </summary>
+    private static bool StartsLikeFormula(string value)
+    {
+        if (value.Length == 0 || value[0] is not ('=' or '+' or '-' or '@' or '\t' or '\r'))
+        {
+            return false;
+        }
+        return !decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out _);
+    }
 }

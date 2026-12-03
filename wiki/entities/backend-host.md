@@ -1,18 +1,18 @@
 ---
 checked:
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: d06c36b768515a164cd3c40498e7a15860bddba7
-  OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
   OfflineCPA/src/Backend/Configuration/DotEnv.cs: 7592be1aa2f9464e5fca5199c849a4b5f852aa25
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c
   OfflineCPA/src/Application/Networking/INetworkGate.cs: 77fab7a5d681fe7d25f236857a96c4ab8fe25914
   OfflineCPA/src/Backend/Extensions/SecureErrorHandling.cs: 02bb3ad8a43a7a42152774e19d46832841585acf
-  OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
-  OfflineCPA/docker-compose.dev.yml: 85710bca8c67616598ad95d352f47c551a33d1e1
   OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs: 64ea0d433d717f99fda6bfc21be80e8cb85dd809
   OfflineCPA/src/Backend/Endpoints/EndpointModuleRegistration.cs: 09be4350fefe20e05976b9d3535c01b3978e9306
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 1e88ed39847e7e18cd94ce73b0b63cad7c1bbedf
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 6093e83408e05a1d78ee5bbd1665f03c1f2f0eb5
+  OfflineCPA/src/Infrastructure/Reporting/ReportFileExporter.cs: b5c2e54ffc3d5d6c708daea09c1a3456f179af05
   OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 0b5148f920a80d068e3b0b98aba8e95c5403318e
+  OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
+  OfflineCPA/docker-compose.dev.yml: 85710bca8c67616598ad95d352f47c551a33d1e1
 ---
 # Backend host
 
@@ -26,7 +26,7 @@ The host registers adapters by convention: `AddInfrastructureAdapterModules` fin
 
 ## Routes
 
-A new route adds itself: write a class in `Backend/Endpoints` that implements `IEndpointModule`, register anything only it needs in `AddServices` (it may do nothing), and map it in `Map` (repo: OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs#L7-L13). The class needs a public parameterless constructor (repo: OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs#L3-L6). `AddEndpointModules` and `MapEndpointModules` find every non-abstract module in the Backend assembly, ordered by full name (repo: OfflineCPA/src/Backend/Endpoints/EndpointModuleRegistration.cs#L8-L35), and `Program.cs` calls each once (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L95) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L182). `BookEndpoints` holds `POST /api/books/setup` (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L23-L41); `ReportEndpoints` holds `GET /api/transactions`, `GET /api/reports/{name}` (CSV or XLSX per report, built from posted ledger entries) and `POST /api/exports/cpa-packet` (one zip per tax year) (repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L19-L66). The upload, ledger and import routes still use their own `Map*Endpoints` calls (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L180) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L184). Vault routes are an endpoint module, so `Program.cs` does not map them itself (repo: OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs#L16) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L182).
+A new route adds itself: write a class in `Backend/Endpoints` that implements `IEndpointModule`, register anything only it needs in `AddServices` (it may do nothing), and map it in `Map` (repo: OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs#L7-L13). The class needs a public parameterless constructor (repo: OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs#L3-L6). `AddEndpointModules` and `MapEndpointModules` find every non-abstract module in the Backend assembly, ordered by full name (repo: OfflineCPA/src/Backend/Endpoints/EndpointModuleRegistration.cs#L8-L35), and `Program.cs` calls each once (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L95) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L182). `BookEndpoints` holds `POST /api/books/setup` (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L23-L41); `ReportEndpoints` holds `GET /api/transactions`, `GET /api/reports/{name}` (CSV or XLSX per report, built from posted ledger entries) and `POST /api/exports/cpa-packet` (one zip per tax year) (repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L19-L66). CSV export prefixes any cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return (and is not a plain number) with a single quote, so spreadsheet apps read it as text instead of a formula (repo: OfflineCPA/src/Infrastructure/Reporting/ReportFileExporter.cs#L54-L75); the XLSX path already writes every value as text. The upload, ledger and import routes still use their own `Map*Endpoints` calls (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L180) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L184). Vault routes are an endpoint module, so `Program.cs` does not map them itself (repo: OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs#L16) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L182).
 
 ## Compose
 
