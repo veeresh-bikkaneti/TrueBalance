@@ -38,3 +38,46 @@
 .vendor-form button:disabled, .vendor-edit button:disabled { opacity: 0.6; cursor: not-allowed; }
 .vendor-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .vendor-actions .vendor-quiet { background: var(--surface); color: var(--ink); border-color: var(--lineStrong); }
+
+/* Tabs, the 1099 summary and the link-payments panel. Colors come only from the theme tokens. */
+.vendor-tabs, .vendor-years { display: flex; flex-wrap: wrap; gap: 8px; }
+.vendor-tab {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink2);
+  cursor: pointer;
+}
+.vendor-tab.active { background: var(--accentSoft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.vendor-list, .vendor-summary { display: grid; gap: 14px; }
+.vendor-1099-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; align-items: start; }
+.vendor-1099-wrap th.num, .vendor-1099-wrap td.num { text-align: right; }
+.vendor-side {
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface2);
+  padding: 14px 16px;
+  display: grid;
+  gap: 8px;
+}
+.vendor-side h3 { margin: 0; }
+.vendor-side p { margin: 0; font-size: 0.88rem; }
+.vendor-source { word-break: break-all; font-size: 0.75rem; color: var(--muted); }
+.vendor-dim { opacity: 0.55; }
+.vendor-link { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
+.vendor-link select {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 5px 8px;
+  border: 1px solid var(--lineStrong);
+  border-radius: var(--r-btn);
+  background: var(--surface);
+  color: var(--ink);
+}
+.vendor-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 860px) {
+  .vendor-1099-wrap { grid-template-columns: minmax(0, 1fr); }
+}

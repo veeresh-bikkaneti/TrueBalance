@@ -16,6 +16,8 @@ import {
   type RowEnvelope,
   type StagedRow,
 } from './api';
+import { listVendorRefs, vendorMatchesPayee, type VendorRef } from '../../shared/vendors';
+
 import './imports.css';
 
 type BatchState = 'queued' | 'staged' | 'failed';
@@ -69,6 +71,8 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   const [categories, setCategories] = useState<Record<string, string>>({});
   const [anyway, setAnyway] = useState<Record<string, boolean>>({});
   const [reviewed, setReviewed] = useState<Record<string, boolean>>({});
+  const [vendors, setVendors] = useState<VendorRef[]>([]);
+  const [vendorPick, setVendorPick] = useState<Record<string, string>>({});
   const [rowError, setRowError] = useState<Record<string, string>>({});
   const [postedLocal, setPostedLocal] = useState<Record<string, boolean>>({});
   const [bankName, setBankName] = useState('');
@@ -89,16 +93,23 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   const [discarded, setDiscarded] = useState(false);
   const [discardError, setDiscardError] = useState<string | null>(null);
 
-  const vendors = routes.find((route) => route.path === '/vendors');
+  const vendorsRoute = routes.find((route) => route.path === '/vendors');
   const openBatch = batches?.find((batch) => batch.id === openId) ?? null;
+
+  /** The vendor whose name matches the row's payee text, whole words only. Money-in rows never get one. */
+  const suggestedVendorId = (row: StagedRow): string | null => {
+    if (Number(row.amount) > 0) return null;
+    return vendors.find((vendor) => vendorMatchesPayee(vendor.name, row.description))?.id ?? null;
+  };
 
   useEffect(() => {
     let active = true;
-    Promise.all([listBatches(), listBalances()])
-      .then(([nextBatches, nextAccounts]) => {
+    Promise.all([listBatches(), listBalances(), listVendorRefs().catch(() => [] as VendorRef[])])
+      .then(([nextBatches, nextAccounts, nextVendors]) => {
         if (!active) return;
         setBatches(nextBatches);
         setAccounts(nextAccounts);
+        setVendors(nextVendors);
       })
       .catch((error: unknown) => {
         if (active) setLoadError(errorText(error));
@@ -142,6 +153,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     setRowError({});
     setAnyway({});
     setReviewed({});
+    setVendorPick({});
     if (batchState(batch.status) === 'staged') await loadRows(batch.id);
   };
 
@@ -202,6 +214,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
         categoryAccountId: category,
         allowDuplicate: duplicate && Boolean(anyway[row.id]),
         reviewed: needsReview && Boolean(reviewed[row.id]),
+        vendorId: Number(row.amount) > 0 ? null : vendorPick[row.id] ?? suggestedVendorId(row),
       });
       setPostedLocal((current) => ({ ...current, [row.id]: true }));
       setRowError((current) => ({ ...current, [row.id]: '' }));
@@ -238,7 +251,10 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     <section className="imports" aria-labelledby="imports-heading">
       <p className="eyebrow">Step 5 of 6</p>
       <h2 id="imports-heading">Sort and post</h2>
-      <p>Pick a category for each row, then post it. Each post makes one balanced entry, so your CPA sees both sides.</p>
+      <p>
+        Pick a category for each row, then post it. Each post makes one balanced entry, so your CPA sees both sides.
+        If a line paid a contractor, pick the vendor too, so the 1099 summary counts it.
+      </p>
 
       {loadError && <Problem message={loadError} routes={routes} />}
       {!loadError && batches === null && <p>Loading the batches…</p>}
@@ -347,6 +363,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
               <th scope="col">Date</th>
               <th scope="col">Description, masked</th>
               <th scope="col">Category</th>
+              <th scope="col">Vendor (for 1099)</th>
               <th scope="col">Amount</th>
               <th scope="col">Balance</th>
               <th scope="col">Action</th>
@@ -379,6 +396,24 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
                         <option value="">Choose a category</option>
                         {accounts.map((account) => (
                           <option key={account.accountId} value={account.accountId}>{account.code} {account.name}</option>
+                        ))}
+                      </select>
+                    )}
+                  </td>
+                  <td>
+                    {posted ? (
+                      vendors.find((vendor) => vendor.id === (vendorPick[row.id] ?? suggestedVendorId(row)))?.name ?? 'None'
+                    ) : Number(row.amount) > 0 ? (
+                      <span className="imports-note">Money in, no vendor</span>
+                    ) : (
+                      <select
+                        aria-label={`Vendor for row ${row.rowNumber}`}
+                        value={vendorPick[row.id] ?? suggestedVendorId(row) ?? ''}
+                        onChange={(event) => setVendorPick((current) => ({ ...current, [row.id]: event.target.value }))}
+                      >
+                        <option value="">None</option>
+                        {vendors.map((vendor) => (
+                          <option key={vendor.id} value={vendor.id}>{vendor.name}</option>
                         ))}
                       </select>
                     )}
@@ -423,7 +458,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
           </tbody>
           <tfoot>
             <tr>
-              <td colSpan={3}>Showing {rows.length} of {rows.length} rows</td>
+              <td colSpan={4}>Showing {rows.length} of {rows.length} rows</td>
               <td className="num">{money(total)}</td>
               <td />
               <td />
@@ -450,7 +485,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
       <button
         type="button"
         onClick={() => {
-          window.location.hash = `#${vendors?.path ?? '/vendors'}`;
+          window.location.hash = `#${vendorsRoute?.path ?? '/vendors'}`;
         }}
       >
         Next: 1099 vendors

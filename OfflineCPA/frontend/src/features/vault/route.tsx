@@ -10,6 +10,7 @@ export const route: Route = {
   order: 200,
   section: 'setup',
   icon: LockIcon,
+  lockScreen: true,
   footer: { networkCalls: 0 },
   component: VaultScreen,
 };

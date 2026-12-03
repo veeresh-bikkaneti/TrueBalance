@@ -60,9 +60,9 @@ export function Shell({ routes }: { routes: readonly Route[] }) {
   const current = sorted.find((route) => route.path === path);
   const main = sorted.filter((route) => route.section === 'main');
   const setup = sorted.filter((route) => route.section === 'setup');
-  // First-run order: the setup screen with the lowest order sets the books up, the highest locks them.
+  // First-run order: the setup screen with the lowest order sets the books up, the one flagged lockScreen locks them.
   const booksRoute = setup[0];
-  const lockRoute = setup[setup.length - 1] ?? booksRoute;
+  const lockRoute = setup.find((route) => route.lockScreen) ?? setup[setup.length - 1] ?? booksRoute;
 
   useEffect(() => {
     if (!books.loaded || !booksRoute) return;

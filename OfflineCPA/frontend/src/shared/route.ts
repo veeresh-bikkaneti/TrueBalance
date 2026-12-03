@@ -27,6 +27,8 @@ export interface Route {
   badge?: ComponentType;
   /** Footer text for this panel. */
   footer?: RouteFooter;
+  /** Marks the lock screen: while the books exist but are locked, the shell opens here, whatever its order. */
+  lockScreen?: boolean;
   /** Gets every route, already sorted, in case the screen wants to list them. */
   component: ComponentType<{ routes: readonly Route[] }>;
 }

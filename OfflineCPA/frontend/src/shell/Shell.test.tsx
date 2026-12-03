@@ -14,6 +14,7 @@ const route = (
   order: number,
   section: 'main' | 'setup',
   badge?: Route['badge'],
+  extra?: Partial<Route>,
 ): Route => ({
   path,
   label,
@@ -21,17 +22,20 @@ const route = (
   section,
   icon: () => null,
   badge,
+  ...extra,
   component: () => <h2>{label} screen</h2>,
 });
 
 // Handed over out of order on purpose, with gaps so new routes fit between.
+// Settings sits after the lock route on purpose: the locked-books redirect must follow the lock flag, not the last setup route.
 const routes: Route[] = [
   route('/third', 'Third', 30, 'main'),
   route('/', 'Home', 0, 'main', () => <span className="badge">7</span>),
   route('/first', 'First', 10, 'main'),
   route('/notes', 'Notes', 40, 'main'),
-  route('/lock', 'Lock and privacy', 200, 'setup'),
+  route('/lock', 'Lock and privacy', 200, 'setup', undefined, { lockScreen: true }),
   route('/books', 'Books', 100, 'setup'),
+  route('/settings', 'Settings', 300, 'setup'),
 ];
 
 const goTo = (hash: string) =>
@@ -59,13 +63,13 @@ describe('Shell menu', () => {
     render(<Shell routes={routes} />);
 
     const nav = screen.getByRole('navigation', { name: 'Menu' });
-    for (const label of ['Home', 'First', 'Third', 'Notes', 'Books', 'Lock and privacy']) {
+    for (const label of ['Home', 'First', 'Third', 'Notes', 'Books', 'Lock and privacy', 'Settings']) {
       expect(within(nav).getByRole('link', { name: new RegExp(label) })).toBeTruthy();
     }
     expect(within(nav).getByText('Setup')).toBeTruthy();
     // Main routes come first, setup routes after the group label.
     const labels = within(nav).getAllByRole('link').map((link) => link.textContent);
-    expect(labels).toEqual(['Home7', 'First', 'Third', 'Notes', 'Books', 'Lock and privacy']);
+    expect(labels).toEqual(['Home7', 'First', 'Third', 'Notes', 'Books', 'Lock and privacy', 'Settings']);
   });
 
   it('marks the current menu item with aria-current="page" on the accent pill', () => {
@@ -171,7 +175,7 @@ describe('Shell status and first run', () => {
     expect(await screen.findByRole('heading', { name: 'Books screen' })).toBeTruthy();
   });
 
-  it('opens on the lock screen while the books exist but are locked', async () => {
+  it('opens on the flagged lock screen while the books exist but are locked, even with a later setup route', async () => {
     vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => vaultResponse(true, false)));
     render(<Shell routes={routes} />);
 

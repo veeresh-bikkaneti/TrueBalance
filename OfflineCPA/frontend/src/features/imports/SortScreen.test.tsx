@@ -125,6 +125,7 @@ describe('SortScreen', () => {
       categoryAccountId: account.accountId,
       allowDuplicate: true,
       reviewed: false,
+      vendorId: null,
     });
     expect(screen.getByText('Posted')).toBeTruthy();
   });
@@ -170,6 +171,60 @@ describe('SortScreen', () => {
     expect(calls.some((call) => call.url.endsWith('/discard'))).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Discard the batch' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'POST' && call.url === '/api/imports/batch-1/discard')).toBe(true));
+  });
+
+
+  it('suggests a vendor only on a whole-word name match, hides the picker on money in, and posts the picked vendorId', async () => {
+    const calls = install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 1 }]);
+      if (call.url === '/api/ledger/balances') return json([account]);
+      if (call.url === '/api/vendors') {
+        return json({ vendors: [{ id: 'v1', name: 'Acme Design', issue1099: true, taxIdType: null, taxIdLastFour: null }] });
+      }
+      if (call.url === '/api/imports/batch-1/rows') {
+        return json([
+          { row: { id: 'row-1', rowNumber: 1, date: '2026-01-05', description: 'ACME DESIGN LLC', amount: -1200, balance: null, status: 0, isExperimental: false, balanceCheckFailed: false }, suggestedCategoryAccountId: account.accountId },
+          { row: { id: 'row-2', rowNumber: 2, date: '2026-01-06', description: 'Coffee shop', amount: -4.5, balance: null, status: 0, isExperimental: false, balanceCheckFailed: false }, suggestedCategoryAccountId: account.accountId },
+          { row: { id: 'row-3', rowNumber: 3, date: '2026-01-07', description: 'Client refund', amount: 500, balance: null, status: 0, isExperimental: false, balanceCheckFailed: false }, suggestedCategoryAccountId: account.accountId },
+        ]);
+      }
+      if (call.url.endsWith('/post')) return json({ id: 'entry-1' });
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+
+    // A suggestion is pre-selected only when the payee text matches a vendor name, whole words.
+    const row1Vendor = (await screen.findByLabelText('Vendor for row 1')) as HTMLSelectElement;
+    expect(row1Vendor.value).toBe('v1');
+    expect((screen.getByLabelText('Vendor for row 2') as HTMLSelectElement).value).toBe('');
+
+    // Money-in rows have no picker at all.
+    expect(screen.queryByLabelText('Vendor for row 3')).toBeNull();
+    expect(screen.getByText('Money in, no vendor')).toBeTruthy();
+
+    expect(screen.getByText(/If a line paid a contractor, pick the vendor too/)).toBeTruthy();
+
+    // Pick a vendor on row 2 and post it: the vendorId goes with the post.
+    fireEvent.change(screen.getByLabelText('Vendor for row 2'), { target: { value: 'v1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Post row 2' }));
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/imports/rows/row-2/post')).toBe(true));
+    expect(calls.find((c) => c.url.endsWith('row-2/post'))?.body).toEqual({
+      categoryAccountId: account.accountId,
+      allowDuplicate: false,
+      reviewed: false,
+      vendorId: 'v1',
+    });
+
+    // Row 1 posts with its suggested vendor; the money-in row posts with none.
+    fireEvent.click(screen.getByRole('button', { name: 'Post row 1' }));
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/imports/rows/row-1/post')).toBe(true));
+    expect(calls.find((c) => c.url.endsWith('row-1/post'))?.body).toMatchObject({ vendorId: 'v1' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Post row 3' }));
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/imports/rows/row-3/post')).toBe(true));
+    expect(calls.find((c) => c.url.endsWith('row-3/post'))?.body).toMatchObject({ vendorId: null });
   });
 
   it('hides discard when a row is already posted', async () => {

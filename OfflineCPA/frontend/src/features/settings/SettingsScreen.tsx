@@ -1,0 +1,118 @@
+import { useEffect, useState } from 'react';
+
+import { ApiError } from '../../shared/api';
+
+import { listNetworkAttempts, type NetworkAttempts } from './api';
+
+import { APP_VERSION } from '../../shared/version';
+
+import './settings.css';
+
+type Tab = 'network' | 'about';
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'network', label: 'Network' },
+  { id: 'about', label: 'About' },
+];
+
+function errorText(error: unknown): string {
+  return error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
+}
+
+/** Settings: read-only. The Network tab lists every attempt the offline gate recorded; nothing here writes. */
+export function SettingsScreen() {
+  const [tab, setTab] = useState<Tab>('network');
+  const [data, setData] = useState<NetworkAttempts | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    listNetworkAttempts()
+      .then((next) => {
+        if (active) setData(next);
+      })
+      .catch((caught: unknown) => {
+        if (active) setError(errorText(caught));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
+    <section className="settings" aria-labelledby="settings-heading">
+      <h2 id="settings-heading">Settings</h2>
+      <p>Everything TrueBalance does stays on this computer. If anything ever tries to reach the internet, it is stopped and listed here.</p>
+
+      <div className="settings-tabs" role="tablist" aria-label="Settings tabs">
+        {TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            id={`settings-tab-${item.id}`}
+            aria-selected={tab === item.id}
+            aria-controls={`settings-panel-${item.id}`}
+            className={tab === item.id ? 'settings-tab active' : 'settings-tab'}
+            onClick={() => setTab(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'network' && (
+        <div className="settings-panel" role="tabpanel" id="settings-panel-network" aria-labelledby="settings-tab-network">
+          {error && <p role="alert" className="settings-error">{error}</p>}
+          {data === null && !error && <p>Loading the network list…</p>}
+          {data !== null && data.attempts.length === 0 && (
+            <p className="settings-empty">Nothing has tried to go online. TrueBalance works fully offline.</p>
+          )}
+          {data !== null && data.attempts.length > 0 && (
+            <div className="settings-net">
+              <table className="settings-table">
+                <caption className="settings-hint">Every attempt to reach the network, newest first</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">When</th>
+                    <th scope="col">What tried</th>
+                    <th scope="col">Where to</th>
+                    <th scope="col">Result</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.attempts.map((attempt) => (
+                    <tr key={`${attempt.occurredAtUtc}-${attempt.adapter}-${attempt.host}`}>
+                      <td>{new Date(attempt.occurredAtUtc).toLocaleString()}</td>
+                      <td>{attempt.adapter}</td>
+                      <td className="mono">{attempt.host}</td>
+                      <td>
+                        <span className={`status-pill ${attempt.result === 'Blocked' ? 'warn' : 'ok'}`}>{attempt.result}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <aside className="settings-side" aria-label="Network status">
+                <h3>Network</h3>
+                <p className="settings-line">Network switch: Off</p>
+                <p className="settings-line">Integrations on: None</p>
+                <p className="settings-line">Blocked: {data.blockedCount}</p>
+                <p className="settings-line">Allowed: {data.allowedCount}</p>
+                <p className="settings-note">
+                  Only the name of what tried and the host are kept. No file, name or number from your books is ever in this list.
+                </p>
+              </aside>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'about' && (
+        <div className="settings-panel" role="tabpanel" id="settings-panel-about" aria-labelledby="settings-tab-about">
+          <p className="settings-line">App version: {APP_VERSION}</p>
+        </div>
+      )}
+    </section>
+  );
+}

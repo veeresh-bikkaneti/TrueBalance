@@ -1,8 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import type { Route } from '../../shared/route';
+
 import { resetVaultStatusForTests } from '../../shared/vaultStatus';
+
 import type { VendorRow } from './api';
+
 import { VendorsScreen } from './VendorsScreen';
 
 const json = (body: unknown, status = 200) =>
@@ -60,7 +65,7 @@ describe('VendorsScreen', () => {
     }));
 
     render(<VendorsScreen routes={[]} />);
-    expect(await screen.findByRole('heading', { name: '1099 vendors' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Vendors' })).toBeTruthy();
     expect(screen.getByText('A full tax ID is never shown on screen, in a log, or in any export.')).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Pat Example' } });
@@ -80,5 +85,169 @@ describe('VendorsScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Pat Edited')).toBeTruthy();
     expect(screen.getByText('No')).toBeTruthy();
+  });
+});
+
+describe('VendorsScreen 1099 summary tab', () => {
+  const thisYear = new Date().getFullYear();
+  const prevYear = thisYear - 1;
+
+  const summary = {
+    year: thisYear,
+    limit: 2000,
+    sourceUrl: 'https://www.irs.gov/pub/irs-pdf/i1099mec.pdf',
+    rows: [
+      { vendorId: 'v1', name: 'Acme Design', issue1099: true, taxIdType: 'ein', taxIdLastFour: '4821', paidCounted: 2000, paidByCard: 0, hasNotKnown: false },
+      { vendorId: 'v2', name: 'Pat Example', issue1099: true, taxIdType: null, taxIdLastFour: null, paidCounted: 500.5, paidByCard: 300, hasNotKnown: true },
+      { vendorId: 'v3', name: 'Card Only Co', issue1099: true, taxIdType: 'ssn', taxIdLastFour: '6789', paidCounted: 0, paidByCard: 450, hasNotKnown: false },
+      { vendorId: 'v4', name: 'Not Marked Ltd', issue1099: false, taxIdType: null, taxIdLastFour: null, paidCounted: 9000, paidByCard: 0, hasNotKnown: false },
+    ],
+  };
+
+  interface Call {
+    url: string;
+    method: string;
+    body: unknown;
+  }
+
+  const installSummary = (extra?: (call: Call) => Response | null) => {
+    const calls: Call[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const call: Call = { url: String(url), method: init?.method ?? 'GET', body: init?.body ? JSON.parse(String(init.body)) as unknown : null };
+      calls.push(call);
+      const extraResponse = extra?.(call);
+      if (extraResponse) return extraResponse;
+      if (call.url.endsWith('/vault/status')) return json({ created: true, unlocked: true });
+      if (call.url.includes('/vendors/1099')) return json(summary);
+      if (call.url.endsWith('/vendors')) return json({ vendors: [] });
+      return json({ error: 'unexpected' }, 500);
+    }));
+    return calls;
+  };
+
+  const openSummary = async () => {
+    render(<VendorsScreen routes={[step2]} />);
+    fireEvent.click(await screen.findByRole('tab', { name: '1099 summary' }));
+  };
+
+  it('renders the pills, masked tax ids, right-aligned amounts and the side panel', async () => {
+    installSummary();
+    await openSummary();
+
+    expect(await screen.findByText('Acme Design')).toBeTruthy();
+    // At exactly the limit the vendor needs a 1099.
+    expect(screen.getByText('Needs a 1099')).toBeTruthy();
+    expect(screen.getByText('Under the limit')).toBeTruthy();
+    expect(screen.getByText('Card only')).toBeTruthy();
+    expect(screen.getByText('Not marked for 1099')).toBeTruthy();
+
+    expect(screen.getByText('EIN ••-•••4821')).toBeTruthy();
+    expect(screen.getAllByText('Missing')).toHaveLength(2);
+    expect(screen.getByText('SSN ••-•••6789')).toBeTruthy();
+
+    expect(screen.getByText(`Paid in ${thisYear}`)).toBeTruthy();
+    expect(screen.getByText('2000.00')).toBeTruthy();
+    expect(screen.getByText('300.00')).toBeTruthy();
+    expect(screen.getByText('450.00')).toBeTruthy();
+
+    // The card-only row is dimmed.
+    const cardRow = screen.getByText('Card Only Co').closest('tr') as HTMLElement;
+    expect(cardRow.className).toContain('vendor-dim');
+
+    // The not-known flag shows on its row.
+    expect(screen.getByText("Some payments don't say how they were paid")).toBeTruthy();
+
+    // Side panel.
+    expect(screen.getByText(`1099 limit for ${thisYear}: $2000.00`)).toBeTruthy();
+    expect(screen.getByText('Your tax-year data file, with its IRS link:')).toBeTruthy();
+    expect(screen.getByText('https://www.irs.gov/pub/irs-pdf/i1099mec.pdf')).toBeTruthy();
+    expect(screen.getByText('Card payments are shown but not counted: the card company reports those.')).toBeTruthy();
+    expect(screen.getByText('Missing tax ID: add it on the List tab before you file')).toBeTruthy();
+  });
+
+  it('shows the no-limit message and no Needs-a-1099 pill for a year without a limit', async () => {
+    installSummary((call) => {
+      if (call.url.includes(`/vendors/1099?year=${prevYear}`)) {
+        return json({
+          year: prevYear,
+          limit: null,
+          sourceUrl: null,
+          rows: [{ vendorId: 'v1', name: 'Acme Design', issue1099: true, taxIdType: 'ein', taxIdLastFour: '4821', paidCounted: 9000, paidByCard: 0, hasNotKnown: false }],
+        });
+      }
+      return null;
+    });
+    await openSummary();
+    await screen.findByText('Acme Design');
+
+    fireEvent.click(screen.getByRole('button', { name: String(prevYear) }));
+    expect(await screen.findByText('No 1099 limit in the tax-year data for this year')).toBeTruthy();
+    expect(screen.queryByText('Needs a 1099')).toBeNull();
+  });
+
+  it('lists suggestions for the selected vendor and posts the exact ticked count', async () => {
+    const suggestions = {
+      suggestions: [
+        { entryId: 'e1', date: '2026-03-02', description: 'ACME DESIGN LLC', amount: 1200, paidBy: 'BankOrCash', reversed: false },
+        { entryId: 'e2', date: '2026-04-10', description: 'Acme Design', amount: 800, paidBy: 'Card', reversed: false },
+        { entryId: 'e3', date: '2026-05-01', description: 'ACME DESIGN old', amount: 0, paidBy: 'NotKnown', reversed: true },
+      ],
+    };
+    const calls = installSummary((call) => {
+      if (call.url.includes('/payment-suggestions')) return json(suggestions);
+      if (call.url.includes('/payments') && call.method === 'POST') return json({ linked: 2 });
+      return null;
+    });
+    await openSummary();
+    await screen.findByText('Acme Design');
+
+    const row = screen.getByText('Acme Design').closest('tr') as HTMLElement;
+    fireEvent.click(within(row).getByRole('button', { name: 'Link payments' }));
+
+    expect(await screen.findByText('Link payments for Acme Design')).toBeTruthy();
+    expect(screen.getByText('ACME DESIGN LLC')).toBeTruthy();
+    expect(screen.getAllByText('Reversed').length).toBeGreaterThan(0);
+
+    const linkButton = screen.getByRole('button', { name: 'Link 0 payments' }) as HTMLButtonElement;
+    expect(linkButton.disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Link payment on 2026-03-02 to ACME DESIGN LLC' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Link payment on 2026-04-10 to Acme Design' }));
+    expect((screen.getByRole('button', { name: 'Link 2 payments' }) as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.change(screen.getByLabelText('Paid from for ACME DESIGN LLC'), { target: { value: 'Card' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Link 2 payments' }));
+
+    await waitFor(() => expect(calls.some((c) => c.url.includes('/vendors/v1/payments') && c.method === 'POST')).toBe(true));
+    const post = calls.find((c) => c.url.includes('/vendors/v1/payments'));
+    expect(post?.body).toEqual({
+      payments: [
+        { entryId: 'e1', paidBy: 'Card' },
+        { entryId: 'e2', paidBy: 'Card' },
+      ],
+    });
+    // The summary reloads after linking.
+    await waitFor(() => expect(calls.filter((c) => c.url.includes('/vendors/1099')).length).toBeGreaterThan(1));
+  });
+
+  it('keeps the panel open with the error when linking fails, and Cancel closes it', async () => {
+    installSummary((call) => {
+      if (call.url.includes('/payment-suggestions')) {
+        return json({ suggestions: [{ entryId: 'e1', date: '2026-03-02', description: 'ACME DESIGN LLC', amount: 1200, paidBy: 'NotKnown', reversed: false }] });
+      }
+      if (call.url.includes('/payments') && call.method === 'POST') return json({ error: 'The entry is already linked.' }, 400);
+      return null;
+    });
+    await openSummary();
+    await screen.findByText('Acme Design');
+
+    const row = screen.getByText('Acme Design').closest('tr') as HTMLElement;
+    fireEvent.click(within(row).getByRole('button', { name: 'Link payments' }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Link payment on 2026-03-02 to ACME DESIGN LLC' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Link 1 payments' }));
+
+    expect((await screen.findByRole('alert')).textContent).toContain('The entry is already linked.');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByText('Link payments for Acme Design')).toBeNull();
   });
 });

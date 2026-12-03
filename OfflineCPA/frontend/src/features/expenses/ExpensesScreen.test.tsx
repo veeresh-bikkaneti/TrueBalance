@@ -206,4 +206,38 @@ describe('ExpensesScreen', () => {
       ).toBe(true),
     );
   });
+  it('offers a vendor suggestion only on a name match and sends the picked vendorId with the post', async () => {
+    const expenseRows = [
+      { id: 'e5', date: '2026-02-02', paidTo: 'ACME DESIGN LLC', amount: 1200, purpose: 'Design work', paidWith: 'BusinessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: null, matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: 'p5', status: 'ReadyToPost', postedEntryId: null },
+      { id: 'e6', date: '2026-02-03', paidTo: 'Coffee shop', amount: 9, purpose: 'Snack', paidWith: 'BusinessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: null, matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: 'p6', status: 'ReadyToPost', postedEntryId: null },
+    ];
+    const calls = install((call) => {
+      if (call.url === '/api/expenses' && call.method === 'GET') return json(expenseRows);
+      if (call.url === '/api/ledger/accounts') return json(accounts);
+      if (call.url === '/api/vendors') {
+        return json({ vendors: [{ id: 'v1', name: 'Acme Design', issue1099: true, taxIdType: null, taxIdLastFour: null }] });
+      }
+      if (call.url === '/api/expenses/e5/post') return json({ expenseId: 'e5', posted: true, entryId: 'j5', note: 'Posted as a balanced entry.' });
+      if (call.url === '/api/expenses/e6/post') return json({ expenseId: 'e6', posted: true, entryId: 'j6', note: 'Posted as a balanced entry.' });
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ExpensesScreen />);
+    await waitFor(() => expect(screen.getByText('ACME DESIGN LLC')).toBeTruthy());
+
+    // The suggestion is pre-selected only on a whole-word name match; otherwise the picker defaults to None.
+    expect((screen.getByLabelText('Vendor for ACME DESIGN LLC') as HTMLSelectElement).value).toBe('v1');
+    expect((screen.getByLabelText('Vendor for Coffee shop') as HTMLSelectElement).value).toBe('');
+
+    const row5 = screen.getByText('ACME DESIGN LLC').closest('tr') as HTMLElement;
+    fireEvent.click(within(row5).getByRole('button', { name: 'Post' }));
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/expenses/e5/post')).toBe(true));
+    expect(calls.find((c) => c.url === '/api/expenses/e5/post')?.body).toEqual({ vendorId: 'v1' });
+
+    // The unmatched row posts with no vendor.
+    const row6 = screen.getByText('Coffee shop').closest('tr') as HTMLElement;
+    fireEvent.click(within(row6).getByRole('button', { name: 'Post' }));
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/expenses/e6/post')).toBe(true));
+    expect(calls.find((c) => c.url === '/api/expenses/e6/post')?.body).toEqual({ vendorId: null });
+  });
 });
