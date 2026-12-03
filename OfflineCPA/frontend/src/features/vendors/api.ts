@@ -49,6 +49,15 @@ export function replaceTaxId(id: string, taxIdType: string, taxId: string): Prom
 /** How a linked payment was made, as the 1099 summary counts it. */
 export type PaidBy = 'BankOrCash' | 'Card' | 'NotKnown';
 
+/** One linked payment inside a vendor's 1099 row: date, amount, how it was paid, reversed flag. */
+export interface Vendor1099Payment {
+  entryId: string;
+  date: string;
+  amount: number;
+  paidBy: PaidBy;
+  reversed: boolean;
+}
+
 /** One vendor's row in the 1099 summary. Amounts are what was paid from posted, linked entries. */
 export interface Vendor1099Row {
   vendorId: string;
@@ -57,11 +66,13 @@ export interface Vendor1099Row {
   taxIdType: string | null;
   taxIdLastFour: string | null;
   /** Counted toward the year's 1099 limit; card payments are shown but not counted. */
-  paidCounted: number;
+  countedTotal: number;
   /** Paid by card, shown for information only. */
-  paidByCard: number;
+  cardTotal: number;
   /** True when at least one linked payment does not say how it was paid. */
   hasNotKnown: boolean;
+  /** The vendor's linked payments in the year. */
+  payments: Vendor1099Payment[];
 }
 
 export interface Vendor1099Summary {
@@ -69,15 +80,15 @@ export interface Vendor1099Summary {
   /** The year's 1099 limit from the tax-year data file, or null when that year has none. */
   limit: number | null;
   /** The IRS source link from the same tax-year data file. Shown as text; the app never fetches it. */
-  sourceUrl: string | null;
-  rows: Vendor1099Row[];
+  limitSource: string | null;
+  vendors: Vendor1099Row[];
 }
 
 /** One posted, unlinked entry that may belong to the vendor. */
 export interface PaymentSuggestion {
   entryId: string;
   date: string;
-  description: string;
+  memo: string;
   amount: number;
   paidBy: PaidBy;
   reversed: boolean;
@@ -97,4 +108,14 @@ export async function listPaymentSuggestions(vendorId: string, year: number): Pr
 /** Links the ticked entries to the vendor, each with how it was paid. */
 export function linkPayments(vendorId: string, payments: { entryId: string; paidBy: PaidBy }[]): Promise<{ linked: number }> {
   return api<{ linked: number }>(`/vendors/${vendorId}/payments`, { method: 'POST', body: { payments } });
+}
+
+/** Corrects how one linked payment was paid (Bank or cash, Card, Not known). */
+export function changePaymentPaidBy(vendorId: string, entryId: string, paidBy: PaidBy): Promise<{ entryId: string; paidBy: PaidBy }> {
+  return api<{ entryId: string; paidBy: PaidBy }>(`/vendors/${vendorId}/payments/${entryId}`, { method: 'PUT', body: { paidBy } });
+}
+
+/** Removes one link between a payment and the vendor. */
+export function unlinkPayment(vendorId: string, entryId: string): Promise<{ unlinked: string }> {
+  return api<{ unlinked: string }>(`/vendors/${vendorId}/payments/${entryId}`, { method: 'DELETE' });
 }

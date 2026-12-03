@@ -8,6 +8,7 @@ import { getVaultStatus, loadVaultStatus, subscribeVaultStatus } from '../../sha
 
 import {
   addVendor,
+  changePaymentPaidBy,
   editVendor,
   linkPayments,
   listPaymentSuggestions,
@@ -16,6 +17,7 @@ import {
   replaceTaxId,
   shownTaxId,
   summaryTaxId,
+  unlinkPayment,
   type PaidBy,
   type PaymentSuggestion,
   type Vendor1099Row,
@@ -171,9 +173,9 @@ function ListTab() {
 /** The 1099 pill for one vendor row. At exactly the limit the vendor needs a 1099. */
 function statusPill(row: Vendor1099Row, limit: number | null) {
   if (!row.issue1099) return <span className="status-pill">Not marked for 1099</span>;
-  if (row.paidCounted === 0 && row.paidByCard > 0) return <span className="status-pill">Card only</span>;
+  if (row.countedTotal === 0 && row.cardTotal > 0) return <span className="status-pill">Card only</span>;
   if (limit === null) return <span className="muted">—</span>;
-  if (row.paidCounted >= limit) return <span className="status-pill warn">Needs a 1099</span>;
+  if (row.countedTotal >= limit) return <span className="status-pill warn">Needs a 1099</span>;
   return <span className="status-pill">Under the limit</span>;
 }
 
@@ -184,6 +186,7 @@ function SummaryTab() {
   const [data, setData] = useState<Vendor1099Summary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [linkFor, setLinkFor] = useState<Vendor1099Row | null>(null);
+  const [paymentsFor, setPaymentsFor] = useState<Vendor1099Row | null>(null);
 
   const load = async (y: number) => {
     try {
@@ -232,25 +235,26 @@ function SummaryTab() {
               </tr>
             </thead>
             <tbody>
-              {data.rows.length === 0 && (
+              {data.vendors.length === 0 && (
                 <tr>
                   <td colSpan={6}>No payments are linked to a vendor for {year} yet.</td>
                 </tr>
               )}
-              {data.rows.map((row) => {
-                const cardOnly = row.issue1099 && row.paidCounted === 0 && row.paidByCard > 0;
+              {data.vendors.map((row) => {
+                const cardOnly = row.issue1099 && row.countedTotal === 0 && row.cardTotal > 0;
                 return (
                   <tr key={row.vendorId} className={cardOnly ? 'vendor-dim' : undefined}>
                     <td>{row.name}</td>
                     <td className="mono">{summaryTaxId(row.taxIdType, row.taxIdLastFour)}</td>
-                    <td className="num">{row.paidCounted.toFixed(2)}</td>
-                    <td className="num">{row.paidByCard.toFixed(2)}</td>
+                    <td className="num">{row.countedTotal.toFixed(2)}</td>
+                    <td className="num">{row.cardTotal.toFixed(2)}</td>
                     <td>
                       {statusPill(row, data.limit)}
                       {row.hasNotKnown && <div className="vendor-hint">Some payments don't say how they were paid</div>}
                     </td>
                     <td>
-                      <button type="button" onClick={() => setLinkFor(row)}>Link payments</button>
+                      <button type="button" onClick={() => setLinkFor(row)}>Link payments</button>{' '}
+                      <button type="button" onClick={() => setPaymentsFor(row)}>Linked payments</button>
                     </td>
                   </tr>
                 );
@@ -264,7 +268,7 @@ function SummaryTab() {
               <>
                 <p>1099 limit for {year}: ${data.limit.toFixed(2)}</p>
                 <p>Your tax-year data file, with its IRS link:</p>
-                <p className="mono vendor-source">{data.sourceUrl ?? 'Data not available.'}</p>
+                <p className="mono vendor-source">{data.limitSource ?? 'Data not available.'}</p>
               </>
             ) : (
               <p>No 1099 limit in the tax-year data for this year</p>
@@ -285,7 +289,96 @@ function SummaryTab() {
           }}
         />
       )}
+
+      {paymentsFor && (
+        <LinkedPaymentsPanel
+          vendor={paymentsFor}
+          onClose={async () => {
+            setPaymentsFor(null);
+            await load(year);
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/** The linked payments for one vendor: date, amount, a "How paid" picker that corrects the link, and Unlink. */
+function LinkedPaymentsPanel({ vendor, onClose }: { vendor: Vendor1099Row; onClose: () => void | Promise<void> }) {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const changePaidBy = async (entryId: string, paidBy: PaidBy) => {
+    setBusy(entryId);
+    setError(null);
+    try {
+      await changePaymentPaidBy(vendor.vendorId, entryId, paidBy);
+      await onClose();
+    } catch (caught: unknown) {
+      setError(errorText(caught));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const unlink = async (entryId: string) => {
+    setBusy(entryId);
+    setError(null);
+    try {
+      await unlinkPayment(vendor.vendorId, entryId);
+      await onClose();
+    } catch (caught: unknown) {
+      setError(errorText(caught));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section className="vendor-link" aria-labelledby="vendor-payments-heading">
+      <h3 id="vendor-payments-heading">Linked payments for {vendor.name}</h3>
+      <p>Each linked payment, with how it was paid. Change "How paid" to correct what counts toward the 1099.</p>
+      {error && <p role="alert" className="vendor-error">{error}</p>}
+      {vendor.payments.length === 0 && <p>No payments are linked to this vendor yet.</p>}
+      {vendor.payments.length > 0 && (
+        <table className="vendor-table">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col" className="num">Amount</th>
+              <th scope="col">How paid</th>
+              <th scope="col"><span className="vendor-sr">Unlink</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {vendor.payments.map((item) => (
+              <tr key={item.entryId}>
+                <td>{String(item.date).slice(0, 10)}{item.reversed ? ' (Reversed)' : ''}</td>
+                <td className="num">{item.amount.toFixed(2)}</td>
+                <td>
+                  <select
+                    aria-label={`How paid for payment on ${String(item.date).slice(0, 10)}`}
+                    value={item.paidBy}
+                    disabled={busy === item.entryId || item.reversed}
+                    onChange={(event) => void changePaidBy(item.entryId, event.target.value as PaidBy)}
+                  >
+                    <option value="BankOrCash">Bank or cash</option>
+                    <option value="Card">Card</option>
+                    <option value="NotKnown">Not known</option>
+                  </select>
+                </td>
+                <td>
+                  <button type="button" disabled={busy === item.entryId} onClick={() => void unlink(item.entryId)}>Unlink</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <div className="vendor-actions">
+        <button type="button" className="vendor-quiet" onClick={() => void onClose()}>Close</button>
+      </div>
+    </section>
   );
 }
 
@@ -357,21 +450,21 @@ function LinkPaymentsPanel({ vendor, year, onClose }: { vendor: Vendor1099Row; y
                 <td>
                   <input
                     type="checkbox"
-                    aria-label={`Link payment on ${String(item.date).slice(0, 10)} to ${item.description}`}
+                    aria-label={`Link payment on ${String(item.date).slice(0, 10)} to ${item.memo}`}
                     checked={Boolean(checked[item.entryId])}
                     disabled={item.reversed}
                     onChange={(event) => setChecked((current) => ({ ...current, [item.entryId]: event.target.checked }))}
                   />
                 </td>
                 <td>{String(item.date).slice(0, 10)}</td>
-                <td>{item.reversed ? 'Reversed' : item.description}</td>
+                <td>{item.reversed ? 'Reversed' : item.memo}</td>
                 <td className="num">{item.amount.toFixed(2)}</td>
                 <td>
                   {item.reversed ? (
                     <span className="vendor-hint">Reversed</span>
                   ) : (
                     <select
-                      aria-label={`Paid from for ${item.description}`}
+                      aria-label={`Paid from for ${item.memo}`}
                       value={paidBy[item.entryId] ?? 'NotKnown'}
                       onChange={(event) => setPaidBy((current) => ({ ...current, [item.entryId]: event.target.value as PaidBy }))}
                     >
