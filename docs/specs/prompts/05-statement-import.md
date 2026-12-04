@@ -1,7 +1,7 @@
 # TrueBalance prompt 05: Staged statement import: parse, preview, review, post
 
-Phase: P0 | Branch: `feat/statement-import` | Token cap: 120k | Estimate: 80k | Max helper seats: 2
-Depends on: Prompts 03, 04 and 04b merged.
+Phase: P0 | Branch: `feat/statement-import` | Token cap: 120k | Estimate: 80k | Max helper seats: 2 (the reviewer counts as one)
+Depends on: Prompts 03, 04 and 04b merged (all on `main` at `0c8d3e2`, 2026-11-27). Runs in parallel with 07 (tax maps); see "Running beside 07".
 
 You are working in the TrueBalance repo. This prompt is self-contained. Do this one PR only.
 
@@ -30,15 +30,23 @@ Out of scope: new detectors, encryption and the vault (06); UI polish (10).
 
 Repo: github.com/veeresh-bikkaneti/TrueBalance (public). App code lives in `OfflineCPA/`: .NET 8 solution (`src/Domain`, `src/Application`, `src/Infrastructure`, `src/Backend` minimal API), Vite + React frontend (`frontend/`), docker-compose with Postgres 15. TrueBalance is a free, open-source, offline bookkeeping app for small businesses and households. It must balance books and produce reports a CPA can use to file taxes. It must never connect to the internet unless the user turns on an integration, and no AI model (local or remote) may ever receive raw PII.
 
-Review findings this work fixes (verified by running the code on 2026-11-19, commit 406eec1):
-- No EF migrations, so `/api/transactions` and `/api/export` return 500 on a fresh database.
-- `/api/upload` saves using the raw client filename, so a crafted filename writes files outside the upload folder (path traversal, confirmed).
-- Uploads are stored unencrypted; no auth; Postgres, API and UI ports are published on all interfaces; DB password is hardcoded in docker-compose.yml and Program.cs; compose runs in Development mode and leaks stack traces.
-- PDF text is extracted and thrown away; CSV is ignored. No journal entries are ever created; the Excel export has only date, description and file path.
-- `TaxLineItem` enum targets Form 1120-S only, and labels Travel/Meals as lines 20/21 (current 1120-S instructions: line 19 is Energy Efficient Commercial Buildings Deduction, line 20 is Other Deductions).
-- Frontend hardcodes `http://localhost:5030/api`; backend listens on 5159 (launchSettings) or 8080 (Docker).
-- Zero backend tests; 3 eslint errors; npm audit flags axios (high), form-data (high), follow-redirects (moderate).
-- Docs (`walkthrough.md`, `architecture_research.md`) claim features that do not exist.
+Read first, and nothing else until you need it: `AGENTS.md`, `wiki/index.md`, and `wiki/entities/ledger.md`, `pii-masking.md`, `uploads.md` and `data-and-migrations.md`. The wiki exists so you don't re-read the whole codebase; open a source file only when a wiki page points you to it or the page is marked STALE.
+
+State of `main` at `0c8d3e2` [Tested by the architect, 2026-11-27]:
+- Ledger core (03) is in: `EfLedgerStore`, balanced `JournalEntry` posting, periods. Reuse its post use case; don't write a second one.
+- Ports and the network gate (04) are in. Add no outbound call.
+- PII masking (04b) is in: `IPiiMasker.Mask` and `MaskDetailed` (returns last-4 and a fingerprint per match), fake values in `tests/TrueBalance.Tests/Pii/Fixtures/FakePii.cs`, and the no-leak tests in `tests/TrueBalance.Tests/Pii/PiiNoLeakTests.cs`. Known masking gaps are in `docs/privacy/masking-coverage.md`; don't fix them here (06 does).
+- `IStatementImporter` (`src/Application/Interfaces/IStatementImporter.cs`) only returns extracted text, and `PdfFileParser` is its one adapter. Structured rows need a new port or a widened one; pick in the arena step.
+- `src/Backend/Services/LocalFileProcessorService.cs` still adds a `Transaction` row for every file it sees (scope item 6 removes that). `FolderWatchLogTests` covers its logging.
+- Upload route: `src/Backend/Endpoints/UploadEndpoints.cs`. Migrations: `src/Infrastructure/Migrations/` (`InitialCreate`, `LedgerCore`).
+- Tests use `InMemoryLedgerStore` and the EF in-memory provider; follow that pattern.
+
+## Running beside 07
+
+07 (tax maps) runs at the same time and also adds an EF migration, so both PRs touch `OfflineCPADbContextModelSnapshot.cs`.
+- Put every schema change in new entity and configuration files; don't edit 07's areas (tax maps, `TaxLineItem`).
+- Add the migration as the last commit, on its own, after all tests pass on the in-memory provider.
+- If 07 merges first and GitHub shows a conflict: make `feat/statement-import-2` from the latest `main`, cherry-pick every commit except the migration, regenerate the migration there, push, open a new draft PR that says it replaces the old one, and close the old one. No rebase, no force push, no `git merge`.
 
 Target architecture (all prompts build toward it):
 - Domain (no I/O): Account, JournalEntry with Posting lines (sum must be 0), Period, Reversal; tax maps as versioned data; PII policy (classify, mask, tokenize).
@@ -49,10 +57,10 @@ Target architecture (all prompts build toward it):
 
 ## Budget (token economy)
 
-- Check the repo for an AGENTS.md (or similar) token budget. At the time of writing none exists. If one exists now, use whichever cap is stricter.
-- Cap and estimate for this prompt are in the header. Say both before you start.
-- Stop and ask Veeresh before you pass the cap. Do not push past it on your own.
-- Report tokens used (main plus every helper) and estimated cost with the result.
+- `AGENTS.md` section 3 holds the budget rules; the header cap wins over its tiers.
+- Say the cap and your estimate before the first edit. Warn at 80%. Stop and ask Veeresh before you pass the cap.
+- The reviewer reads only the diff and the acceptance criteria, gets at most 15k of the cap, and reports one accept or reject line per criterion. It counts toward the cap. If its share runs out, stop and report instead of re-running it.
+- End the report with the footer `Budget: uncached <n> | cached <n> | output <n> | turns <n> | $<n> of $<cap> (<p>%)`. Write "Data not available." for any number you can't measure.
 
 ## How to run this (orchestration)
 
@@ -105,6 +113,14 @@ When presenting quantitative data or analysis:
 
 Applied to this PR: tag format is `[High 3/3]` (agreeing sources / sources checked). Test results you ran are [Tested]; design choices and arena picks are [Inferred].
 
+## Gates (paste every output)
+
+- Each new test failing once, then passing.
+- `dotnet test OfflineCPA/OfflineCPA.sln`: paste the counts (was 141 on `main`).
+- `python3 .agent/scripts/wiki_lint.py` passes with no STALE entries, after you add or update the wiki pages for import.
+- `git log origin/main..HEAD --format=%B | grep -i -E "co-authored-by|generated with"` prints nothing.
+- CI is green on the draft PR.
+
 ## Git and PR rules
 
 - Start from the latest `main` (after the previous prompt's PR is merged). Branch name is in the header.
@@ -115,4 +131,4 @@ Applied to this PR: tag format is `[High 3/3]` (agreeing sources / sources check
 
 ## Report back (pstack:teach + i-have-adhd)
 
-Answer first in one line (done, blocked, or needs a decision), then 3 to 5 bullets: what changed, PR link, tests run with exact counts, tokens used vs cap and estimated cost, and the one decision you need from Veeresh (if any). Explain any new concept in one plain sentence.
+Line 1 is the PR link, head SHA and CI result (or blocked, with why). Then 3 to 5 bullets: what changed, tests with exact counts, the arena pick for the importer port with its one reason, and the one decision you need from Veeresh (if any). Explain any new concept in one plain sentence. End with the budget footer. Never name a vendor or model.
