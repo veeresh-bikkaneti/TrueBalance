@@ -100,7 +100,9 @@ public sealed class BackupHarness : IDisposable
     public SnoozeBackupReminder Snooze() => new(Settings, Clock);
     public ReminderIcs Reminder() => new(Settings, Clock);
     public OpenRestore OpenRestore() => new(Paths, BackupKeys, Reader, Summaries, Settings, Ledger, Vault, Sessions, Clock);
-    public ConfirmRestore ConfirmRestore() => new(Paths, BackupKeys, Summaries, Swap, HostControl, Vault, FingerprintKeys, MakeBackup(), Sessions, Masker, Clock);
+    public ConfirmRestore ConfirmRestore() => ConfirmRestore(Masker);
+
+    public ConfirmRestore ConfirmRestore(IPiiMasker masker) => new(Paths, BackupKeys, Summaries, Swap, HostControl, Vault, FingerprintKeys, MakeBackup(), Sessions, masker, Clock);
     public RemovedEntriesCsv RemovedCsv() => new(Summaries, new Infrastructure.Reporting.ReportFileExporter(), Masker, Sessions, Clock);
 
     /// <summary>Seeds one posted, balanced entry and returns its id. The period and accounts are created once.</summary>

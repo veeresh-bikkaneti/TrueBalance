@@ -16,6 +16,7 @@ namespace TrueBalance.Tests.Backups;
 
 /// <summary>The M8 fix round on PR 79: sealed fingerprint key, swap journal, new-computer restore,
 /// full compare, per-account final check, header bounds, staging cleanup, UNLOCK confirm, history.</summary>
+[Collection("BackupSwapSeams")]
 public class RestoreFixTests
 {
     // ---- Fix 1: the fingerprint key travels sealed, never as the DPAPI-locked file ----

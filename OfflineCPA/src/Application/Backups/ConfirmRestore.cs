@@ -33,6 +33,12 @@ public sealed class ConfirmRestore(
     public const string LocalUserId = "local";
     public const string RequiredConfirmation = "RESTORE";
 
+    /// <summary>Test seam: invoked after the per-account final check passes, before the history is appended.</summary>
+    internal static Action? AfterSummariesMatchHook;
+
+    /// <summary>Test seam: invoked after the journal is marked kept, before the swap completes.</summary>
+    internal static Action? AfterFinalCheckPassedHook;
+
     /// <summary>The second typed confirm when the restore would reopen locked periods: UNLOCK plus the period names.</summary>
     public static string ExpectedUnlock(IReadOnlyList<string> periodNames) =>
         "UNLOCK " + string.Join(", ", periodNames);
@@ -137,7 +143,9 @@ public sealed class ConfirmRestore(
 
         // Final check on the restored books, opened with the backup's own books key:
         // the whole per-account map plus net income must match, not just the grand totals.
-        BackupBooksSummary restored;
+        // Assigned once the per-account check passes; every path after the try either rethrows or has it.
+        BackupBooksSummary restored = null!;
+        var kept = false;
         try
         {
             restored = await summaries.ReadRestoredLiveAsync(session.BackupBooksKey, ct);
@@ -146,8 +154,11 @@ public sealed class ConfirmRestore(
                 throw new BackupException(BackupMessages.NothingRestored);
             }
 
-            // From here a crash keeps the restored books: the journal says the final check passed.
-            swap.FinalCheckPassed();
+            AfterSummariesMatchHook?.Invoke();
+
+            // The final check passed and the backup's fingerprint key is in place: the running
+            // masker reads the key file again, so tokens match the restored books with no restart.
+            masker.Reload();
 
             var maskedReason = masker.Mask((reason ?? string.Empty).Trim());
             if (maskedReason.Length > 200)
@@ -177,7 +188,27 @@ public sealed class ConfirmRestore(
 
             await summaries.ClearMissingBackupFolderAsync(session.BackupBooksKey, ct);
 
+            // The journal says "kept" only now that the history is written: a crash before this
+            // point rolls the whole restore back at the next start; a crash after it keeps the
+            // restored books with the full history.
+            swap.FinalCheckPassed();
+            kept = true;
+
+            AfterFinalCheckPassedHook?.Invoke();
+
             swap.CompleteSwap();
+        }
+        catch (Exception) when (kept)
+        {
+            // The final check passed and the post-backup history is written: the restored books stay.
+            try
+            {
+                swap.CompleteSwap();
+            }
+            catch (Exception)
+            {
+                // The journal still says kept; the next start finishes the swap.
+            }
         }
         catch (BackupException)
         {
@@ -273,18 +304,31 @@ public sealed class ConfirmRestore(
 
     private async Task TryRollbackAsync(string stagingDir, string oldDir)
     {
+        bool complete;
         try
         {
-            await swap.RollbackAsync(stagingDir, oldDir, CancellationToken.None);
+            complete = await swap.RollbackAsync(stagingDir, oldDir, CancellationToken.None);
         }
         catch (Exception)
         {
-            // A failed rollback must never mask the original restore failure.
+            // A failed rollback must never mask the original restore failure; the journal stays.
+            complete = false;
         }
-        finally
+
+        if (complete)
         {
+            // The key file on disk is the one the books use again; reload so the masker matches.
+            masker.Reload();
             hostControl.RestoreFinished();
             MakeBackup.TryDelete(stagingDir);
+        }
+        else
+        {
+            // The roll back could not finish: leave the journal for the next start and keep the
+            // gate closed, instead of opening it as if all were well. Reload the key file too, so
+            // the running masker does not keep the backup's key over the half-rolled-back books.
+            masker.Reload();
+            throw new BackupException(BackupMessages.RollbackIncomplete);
         }
     }
 }
