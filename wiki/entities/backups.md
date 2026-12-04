@@ -9,7 +9,7 @@ checked:
   OfflineCPA/src/Infrastructure/Backups/SqliteBackupSnapshot.cs: c18f987b55190b022756f24b2b7bdcbe9bfe24f1
   OfflineCPA/src/Application/Backups/ListAndCheckBackups.cs: 7e60b44df0597b16b042bca560d459a4db5c2461
   OfflineCPA/src/Infrastructure/Backups/BackupIndexStore.cs: cceecab5d288f5d3aa49c005b61cf2a8e31eabbb
-  OfflineCPA/src/Application/Backups/FolderRules.cs: 4a420087d2efe530db55dc0f9d3005e077c4e15c
+  OfflineCPA/src/Application/Backups/FolderRules.cs: 75816118481693c0c97e712a92a3f3ad80458bce
   OfflineCPA/src/Domain/Entities/BookSettings.cs: 727c3cb0248fab78af9ef99cbd60cb267060b663
   OfflineCPA/src/Application/Backups/ReminderIcs.cs: f98bde93f881e1a895c24aca7d7e118784562937
   OfflineCPA/src/Application/Backups/BackupStatus.cs: f0f3df20d40d159c90e435668380da093f144505
