@@ -21,6 +21,10 @@ public class BackupArchitectureTests
         "System.Net.WebClient",
         "System.Net.WebRequest",
         "System.Net.Dns",
+        "System.Net.NetworkInformation",
+        "System.Net.Security",
+        "System.Net.Quic",
+        "System.Diagnostics.Process",
         "Application.Networking",
         "Application.Ai",
     };

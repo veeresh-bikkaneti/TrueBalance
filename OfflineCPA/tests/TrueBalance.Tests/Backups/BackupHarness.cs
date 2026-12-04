@@ -39,11 +39,13 @@ public sealed class BackupHarness : IDisposable
     public IServiceScope Scope { get; private set; }
     public OfflineCPADbContext Db => Scope.ServiceProvider.GetRequiredService<OfflineCPADbContext>();
     public BackupPaths Paths { get; }
-    public RestoreSessionStore Sessions { get; } = new();
+    public RestoreGate Gate { get; } = new();
+    public RestoreSessionStore Sessions { get; }
     public FakeClock Clock { get; } = new(new DateTime(2026, 12, 4, 10, 0, 0, DateTimeKind.Utc));
 
-    public BackupHarness()
+    public BackupHarness(bool newComputer = false)
     {
+        NewComputer = newComputer;
         Uploads = Directory.CreateDirectory(Path.Combine(Root, "user-assets")).FullName;
         BackupFolder = Root + "-files";
         Directory.CreateDirectory(BackupFolder);
@@ -62,25 +64,34 @@ public sealed class BackupHarness : IDisposable
             Options.Create(new UploadOptions { Directory = Uploads }),
             Options.Create(new PiiOptions { FingerprintKeyPath = Fingerprint }));
 
-        Keys.GetKey(); // machine copy first, like the real unlock flow: the vault seal comes after the vault exists
-        Vault.SetupAsync(Passphrase).GetAwaiter().GetResult();
-        Keys.RewrapWithVault();
-        File.WriteAllBytes(Fingerprint, System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+        Sessions = new RestoreSessionStore(Paths);
+        if (!newComputer)
+        {
+            Keys.GetKey(); // machine copy first, like the real unlock flow: the vault seal comes after the vault exists
+            Vault.SetupAsync(Passphrase).GetAwaiter().GetResult();
+            Keys.RewrapWithVault();
+            File.WriteAllBytes(Fingerprint, System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+        }
     }
+
+    /// <summary>True for a fresh install with no vault yet (the "new computer" path).</summary>
+    public bool NewComputer { get; }
 
     public EfBooksSummaryStore Summaries => new(Db, Paths);
     public EfBookSettingsStore Settings => new(Db);
     public EfLedgerStore Ledger => new(Db);
     public BackupIndexStore Index => new(Paths);
     public IBackupKeys BackupKeys => new BackupKeys(Vault);
+    public IFingerprintKeyStore FingerprintKeys => new Infrastructure.Pii.FingerprintKeyStoreAdapter(
+        Options.Create(new PiiOptions { FingerprintKeyPath = Fingerprint, ProtectKeyFile = false }), Paths);
     public IBackupSnapshot Snapshot => new SqliteBackupSnapshot(Paths, Keys);
     public IBackupBundleWriter Writer => new BackupBundleWriterImpl();
     public IBackupBundleReader Reader => new BackupBundleReaderImpl();
     public IDataFolderSwap Swap => new DataFolderSwap(Paths);
-    public IBooksHostControl HostControl => new BooksHostControl(Db, Vault, Keys);
+    public IBooksHostControl HostControl => new BooksHostControl(Db, Vault, Keys, Gate);
     public IPiiMasker Masker => new MaskingPiiMasker();
 
-    public MakeBackup MakeBackup() => new(Paths, BackupKeys, Keys, Snapshot, Writer, Index, Settings, Ledger, Summaries, Clock);
+    public MakeBackup MakeBackup() => new(Paths, BackupKeys, FingerprintKeys, Keys, Snapshot, Writer, Index, Settings, Ledger, Summaries, Clock);
     public ListBackups ListBackups() => new(Paths, Reader, Index, Settings);
     public CheckBackup CheckBackup() => new(Paths, BackupKeys, Reader, Index, Settings, Clock);
     public SetBackupFolder SetFolder() => new(Paths, Settings);
@@ -88,8 +99,8 @@ public sealed class BackupHarness : IDisposable
     public SetBackupReminder SetReminder() => new(Settings, Clock);
     public SnoozeBackupReminder Snooze() => new(Settings, Clock);
     public ReminderIcs Reminder() => new(Settings, Clock);
-    public OpenRestore OpenRestore() => new(Paths, BackupKeys, Reader, Summaries, Settings, Ledger, Sessions, Clock);
-    public ConfirmRestore ConfirmRestore() => new(Paths, BackupKeys, Summaries, Swap, HostControl, MakeBackup(), Sessions, Masker, Clock);
+    public OpenRestore OpenRestore() => new(Paths, BackupKeys, Reader, Summaries, Settings, Ledger, Vault, Sessions, Clock);
+    public ConfirmRestore ConfirmRestore() => new(Paths, BackupKeys, Summaries, Swap, HostControl, Vault, FingerprintKeys, MakeBackup(), Sessions, Masker, Clock);
     public RemovedEntriesCsv RemovedCsv() => new(Summaries, new Infrastructure.Reporting.ReportFileExporter(), Masker, Sessions, Clock);
 
     /// <summary>Seeds one posted, balanced entry and returns its id. The period and accounts are created once.</summary>

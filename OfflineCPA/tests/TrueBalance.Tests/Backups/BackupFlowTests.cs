@@ -192,7 +192,9 @@ public class BackupFlowTests
         Assert.Contains("DTSTART;VALUE=DATE:", text);
         Assert.Contains("RRULE:FREQ=DAILY;INTERVAL=14", text);
         Assert.Contains("SUMMARY:Back up TrueBalance", text);
-        Assert.Contains("DESCRIPTION:Open TrueBalance, go to Settings, Backups, and make a backup.", text);
+        // Commas in TEXT values are escaped per RFC 5545 3.3.11 (assert on the unfolded text).
+        var unfolded = text.Replace("\r\n ", string.Empty);
+        Assert.Contains("DESCRIPTION:Open TrueBalance\\, go to Settings\\, Backups\\, and make a backup.", unfolded);
         Assert.Contains("BEGIN:VALARM", text);
         Assert.Contains("ACTION:DISPLAY", text);
         // No business name, amount, path or link.

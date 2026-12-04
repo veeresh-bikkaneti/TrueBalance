@@ -47,9 +47,18 @@ public class RestoreTests
 
         // Confirm is refused without the typed RESTORE.
         await Assert.ThrowsAsync<BackupException>(() =>
-            h.ConfirmRestore().HandleAsync(opened.RestoreId, "restore", "because fake"));
+            h.ConfirmRestore().HandleAsync(opened.RestoreId, "restore", null, "because fake"));
         await Assert.ThrowsAsync<BackupException>(() =>
-            h.ConfirmRestore().HandleAsync(opened.RestoreId, "", null));
+            h.ConfirmRestore().HandleAsync(opened.RestoreId, "", null, null));
+
+        // The restore would reopen the period locked after the backup: RESTORE alone is a 409 conflict.
+        Assert.True(opened.Compare.TouchesLockedPeriods);
+        Assert.Equal(new[] { period.Name }, opened.Compare.LockedPeriodsToReopen);
+        var conflict = await Assert.ThrowsAsync<BackupConflictException>(() =>
+            h.ConfirmRestore().HandleAsync(opened.RestoreId, "RESTORE", null, null));
+        Assert.Equal(BackupMessages.TypeUnlock, conflict.Message);
+        await Assert.ThrowsAsync<BackupConflictException>(() =>
+            h.ConfirmRestore().HandleAsync(opened.RestoreId, "RESTORE", "UNLOCK Wrong period", null));
 
         // The removed-entries CSV holds exactly the entry the restore removes, formula-safe and masked.
         var csv = Encoding.UTF8.GetString(await h.RemovedCsv().HandleAsync(opened.RestoreId));
@@ -58,8 +67,10 @@ public class RestoreTests
         Assert.DoesNotContain(e2.ToString(), csv);
         Assert.Contains("'=formula", csv); // formula-safe cell
 
-        var done = await h.ConfirmRestore().HandleAsync(opened.RestoreId, "RESTORE", "fake reason with 123-45-6789");
+        var done = await h.ConfirmRestore().HandleAsync(opened.RestoreId, "RESTORE", $"UNLOCK {period.Name}", "fake reason with 123-45-6789");
         Assert.Equal(175m, done.RestoredTotalDebits);
+        Assert.True(done.ReopenedLockedPeriods);
+        Assert.Equal(new[] { period.Name }, done.ReopenedPeriodNames);
         Assert.True(File.Exists(Path.Combine(h.Paths.SafetyCopiesFolder, done.SafetyCopyFileName)));
 
         // The books are locked now and open with the backup's passphrase.
@@ -85,7 +96,7 @@ public class RestoreTests
         var (e3, _) = await h.SeedEntryAsync(999m, date: new DateOnly(2026, 11, 20));
 
         var opened = await h.OpenRestore().HandleAsync(made.FileName, BackupHarness.Passphrase, recovery: false);
-        var done = await h.ConfirmRestore().HandleAsync(opened.RestoreId, "RESTORE", "fake reason with 123-45-6789");
+        var done = await h.ConfirmRestore().HandleAsync(opened.RestoreId, "RESTORE", null, "fake reason with 123-45-6789");
 
         // Unlock with the backup's passphrase and read the restored books (the host rebuilt its scope during the swap).
         h.Reopen();
@@ -130,7 +141,7 @@ public class RestoreTests
         var uploadsBefore = Directory.GetFiles(h.Uploads).Select(f => (Path.GetFileName(f), SHA256.HashData(File.ReadAllBytes(f)))).OrderBy(f => f.Item1, StringComparer.Ordinal).ToList();
 
         var ex = await Assert.ThrowsAsync<BackupException>(() =>
-            h.ConfirmRestore().HandleAsync(opened.RestoreId, "RESTORE", null));
+            h.ConfirmRestore().HandleAsync(opened.RestoreId, "RESTORE", null, null));
         Assert.Equal(BackupMessages.NothingRestored, ex.Message);
 
         h.Reopen(); // the host rebuilds its database scope after the swap attempt
@@ -162,8 +173,8 @@ public class RestoreTests
         var opened = await h.OpenRestore().HandleAsync(made.FileName, BackupHarness.Passphrase, recovery: false);
 
         var starved = new StarvedPaths(h.Paths);
-        var confirm = new ConfirmRestore(starved, h.BackupKeys, h.Summaries, h.Swap, h.HostControl, h.MakeBackup(), h.Sessions, h.Masker, h.Clock);
-        var ex = await Assert.ThrowsAsync<BackupException>(() => confirm.HandleAsync(opened.RestoreId, "RESTORE", null));
+        var confirm = new ConfirmRestore(starved, h.BackupKeys, h.Summaries, h.Swap, h.HostControl, h.Vault, h.FingerprintKeys, h.MakeBackup(), h.Sessions, h.Masker, h.Clock);
+        var ex = await Assert.ThrowsAsync<BackupException>(() => confirm.HandleAsync(opened.RestoreId, "RESTORE", null, null));
         Assert.StartsWith("Not enough free space for the safety copy.", ex.Message);
         Assert.Contains("Nothing was changed.", ex.Message);
         // Nothing was restored: the live books still have both entries.
