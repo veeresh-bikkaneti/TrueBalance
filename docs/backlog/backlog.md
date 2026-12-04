@@ -86,6 +86,8 @@ Something that is broken today: the app does the wrong thing, or a screen says o
 - [ ] BG-012 | Should | E5 Papers and daily flow | F5.1 Navigation and labels | Backlog | Bookkeeper | Year pickers follow the computer clock, not the books' tax year | features/mileage; features/vendors (was TD-053)
 - [ ] BG-013 | Could | E5 Papers and daily flow | F5.1 Navigation and labels | Backlog | Bookkeeper | The duplicate flag says "Same as the row above?" but means a match from an earlier import; posted expenses show "picked" | features/imports; features/expenses (was TD-070)
 - [ ] BG-014 | Could | E5 Papers and daily flow | F5.1 Navigation and labels | Backlog | Bookkeeper | When the account list fails to load, the error is swallowed and the dropdown is just empty | features/expenses; features/papers (was TD-071)
+- [ ] BG-015 | Should | E6 Quality and docs | F6.5 App foundations | Backlog | Architect | App theme text falls below 4.5:1 contrast: muted text on the page background 3.85:1, green on white 4.32:1, amber on white 4.16:1, status text on its tinted pill 3.7 to 4.45:1 | shared/theme.css (--muted, --ok, --warn, --accent on --bg, --surface and the soft tints)
+- [ ] BG-016 | Should | E5 Papers and daily flow | F5.4 Paper intake | Backlog | Architect | Paper preview stays white in dark mode, so its light text is unreadable (1.18:1); file-type tags and the danger button use fixed colors, and white on the dark-mode red is 2.5:1 | features/papers/papers.css (.sheet, .ftag); features/templates/templates.css (.btn-danger)
 
 ## Tech debt
 
@@ -153,3 +155,4 @@ Missing screens, missing features, weak tests and stale docs: nothing is broken,
 - [ ] TD-074 | Could | E6 Quality and docs | F6.2 Docs that match main | Backlog | Architect | Leftover prototype docs sit next to the code (architecture_research, implementation_plan, task, docs/roadmap) | OfflineCPA/*.md
 - [ ] TD-075 | Could | E8 Privacy and vault | F8.2 Masking and vault hygiene | Backlog | Architect, Known | desktop.log has no size cap or rotation; ADDR fingerprint should use normalized text; README overstates masking | Desktop/AppLog.cs; Later list
 - [ ] TD-076 | Could | E7 Scope decisions | F7.1 Invoices and bills (owner decides) | Backlog | CPA, Bookkeeper | No customers, invoices, bills or aging; council suggests saying in the docs that cash-basis books are the scope for now | inferred
+- [x] TD-078 | Should | E6 Quality and docs | F6.2 Docs that match main | Done | Architect | Release 1 demo and the site shell used an old green theme and other fonts, so moving between screens changed color tones; all now use the app theme | docs/demo/release1.html; docs/index.html
