@@ -396,7 +396,7 @@ public class RestoreFixTests
         var made = await h.MakeBackup().HandleAsync(null);
 
         // One sealed document is removed from the live books after the backup.
-        var doc = Directory.GetFiles(h.Uploads).First();
+        var doc = Directory.GetFiles(h.Uploads).First(f => BackupEntries.IsSealedDocumentFileName(Path.GetFileName(f)));
         File.Delete(doc);
 
         var opened = await h.OpenRestore().HandleAsync(made.FileName, BackupHarness.Passphrase, recovery: false);
