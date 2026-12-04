@@ -1,19 +1,19 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 4b31f63e710a02b0af061c922419729cdfc3cf06
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 54411f2b1364f9a97f32930825c7ce341e56d25d
   OfflineCPA/src/Application/Interfaces/IDocumentVault.cs: 8d3b7ddb7f73004bd41d40945ee4c05cac3b97ea
   OfflineCPA/src/Application/Uploads/StoredUpload.cs: d0f89183d09d583b499dbb4352993efda461b885
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Infrastructure/Options/UploadOptions.cs: fc001e7133419e9f39b450e2ec17defc33b9f264
-  OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: 1c5a6e487b7ebceea2f3731b9c6a973ed8f160fa
+  OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: eb0bf289807b17a70fde052263bb6b108321d494
   OfflineCPA/src/Infrastructure/Vault/VaultModule.cs: c2262c2a53bcd338af103e0879133fdcea1a6212
-  OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 871d56e3483c44a9d572e8d4bf9eb6c796292899
-  OfflineCPA/src/Backend/Endpoints/BackupEndpoints.cs: 749f4d9d265a1ef0d225dcd0831e184b8f939153
+  OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 0a23bc6335bbb88af595b6a11224f992f73e18ac
+  OfflineCPA/src/Backend/Endpoints/BackupEndpoints.cs: eaf94cbd458d13192282e7519355b877ac5abd33
   OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 8eebefad33f134ade84e8f918dda3c647dbe3be3
   OfflineCPA/src/Application/Uploads/PurgeOriginals.cs: 0be9488eb3fbae8596b74925e8332eb09fe16df1
   OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
   OfflineCPA/src/Infrastructure/Services/PdfFileParser.cs: b269b192cbf46fbd51d256ac9404d0be8f8b31df
-  OfflineCPA/src/Backend/Services/LocalFileProcessorService.cs: 386a38d5ea989a34871a17c5bc3c26a2d4626304
+  OfflineCPA/src/Backend/Services/LocalFileProcessorService.cs: 9a1d499f1921d0157cc59696e23bcdcb79ddf9ee
   OfflineCPA/tests/TrueBalance.Tests/SecureUploadStoreTests.cs: e7abee5785bce00869b0ed039773a11fcfb5aa48
   OfflineCPA/tests/TrueBalance.Tests/FolderWatchLogTests.cs: 233e7d97e6762cc53b49014f64494eb1031c6230
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultTests.cs: e4a0ae2b52e53e98b621c74d038804318ea30c11

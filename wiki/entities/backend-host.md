@@ -1,6 +1,6 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 4b31f63e710a02b0af061c922419729cdfc3cf06
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 54411f2b1364f9a97f32930825c7ce341e56d25d
   OfflineCPA/src/Backend/Configuration/DotEnv.cs: 7592be1aa2f9464e5fca5199c849a4b5f852aa25
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c
   OfflineCPA/src/Application/Networking/INetworkGate.cs: 77fab7a5d681fe7d25f236857a96c4ab8fe25914
@@ -10,7 +10,7 @@ checked:
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 1e88ed39847e7e18cd94ce73b0b63cad7c1bbedf
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: b1ec72627a46ce2f81060c9eeede769ac75d5fa7
   OfflineCPA/src/Infrastructure/Reporting/ReportFileExporter.cs: b5c2e54ffc3d5d6c708daea09c1a3456f179af05
-  OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 871d56e3483c44a9d572e8d4bf9eb6c796292899
+  OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 0a23bc6335bbb88af595b6a11224f992f73e18ac
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   OfflineCPA/docker-compose.dev.yml: 85710bca8c67616598ad95d352f47c551a33d1e1
 ---

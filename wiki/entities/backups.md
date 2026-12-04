@@ -1,35 +1,36 @@
 ---
 checked:
-  OfflineCPA/src/Infrastructure/Backups/BackupFormat.cs: 9bead199f682e07e3a3dff1f1c9c0bdb5c5444bd
-  OfflineCPA/src/Infrastructure/Backups/BackupBundleIO.cs: baf450540e1d6fb25c21d40df13104c61e3c9c97
-  OfflineCPA/src/Infrastructure/Backups/BackupEntries.cs: a78b27059b7a66c8d024392aa867fdb937b25f41
+  OfflineCPA/src/Application/Backups/MakeBackup.cs: b5abad2832d3821a97c86bbc0f620a15c410c868
+  OfflineCPA/tests/TrueBalance.Tests/Backups/BackupArchitectureTests.cs: b13d3b7f05e05cd7f13f4955b7b88ac280c7fad5
+  OfflineCPA/src/Backend/Endpoints/BackupEndpoints.cs: eaf94cbd458d13192282e7519355b877ac5abd33
+  OfflineCPA/src/Infrastructure/Backups/BackupFormat.cs: fce853fe739eca290f95ea7e007f11781e316b5c
+  OfflineCPA/src/Infrastructure/Backups/BackupBundleIO.cs: f463ff2b0172ffbf6d3bf1a49c169dd34c52be95
+  OfflineCPA/src/Infrastructure/Backups/BackupEntries.cs: b6a7c5b89b718914ada0125d1bb5660d4b70a546
   OfflineCPA/src/Infrastructure/Backups/SqliteBackupSnapshot.cs: c18f987b55190b022756f24b2b7bdcbe9bfe24f1
-  OfflineCPA/src/Infrastructure/Backups/DataFolderSwap.cs: 57d8e1f4fcdba48f9aa55e1ca5bbed2d995cefac
-  OfflineCPA/src/Infrastructure/Backups/BackupIndexStore.cs: cceecab5d288f5d3aa49c005b61cf2a8e31eabbb
-  OfflineCPA/src/Application/Backups/MakeBackup.cs: 161d0f0fe539b48ca843f541dcf821c94b2ff0b0
-  OfflineCPA/src/Application/Backups/OpenRestore.cs: 260ce9684f795c3abd19609c63a6fee70e869d5e
-  OfflineCPA/src/Application/Backups/ConfirmRestore.cs: b567cc44f6e15eb3c912de334a3bcd0efc4a27de
-  OfflineCPA/src/Application/Backups/FolderRules.cs: e8df24c8e326081b91298003cf2ed0ef35b5a57e
   OfflineCPA/src/Application/Backups/ListAndCheckBackups.cs: 7e60b44df0597b16b042bca560d459a4db5c2461
-  OfflineCPA/src/Application/Backups/BackupStatus.cs: f0f3df20d40d159c90e435668380da093f144505
-  OfflineCPA/src/Application/Backups/ReminderIcs.cs: 69005ebd4a4ccfc8d1e258add34920e698f19548
-  OfflineCPA/src/Application/Backups/RemovedEntriesCsv.cs: c18ea0d2e33073521e28e8f37c856745dc811551
-  OfflineCPA/src/Backend/Endpoints/BackupEndpoints.cs: 749f4d9d265a1ef0d225dcd0831e184b8f939153
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 665bd731432a20ced6b326b434a8c548e65b7d43
+  OfflineCPA/src/Infrastructure/Backups/BackupIndexStore.cs: cceecab5d288f5d3aa49c005b61cf2a8e31eabbb
+  OfflineCPA/src/Application/Backups/FolderRules.cs: 4a420087d2efe530db55dc0f9d3005e077c4e15c
   OfflineCPA/src/Domain/Entities/BookSettings.cs: 727c3cb0248fab78af9ef99cbd60cb267060b663
-  OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: 1c5a6e487b7ebceea2f3731b9c6a973ed8f160fa
+  OfflineCPA/src/Application/Backups/ReminderIcs.cs: f98bde93f881e1a895c24aca7d7e118784562937
+  OfflineCPA/src/Application/Backups/BackupStatus.cs: f0f3df20d40d159c90e435668380da093f144505
+  OfflineCPA/src/Application/Backups/OpenRestore.cs: b4fcee1f651622af78c11466ecf401555c12da7c
+  OfflineCPA/src/Application/Backups/ConfirmRestore.cs: e24e6cf205adfe8166bb6fc59faaa4b27c1138f9
+  OfflineCPA/src/Infrastructure/Backups/DataFolderSwap.cs: d6f1242a827fe2185d57b71a4560721a1d84a7a4
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 54411f2b1364f9a97f32930825c7ce341e56d25d
+  OfflineCPA/src/Application/Backups/RemovedEntriesCsv.cs: 4582399938d3efedd5a26e9174ffe484ec6f0d88
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 665bd731432a20ced6b326b434a8c548e65b7d43
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerActionPinningTests.cs: 643ebbc55939cfcadd4663b8e4dea5aed15b8973
-  OfflineCPA/tests/TrueBalance.Tests/Backups/BackupArchitectureTests.cs: ba148b0eb4d49a8aaf620d7ef1f7c75380e46f9a
   OfflineCPA/tests/TrueBalance.Tests/Backups/BackupBundleTests.cs: b7e6697cd122facc80f1880efd494b861b98d402
-  OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs: 43d39dee48754f14e5fffd333aa04ab31eb98db0
-  OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreTests.cs: b19a99742ada0389b617fa5fd92ac5391e64fc6e
-  OfflineCPA/frontend/src/features/settings/BackupsTab.tsx: 4ad5354622ba79d362ff6f69335dc91cc1381e5e
-  OfflineCPA/frontend/src/features/settings/RestoreFlow.tsx: bcbd0034b8bca5f77f7a6c5c7e067f33eafd04d0
+  OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs: d54d3ba185ad4a3eb2f49dd9a1d114821631a471
+  OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreTests.cs: 4e808a5acbb506cb5d710d6ee31af94879d31aff
+  OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreFixTests.cs: f1e6b021e87a13b6ef1bd40b59c849de2ac1de46
+  OfflineCPA/frontend/src/features/settings/BackupsTab.tsx: 446f599e495306d40e1a06c14114091ec5fdae35
+  OfflineCPA/frontend/src/features/settings/RestoreFlow.tsx: 8cddd87d66b4a14b9c4cc5981e23712dbe08ea69
   OfflineCPA/frontend/src/features/home/Home.tsx: cad80cbc23f8bc591b35ca6015c77cad261fcf4d
 ---
 # Backups
 
-Encrypted backup and restore for the local (SQLite) books. One `.tbbackup` file in a user-chosen local folder holds the encrypted books database snapshot, the books key seal, `vault.json`, the fingerprint key and every sealed document (repo: OfflineCPA/src/Application/Backups/MakeBackup.cs#L100-L118). No route or adapter in the feature opens a socket or takes `HttpClient`, `INetworkGate` or an AI dependency; `BackupArchitectureTests` fails if any backup type references them (repo: OfflineCPA/tests/TrueBalance.Tests/Backups/BackupArchitectureTests.cs#L1-L80). With a server (Postgres) database every route refuses with the server's-own-tools message (repo: OfflineCPA/src/Backend/Endpoints/BackupEndpoints.cs#L126-L137). See [[uploads]] for the vault whose key seals the bundle, and [[data-and-migrations]] for the schema id in the header.
+Encrypted backup and restore for the local (SQLite) books. One `.tbbackup` file in a user-chosen local folder holds the encrypted books database snapshot, the books key seal, `vault.json`, the fingerprint key sealed with the backup's own data key, and every sealed document (repo: OfflineCPA/src/Application/Backups/MakeBackup.cs#L100-L118). No route or adapter in the feature opens a socket or takes `HttpClient`, `INetworkGate` or an AI dependency; `BackupArchitectureTests` fails if any backup type references them (repo: OfflineCPA/tests/TrueBalance.Tests/Backups/BackupArchitectureTests.cs#L1-L80). With a server (Postgres) database every route refuses with the server's-own-tools message (repo: OfflineCPA/src/Backend/Endpoints/BackupEndpoints.cs#L126-L137). See [[uploads]] for the vault whose key seals the bundle, and [[data-and-migrations]] for the schema id in the header.
 
 ## Bundle format
 
@@ -41,8 +42,14 @@ Version 1: a small plain header (magic, format version, latest schema migration 
 
 ## Restore
 
-Step 1, `POST /api/backups/restore/open`, opens a listed file with the passphrase or recovery code from the backup day (the backup's own key-slot block, via `EncryptedFileVault.OpenKeySlots`, repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L490-L520), verifies the whole file before extracting, stages it inside the data folder, brings an older schema up to date on the staged copy only, and returns a short-lived restore id plus both summaries and the compare (repo: OfflineCPA/src/Application/Backups/OpenRestore.cs#L24-L130). Step 2, `POST /api/backups/restore/{id}/confirm`, requires the typed word RESTORE plus an optional masked reason: it writes a verified safety copy into `safety-copies/` first, checks free space, closes database connections, swaps the staged files in by rename, re-checks that trial balance and document count match, writes the `BackupRestored` audit row into the restored books, then locks the books; any failure rolls the old files back (repo: OfflineCPA/src/Application/Backups/ConfirmRestore.cs#L24-L118) (repo: OfflineCPA/src/Infrastructure/Backups/DataFolderSwap.cs#L14-L120). `GET /api/backups/restore/{id}/removed-entries.csv` saves the entries a restore would remove, formula-safe and masked (repo: OfflineCPA/src/Application/Backups/RemovedEntriesCsv.cs#L1-L54). Every backup, restore and failed open appends one audit row (`BackupMade` 9, `BackupRestored` 10, `BackupOpenFailed` 11, pinned) with no path, file name or secret (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L14-L16) (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerActionPinningTests.cs#L29-L31).
+In plain words: to restore on a new computer, open the vault setup screen, choose "Restore from a backup", and give the full path to the `.tbbackup` file (a read-only USB stick works). With no vault on this computer yet, the server skips the safety copy and the typed RESTORE, swaps the backup into the empty data folder, runs the final balance check and locks the books; the saved backup folder is cleared when that folder does not exist on this computer (repo: OfflineCPA/src/Application/Backups/OpenRestore.cs#L1-L224) (repo: OfflineCPA/src/Application/Backups/ConfirmRestore.cs#L1-L266) (repo: OfflineCPA/src/Backend/Endpoints/BackupEndpoints.cs#L1-L148). On an existing install, Settings > Backups > "Restore from another file…" opens the same file field and then goes through the usual compare step.
+
+The swap journal: before the first move of a restore, `DataFolderSwap` writes `.restore/swap.json` (write-through, flushed to disk) with the staging folder, the old folder, the phase and every path moved so far, updated after each move. At host start, before the vault or the database opens, a journal whose final check never passed is rolled back from that list and the journal and leftover `make-*`/`restore-*` folders are swept, so a crash during a restore never strands the books; once the final check passes (`FinalCheckPassed`), a crash keeps the restored books instead (repo: OfflineCPA/src/Infrastructure/Backups/DataFolderSwap.cs#L1-L399) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L1-L237).
+
+A backup holds the fingerprint key sealed with the backup's data key (`pii-fingerprint.key.sealed`), not the DPAPI-locked file, so a restore on another computer or Windows account writes it back through the current host's own key store; pre-fix backups carrying the raw `pii-fingerprint.key` entry still restore on the same computer (repo: OfflineCPA/src/Application/Backups/MakeBackup.cs#L1-L173) (repo: OfflineCPA/src/Application/Backups/ConfirmRestore.cs#L1-L266) (repo: OfflineCPA/src/Infrastructure/Backups/BackupEntries.cs).
+
+Step 1, `POST /api/backups/restore/open` (or `POST /api/backups/restore/open-file` with a full path), opens a listed file with the passphrase or recovery code from the backup day (the backup's own key-slot block, via `EncryptedFileVault.OpenKeySlots`, repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L490-L520), verifies the whole file before extracting, stages it inside the data folder, brings an older schema up to date on the staged copy only, and returns a short-lived restore id plus both summaries and the compare (repo: OfflineCPA/src/Application/Backups/OpenRestore.cs#L24-L130). Step 2, `POST /api/backups/restore/{id}/confirm`, requires the typed word RESTORE plus an optional masked reason, and — when the restore would reopen a period that is locked now — a second typed confirm `UNLOCK <period names>` (HTTP 409 otherwise): it writes a verified safety copy into `safety-copies/` first, checks free space, closes database connections, swaps the staged files in by rename, re-checks that the whole per-account balance map plus net income match, appends the change-history rows written after the backup into the restored books before the `BackupRestored` audit row (which names any reopened periods), then locks the books; any failure rolls the old files back (repo: OfflineCPA/src/Application/Backups/ConfirmRestore.cs#L24-L118) (repo: OfflineCPA/src/Infrastructure/Backups/DataFolderSwap.cs#L14-L120). `GET /api/backups/restore/{id}/removed-entries.csv` saves the entries a restore would remove, formula-safe and masked (repo: OfflineCPA/src/Application/Backups/RemovedEntriesCsv.cs#L1-L54). Every backup, restore and failed open appends one audit row (`BackupMade` 9, `BackupRestored` 10, `BackupOpenFailed` 11, pinned) with no path, file name or secret (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L14-L16) (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerActionPinningTests.cs#L29-L31).
 
 ## Tests
 
-Round trip, every tamper case (bit flip, cut, swap, append, header change, swapped slot block), key separation, folder rules, reminder timing, passphrase-change behavior, free-space refusal, schema bring-up and rollback-leaves-books-byte-identical are covered in `OfflineCPA/tests/TrueBalance.Tests/Backups/` (repo: OfflineCPA/tests/TrueBalance.Tests/Backups/BackupBundleTests.cs#L1-L255) (repo: OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs#L1-L277) (repo: OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreTests.cs#L1-L288). The UI is Settings > Backups with the three restore steps, plus the Home reminder banner (repo: OfflineCPA/frontend/src/features/settings/BackupsTab.tsx#L1-L272) (repo: OfflineCPA/frontend/src/features/settings/RestoreFlow.tsx#L1-L269) (repo: OfflineCPA/frontend/src/features/home/Home.tsx#L1-L67).
+Round trip, every tamper case (bit flip, cut, swap, append, header change, swapped slot block), key separation, folder rules, reminder timing, passphrase-change behavior, free-space refusal, schema bring-up and rollback-leaves-books-byte-identical are covered in `OfflineCPA/tests/TrueBalance.Tests/Backups/` (repo: OfflineCPA/tests/TrueBalance.Tests/Backups/BackupBundleTests.cs#L1-L255) (repo: OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs#L1-L277) (repo: OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreTests.cs#L1-L288) plus the fix round: sealed fingerprint key, swap-journal crash recovery, new-computer restore by file path, per-count compare, per-account final check, tampered key-slot header bounds, staging cleanup, UNLOCK conflict and history append (repo: OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreFixTests.cs#L1-L524). The UI is Settings > Backups with the three restore steps, plus the Home reminder banner (repo: OfflineCPA/frontend/src/features/settings/BackupsTab.tsx#L1-L272) (repo: OfflineCPA/frontend/src/features/settings/RestoreFlow.tsx#L1-L269) (repo: OfflineCPA/frontend/src/features/home/Home.tsx#L1-L67).

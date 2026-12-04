@@ -2,11 +2,11 @@
 checked:
   OfflineCPA/src/Backend/Security/LaunchPage.cs: 6fa27a0f8a10eedb62c148690f1a5d44442a6732
   OfflineCPA/frontend/src/shared/api.ts: 8bb52b159e176a72f44ad7586adae9fe0b0c3b19
-  OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs: 8909e4017d488b20b6ded322915472b9c47ea3f4
+  OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs: 69a9a580a08baf7aec2591a4022c2edc420f1c46
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   OfflineCPA/src/Backend/Security/LaunchToken.cs: 4b321fb3e9fca2c1104820546941ed8d470b128e
   docs/trust.md: 337d5a180d43e3349f79fdfc2937132dc9922c59
-  OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 439997001b85c71558b934ea8b15f619efcfa90b
+  OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
   OfflineCPA/frontend/src/shared/api.ts: 69a8d45d86ff16b75213b9ccf29026ed94ec90a5
 ---
 # Windows app
