@@ -57,6 +57,8 @@ const opened = {
   },
   compare: {
     removedEntries: 1, removedDocuments: 1, returnedEntries: 0, returnedDocuments: 0,
+    removedTrips: 0, removedExpenses: 0, removedVendors: 0, removedPaymentLinks: 0, removedPaperRecords: 0, removedAccounts: 0,
+    touchesLockedPeriods: true, lockedPeriodsToReopen: ['Fake Period 2026'],
     periods: [{ name: 'Fake Period 2026', startDate: '2026-01-01', endDate: '2026-12-31', lockedInCurrent: true, lockedAtUtc: '2026-12-01T09:00:00Z', lockedInBackup: false, totalsSame: false }],
   },
   backupAppVersion: '2.0.0-test',
@@ -118,17 +120,26 @@ describe('BackupsTab', () => {
 
     expect(await screen.findByText('Compare')).toBeTruthy();
     expect(screen.getByText(/The backup opened and every file in it matches/)).toBeTruthy();
-    expect(screen.getByText(/take 1 entries and 1 documents out of your books/)).toBeTruthy();
+    // The banner names the unlock and every differing count, and ends with the safety-copy sentence.
+    expect(screen.getByText(/This restore will unlock Fake Period 2026 \(locked .*\) and take 1 entry and 1 document out of your books/)).toBeTruthy();
+    expect(screen.getAllByText(/If it can't be saved, nothing is changed\./).length).toBeGreaterThan(0);
+    // The period table shows the lock time.
+    expect(screen.getAllByText(/Locked/).length).toBeGreaterThan(0);
+    expect(screen.getByText('Different')).toBeTruthy();
     expect(screen.getByText(/Your books lock after the restore/)).toBeTruthy();
 
     const confirmButton = screen.getByRole('button', { name: 'Replace my books with this backup' }) as HTMLButtonElement;
     expect(confirmButton.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText('Type RESTORE'), { target: { value: 'RESTORE' } });
+    fireEvent.change(screen.getByLabelText('Type RESTORE to continue'), { target: { value: 'RESTORE' } });
+    // RESTORE alone is not enough while the restore would reopen a locked period.
+    expect(confirmButton.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Type UNLOCK Fake Period 2026 to reopen'), { target: { value: 'UNLOCK Fake Period 2026' } });
     expect(confirmButton.disabled).toBe(false);
     fireEvent.click(confirmButton);
 
     expect(await screen.findByText(/Restored, and the balances match the backup/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Unlock my books' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Then make a new recovery code' })).toBeTruthy();
   });
 
   it('shows the server error message as a banner on the step where it happens', async () => {

@@ -33,6 +33,7 @@ export interface PeriodLockInfo {
   isLocked: boolean;
   lockedAtUtc: string | null;
   total: number;
+  periodId?: string;
 }
 
 export interface BackupBooksSummary {
@@ -45,6 +46,13 @@ export interface BackupBooksSummary {
   netIncome: number;
   entryIds: string[];
   documentNames: string[];
+  periodAccounts?: { periodId: string; accountId: string; debitTotal: number }[];
+  trips?: number;
+  expenses?: number;
+  vendors?: number;
+  paymentLinks?: number;
+  paperRecords?: number;
+  accounts?: number;
 }
 
 export interface PeriodCompare {
@@ -63,6 +71,14 @@ export interface RestoreCompare {
   returnedEntries: number;
   returnedDocuments: number;
   periods: PeriodCompare[];
+  removedTrips?: number;
+  removedExpenses?: number;
+  removedVendors?: number;
+  removedPaymentLinks?: number;
+  removedPaperRecords?: number;
+  removedAccounts?: number;
+  touchesLockedPeriods?: boolean;
+  lockedPeriodsToReopen?: string[];
 }
 
 export interface MakeBackupResult {
@@ -81,6 +97,7 @@ export interface OpenRestoreResult {
   backupAppVersion: string;
   broughtUpToDate: boolean;
   backupMadeAtUtc: string;
+  noBooksYet?: boolean;
 }
 
 export interface ConfirmRestoreResult {
@@ -91,6 +108,12 @@ export interface ConfirmRestoreResult {
   broughtUpToDate: boolean;
   backupAppVersion: string;
   backupMadeAtUtc: string;
+  restoredDebitBalances?: number;
+  restoredCreditBalances?: number;
+  restoredNetIncome?: number;
+  reopenedLockedPeriods?: boolean;
+  reopenedPeriodNames?: string[];
+  noBooksYet?: boolean;
 }
 
 export const backupStatus = () => api<BackupStatus>('/backups/status');
@@ -108,8 +131,13 @@ export const dismissSecondCopyTip = (folder: string) =>
   api<{ dismissed: boolean }>('/backups/tip-dismissed', { method: 'POST', body: { folder } });
 export const openRestore = (fileName: string, secret: string, recovery: boolean) =>
   api<OpenRestoreResult>('/backups/restore/open', { method: 'POST', body: { fileName, secret, recovery } });
-export const confirmRestore = (id: string, confirmation: string, reason: string | null) =>
-  api<ConfirmRestoreResult>(`/backups/restore/${id}/confirm`, { method: 'POST', body: { confirmation, reason } });
+
+/** Opens a backup by full path (a read-only USB stick works); used for restoring on a new computer. */
+export const openRestoreFile = (path: string, secret: string, recovery: boolean) =>
+  api<OpenRestoreResult>('/backups/restore/open-file', { method: 'POST', body: { path, secret, recovery } });
+
+export const confirmRestore = (id: string, confirmation: string, unlockConfirmation: string | null, reason: string | null) =>
+  api<ConfirmRestoreResult>(`/backups/restore/${id}/confirm`, { method: 'POST', body: { confirmation, unlockConfirmation, reason } });
 
 function saveBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);

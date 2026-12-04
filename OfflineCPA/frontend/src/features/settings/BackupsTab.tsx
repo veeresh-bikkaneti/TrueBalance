@@ -46,6 +46,9 @@ export function BackupsTab() {
   const [folderInput, setFolderInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [restoring, setRestoring] = useState<BackupFileInfo | null>(null);
+  const [restorePath, setRestorePath] = useState<string | null>(null);
+  const [pickingPath, setPickingPath] = useState(false);
+  const [pathInput, setPathInput] = useState('');
 
   const refresh = useCallback(async () => {
     const [nextStatus, nextFiles] = await Promise.all([backupStatus(), listBackups()]);
@@ -80,6 +83,19 @@ export function BackupsTab() {
 
   if (restoring) {
     return <RestoreFlow file={restoring} onClose={() => setRestoring(null)} />;
+  }
+
+  if (restorePath !== null) {
+    return (
+      <RestoreFlow
+        filePath={restorePath}
+        onClose={() => {
+          setRestorePath(null);
+          setPickingPath(false);
+          setPathInput('');
+        }}
+      />
+    );
   }
 
   return (
@@ -215,6 +231,38 @@ export function BackupsTab() {
                 ))}
               </tbody>
             </table>
+          )}
+          <div className="action-right">
+            <button type="button" className="btn btn-quiet" onClick={() => setPickingPath(true)}>
+              Restore from another file…
+            </button>
+          </div>
+          {pickingPath && (
+            <>
+              <label className="backups-field">
+                <span>Backup file</span>
+                <input
+                  type="text"
+                  value={pathInput}
+                  placeholder="Full path to the .tbbackup file, for example on a USB drive"
+                  aria-label="Backup file"
+                  onChange={(event) => setPathInput(event.target.value)}
+                />
+                <span className="settings-hint">
+                  Type or paste the full path to the .tbbackup file. A read-only USB drive works.
+                </span>
+              </label>
+              <div className="action-right">
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={busy || pathInput.trim().length === 0}
+                  onClick={() => setRestorePath(pathInput.trim())}
+                >
+                  Open this file
+                </button>
+              </div>
+            </>
           )}
         </section>
 
