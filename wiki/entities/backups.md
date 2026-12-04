@@ -23,7 +23,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Backups/BackupBundleTests.cs: b7e6697cd122facc80f1880efd494b861b98d402
   OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs: d54d3ba185ad4a3eb2f49dd9a1d114821631a471
   OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreTests.cs: 4e808a5acbb506cb5d710d6ee31af94879d31aff
-  OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreFixTests.cs: f1e6b021e87a13b6ef1bd40b59c849de2ac1de46
+  OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreFixTests.cs: 98897e93a4f1c60412b40a1ea5947c725f5697dd
   OfflineCPA/frontend/src/features/settings/BackupsTab.tsx: 446f599e495306d40e1a06c14114091ec5fdae35
   OfflineCPA/frontend/src/features/settings/RestoreFlow.tsx: 8cddd87d66b4a14b9c4cc5981e23712dbe08ea69
   OfflineCPA/frontend/src/features/home/Home.tsx: cad80cbc23f8bc591b35ca6015c77cad261fcf4d
