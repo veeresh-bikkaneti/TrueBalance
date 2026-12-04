@@ -6,7 +6,7 @@ checked:
   OfflineCPA/frontend/src/shared/route.ts: ba48b9129749341940f4626605722e3f5012d1a8
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
   OfflineCPA/frontend/src/shell/Shell.tsx: 6577da62720c6a5a11085d251d6eb7bc031d4f24
-  OfflineCPA/frontend/src/shared/vaultStatus.ts: b5c103a5700f0197c9803fe63d940e8d3dd95b9d
+  OfflineCPA/frontend/src/shared/vaultStatus.ts: 18e29480c7e2595216b90264dea4330ff4c0a0c6
   OfflineCPA/frontend/src/features/vault/route.tsx: e199c3d053b3e97642435d4561f95c43b7b49588
   OfflineCPA/frontend/src/features/vendors/route.tsx: 121237b45404a19c5895cc559495682c15e287a0
   OfflineCPA/frontend/src/features/setup/route.tsx: 983b396b7c5cd9b6ef83ea77cd17623a23b2cc4b

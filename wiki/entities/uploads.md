@@ -7,8 +7,8 @@ checked:
   OfflineCPA/src/Infrastructure/Options/UploadOptions.cs: fc001e7133419e9f39b450e2ec17defc33b9f264
   OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: eb0bf289807b17a70fde052263bb6b108321d494
   OfflineCPA/src/Infrastructure/Vault/VaultModule.cs: c2262c2a53bcd338af103e0879133fdcea1a6212
-  OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 0a23bc6335bbb88af595b6a11224f992f73e18ac
-  OfflineCPA/src/Backend/Endpoints/BackupEndpoints.cs: eaf94cbd458d13192282e7519355b877ac5abd33
+  OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 2d2c75aa591dc109bda4e7f47f370f7bc4321bca
+  OfflineCPA/src/Backend/Endpoints/BackupEndpoints.cs: f2b6e9474a6dd34421ce8fb52ac1106d7d16444a
   OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 8eebefad33f134ade84e8f918dda3c647dbe3be3
   OfflineCPA/src/Application/Uploads/PurgeOriginals.cs: 0be9488eb3fbae8596b74925e8332eb09fe16df1
   OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
