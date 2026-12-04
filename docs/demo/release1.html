@@ -1,45 +1,46 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Release 1 screens</title>
-<a href="../#demo" style="position:fixed;right:12px;bottom:12px;z-index:9999;font:600 14px/1 system-ui,sans-serif;background:#10261a;color:#f4f8f0;padding:9px 12px;border-radius:6px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)">Back to all demos</a>
+<a href="../#demo" style="position:fixed;right:12px;bottom:12px;z-index:9999;font:600 14px/1 system-ui,sans-serif;background:#0f1b2b;color:#ffffff;padding:9px 12px;border-radius:6px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)">Back to all demos</a>
 <title>TrueBalance Step 2 Screens</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Atkinson+Hyperlegible+Next:wght@400;600&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
 <style>
-/* Layout: an accountant's green columnar pad. A numbered path across the top (the real order of work),
-   one ruled ledger sheet below it with a red margin rule. Red pencil is for redaction and totals, amber marks what the privacy check found. */
+/* Layout: a numbered path across the top (the real order of work), one sheet below it.
+   Colors and fonts are the shipped app's theme (OfflineCPA/frontend/src/shared/theme.css), the same as the other demos:
+   blue for actions, green for done, red for redaction and errors, amber for what the privacy check found. */
 :root{
-  --paper:#e7efe0; --sheet:#f7faf3; --rule:#cddcc2; --rule-strong:#93b08a; --ink:#1b2937; --muted:#53655b;
-  --green:#22553a; --green-soft:#d5e7cf; --red:#ad2a20; --red-soft:#f4dcd7; --amber:#9a6200; --amber-soft:#f5e4bd;
-  --display:"Young Serif",Georgia,"Times New Roman",serif;
-  --body:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",Verdana,sans-serif;
-  --mono:"Atkinson Hyperlegible Mono",ui-monospace,Consolas,monospace;
+  --paper:#eef1f5; --sheet:#ffffff; --rule:#dfe4ec; --rule-strong:#c9d1dd; --ink:#0f1b2b; --muted:#6b7a90;
+  --accent:#1d5cff; --accent-soft:#e6edff; --ok:#0b8a6a; --ok-soft:#e1f4ee; --red:#c8372a; --red-soft:#fbe6e3; --amber:#b66a00; --amber-soft:#fdf0db;
+  --display:"Fraunces",Georgia,"Times New Roman",serif;
+  --body:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",Consolas,monospace;
   --line:28px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --paper:#0e1913; --sheet:#14221a; --rule:#22362a; --rule-strong:#3b5a46; --ink:#e3ebde; --muted:#94aa9b;
-  --green:#86d4a0; --green-soft:#1c3828; --red:#ff8b7c; --red-soft:#3d1e1a; --amber:#f2b955; --amber-soft:#3a2b10; color-scheme:dark}}
+  --paper:#0a0f17; --sheet:#121a26; --rule:#223047; --rule-strong:#2e3f5a; --ink:#e7edf6; --muted:#8392a9;
+  --accent:#6f97ff; --accent-soft:#18264a; --ok:#3fcf9f; --ok-soft:#0f2b23; --red:#ff7d6e; --red-soft:#331816; --amber:#f0b04a; --amber-soft:#2f2410; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --paper:#0e1913; --sheet:#14221a; --rule:#22362a; --rule-strong:#3b5a46; --ink:#e3ebde; --muted:#94aa9b;
-  --green:#86d4a0; --green-soft:#1c3828; --red:#ff8b7c; --red-soft:#3d1e1a; --amber:#f2b955; --amber-soft:#3a2b10; color-scheme:dark}
+  --paper:#0a0f17; --sheet:#121a26; --rule:#223047; --rule-strong:#2e3f5a; --ink:#e7edf6; --muted:#8392a9;
+  --accent:#6f97ff; --accent-soft:#18264a; --ok:#3fcf9f; --ok-soft:#0f2b23; --red:#ff7d6e; --red-soft:#331816; --amber:#f0b04a; --amber-soft:#2f2410; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15.5px;line-height:1.55;
-  background-image:repeating-linear-gradient(0deg,transparent 0 calc(var(--line) - 1px),color-mix(in srgb,var(--rule) 55%,transparent) calc(var(--line) - 1px) var(--line))}
+  background-image:radial-gradient(1200px 500px at 85% -10%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 60%),radial-gradient(800px 400px at -10% 110%,color-mix(in srgb,var(--ok) 10%,transparent),transparent 60%);background-attachment:fixed}
 .wrap{max-width:1100px;margin:0 auto;padding-block:22px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:18px}
-h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance;letter-spacing:.005em}
+h1,h2,h3{font-family:var(--display);font-weight:500;margin:0;text-wrap:balance;letter-spacing:.005em}
 h1{font-size:1.9rem;line-height:1.1}
 h2{font-size:1.45rem;line-height:1.2}
 h3{font-size:1.08rem}
 p{margin:0;max-width:64ch}
 .eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .mono,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
-a{color:var(--green)}
-:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* Masthead */
 .mast{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:14px}
 .mast .sub{color:var(--muted);font-size:.9rem;max-width:56ch}
 .seal{display:flex;flex-wrap:wrap;gap:6px}
-.seal span{font-family:var(--mono);font-size:.74rem;padding:4px 10px;border:1px solid var(--rule-strong);border-radius:3px;background:var(--sheet);color:var(--green)}
+.seal span{font-family:var(--mono);font-size:.74rem;padding:4px 10px;border:1px solid var(--rule-strong);border-radius:3px;background:var(--sheet);color:var(--accent)}
 .seal span.lock{color:var(--amber);border-color:var(--amber)}
 
 /* The path */
@@ -52,9 +53,9 @@ a{color:var(--green)}
 .path .n{font-family:var(--mono);font-size:.78rem}
 .path b{font-weight:600;font-size:.92rem;color:var(--ink)}
 .path small{font-size:.74rem}
-.path a[aria-current="step"]{background:var(--green);color:var(--sheet)}
+.path a[aria-current="step"]{background:var(--accent);color:var(--sheet)}
 .path a[aria-current="step"] b{color:var(--sheet)}
-.path a.done .n::after{content:" ✓";color:var(--green)}
+.path a.done .n::after{content:" ✓";color:var(--ok)}
 .path a[aria-current="step"].done .n::after{color:var(--sheet)}
 @media (prefers-reduced-motion:no-preference){
   .path li{animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
@@ -64,9 +65,8 @@ a{color:var(--green)}
 }
 
 /* The ledger sheet */
-.sheet{position:relative;background:var(--sheet);border:1px solid var(--rule-strong);border-radius:4px;padding:26px 26px 22px 46px;display:grid;gap:18px;min-width:0;
-  background-image:linear-gradient(90deg,transparent 22px,var(--red) 22px,var(--red) 23px,transparent 23px,transparent 26px,var(--red) 26px,var(--red) 27px,transparent 27px)}
-@media (max-width:520px){.sheet{padding:20px 16px 18px 36px;background-image:linear-gradient(90deg,transparent 14px,var(--red) 14px,var(--red) 15px,transparent 15px,transparent 18px,var(--red) 18px,var(--red) 19px,transparent 19px)}}
+.sheet{position:relative;background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:26px;display:grid;gap:18px;min-width:0}
+@media (max-width:520px){.sheet{padding:20px 16px 18px}}
 .screen{display:grid;gap:18px;min-width:0}
 .head{display:grid;gap:6px}
 .lede{color:var(--muted)}
@@ -77,7 +77,7 @@ a{color:var(--green)}
 
 .btn{font:inherit;font-weight:600;padding:10px 18px;border-radius:3px;border:1px solid var(--rule-strong);background:var(--sheet);color:var(--ink);cursor:pointer}
 .btn.sm{padding:5px 12px;font-size:.86rem}
-.btn.go{background:var(--green);border-color:var(--green);color:var(--sheet)}
+.btn.go{background:var(--accent);border-color:var(--accent);color:var(--sheet)}
 .btn.red{color:var(--red);border-color:var(--red)}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
@@ -86,7 +86,7 @@ a{color:var(--green)}
 
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .card{border:1px solid var(--rule-strong);border-radius:3px;padding:14px;display:grid;gap:6px;background:var(--sheet);cursor:pointer;align-content:start}
-.card:has(input:checked){border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);background:var(--green-soft)}
+.card:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
 .card input{margin:0}
 .card b{font-family:var(--display);font-weight:400;font-size:1.05rem}
 .card span{font-size:.86rem;color:var(--muted)}
@@ -99,7 +99,7 @@ input.err{border-color:var(--red)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 
 .box{border:1px solid var(--rule-strong);border-radius:3px;padding:16px;display:grid;gap:12px;min-width:0}
-.box.ok{border-color:var(--green);background:var(--green-soft)}
+.box.ok{border-color:var(--ok);background:var(--ok-soft)}
 .box.warn{border-color:var(--amber);background:var(--amber-soft)}
 .box.bad{border-color:var(--red);background:var(--red-soft)}
 dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;font-size:.92rem}
@@ -115,7 +115,7 @@ td select{padding:5px 8px;font-size:.86rem}
 tr.total td{border-top:1px solid var(--ink);border-bottom:3px double var(--red);font-weight:600}
 .tok{font-family:var(--mono);font-size:.86em;background:var(--red-soft);color:var(--red);padding:1px 6px;border-radius:2px;white-space:nowrap}
 .pill{display:inline-block;font-family:var(--mono);font-size:.72rem;padding:2px 8px;border-radius:2px;white-space:nowrap;border:1px solid currentColor}
-.pill.ok{color:var(--green)}.pill.warn{color:var(--amber)}.pill.bad{color:var(--red)}
+.pill.ok{color:var(--ok)}.pill.warn{color:var(--amber)}.pill.bad{color:var(--red)}
 .code{font-family:var(--mono);font-size:1.1rem;letter-spacing:.06em;background:var(--paper);border:1px dashed var(--rule-strong);padding:12px;border-radius:3px;word-break:break-all}
 .note{font-size:.82rem;color:var(--muted)}
 .foot{font-family:var(--mono);font-size:.72rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 18px;border-top:1px solid var(--rule);padding-top:10px}
@@ -134,7 +134,7 @@ tr.total td{border-top:1px solid var(--ink);border-bottom:3px double var(--red);
 .phases li{border-top:3px solid var(--rule);padding-top:6px;font-size:.84rem;color:var(--muted)}
 .phases li b{display:block;font-family:var(--display);font-weight:400;font-size:1rem;color:var(--muted)}
 .phases li.on{border-color:var(--amber);color:var(--ink)}.phases li.on b{color:var(--amber)}
-.phases li.done{border-color:var(--green)}.phases li.done b{color:var(--green)}
+.phases li.done{border-color:var(--ok)}.phases li.done b{color:var(--ok)}
 .pv{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
 @media (max-width:760px){.pv{grid-template-columns:1fr}}
 .doc{position:relative;overflow:hidden;border:1px solid var(--rule-strong);border-radius:3px;background:var(--paper);padding:14px 16px;font-family:var(--mono);font-size:.84rem;line-height:var(--line);min-width:0}
@@ -192,7 +192,7 @@ const $=id=>document.getElementById(id);
 const mock=(label,key,opts)=>`<div class="mock">Mockup, ${label}: ${opts.map(([v,t])=>`<button type="button" data-mock="${key}" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${t}</button>`).join('')}</div>`;
 const foot=x=>`<div class="foot"><span>Stored: this PC, encrypted</span><span>Network calls: 0</span>${x?`<span>${x}</span>`:''}</div>`;
 const next=(id,label)=>`<button class="btn go" type="button" data-next="${id}">${label}</button>`;
-const folderIcon=`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 12h15l4 5h21v23H4z" fill="var(--green-soft)" stroke="var(--green)" stroke-width="2"/><path d="M4 20h40" stroke="var(--green)" stroke-width="2"/></svg>`;
+const folderIcon=`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 12h15l4 5h21v23H4z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><path d="M4 20h40" stroke="var(--accent)" stroke-width="2"/></svg>`;
 
 const FILES=[["checking-2026-10.csv","Bank statement","31 rows"],["card-2026-10.ofx","Card statement","18 rows"],["w-2-2026.pdf","Form W-2","1 page"],["w-9-contractor-a.pdf","Form W-9","1 page"],["notes-to-self.txt","Not a supported paper","skipped"]];
 
