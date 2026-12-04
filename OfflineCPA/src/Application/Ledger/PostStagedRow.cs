@@ -71,6 +71,8 @@ internal sealed class AlreadyMasked : IPiiMasker
     public string Mask(string text) => text;
 
     public PiiMaskingResult MaskDetailed(string text) => new(text, []);
+
+    public void Reload() { }
 }
 
 /// <summary>Holds back saves and finds the entry that is not saved yet.</summary>

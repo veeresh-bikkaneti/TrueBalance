@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Application.Interfaces;
 using Domain.Pii;
 using Infrastructure.Options;
@@ -14,28 +15,36 @@ namespace Infrastructure.Pii;
 /// </summary>
 public sealed class PiiMasker : IPiiMasker
 {
-    private readonly PiiPolicy _policy;
+    private readonly PiiOptions _settings;
+    private readonly IReadOnlyList<IPiiDetector> _detectors;
+
+    /// <summary>The configured key, when Pii:FingerprintKey is set; never replaced by Reload.</summary>
+    private readonly byte[]? _configuredKey;
+
+    private volatile PiiPolicy _policy;
 
     /// <summary>The key file name when this instance created it, else null.</summary>
     public string? GeneratedKeyFile { get; }
 
     public PiiMasker(IOptions<PiiOptions> options, IEnumerable<IPiiDetector> detectors)
     {
-        var settings = options.Value;
-        byte[] key;
-        bool generated;
-        if (string.IsNullOrWhiteSpace(settings.FingerprintKey))
+        _settings = options.Value;
+        _detectors = detectors.ToList();
+
+        if (string.IsNullOrWhiteSpace(_settings.FingerprintKey))
         {
-            key = settings.ProtectKeyFile
-                ? DpapiFingerprintKeyStore.LoadOrCreate(settings.FingerprintKeyPath, out generated)
-                : LocalFingerprintKeyStore.LoadOrCreate(settings.FingerprintKeyPath, out generated);
-            GeneratedKeyFile = generated ? Path.GetFileName(settings.FingerprintKeyPath) : null;
+            _configuredKey = null;
+            var key = LoadKey(out var generated);
+            GeneratedKeyFile = generated ? Path.GetFileName(_settings.FingerprintKeyPath) : null;
+            _policy = new PiiPolicy(key, _detectors);
+            CryptographicOperations.ZeroMemory(key);
         }
         else
         {
+            byte[] key;
             try
             {
-                key = Convert.FromBase64String(settings.FingerprintKey);
+                key = Convert.FromBase64String(_settings.FingerprintKey);
             }
             catch (FormatException)
             {
@@ -47,9 +56,10 @@ public sealed class PiiMasker : IPiiMasker
             {
                 throw new InvalidOperationException("Pii:FingerprintKey must hold at least 16 bytes.");
             }
-        }
 
-        _policy = new PiiPolicy(key, detectors.ToList());
+            _configuredKey = key;
+            _policy = new PiiPolicy(key, _detectors);
+        }
     }
 
     public string Mask(string text)
@@ -60,5 +70,28 @@ public sealed class PiiMasker : IPiiMasker
     public PiiMaskingResult MaskDetailed(string text)
     {
         return _policy.Mask(text);
+    }
+
+    /// <summary>
+    /// Reads the key file again, for after a restore wrote the backup's key through the host
+    /// store. A key set in configuration is never replaced.
+    /// </summary>
+    public void Reload()
+    {
+        if (_configuredKey is not null)
+        {
+            return;
+        }
+
+        var key = LoadKey(out _);
+        _policy = new PiiPolicy(key, _detectors);
+        CryptographicOperations.ZeroMemory(key);
+    }
+
+    private byte[] LoadKey(out bool generated)
+    {
+        return _settings.ProtectKeyFile
+            ? DpapiFingerprintKeyStore.LoadOrCreate(_settings.FingerprintKeyPath, out generated)
+            : LocalFingerprintKeyStore.LoadOrCreate(_settings.FingerprintKeyPath, out generated);
     }
 }

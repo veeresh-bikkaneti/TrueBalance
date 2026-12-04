@@ -125,5 +125,7 @@ public class UseCaseMaskingTests
         public string Mask(string text) => $"masked({text})";
 
         public PiiMaskingResult MaskDetailed(string text) => new(Mask(text), []);
+
+        public void Reload() { }
     }
 }

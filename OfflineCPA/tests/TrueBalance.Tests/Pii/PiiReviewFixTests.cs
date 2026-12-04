@@ -105,5 +105,7 @@ public class PiiReviewFixTests
         public string Mask(string text) => throw new FormatException(text);
 
         public PiiMaskingResult MaskDetailed(string text) => throw new FormatException(text);
+
+        public void Reload() { }
     }
 }
