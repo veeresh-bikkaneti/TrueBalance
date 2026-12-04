@@ -27,6 +27,17 @@ Horizon drives the Roadmap page: `Now` (this release), `Next` (the CPA-ready rel
 | E7 Scope decisions | Later | F7.1 Invoices and bills (owner decides) |
 | E8 Privacy and vault | Now | F8.1 Masking · F8.2 Masking and vault hygiene · F8.3 Encrypted vault · F8.4 Backups and restore |
 
+## Demo screens
+
+The story map on the Demo page reads this table. Each row is one approved mockup in `docs/demo/`, in the order a user meets it. Tickets are the FT items that built the screen; the map pulls their epic and feature from the lines below, and shows open bugs and debt on those same features.
+
+| Demo | Page | Screens | Tickets |
+|---|---|---|---|
+| D1 Release 1: the Windows app | demo/release1.html | Set up books · Lock them · Choose a folder · Privacy check · Sort and post · 1099 vendors | FT-014 · FT-017 · FT-012 · FT-016 · FT-007 · FT-011 · FT-008 · FT-009 · FT-018 · FT-019 |
+| D2 Paper inbox and trips | demo/paper-intake.html | Add papers · What is it · Match the layout · Check and add · Trip logs and expense reports | FT-021 · FT-022 |
+| D3 Release 2: proof and 1099s | demo/release2.html | Settings: network · Vendors: 1099 summary · Sort and post: vendor | FT-023 · FT-024 · FT-025 |
+| D4 Backups and restore | demo/backups.html | Home reminder · Settings: backups · Restore: open, compare, done · Errors · New computer | FT-026 |
+
 ## Features (shipped and in flight)
 
 - [x] FT-001 | Feature | E6 Quality and docs | F6.1 Tests that match the product | Done | Shipped | Baseline backend tests and CI gate | PR 13, Nov 24
