@@ -23,11 +23,22 @@ public sealed class VaultEndpoints : IEndpointModule
 
     public void Map(IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/vault/status", ([FromServices] IVaultControl vault) =>
-            Results.Ok(new { created = vault.Created, unlocked = vault.Unlocked }));
+        app.MapGet("/api/vault/status", (HttpContext http, [FromServices] IVaultControl vault) =>
+        {
+            var backupPaths = http.RequestServices.GetService<Application.Backups.IBackupPaths>();
+            var rollbackIncomplete = backupPaths is not null
+                && Infrastructure.Backups.RestoreJournalRecovery.HasIncompleteRollback(backupPaths);
+            return Results.Ok(new { created = vault.Created, unlocked = vault.Unlocked, rollbackIncomplete });
+        });
 
         app.MapPost("/api/vault/setup", async (SetupVaultRequest request, HttpContext http, [FromServices] IVaultControl vault, CancellationToken ct) =>
         {
+            // While an interrupted restore's roll back has not finished, first-run setup is refused.
+            if (RefusesRollbackIncomplete(http, out var refused))
+            {
+                return refused;
+            }
+
             try
             {
                 await vault.SetupAsync(request.Passphrase, ct);
@@ -57,6 +68,11 @@ public sealed class VaultEndpoints : IEndpointModule
         app.MapPost("/api/vault/unlock", async (UnlockRequest request, HttpContext http, [FromServices] IVaultControl vault, [FromServices] IWrongTryThrottle throttle, CancellationToken ct) =>
             await TryAsync(throttle, recovery: false, async () =>
             {
+                if (RefusesRollbackIncomplete(http, out var refused))
+                {
+                    return refused;
+                }
+
                 var encrypted = await vault.UnlockAsync(request.Passphrase, ct);
                 // A vault is unlocked, so if the setup re-wrap failed (disk
                 // full, crash) the books key seal finishes right here.
@@ -83,6 +99,11 @@ public sealed class VaultEndpoints : IEndpointModule
         app.MapPost("/api/vault/recover", async (RecoverRequest request, HttpContext http, [FromServices] IVaultControl vault, [FromServices] IWrongTryThrottle throttle, CancellationToken ct) =>
             await TryAsync(throttle, recovery: true, async () =>
             {
+                if (RefusesRollbackIncomplete(http, out var refused))
+                {
+                    return refused;
+                }
+
                 var encrypted = await vault.RecoverAsync(request.RecoveryCode, request.NewPassphrase, ct);
                 await MarkPassphraseChangedAsync(http, ct);
                 return Results.Ok(new { unlocked = true, plainFilesEncrypted = encrypted, makeNewCode = true });
@@ -126,6 +147,24 @@ public sealed class VaultEndpoints : IEndpointModule
             // The passphrase change already succeeded; the marker write must not turn it into an error. No secret is logged.
             http.RequestServices.GetService<ILogger<VaultEndpoints>>()?.LogWarning("The passphrase-change note could not be saved.");
         }
+    }
+
+    /// <summary>
+    /// True while an interrupted restore's roll back has not finished: vault setup, unlock and
+    /// recovery are refused with the couldn't-finish message until the next start completes it.
+    /// </summary>
+    private static bool RefusesRollbackIncomplete(HttpContext http, out IResult refused)
+    {
+        var backupPaths = http.RequestServices.GetService<Application.Backups.IBackupPaths>();
+        if (backupPaths is not null
+            && Infrastructure.Backups.RestoreJournalRecovery.HasIncompleteRollback(backupPaths))
+        {
+            refused = Results.BadRequest(new { error = Application.Backups.BackupMessages.RollbackIncomplete });
+            return true;
+        }
+
+        refused = null!;
+        return false;
     }
 
     /// <summary>Checks the wait first. A wait returns 429 and does not touch the vault.</summary>

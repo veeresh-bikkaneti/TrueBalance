@@ -31,6 +31,9 @@ export function VaultScreen({ routes }: { routes: readonly Route[] }) {
     void loadVaultStatus();
   }, []);
 
+  if (status.rollbackIncomplete) {
+    return <RollbackIncomplete />;
+  }
   if (status.unlocked) {
     return <OpenBooks routes={routes} makeNewCode={makeNewCode} />;
   }
@@ -49,6 +52,20 @@ export function VaultScreen({ routes }: { routes: readonly Route[] }) {
     return <FirstTime />;
   }
   return <Locked onRecover={() => setRecovering(true)} />;
+}
+
+/** While an interrupted restore's roll back has not finished: no setup, no unlock, just the state. */
+function RollbackIncomplete() {
+  return (
+    <section>
+      <p className="eyebrow">Step 2 of 6</p>
+      <h2>Almost done putting your books back</h2>
+      <p role="alert">
+        TrueBalance couldn&apos;t finish putting your books back after an interrupted restore. Nothing was deleted.
+        Close other programs and restart TrueBalance. Your safety copy is in the Safety copies folder.
+      </p>
+    </section>
+  );
 }
 
 function FirstTime() {

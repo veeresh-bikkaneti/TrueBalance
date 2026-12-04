@@ -61,8 +61,13 @@ public interface IDataFolderSwap
     /// <summary>Moves the live files into <paramref name="oldDir"/>, then the staged files into place.</summary>
     Task SwapInAsync(string stagingDir, string oldDir, CancellationToken ct = default);
 
-    /// <summary>Puts the old files back. Called on every failure before the final check passes.</summary>
-    Task RollbackAsync(string stagingDir, string oldDir, CancellationToken ct = default);
+    /// <summary>
+    /// Puts the old files back. Called on every failure before the final check passes.
+    /// Returns true when every journaled move came back (or the journal said the restore was
+    /// kept); false when a move-back failed, in which case the journal is rewritten with phase
+    /// rollback-incomplete and the remaining moves, and nothing is deleted.
+    /// </summary>
+    Task<bool> RollbackAsync(string stagingDir, string oldDir, CancellationToken ct = default);
 
     /// <summary>Total size of the live data files a safety copy would need room for.</summary>
     long LiveDataSizeBytes();

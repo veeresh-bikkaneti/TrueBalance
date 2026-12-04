@@ -48,6 +48,9 @@ public static class BackupMessages
 
     public const string RestoreExpired = "This restore offer has expired. Open the backup again.";
 
+    public const string RollbackIncomplete =
+        "TrueBalance couldn't finish putting your books back after an interrupted restore. Nothing was deleted. Close other programs and restart TrueBalance. Your safety copy is in the Safety copies folder.";
+
     public const string RemindersOff = "Reminders are turned off. Turn them on to get a calendar file.";
 
     public const string ServerDatabase =

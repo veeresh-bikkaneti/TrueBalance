@@ -32,8 +32,14 @@ public sealed class DataFolderSwap(IBackupPaths paths) : IDataFolderSwap
 
     private static readonly string[] Sidecars = { "-wal", "-shm", "-journal" };
 
+    /// <summary>Journal phase while a roll back could not finish: only the moves still to undo remain.</summary>
+    internal const string PhaseRollbackIncomplete = "rollback-incomplete";
+
     /// <summary>Test seam: invoked after each journaled move, with the relative path moved.</summary>
     internal static Action<string>? AfterMoveHook;
+
+    /// <summary>Test seam: invoked before each move-back during a roll back, with the live path being restored.</summary>
+    internal static Action<string>? UndoMoveHook;
 
     private string JournalPath => Path.Combine(paths.StagingRoot, "swap.json");
 
@@ -90,12 +96,31 @@ public sealed class DataFolderSwap(IBackupPaths paths) : IDataFolderSwap
         return Task.CompletedTask;
     }
 
-    public Task RollbackAsync(string stagingDir, string oldDir, CancellationToken ct = default)
+    public Task<bool> RollbackAsync(string stagingDir, string oldDir, CancellationToken ct = default)
     {
-        var journal = ReadJournal() ?? new SwapJournal(stagingDir, oldDir, "legacy", new List<string>(), Completed: false);
-        if (journal.Moved.Count > 0)
+        var journal = ReadJournal();
+
+        if (journal is { Completed: true })
         {
-            UndoMoves(journal);
+            // The final check passed and the history is written: the restored books are kept.
+            DeleteJournal();
+            _journal = null;
+            return Task.FromResult(true);
+        }
+
+        if (journal is { Moved.Count: > 0 })
+        {
+            var failed = UndoMoves(journal);
+            if (failed.Count > 0)
+            {
+                // Keep only the moves still to undo, in their original journal order: the next
+                // start undoes them in reverse again, so the pair (staged->live, live->old) of a
+                // file comes apart in the right sequence. Nothing is deleted meanwhile.
+                _journal = journal with { Phase = PhaseRollbackIncomplete, Moved = failed };
+                WriteJournal();
+                _journal = null;
+                return Task.FromResult(false);
+            }
         }
         else
         {
@@ -104,7 +129,7 @@ public sealed class DataFolderSwap(IBackupPaths paths) : IDataFolderSwap
 
         DeleteJournal();
         _journal = null;
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 
     public void CompleteSwap()
@@ -113,11 +138,30 @@ public sealed class DataFolderSwap(IBackupPaths paths) : IDataFolderSwap
         _journal = null;
     }
 
-    /// <summary>Undoes journaled moves (startup recovery) and deletes the journal file.</summary>
-    internal void RollbackFromJournal(SwapJournal journal)
+    /// <summary>
+    /// Undoes journaled moves (startup recovery). Deletes the journal only when every move came
+    /// back; otherwise rewrites it with phase rollback-incomplete and only the moves still to
+    /// undo, and returns false so the caller keeps every staging folder.
+    /// </summary>
+    internal bool RollbackFromJournal(SwapJournal journal)
     {
-        UndoMoves(journal);
+        if (journal.Completed)
+        {
+            DeleteJournal();
+            return true;
+        }
+
+        var failed = UndoMoves(journal);
+        if (failed.Count > 0)
+        {
+            _journal = journal with { Phase = PhaseRollbackIncomplete, Moved = failed };
+            WriteJournal();
+            _journal = null;
+            return false;
+        }
+
         DeleteJournal();
+        return true;
     }
 
     public void FinalCheckPassed()
@@ -226,9 +270,15 @@ public sealed class DataFolderSwap(IBackupPaths paths) : IDataFolderSwap
         }
     }
 
-    /// <summary>Undoes journaled moves in reverse order: only paths the journal says were moved.</summary>
-    private static void UndoMoves(SwapJournal journal)
+    /// <summary>
+    /// Undoes journaled moves in reverse order: only paths the journal says were moved. A move
+    /// that fails (a scanner or indexer holding the file, for a moment) is collected and the rest
+    /// still run; the caller gets the failed moves back in their original journal order, so a
+    /// rewrite keeps the undo sequence intact and nothing is deleted while they remain.
+    /// </summary>
+    private static List<string> UndoMoves(SwapJournal journal)
     {
+        var failed = new List<string>();
         foreach (var entry in journal.Moved.AsEnumerable().Reverse())
         {
             var parts = entry.Split('|');
@@ -242,6 +292,7 @@ public sealed class DataFolderSwap(IBackupPaths paths) : IDataFolderSwap
             var to = parts[2];
             try
             {
+                UndoMoveHook?.Invoke(from);
                 if (isDir)
                 {
                     if (Directory.Exists(to))
@@ -271,12 +322,17 @@ public sealed class DataFolderSwap(IBackupPaths paths) : IDataFolderSwap
             }
             catch (IOException)
             {
-                // Best effort per move; the remaining moves still run.
+                failed.Add(entry);
             }
             catch (UnauthorizedAccessException)
             {
+                failed.Add(entry);
             }
         }
+
+        // Collected in undo (reverse) order; the journal stores them in their original order.
+        failed.Reverse();
+        return failed;
     }
 
     private void LegacyRollback(string stagingDir, string oldDir)
@@ -320,11 +376,23 @@ public sealed class DataFolderSwap(IBackupPaths paths) : IDataFolderSwap
 /// <summary>
 /// Startup recovery for an interrupted restore: if the swap journal exists and
 /// the final check never passed, the journaled moves are undone, so a crash
-/// during a restore never strands the books. Then leftover staging folders under
-/// the staging root are swept. Runs before the vault or the database opens.
+/// during a restore never strands the books. A roll back that cannot finish
+/// (a file held by another program) rewrites the journal with phase
+/// rollback-incomplete and keeps every staging folder; the next start tries
+/// again, and until then the vault status reports the state and setup is
+/// refused. Then leftover staging folders under the staging root are swept,
+/// except the ones a remaining journal names. Runs before the vault or the
+/// database opens.
 /// </summary>
 public static class RestoreJournalRecovery
 {
+    /// <summary>True while a journal with phase rollback-incomplete exists: an interrupted restore's roll back has not finished.</summary>
+    public static bool HasIncompleteRollback(IBackupPaths paths)
+    {
+        var journal = ReadJournal(paths);
+        return journal is { Completed: false, Phase: DataFolderSwap.PhaseRollbackIncomplete };
+    }
+
     public static void RecoverAtStartup(IBackupPaths paths, ILogger? logger)
     {
         try
@@ -335,35 +403,55 @@ public static class RestoreJournalRecovery
                 return;
             }
 
+            SwapJournal? remaining = null;
             var journalPath = Path.Combine(root, "swap.json");
             if (File.Exists(journalPath))
             {
-                try
+                var journal = ReadJournal(paths);
+                if (journal is { Completed: true })
                 {
-                    var json = File.ReadAllText(journalPath);
-                    var journal = System.Text.Json.JsonSerializer.Deserialize<SwapJournal>(json);
-                    if (journal is { Completed: false, Moved.Count: > 0 })
-                    {
-                        new DataFolderSwap(paths).RollbackFromJournal(journal);
-                    }
+                    // The final check passed and the history is written: the restored books are kept.
+                    TryDeleteFile(journalPath);
+                    logger?.LogInformation("An interrupted restore was kept; the restored books hold the full history.");
                 }
-                finally
+                else if (journal is { Moved.Count: > 0 })
                 {
+                    bool complete;
                     try
                     {
-                        File.Delete(journalPath);
+                        complete = new DataFolderSwap(paths).RollbackFromJournal(journal);
                     }
-                    catch (IOException)
+                    catch (Exception)
                     {
+                        // The roll back itself failed: leave the journal and every staging folder.
+                        complete = false;
+                        remaining = journal;
+                    }
+
+                    if (complete)
+                    {
+                        logger?.LogInformation("An interrupted restore was rolled back; the books are as they were.");
+                    }
+                    else
+                    {
+                        remaining = ReadJournal(paths) ?? journal;
+                        logger?.LogWarning("An interrupted restore could not be fully rolled back yet; nothing was deleted and the next start will try again.");
                     }
                 }
-
-                logger?.LogInformation("An interrupted restore was rolled back; the books are as they were.");
+                else
+                {
+                    TryDeleteFile(journalPath);
+                }
             }
 
-            // Sweep leftover make-* and restore-* staging folders.
+            // Sweep leftover make-* and restore-* staging folders, except any folder a remaining journal names.
             foreach (var dir in Directory.GetDirectories(root))
             {
+                if (remaining is not null && PathsEqual(dir, remaining.StagingDir))
+                {
+                    continue;
+                }
+
                 MakeBackup.TryDelete(dir);
             }
         }
@@ -374,6 +462,41 @@ public static class RestoreJournalRecovery
         }
     }
 
+    private static SwapJournal? ReadJournal(IBackupPaths paths)
+    {
+        try
+        {
+            var journalPath = Path.Combine(paths.StagingRoot, "swap.json");
+            if (!File.Exists(journalPath))
+            {
+                return null;
+            }
+
+            return System.Text.Json.JsonSerializer.Deserialize<SwapJournal>(File.ReadAllText(journalPath));
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    private static bool PathsEqual(string a, string b) =>
+        string.Equals(Path.GetFullPath(a).TrimEnd(Path.DirectorySeparatorChar),
+            Path.GetFullPath(b).TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>Process-level control for the restore swap, from the host's own singletons.</summary>

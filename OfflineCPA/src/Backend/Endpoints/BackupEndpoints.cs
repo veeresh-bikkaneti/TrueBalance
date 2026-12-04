@@ -94,12 +94,12 @@ public sealed class BackupEndpoints : IEndpointModule
         .WithOpenApi();
 
         app.MapPost("/api/backups/restore/open", (RestoreOpenRequest request, OpenRestore useCase, HttpContext http, CancellationToken ct) =>
-            Guard(http, async () => Results.Ok(await useCase.HandleAsync(request.FileName, request.Secret, request.Recovery, ct))))
+            GuardRestore(http, async () => Results.Ok(await useCase.HandleAsync(request.FileName, request.Secret, request.Recovery, ct))))
         .WithName("OpenRestore")
         .WithOpenApi();
 
         app.MapPost("/api/backups/restore/open-file", (RestoreOpenFileRequest request, OpenRestore useCase, HttpContext http, CancellationToken ct) =>
-            Guard(http, async () => Results.Ok(await useCase.HandleFileAsync(request.Path, request.Secret, request.Recovery, ct))))
+            GuardRestore(http, async () => Results.Ok(await useCase.HandleFileAsync(request.Path, request.Secret, request.Recovery, ct))))
         .WithName("OpenRestoreFile")
         .WithOpenApi();
 
@@ -113,9 +113,26 @@ public sealed class BackupEndpoints : IEndpointModule
         .WithOpenApi();
 
         app.MapPost("/api/backups/restore/{id}/confirm", (string id, RestoreConfirmRequest request, ConfirmRestore useCase, HttpContext http, CancellationToken ct) =>
-            Guard(http, async () => Results.Ok(await useCase.HandleAsync(id, request.Confirmation, request.UnlockConfirmation, request.Reason, ct))))
+            GuardRestore(http, async () => Results.Ok(await useCase.HandleAsync(id, request.Confirmation, request.UnlockConfirmation, request.Reason, ct))))
         .WithName("ConfirmRestore")
         .WithOpenApi();
+    }
+
+    /// <summary>
+    /// The restore routes: with a server database there is no local data folder to restore, and
+    /// while an interrupted restore's roll back has not finished a new restore must not start
+    /// (it would overwrite the journal the next start still needs).
+    /// </summary>
+    private static async Task<IResult> GuardRestore(HttpContext http, Func<Task<IResult>> action)
+    {
+        var backupPaths = http.RequestServices.GetService<IBackupPaths>();
+        if (backupPaths is not null
+            && Infrastructure.Backups.RestoreJournalRecovery.HasIncompleteRollback(backupPaths))
+        {
+            return Results.BadRequest(new { error = BackupMessages.RollbackIncomplete });
+        }
+
+        return await Guard(http, action);
     }
 
     /// <summary>With a server database there is no local data folder to back up: refuse with the server's-own-tools message.</summary>
