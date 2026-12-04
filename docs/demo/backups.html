@@ -1,0 +1,449 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Backup screens</title>
+<a href="../#demo" style="position:fixed;right:12px;bottom:12px;z-index:9999;font:600 14px/1 system-ui,sans-serif;background:#0f1b2b;color:#ffffff;padding:9px 12px;border-radius:6px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)">Back to all demos</a>
+<title>TrueBalance Backup Screens</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
+<style>
+/* Layout: a Windows app window. Left rail for the books, a top bar with lock state, and a work canvas.
+   The paper itself sits beside the controls, with each field's column lit in the field's own color. */
+:root{
+  --bg:#eef1f5; --bg2:#e3e8ef; --surface:#ffffff; --surface2:#f6f8fb; --line:#dfe4ec; --line2:#c9d1dd;
+  --ink:#0f1b2b; --ink2:#41506a; --muted:#6b7a90;
+  --accent:#1d5cff; --accent-ink:#ffffff; --accent-soft:#e6edff;
+  --ok:#0b8a6a; --ok-soft:#e1f4ee; --warn:#b66a00; --warn-soft:#fdf0db; --bad:#c8372a; --bad-soft:#fbe6e3;
+  --mask:#b4235a; --mask-soft:#fbe4ee;
+  --f1:#1d5cff; --f2:#0b8a6a; --f3:#c77d00; --f4:#c8372a; --f5:#0e7c9a; --f6:#5b6b84; --f7:#8a5a00;
+  --shadow:0 1px 2px rgba(15,27,43,.06),0 8px 24px -12px rgba(15,27,43,.18);
+  --ui:"Geist","Segoe UI Variable","Segoe UI",system-ui,sans-serif;
+  --mono:"Geist Mono",ui-monospace,Consolas,monospace;
+  --display:"Fraunces",Georgia,serif;
+  --r:12px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0a0f17; --bg2:#0f1622; --surface:#121a26; --surface2:#172131; --line:#223047; --line2:#2e3f5a;
+  --ink:#e7edf6; --ink2:#b4c0d3; --muted:#8392a9;
+  --accent:#6f97ff; --accent-ink:#06122e; --accent-soft:#18264a;
+  --ok:#3fcf9f; --ok-soft:#0f2b23; --warn:#f0b04a; --warn-soft:#2f2410; --bad:#ff7d6e; --bad-soft:#331816;
+  --mask:#ff7fab; --mask-soft:#33162a;
+  --f1:#6f97ff; --f2:#3fcf9f; --f3:#f0b04a; --f4:#ff7d6e; --f5:#4fc6e6; --f6:#9aa9c2; --f7:#d9a54a;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0a0f17; --bg2:#0f1622; --surface:#121a26; --surface2:#172131; --line:#223047; --line2:#2e3f5a;
+  --ink:#e7edf6; --ink2:#b4c0d3; --muted:#8392a9;
+  --accent:#6f97ff; --accent-ink:#06122e; --accent-soft:#18264a;
+  --ok:#3fcf9f; --ok-soft:#0f2b23; --warn:#f0b04a; --warn-soft:#2f2410; --bad:#ff7d6e; --bad-soft:#331816;
+  --mask:#ff7fab; --mask-soft:#33162a;
+  --f1:#6f97ff; --f2:#3fcf9f; --f3:#f0b04a; --f4:#ff7d6e; --f5:#4fc6e6; --f6:#9aa9c2; --f7:#d9a54a;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7); color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:14.5px;line-height:1.5;
+  background-image:radial-gradient(1200px 500px at 85% -10%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 60%),
+  radial-gradient(800px 400px at -10% 110%,color-mix(in srgb,var(--ok) 10%,transparent),transparent 60%)}
+.page{max-width:1280px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:14px}
+h1,h2,h3{margin:0;text-wrap:balance}
+p{margin:0}
+.note{color:var(--muted);font-size:.84rem}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;color:inherit}
+
+.review-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:.82rem;color:var(--muted)}
+.review-bar b{color:var(--ink);font-weight:600}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:5px 12px;border-radius:999px;cursor:pointer;color:var(--ink2);font-size:.8rem;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+
+/* App window */
+.win{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;display:grid;grid-template-rows:auto 1fr;min-height:720px}
+.titlebar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface2)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:-.01em}
+.brand svg{width:22px;height:22px}
+.titlebar .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:.76rem;font-weight:500;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);white-space:nowrap}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
+.wbtn{width:28px;height:22px;display:grid;place-items:center;color:var(--muted)}
+.body{display:grid;grid-template-columns:212px minmax(0,1fr);min-height:0}
+@media (max-width:860px){.body{grid-template-columns:1fr}.rail{display:none}}
+.rail{border-right:1px solid var(--line);padding:14px 10px;display:grid;align-content:start;gap:2px;background:var(--surface2)}
+.rail a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--ink2);text-decoration:none;font-weight:500;font-size:.9rem}
+.rail a svg{width:17px;height:17px;flex:none}
+.rail a[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+.rail .badge{margin-left:auto;font-size:.7rem;font-weight:600;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:1px 7px}
+.rail .grp{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:14px 10px 4px}
+.canvas{padding:20px 22px 0;display:grid;grid-template-rows:auto auto 1fr auto;gap:16px;min-width:0}
+@media (max-width:520px){.canvas{padding:16px 12px 0}}
+
+/* Stepper */
+.steps{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
+.steps a{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;text-decoration:none;color:var(--ink2);font-size:.84rem;font-weight:500;border:1px solid var(--line);background:var(--surface)}
+.steps .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:600;background:var(--surface2);border:1px solid var(--line);color:var(--muted)}
+.steps a.done .n{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.steps a[aria-current="step"]{border-color:var(--accent);color:var(--ink);box-shadow:0 0 0 3px var(--accent-soft)}
+.steps a[aria-current="step"] .n{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ph{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+.ph h2{font-family:var(--display);font-weight:600;font-size:1.7rem;letter-spacing:-.01em;line-height:1.15}
+.ph p{color:var(--ink2);max-width:62ch;margin-top:4px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);padding:9px 16px;border-radius:9px;font-weight:600;cursor:pointer;font-size:.9rem;white-space:nowrap}
+.btn:hover{border-color:var(--ink2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.sm{padding:6px 11px;font-size:.82rem;border-radius:8px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--ink2)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+kbd{font-family:var(--mono);font-size:.72rem;padding:1px 5px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;color:var(--muted);background:var(--surface2)}
+.actionbar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 0 16px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(8px)}
+.actionbar .grow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+.panel{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);min-width:0}
+.panel>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.panel>header h3{font-size:.92rem;font-weight:600}
+.panel .pb{padding:14px;display:grid;gap:12px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:.74rem;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.bad{background:var(--bad-soft);color:var(--bad)}.pill.info{background:var(--accent-soft);color:var(--accent)}
+.tok{font-family:var(--mono);font-size:.82em;background:var(--mask-soft);color:var(--mask);padding:1px 6px;border-radius:5px;white-space:nowrap}
+
+/* Inbox */
+.inbox{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+@media (max-width:1060px){.inbox{grid-template-columns:1fr}}
+.drop{position:relative;border:1.5px dashed var(--line2);border-radius:var(--r);padding:20px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:
+  linear-gradient(135deg,color-mix(in srgb,var(--accent) 6%,transparent),transparent 55%),var(--surface2)}
+@media (max-width:620px){.drop{grid-template-columns:1fr}}
+.drop .ico{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.drop b{font-size:1rem}
+.fmts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.fmt{font-family:var(--mono);font-size:.7rem;padding:2px 7px;border-radius:5px;background:var(--surface);border:1px solid var(--line);color:var(--ink2)}
+.fmt.soon{border-style:dashed;color:var(--muted)}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.filters button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 11px;font-size:.8rem;cursor:pointer;color:var(--ink2)}
+.filters button[aria-pressed="true"]{border-color:var(--ink);color:var(--ink);font-weight:600}
+.files{list-style:none;margin:0;padding:0;display:grid}
+.files li{display:grid;grid-template-columns:36px minmax(0,1.3fr) minmax(0,1.6fr) auto;gap:14px;align-items:center;padding:11px 14px;border-top:1px solid var(--line)}
+.files li:first-child{border-top:0}
+.files li.hl{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+@media (max-width:720px){.files li{grid-template-columns:36px minmax(0,1fr) auto}.files .stages{grid-column:2/-1}}
+.ftype{width:36px;height:42px;border-radius:6px;display:grid;place-items:end center;padding-bottom:5px;font-family:var(--mono);font-size:.58rem;font-weight:600;color:var(--surface);position:relative;clip-path:polygon(0 0,70% 0,100% 22%,100% 100%,0 100%)}
+.ftype.pdf{background:var(--bad)}.ftype.csv{background:var(--ok)}.ftype.docx{background:var(--accent)}.ftype.html{background:var(--f5)}.ftype.txt{background:var(--f6)}
+.fn{font-weight:600;font-size:.88rem;overflow-wrap:anywhere}
+.fmeta{font-size:.78rem;color:var(--muted)}
+.stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.stage{display:grid;gap:4px}
+.stage span{font-size:.66rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage i{display:block;height:5px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
+.stage i::after{content:"";position:absolute;inset:0;border-radius:3px;transform-origin:left;background:var(--c,var(--ok))}
+.stage.todo i::after{transform:scaleX(0)}
+.stage.stop i::after{--c:var(--warn)}
+.stage.fail i::after{--c:var(--bad)}
+@media (prefers-reduced-motion:no-preference){
+  .stage:not(.todo) i::after{animation:fill .5s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--d,0) * 90ms + var(--row,0) * 70ms)}
+  @keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .files li{animation:rise .4s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--row,0) * 60ms)}
+  .screen>*{animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
+  .screen>*:nth-child(2){animation-delay:.05s}.screen>*:nth-child(3){animation-delay:.1s}.screen>*:nth-child(4){animation-delay:.15s}
+  @keyframes rise{from{transform:translateY(6px);opacity:.4}to{transform:none;opacity:1}}
+}
+.side{display:grid;gap:16px}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat div{border-radius:10px;padding:10px;background:var(--surface2);display:grid}
+.stat b{font-size:1.4rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{font-size:.74rem;color:var(--muted)}
+.stat .ok b{color:var(--ok)}.stat .warn b{color:var(--warn)}.stat .bad b{color:var(--bad)}
+.masked{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:.86rem}
+.masked li{display:flex;justify-content:space-between;gap:8px}
+.lockline{display:flex;gap:10px;align-items:flex-start;font-size:.84rem;color:var(--ink2)}
+.lockline svg{flex:none;width:18px;height:18px;color:var(--ok);margin-top:2px}
+
+/* Split work view */
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:1060px){.split{grid-template-columns:1fr}}
+.viewer{background:var(--bg2);border-radius:var(--r);border:1px solid var(--line);padding:16px;display:grid;gap:10px;min-width:0}
+.viewer .vt{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}
+.paper{background:#fdfdfb;color:#1d232c;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 12px 30px -16px rgba(0,0,0,.35);padding:20px 22px;font-size:.78rem;line-height:1.45;min-width:0;overflow-x:auto}
+.paper .ph1{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:2px solid #1d232c;padding-bottom:8px;margin-bottom:10px}
+.paper .ph1 b{font-size:.95rem}
+.paper .ph1 small{color:#5a6472;display:block}
+.paper .tok{background:#fbe4ee;color:#9c1c4b}
+.paper table{border-collapse:collapse;width:100%;min-width:440px}
+.paper th{text-align:left;font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;color:#5a6472;padding:5px 7px;border-bottom:1px solid #cfd5dd}
+.paper td{padding:5px 7px;border-bottom:1px solid #eceff3;position:relative}
+.paper td.num,.paper th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+.paper .foot{display:flex;justify-content:space-between;margin-top:10px;font-weight:600}
+.paper.csv{font-family:var(--mono);font-size:.72rem}
+.paper.csv th{font-family:var(--mono)}
+/* Field regions lit on the paper */
+.paper [data-col]{transition:background .2s, box-shadow .2s}
+.paper [data-col].lit{background:color-mix(in srgb,var(--fc) 14%,transparent)}
+.paper th[data-col].lit{box-shadow:inset 0 3px 0 var(--fc);color:var(--fc)}
+.paper [data-col].focus{background:color-mix(in srgb,var(--fc) 30%,transparent)}
+.paper [data-col].miss{background:repeating-linear-gradient(135deg,transparent 0 5px,rgba(200,55,42,.10) 5px 10px)}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.legend span{display:inline-flex;align-items:center;gap:5px;font-size:.74rem;color:var(--ink2)}
+.legend i{width:9px;height:9px;border-radius:3px;background:var(--fc)}
+
+/* Kind picker */
+.kinds{display:grid;gap:8px}
+.kind{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--surface)}
+.kind:hover{border-color:var(--line2)}
+.kind:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.kind input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.kind b{font-weight:600;font-size:.92rem}
+.kind small{display:block;color:var(--muted);font-size:.78rem}
+.kind.off{opacity:.5;cursor:not-allowed}
+.conf{display:grid;gap:4px;min-width:84px;justify-items:end}
+.conf .bar{width:84px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.conf .bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.conf span{font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.evid{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:.86rem}
+.evid li{display:flex;gap:9px;align-items:flex-start}
+.evid svg{flex:none;width:16px;height:16px;color:var(--ok);margin-top:2px}
+
+/* Mapping */
+.tplbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tplchip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.8rem;background:var(--surface);cursor:pointer}
+.tplchip.match{border-color:var(--ok);background:var(--ok-soft);color:var(--ok);font-weight:600}
+.matchbanner{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:10px;background:var(--ok-soft);color:var(--ok);font-size:.88rem}
+.matchbanner.new{background:var(--accent-soft);color:var(--accent)}
+.matchbanner svg{flex:none;width:20px;height:20px}
+.matchbanner b{font-weight:600}
+.fields{display:grid;gap:6px}
+.fld{display:grid;grid-template-columns:10px minmax(0,1fr) minmax(0,1.1fr);gap:10px;align-items:center;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface)}
+.fld:hover,.fld:focus-within{border-color:var(--fc);box-shadow:0 0 0 3px color-mix(in srgb,var(--fc) 16%,transparent)}
+.fld .dot{width:10px;height:10px;border-radius:3px;background:var(--fc)}
+.fld .nm{font-weight:600;font-size:.86rem}
+.fld .nm em{font-style:normal;font-size:.66rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--bad);margin-left:6px}
+.fld .nm small{display:block;font-weight:400;color:var(--muted);font-size:.74rem}
+.fld .val{display:grid;gap:3px;min-width:0}
+.fld select{font:inherit;font-size:.8rem;padding:5px 8px;border:1px solid var(--line2);border-radius:7px;background:var(--surface2);color:var(--ink);min-width:0;width:100%}
+.fld .sample{font-family:var(--mono);font-size:.74rem;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fld.missing{border-style:dashed}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label.f{display:grid;gap:5px;font-size:.8rem;font-weight:600;color:var(--ink2);min-width:0}
+label.f input,label.f select{font:inherit;font-weight:400;font-size:.88rem;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);color:var(--ink);width:100%;min-width:0}
+label.f .hint{font-weight:400;font-size:.74rem;color:var(--muted)}
+.src{font-size:.78rem;color:var(--muted);display:flex;gap:8px;align-items:flex-start}
+.src svg{flex:none;width:14px;height:14px;margin-top:2px}
+
+/* Review */
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.check{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:6px;background:var(--surface)}
+.check header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.check b{font-weight:600;font-size:.9rem}
+.check p{font-size:.82rem;color:var(--ink2)}
+.check.ok{border-top:3px solid var(--ok)}.check.warn{border-top:3px solid var(--warn)}
+.grid{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.grid table{border-collapse:collapse;width:100%;min-width:620px;font-size:.86rem}
+.grid th{text-align:left;font-size:.7rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:9px 12px;background:var(--surface2);border-bottom:1px solid var(--line)}
+.grid td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.grid td.num,.grid th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+.grid tr.dim td{color:var(--muted)}
+.grid tr.total td{font-weight:600;border-bottom:0;background:var(--surface2)}
+.grid td.flag{background:var(--warn-soft)}
+.grid td input{font:inherit;font-size:.84rem;padding:5px 8px;border:1px solid var(--warn);border-radius:7px;background:var(--surface);color:var(--ink);width:100%;min-width:180px}
+.toast{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--surface);font-size:.86rem;box-shadow:var(--shadow)}
+.toast svg{width:18px;height:18px;color:var(--ok)}
+.view{display:none}.view.on{display:grid;gap:16px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start}
+@media (max-width:860px){.cols{grid-template-columns:1fr}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.86rem}.kv dt{color:var(--muted)}
+.grid select{font:inherit;font-size:.84rem;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);min-width:150px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.tabs span{padding:8px 12px;font-size:.88rem;color:var(--ink2);border-bottom:2px solid transparent}
+.tabs span.on{color:var(--ink);font-weight:600;border-color:var(--accent)}
+.empty{padding:26px;text-align:center;color:var(--muted);font-size:.9rem}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.banner{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:.88rem}
+.banner.bad{background:var(--bad-soft);color:var(--bad)}
+.banner.ok{background:var(--ok-soft);color:var(--ok)}
+.banner b{font-weight:600}
+.banner.tip{background:var(--surface2);color:var(--ink2);border:1px solid var(--line)}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:700px){.cmp{grid-template-columns:1fr}}
+.cmp .panel h3{font-size:.95rem}
+.formrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.radio{display:flex;gap:16px;font-size:.88rem;flex-wrap:wrap}
+.radio label{display:flex;gap:6px;align-items:center}
+</style>
+<div class="page">
+  <div class="review-bar">
+    <span><b>Mockup for review.</b> Every name, date, size and folder here is made-up example data.</span>
+    <span class="seg" role="group" aria-label="Screen">
+      <button type="button" data-v="home" aria-pressed="false">Home reminder</button>
+      <button type="button" data-v="bk" aria-pressed="true">Settings: backups</button>
+      <button type="button" data-v="r1" aria-pressed="false">Restore 1: open</button>
+      <button type="button" data-v="r2" aria-pressed="false">Restore 2: compare</button>
+      <button type="button" data-v="r3" aria-pressed="false">Restore 3: done</button>
+      <button type="button" data-v="err" aria-pressed="false">Errors</button>
+      <button type="button" data-v="nc" aria-pressed="false">New computer</button>
+    </span>
+  </div>
+
+  <div class="win" role="application" aria-label="TrueBalance window mockup">
+    <div class="titlebar">
+      <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="var(--accent)"/><path d="M7 12.5l3 3 7-7" stroke="var(--accent-ink)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>TrueBalance</span>
+      <span class="note">Pretend Bakery LLC · 2026 books</span>
+      <span class="sp"></span>
+      <span class="chip"><i></i>Offline</span>
+      <span class="chip">Books unlocked</span>
+      <span class="wbtn" aria-hidden="true">—</span><span class="wbtn" aria-hidden="true">☐</span><span class="wbtn" aria-hidden="true">✕</span>
+    </div>
+    <div class="body">
+      <nav class="rail" aria-label="Books">
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7v9H5z"/></svg>Home</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></svg>Paper inbox</a>
+        <a href="#" data-nav="sort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h10M4 18h6"/></svg>Sort and post<span class="badge">3</span></a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M3 17V9l3-4h8l4 4h3v8"/></svg>Mileage log</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Expenses</a>
+        <a href="#" data-nav="v1099"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11h5M18.5 8.5v5"/></svg>Vendors</a>
+        <span class="grp">Setup</span>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M9 5v14"/></svg>Templates</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>Lock and privacy</a>
+        <a href="#" data-nav="net" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</a>
+      </nav>
+      <main class="canvas" style="grid-template-rows:auto 1fr">
+
+        <!-- Home reminder -->
+        <section class="view" id="v-home">
+          <div class="ph"><div><h2>Home</h2><p>Your books at a glance.</p></div></div>
+          <div class="banner"><span><b>No backup for 18 days.</b> A backup keeps your books safe if something goes wrong.</span><span style="display:flex;gap:8px"><button class="btn sm" type="button">Remind me tomorrow</button><button class="btn primary sm" type="button">Make a backup</button></span></div>
+          <div class="banner ok"><span><b>You locked October.</b> Make a backup now to keep a copy of the closed period.</span><button class="btn primary sm" type="button">Make a backup</button></div>
+          <p class="note">The first banner shows only after the number of days you set in Settings, and only on this computer. Nothing is sent anywhere.</p>
+        </section>
+
+        <!-- Settings: backups -->
+        <section class="view on" id="v-bk">
+          <div class="ph"><div><h2>Settings</h2><p>A backup is one locked file with your books, documents, templates and settings. Save it to any folder you like.</p></div></div>
+          <div class="tabs"><span>Network</span><span class="on">Backups</span><span>About</span></div>
+          <div class="banner ok"><span><b>Backup saved and checked.</b> TrueBalance-2026-12-03-1231.tbbackup · 4.2 MB. It opens, and every file in it matches.</span></div>
+          <div class="banner tip"><span><b>Tip:</b> your backups are on the same drive as your books. A second copy somewhere else, like a USB drive or another disk, keeps you covered if that drive fails.</span><button class="btn ghost sm" type="button">Got it</button></div>
+          <div class="cols">
+            <div style="display:grid;gap:12px">
+              <div class="panel"><header><h3>Where backups go</h3></header>
+                <div class="pb" style="display:grid;gap:10px">
+                  <div class="formrow"><label class="f">Backup folder<input type="text" value="E:\TrueBalance backups" readonly><span class="hint">Any folder you choose: on this computer, a USB drive or another disk.</span></label><button class="btn sm" type="button">Change folder</button></div>
+                  <div><button class="btn primary" type="button">Make a backup now</button></div>
+                </div></div>
+              <div class="grid"><table>
+                <thead><tr><th>Made</th><th>File</th><th class="num">Entries</th><th class="num">Documents</th><th>Locked through</th><th>Check</th><th></th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">Dec 3, 12:31 PM</td><td class="mono">TrueBalance-2026-12-03-1231</td><td class="num">1,284</td><td class="num">212</td><td>Oct</td><td><span class="pill ok">Checked Dec 3</span></td><td><button class="btn ghost sm" type="button">Check again</button> <button class="btn ghost sm" type="button">Restore</button></td></tr>
+                  <tr><td class="mono">Nov 15, 4:12 PM</td><td class="mono">TrueBalance-2026-11-15-1612</td><td class="num">1,190</td><td class="num">198</td><td>Sep</td><td><span class="pill ok">Checked Nov 15</span></td><td><button class="btn ghost sm" type="button">Check again</button> <button class="btn ghost sm" type="button">Restore</button></td></tr>
+                  <tr class="dim"><td class="mono">Oct 30, 9:05 AM</td><td class="mono">TrueBalance-2026-10-30-0905</td><td class="num">Not known</td><td class="num">Not known</td><td>Not known</td><td><span class="pill bad">Damaged</span></td><td></td></tr>
+                </tbody></table></div>
+              <div><button class="btn sm" type="button">Restore from another file…</button></div>
+            </div>
+            <aside class="panel"><header><h3>How backups are locked</h3></header>
+              <div class="pb">
+                <dl class="kv"><dt>Last backup</dt><dd>Dec 3, 12:31 PM</dd><dt>Remind me after</dt><dd><select aria-label="Reminder days"><option>14 days</option><option>7 days</option><option>30 days</option><option>Never</option></select></dd></dl>
+                <button class="btn sm" type="button">Add reminder to my calendar (.ics)</button>
+                <p class="note">Saves a small calendar file that repeats every 14 days. Open it with any calendar app. Nothing is sent anywhere, and it holds no business name or numbers.</p>
+                <p class="note">A backup opens with the passphrase your books have on the day you make it, or the recovery code from then. Write the date next to your passphrase. After you change your passphrase, make a new backup.</p>
+                <p class="note">Anyone who has a backup file can try to guess your passphrase. Choose a long one, and keep the file somewhere safe.</p>
+                <p class="note">Every backup is checked when it is saved; use Check again now and then. Nothing leaves this computer unless you move the file.</p>
+                <p class="note">Keep backups as long as you keep your tax records; ask your preparer how long. A backup is for restoring this app. Give your preparer the reports, not this file.</p>
+              </div></aside>
+          </div>
+        </section>
+
+        <!-- Restore 1 -->
+        <section class="view" id="v-r1">
+          <div class="ph"><div><h2>Restore a backup</h2><p>Nothing changes in your books until you confirm on the next step.</p></div></div>
+          <ol class="steps"><li><a href="#" aria-current="step"><span class="n">1</span>Open the backup</a></li><li><a href="#"><span class="n">2</span>Compare</a></li><li><a href="#"><span class="n">3</span>Done</a></li></ol>
+          <div class="panel"><div class="pb" style="display:grid;gap:12px">
+            <dl class="kv"><dt>File</dt><dd class="mono">TrueBalance-2026-11-15-1612.tbbackup</dd><dt>Made</dt><dd>Nov 15, 4:12 PM</dd></dl>
+            <div class="radio" role="radiogroup" aria-label="Open with"><label><input type="radio" name="w" checked> The passphrase my books had on Nov 15</label><label><input type="radio" name="w"> The recovery code from then</label></div>
+            <p class="note">A recovery code you have already used may not open this backup.</p>
+            <label class="f">Passphrase<input type="password" value="••••••••••••••"><span class="hint">Typed here only; never saved or shown.</span></label>
+            <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost" type="button">Cancel</button><button class="btn primary" type="button">Open and check</button></div>
+          </div></div>
+        </section>
+
+        <!-- Restore 2 -->
+        <section class="view" id="v-r2">
+          <div class="ph"><div><h2>Restore a backup</h2><p>The backup opened and every file in it matches. Here is what would change.</p></div></div>
+          <ol class="steps"><li><a href="#" class="done"><span class="n">✓</span>Open the backup</a></li><li><a href="#" aria-current="step"><span class="n">2</span>Compare</a></li><li><a href="#"><span class="n">3</span>Done</a></li></ol>
+          <div class="cmp">
+            <div class="panel"><header><h3>Your books now</h3></header><div class="pb"><dl class="kv"><dt>Entries</dt><dd class="mono">1,284</dd><dt>Last entry</dt><dd class="mono">Dec 2</dd><dt>Documents</dt><dd class="mono">212</dd><dt>Trial balance</dt><dd class="mono">$418,920.55 = $418,920.55</dd><dt>Net income to date</dt><dd class="mono">$62,410.18</dd></dl></div></div>
+            <div class="panel"><header><h3>The backup (Nov 15)</h3></header><div class="pb"><dl class="kv"><dt>Entries</dt><dd class="mono">1,190</dd><dt>Last entry</dt><dd class="mono">Nov 14</dd><dt>Documents</dt><dd class="mono">198</dd><dt>Trial balance</dt><dd class="mono">$391,004.12 = $391,004.12</dd><dt>Net income to date</dt><dd class="mono">$57,880.40</dd></dl></div></div>
+          </div>
+          <div class="grid"><table>
+            <thead><tr><th>Period</th><th>Your books now</th><th>The backup</th><th>Totals</th></tr></thead>
+            <tbody>
+              <tr><td>Jan to Sep</td><td>Locked (times as recorded)</td><td>Locked</td><td>Same</td></tr>
+              <tr><td>October</td><td><span class="pill warn">Locked Nov 20, 9:14 AM</span></td><td>Not locked</td><td><span class="pill warn">Different</span></td></tr>
+              <tr><td>November</td><td>Not locked</td><td>Not locked</td><td><span class="pill warn">Different</span></td></tr>
+            </tbody></table></div>
+          <div class="banner bad"><span><b>This restore will unlock October (locked Nov 20) and take 94 entries and 14 documents out of your books.</b> You can get them back only by restoring the safety copy. If you have filed returns or given reports to your preparer for these periods, they will no longer match your books. The history of these changes stays in the safety copy only; keep it as long as you keep your records.</span></div>
+          <div><button class="btn sm" type="button">Save a list of the 94 entries</button> <span class="note">A CSV you can use to enter them again.</span></div>
+          <div class="panel"><div class="pb" style="display:grid;gap:10px">
+            <label class="f">Reason (optional, kept in the change history)<input type="text" placeholder="For example: computer failed, restoring last good copy"></label>
+            <label class="f">Type UNLOCK October 2026 to reopen it<input type="text" value=""><span class="hint">Shown only when a restore would reopen a locked period. The change history keeps that it was reopened.</span></label>
+            <label class="f">Type RESTORE to continue<input type="text" value="" aria-describedby="rs"><span class="hint" id="rs">First a safety copy of your books as they are now is saved on this computer. If it can't be saved, nothing is changed.</span></label>
+          </div></div>
+          <div class="actionbar"><span class="note">Your books lock after the restore; unlock with the backup's passphrase.</span><div class="grow"><button class="btn ghost" type="button">Cancel</button><button class="btn danger" type="button" disabled>Replace my books with this backup</button></div></div>
+        </section>
+
+        <!-- Restore 3 -->
+        <section class="view" id="v-r3">
+          <div class="ph"><div><h2>Restore a backup</h2><p>Your books are back to Nov 15.</p></div></div>
+          <ol class="steps"><li><a href="#" class="done"><span class="n">✓</span>Open the backup</a></li><li><a href="#" class="done"><span class="n">✓</span>Compare</a></li><li><a href="#" aria-current="step"><span class="n">3</span>Done</a></li></ol>
+          <div class="banner ok"><span><b>Restored, and the balances match the backup.</b> Your books as they were before the restore are kept as a safety copy, listed in Backups as "Safety copy, Dec 3, 12:35 PM".</span></div>
+          <div class="panel"><div class="pb"><dl class="kv"><dt>Trial balance on Nov 14</dt><dd class="mono">$391,004.12 = $391,004.12, the same as the backup</dd><dt>Locked periods</dt><dd>Jan to Sep</dd><dt>Change history</dt><dd>"Restored backup from Nov 15" added, with your reason</dd></dl></div></div>
+          <p class="note">The safety copy is on this computer. Copy it to your backup drive if you want to keep it.</p>
+          <p class="note">This backup was made with TrueBalance 1.3 and was brought up to date. Its recovery code is the one from Nov 15; make a new one after you unlock.</p>
+          <div style="display:flex;gap:8px"><button class="btn primary" type="button">Unlock my books</button><button class="btn" type="button">Then make a new recovery code</button></div>
+        </section>
+
+        <!-- Errors -->
+        <section class="view" id="v-err">
+          <div class="ph"><div><h2>When a restore can't go ahead</h2><p>In every case below, nothing in your books changes.</p></div></div>
+          <div class="banner bad"><span><b>That passphrase doesn't open this backup.</b> Try the one your books had on Nov 15, or the recovery code from then.</span></div>
+          <div class="banner bad"><span><b>This backup file has been changed or is damaged.</b> Nothing was restored. Try another backup.</span></div>
+          <div class="banner bad"><span><b>This backup was made by a newer TrueBalance.</b> Update TrueBalance, then try again.</span></div>
+          <div class="banner bad"><span><b>Not enough free space for the safety copy.</b> Free up 0.9 GB on this computer, then try again. Nothing was changed.</span></div>
+          <div class="banner"><span><b>That folder is on a network.</b> Pick a folder on this computer or a drive plugged into it. TrueBalance doesn't save backups over a network.</span></div>
+          <div class="banner"><span><b>The backup folder can't be reached.</b> Plug the drive in or pick another folder. Your books are fine.</span></div>
+        </section>
+
+        <!-- New computer: restore on first run -->
+        <section class="view" id="v-nc">
+          <div class="ph"><div><h2>Lock your books with a passphrase</h2><p>Your books are kept encrypted on this PC. Only this passphrase opens them. Nobody else has a copy, us included.</p></div></div>
+          <div class="cols">
+            <div class="panel"><header><h3>Start new books</h3></header><div class="pb" style="display:grid;gap:10px">
+              <label class="f">Passphrase<input type="password" value=""><span class="hint">At least 12 characters. A few unrelated words work well.</span></label>
+              <label class="f">Type it again<input type="password" value=""></label>
+              <div><button class="btn primary" type="button">Lock my books with this</button></div>
+            </div></div>
+            <aside class="panel"><header><h3>Moving from another computer?</h3></header><div class="pb">
+              <p class="note">Bring back your books from a TrueBalance backup file, for example on a USB drive.</p>
+              <button class="btn" type="button">Restore from a backup</button>
+            </div></aside>
+          </div>
+          <div class="panel"><header><h3>Restore from a backup</h3></header><div class="pb" style="display:grid;gap:12px">
+            <div class="formrow"><label class="f">Backup file<input type="text" value="E:\TrueBalance backups\TrueBalance-2026-11-15-1612.tbbackup" readonly><span class="hint">Type or paste the full path to the .tbbackup file. A read-only USB drive works.</span></label><button class="btn sm" type="button">Pick a file</button></div>
+            <div class="radio" role="radiogroup" aria-label="Open with"><label><input type="radio" name="nc" checked> The passphrase my books had when this backup was made</label><label><input type="radio" name="nc"> The recovery code from then</label></div>
+            <label class="f">Passphrase<input type="password" value="••••••••••••••"><span class="hint">Typed here only; never saved or shown.</span></label>
+            <dl class="kv"><dt>Made</dt><dd>Nov 15, 4:12 PM</dd><dt>Entries</dt><dd class="mono">1,190</dd><dt>Documents</dt><dd class="mono">198</dd><dt>Locked through</dt><dd>Sep</dd><dt>Trial balance</dt><dd class="mono">$391,004.12 = $391,004.12</dd></dl>
+            <p class="note">There are no books on this computer yet, so nothing is replaced and no safety copy is needed. After the restore your books are locked; open them with the same passphrase or recovery code.</p>
+            <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost" type="button">Cancel</button><button class="btn primary" type="button">Restore these books</button></div>
+          </div></div>
+          <p class="note">The same "Backup file" field opens from Settings › Backups › "Restore from another file…", which then goes through the usual compare step.</p>
+        </section>
+
+      </main>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var btns=document.querySelectorAll('.review-bar [data-v]');
+  function show(v){
+    document.querySelectorAll('.view').forEach(function(s){s.classList.toggle('on',s.id==='v-'+v)});
+    btns.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.v===v))});
+  }
+  btns.forEach(function(b){b.addEventListener('click',function(){show(b.dataset.v)})});
+  show('bk');
+})();
+</script>

@@ -1,0 +1,349 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Release 1 screens</title>
+<a href="../#demo" style="position:fixed;right:12px;bottom:12px;z-index:9999;font:600 14px/1 system-ui,sans-serif;background:#0f1b2b;color:#ffffff;padding:9px 12px;border-radius:6px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)">Back to all demos</a>
+<title>TrueBalance Step 2 Screens</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
+<style>
+/* Layout: a numbered path across the top (the real order of work), one sheet below it.
+   Colors and fonts are the shipped app's theme (OfflineCPA/frontend/src/shared/theme.css), the same as the other demos:
+   blue for actions, green for done, red for redaction and errors, amber for what the privacy check found. */
+:root{
+  --paper:#eef1f5; --sheet:#ffffff; --rule:#dfe4ec; --rule-strong:#c9d1dd; --ink:#0f1b2b; --muted:#6b7a90;
+  --accent:#1d5cff; --accent-soft:#e6edff; --ok:#0b8a6a; --ok-soft:#e1f4ee; --red:#c8372a; --red-soft:#fbe6e3; --amber:#b66a00; --amber-soft:#fdf0db;
+  --display:"Fraunces",Georgia,"Times New Roman",serif;
+  --body:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",Consolas,monospace;
+  --line:28px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0a0f17; --sheet:#121a26; --rule:#223047; --rule-strong:#2e3f5a; --ink:#e7edf6; --muted:#8392a9;
+  --accent:#6f97ff; --accent-soft:#18264a; --ok:#3fcf9f; --ok-soft:#0f2b23; --red:#ff7d6e; --red-soft:#331816; --amber:#f0b04a; --amber-soft:#2f2410; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0a0f17; --sheet:#121a26; --rule:#223047; --rule-strong:#2e3f5a; --ink:#e7edf6; --muted:#8392a9;
+  --accent:#6f97ff; --accent-soft:#18264a; --ok:#3fcf9f; --ok-soft:#0f2b23; --red:#ff7d6e; --red-soft:#331816; --amber:#f0b04a; --amber-soft:#2f2410; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15.5px;line-height:1.55;
+  background-image:radial-gradient(1200px 500px at 85% -10%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 60%),radial-gradient(800px 400px at -10% 110%,color-mix(in srgb,var(--ok) 10%,transparent),transparent 60%);background-attachment:fixed}
+.wrap{max-width:1100px;margin:0 auto;padding-block:22px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:18px}
+h1,h2,h3{font-family:var(--display);font-weight:500;margin:0;text-wrap:balance;letter-spacing:.005em}
+h1{font-size:1.9rem;line-height:1.1}
+h2{font-size:1.45rem;line-height:1.2}
+h3{font-size:1.08rem}
+p{margin:0;max-width:64ch}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mono,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Masthead */
+.mast{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:14px}
+.mast .sub{color:var(--muted);font-size:.9rem;max-width:56ch}
+.seal{display:flex;flex-wrap:wrap;gap:6px}
+.seal span{font-family:var(--mono);font-size:.74rem;padding:4px 10px;border:1px solid var(--rule-strong);border-radius:3px;background:var(--sheet);color:var(--accent)}
+.seal span.lock{color:var(--amber);border-color:var(--amber)}
+
+/* The path */
+.path{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;border:1px solid var(--rule-strong);background:var(--sheet);border-radius:4px;overflow:hidden}
+@media (max-width:760px){.path{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:420px){.path{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.path li{border-right:1px solid var(--rule)}
+.path li:last-child{border-right:0}
+.path a{display:grid;gap:2px;padding:10px 12px 12px;text-decoration:none;color:var(--muted);height:100%;position:relative}
+.path .n{font-family:var(--mono);font-size:.78rem}
+.path b{font-weight:600;font-size:.92rem;color:var(--ink)}
+.path small{font-size:.74rem}
+.path a[aria-current="step"]{background:var(--accent);color:var(--sheet)}
+.path a[aria-current="step"] b{color:var(--sheet)}
+.path a.done .n::after{content:" ✓";color:var(--ok)}
+.path a[aria-current="step"].done .n::after{color:var(--sheet)}
+@media (prefers-reduced-motion:no-preference){
+  .path li{animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
+  .path li:nth-child(2){animation-delay:.06s}.path li:nth-child(3){animation-delay:.12s}.path li:nth-child(4){animation-delay:.18s}.path li:nth-child(5){animation-delay:.24s}.path li:nth-child(6){animation-delay:.3s}
+  .sheet{animation:rise .5s .32s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes rise{from{transform:translateY(6px);opacity:.25}to{transform:none;opacity:1}}
+}
+
+/* The ledger sheet */
+.sheet{position:relative;background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:26px;display:grid;gap:18px;min-width:0}
+@media (max-width:520px){.sheet{padding:20px 16px 18px}}
+.screen{display:grid;gap:18px;min-width:0}
+.head{display:grid;gap:6px}
+.lede{color:var(--muted)}
+
+.mock{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-family:var(--mono);font-size:.74rem;color:var(--muted);border:1px dashed var(--rule-strong);border-radius:3px;padding:7px 10px}
+.mock button{font:inherit;padding:2px 9px;border-radius:2px;border:1px solid var(--rule);background:transparent;color:var(--muted);cursor:pointer}
+.mock button[aria-pressed="true"]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+
+.btn{font:inherit;font-weight:600;padding:10px 18px;border-radius:3px;border:1px solid var(--rule-strong);background:var(--sheet);color:var(--ink);cursor:pointer}
+.btn.sm{padding:5px 12px;font-size:.86rem}
+.btn.go{background:var(--accent);border-color:var(--accent);color:var(--sheet)}
+.btn.red{color:var(--red);border-color:var(--red)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tick{display:flex;gap:8px;align-items:center;font-size:.92rem}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{border:1px solid var(--rule-strong);border-radius:3px;padding:14px;display:grid;gap:6px;background:var(--sheet);cursor:pointer;align-content:start}
+.card:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.card input{margin:0}
+.card b{font-family:var(--display);font-weight:400;font-size:1.05rem}
+.card span{font-size:.86rem;color:var(--muted)}
+
+label.f{display:grid;gap:5px;font-weight:600;font-size:.9rem;min-width:0}
+label.f .hint{font-weight:400;font-size:.8rem;color:var(--muted)}
+input[type=text],input[type=password],select{font:inherit;font-weight:400;padding:9px 10px;border:1px solid var(--rule-strong);border-radius:3px;background:var(--paper);color:var(--ink);width:100%;min-width:0}
+input.err{border-color:var(--red)}
+.ferr{color:var(--red);font-weight:400;font-size:.84rem}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+
+.box{border:1px solid var(--rule-strong);border-radius:3px;padding:16px;display:grid;gap:12px;min-width:0}
+.box.ok{border-color:var(--ok);background:var(--ok-soft)}
+.box.warn{border-color:var(--amber);background:var(--amber-soft)}
+.box.bad{border-color:var(--red);background:var(--red-soft)}
+dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;font-size:.92rem}
+dt{color:var(--muted)}dd{margin:0}
+
+.tbl{overflow-x:auto;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:640px}
+th,td{padding:7px 10px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--rule);height:var(--line)}
+td+td,th+th{border-left:1px solid var(--rule)}
+th{font-family:var(--mono);font-weight:500;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+td.num,th.num{text-align:right;white-space:nowrap;font-family:var(--mono)}
+td select{padding:5px 8px;font-size:.86rem}
+tr.total td{border-top:1px solid var(--ink);border-bottom:3px double var(--red);font-weight:600}
+.tok{font-family:var(--mono);font-size:.86em;background:var(--red-soft);color:var(--red);padding:1px 6px;border-radius:2px;white-space:nowrap}
+.pill{display:inline-block;font-family:var(--mono);font-size:.72rem;padding:2px 8px;border-radius:2px;white-space:nowrap;border:1px solid currentColor}
+.pill.ok{color:var(--ok)}.pill.warn{color:var(--amber)}.pill.bad{color:var(--red)}
+.code{font-family:var(--mono);font-size:1.1rem;letter-spacing:.06em;background:var(--paper);border:1px dashed var(--rule-strong);padding:12px;border-radius:3px;word-break:break-all}
+.note{font-size:.82rem;color:var(--muted)}
+.foot{font-family:var(--mono);font-size:.72rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 18px;border-top:1px solid var(--rule);padding-top:10px}
+
+/* Folder */
+.folder{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;border:1px solid var(--rule-strong);border-radius:3px;padding:14px;background:var(--paper)}
+.folder svg{width:42px;height:42px}
+.files{list-style:none;margin:0;padding:0;display:grid}
+.files li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--rule)}
+.files .fn{font-family:var(--mono);font-size:.86rem;overflow-wrap:anywhere}
+.files .ty{font-size:.8rem;color:var(--muted)}
+
+/* Privacy check */
+.phases{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:560px){.phases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.phases li{border-top:3px solid var(--rule);padding-top:6px;font-size:.84rem;color:var(--muted)}
+.phases li b{display:block;font-family:var(--display);font-weight:400;font-size:1rem;color:var(--muted)}
+.phases li.on{border-color:var(--amber);color:var(--ink)}.phases li.on b{color:var(--amber)}
+.phases li.done{border-color:var(--ok)}.phases li.done b{color:var(--ok)}
+.pv{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+@media (max-width:760px){.pv{grid-template-columns:1fr}}
+.doc{position:relative;overflow:hidden;border:1px solid var(--rule-strong);border-radius:3px;background:var(--paper);padding:14px 16px;font-family:var(--mono);font-size:.84rem;line-height:var(--line);min-width:0}
+.doc .dh{font-family:var(--body);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.doc .ln{white-space:pre-wrap;overflow-wrap:anywhere}
+.doc .sep{border-top:1px dashed var(--rule-strong);margin:8px 0}
+.doc::after{content:"";position:absolute;left:0;right:0;top:-40px;height:40px;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--amber) 35%,transparent));border-bottom:2px solid var(--amber);opacity:0;pointer-events:none}
+.doc.scanning::after{opacity:1;animation:scan 2.4s linear forwards}
+@keyframes scan{from{top:-40px}to{top:100%}}
+.pii{position:relative;padding:0 2px;border-radius:2px;transition:background .3s,color .3s}
+.pii.found{background:var(--amber-soft);color:var(--amber);box-shadow:0 0 0 1px var(--amber)}
+.pii.found::before{content:attr(data-kind);position:absolute;left:0;top:-15px;font-family:var(--body);font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);white-space:nowrap;line-height:1}
+.pii .bar{position:absolute;inset:2px 0;background:var(--red);transform:scaleX(0);transform-origin:left;border-radius:1px}
+.pii.striking .bar{animation:strike .45s ease-in forwards}
+@keyframes strike{0%{transform:scaleX(0)}70%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+.pii.masked{background:var(--red-soft);color:var(--red);box-shadow:none}
+.pii.masked::before{content:none}
+.tally{display:grid;gap:0;align-content:start;border-top:2px solid var(--ink)}
+.tally div{display:grid;grid-template-columns:minmax(0,1fr) 3ch 3ch;gap:10px;padding:6px 2px;border-bottom:1px solid var(--rule);font-size:.9rem;align-items:center}
+.tally .h{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.tally .num{text-align:right}
+.tally .sum{border-top:1px solid var(--ink);border-bottom:3px double var(--red);font-weight:600}
+.where{display:grid;gap:6px;font-size:.9rem}
+.where div{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:12px}
+.where dt{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.doc.scanning::after{animation:none;opacity:0}.pii.striking .bar{animation:none}}
+</style>
+
+<div class="wrap">
+  <header class="mast">
+    <div class="head">
+      <div class="eyebrow">Mockup for review · every name, number and file is example data</div>
+      <h1>TrueBalance</h1>
+      <p class="sub">Bookkeeping that stays on this computer. TrueBalance is a Windows app on your PC. No account, no uploads, no AI, and it works with the internet off.</p>
+    </div>
+    <div class="seal"><span>Windows app, this PC</span><span>Internet: not used</span><span id="lockseal">Books: locked</span></div>
+  </header>
+
+  <nav aria-label="Your path through TrueBalance"><ol class="path" id="path"></ol></nav>
+  <main class="sheet" id="sheet" aria-live="polite"></main>
+</div>
+
+<script>
+const STEPS=[
+ {id:"setup",t:"Set up books",s:"Who they're for",story:"S5.2.1"},
+ {id:"lock",t:"Lock them",s:"Your passphrase",story:"S3.3.1"},
+ {id:"folder",t:"Choose a folder",s:"Where your papers are",story:"S2.2.1"},
+ {id:"privacy",t:"Privacy check",s:"Find and mask",story:"S2.2.1, S3.4.2"},
+ {id:"sort",t:"Sort and post",s:"Pick categories",story:"S2.2.1"},
+ {id:"vendors",t:"1099 vendors",s:"From your W-9s",story:"S3.4.1"}
+];
+const S={setup:"choose",kind:"sole",vault:"first",folder:"none",pick:{0:1,1:1,2:1,3:1},priv:"ready",privTick:false,cols:"new",posted:{},dupTick:false,ven:"found",venLocked:false,rec:false,recTick:false,done:{}};
+const K={household:["Household","Budget and spending. No tax-form map."],sole:["Sole proprietor or single-member LLC","Maps to Schedule C."],scorp:["S corporation","Maps to Form 1120-S."]};
+const $=id=>document.getElementById(id);
+const mock=(label,key,opts)=>`<div class="mock">Mockup, ${label}: ${opts.map(([v,t])=>`<button type="button" data-mock="${key}" data-v="${v}" aria-pressed="${String(S[key])===String(v)}">${t}</button>`).join('')}</div>`;
+const foot=x=>`<div class="foot"><span>Stored: this PC, encrypted</span><span>Network calls: 0</span>${x?`<span>${x}</span>`:''}</div>`;
+const next=(id,label)=>`<button class="btn go" type="button" data-next="${id}">${label}</button>`;
+const folderIcon=`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 12h15l4 5h21v23H4z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><path d="M4 20h40" stroke="var(--accent)" stroke-width="2"/></svg>`;
+
+const FILES=[["checking-2026-10.csv","Bank statement","31 rows"],["card-2026-10.ofx","Card statement","18 rows"],["w-2-2026.pdf","Form W-2","1 page"],["w-9-contractor-a.pdf","Form W-9","1 page"],["notes-to-self.txt","Not a supported paper","skipped"]];
+
+const V={
+setup(){
+ if(S.setup==="done") return `<div class="head"><h2>Your books are set up</h2><p class="lede">These stay fixed once entries are posted. To start over, make new books.</p></div>
+  ${mock("state","setup",[["choose","First run"],["done","Already set up"]])}
+  <div class="box ok"><dl><dt>Books for</dt><dd>${K[S.kind][0]}</dd><dt>Chart of accounts</dt><dd>${K[S.kind][0]}, 42 accounts</dd><dt>Tax year</dt><dd>2026</dd><dt>Tax-form map</dt><dd>${S.kind==="household"?"None":S.kind==="scorp"?"Form 1120-S, 2026":"Schedule C, 2026"}</dd></dl></div>
+  <div class="bar"><span></span>${next("lock","Next: lock your books")}</div>${foot()}`;
+ return `<div class="head"><div class="eyebrow">Step 1 of 6</div><h2>Who are these books for?</h2><p class="lede">This picks your starting accounts and the tax form your reports line up with. It's a starting point, not tax advice.</p></div>
+  ${mock("state","setup",[["choose","First run"],["done","Already set up"]])}
+  <div class="cards">${Object.entries(K).map(([k,v])=>`<label class="card"><input type="radio" name="kind" id="kind-${k}" value="${k}" ${S.kind===k?'checked':''}><b>${v[0]}</b><span>${v[1]}</span></label>`).join('')}</div>
+  <div class="grid2"><label class="f">Tax year<select id="taxyear"><option>2026</option></select><span class="hint">Only years with a tax-form map are listed. Today that's 2026.</span></label></div>
+  <div class="bar"><span class="note">You can't change this after posting, so pick the one your CPA files.</span><button class="btn go" type="button" data-set="setup:done">Set up books</button></div>${foot()}`},
+
+lock(){
+ const v=S.vault;let b="";
+ const m=mock("state","vault",[["first","First time"],["locked","Locked"],["slow","After wrong tries"],["open","Open"],["recover","Forgot it"]]);
+ if(v==="first") b=`<div class="head"><div class="eyebrow">Step 2 of 6</div><h2>Lock your books with a passphrase</h2><p class="lede">Your books are kept encrypted on this PC. Only this passphrase opens them. Nobody else has a copy, us included.</p></div>${m}
+  <div class="grid2"><label class="f">Passphrase<input type="password" id="np1" value="example-pass-phrase"><span class="hint">At least 12 characters. A few unrelated words work well.</span></label><label class="f">Type it again<input type="password" id="np2" value="example-pass-phrase"></label></div>
+  <div class="bar"><span></span><button class="btn go" type="button" data-set="vault:open">Lock my books with this</button></div>`;
+ else if(v==="locked"||v==="slow") b=`<div class="head"><h2>Your books are locked</h2><p class="lede">Enter your passphrase to open them on this computer.</p></div>${m}
+  <label class="f">Passphrase<input type="password" id="up" value="a-wrong-guess" class="${v==="slow"?'err':''}" ${v==="slow"?'disabled':''}>${v==="slow"?'<span class="ferr">That didn\'t match. After 3 wrong tries, each try waits longer. Try again in <span class="mono" id="cd">0:08</span>.</span>':''}</label>
+  <div class="bar"><a href="#lock" data-set="vault:recover">Forgot it? Use your recovery code</a><button class="btn go" type="button" data-set="vault:open" ${v==="slow"?'disabled':''}>Open my books</button></div>`;
+ else if(v==="recover") b=`<div class="head"><h2>Reset with your recovery code</h2><p class="lede">Type the code you wrote down and choose a new passphrase. The code works once.</p></div>${m}
+  <label class="f">Recovery code<input type="text" id="rc" value="3f9a 0c21 77be 41d0 9e5c a812 6b04 d3f7" spellcheck="false" autocomplete="off"><span class="hint">8 groups of 4. Spaces don't matter.</span></label>
+  <div class="grid2"><label class="f">New passphrase<input type="password" id="rp1" value="example-pass-phrase-2"></label><label class="f">Type it again<input type="password" id="rp2" value="example-pass-phrase-2"></label></div>
+  <div class="bar"><a href="#lock" data-set="vault:locked">Back</a><button class="btn go" type="button" data-set="vault:open">Reset passphrase</button></div>`;
+ else b=`<div class="head"><h2>Your books are open</h2><p class="lede">They lock again when you close TrueBalance or press Lock now.</p></div>${m}
+  <div class="cards">
+   <div class="box"><h3>Change passphrase</h3><label class="f">Current<input type="password" id="cp0" value="example-pass-phrase"></label><label class="f">New<input type="password" id="cp1"></label><label class="f">Type it again<input type="password" id="cp2"></label><div class="row"><button class="btn sm" type="button">Change it</button></div></div>
+   ${S.rec?`<div class="box warn"><h3>Your recovery code</h3><div class="code">3f9a 0c21 77be 41d0 9e5c a812 6b04 d3f7</div><p class="note">Shown this once. Write it down and keep it with your tax papers. Anyone holding it can reset your passphrase.</p><label class="tick"><input type="checkbox" id="rectick" ${S.recTick?'checked':''}> I wrote it down</label><div class="row"><button class="btn sm" type="button" data-act="rechide" ${S.recTick?'':'disabled'}>Hide the code</button></div></div>`
+   :`<div class="box"><h3>Recovery code</h3><p class="note">If you forget your passphrase, this code is the only way back in. A new code cancels the old one.</p><label class="f">Your passphrase<input type="password" id="rcp" value="example-pass-phrase"></label><div class="row"><button class="btn sm" type="button" data-act="recshow">Make a recovery code</button></div></div>`}
+  </div>
+  <div class="bar"><button class="btn sm" type="button" data-set="vault:locked">Lock now</button>${next("folder","Next: choose a folder")}</div>`;
+ return b+foot("Passphrases and codes are never stored, logged or put in the address bar")},
+
+folder(){
+ const m=mock("state","folder",[["none","Not chosen"],["picked","Folder chosen"],["files","Folder picker unavailable"]]);
+ if(S.folder==="none") return `<div class="head"><div class="eyebrow">Step 3 of 6</div><h2>Choose the folder where your papers are</h2><p class="lede">Put your statements, W-2s and W-9s in one folder. Windows will ask you to pick it. Nothing is uploaded anywhere: the files are read right here on your PC.</p></div>${m}
+  <div class="folder">${folderIcon}<div class="row" style="justify-content:space-between"><div><b>No folder chosen yet</b><p class="note">TrueBalance can read only the folder you pick, and only while TrueBalance is open.</p></div><button class="btn go" type="button" data-set="folder:picked">Choose a folder</button></div></div>
+  <p class="note">Reads CSV, OFX and QFX statements, and PDF statements, W-2s and W-9s.</p>${foot()}`;
+ const files=S.folder==="files";
+ return `<div class="head"><div class="eyebrow">Step 3 of 6</div><h2>${files?"Pick your files":"TrueBalance can read this folder"}</h2><p class="lede">${files?"The folder picker didn't open, so pick the files instead. TrueBalance keeps an encrypted copy of each in your books.":"Tick what to bring in. Next comes the privacy check, before anything is saved."}</p></div>${m}
+  <div class="folder">${folderIcon}<div class="row" style="justify-content:space-between"><div><b class="mono">${files?"5 files picked":"Documents / Taxes 2026"}</b><p class="note">${files?"Chosen with the Windows file picker.":"Read only. TrueBalance never changes, moves or deletes these files."}</p></div><button class="btn sm" type="button">${files?"Pick again":"Choose another folder"}</button></div></div>
+  <ul class="files">${FILES.map((f,i)=>{const skip=f[2]==="skipped";return `<li><input type="checkbox" id="file${i}" ${skip?'disabled':S.pick[i]?'checked':''} aria-label="Bring in ${f[0]}"><div><div class="fn">${f[0]}</div><div class="ty">${f[1]}</div></div><span class="pill ${skip?'bad':'ok'}">${f[2]}</span></li>`}).join('')}</ul>
+  <div class="bar"><span class="note">4 of 5 files can be read.</span>${next("privacy","Run the privacy check on 4 files")}</div>${foot()}`},
+
+privacy(){
+ const p=S.priv;
+ const ph=[["read","Read","Files read on this computer"],["find","Find","Look for personal details"],["mask","Mask","Hide each one"],["check","You check","Look before saving"]];
+ const order=["ready","read","find","mask","check"];const at=order.indexOf(p);
+ const phases=`<ol class="phases">${ph.map((x,i)=>`<li class="${at===i+1?'on':at>i+1?'done':''}"><b>${i+1}. ${x[1]}</b>${x[2]}</li>`).join('')}</ol>`;
+ const doc=`<div class="doc" id="doc">
+  <div class="dh">w-9-contractor-a.pdf, page 1</div>
+  <div class="ln">Name       Example Contractor A</div>
+  <div class="ln">Address    <span class="pii" data-kind="Address" data-tok="[address 7f3a]">••• ••••••• Ave, ••••••••<span class="bar"></span></span></div>
+  <div class="ln">Tax ID     <span class="pii" data-kind="Tax ID" data-tok="***-**-4410">•••-••-4410<span class="bar"></span></span></div>
+  <div class="sep"></div>
+  <div class="dh">checking-2026-10.csv, rows 4 to 6</div>
+  <div class="ln">10/05  TRANSFER TO ACCT <span class="pii" data-kind="Account no." data-tok="****6721">••••••••6721<span class="bar"></span></span>   -500.00</div>
+  <div class="ln">10/14  PAYMENT TO <span class="pii" data-kind="Phone" data-tok="[phone c21e]">•••-•••-0147<span class="bar"></span></span>  -1,250.00</div>
+  <div class="ln">10/20  INVOICE FROM <span class="pii" data-kind="Email" data-tok="[email 91b0]">•••••••@•••••••.com<span class="bar"></span></span>  -64.00</div>
+ </div>`;
+ const T=[["Tax IDs",1],["Account numbers",1],["Addresses",1],["Phone numbers",1],["Email addresses",1]];
+ const tally=`<div class="tally" aria-label="What the check found"><div class="h"><span>Kind</span><span class="num">Found</span><span class="num">Masked</span></div>${T.map((t,i)=>`<div><span>${t[0]}</span><span class="num" id="f${i}">0</span><span class="num" id="m${i}">0</span></div>`).join('')}<div class="sum"><span>Total, 4 files</span><span class="num" id="fs">0</span><span class="num" id="ms">0</span></div></div>`;
+ const intro=`<div class="head"><div class="eyebrow">Step 4 of 6</div><h2>Privacy check</h2><p class="lede">Before anything is saved, TrueBalance looks for tax IDs, account numbers, addresses, phone numbers and emails, and hides each one. This all happens on this computer, and personal details never show in full on screen. Watch it work, then check it.</p></div>`;
+ let end="";
+ if(p==="ready") end=`<div class="bar"><span class="note">Takes a few seconds per file.</span><button class="btn go" type="button" data-act="privrun">Start the privacy check</button></div>`;
+ else if(p==="check") end=`<div class="box ok"><h3>5 found, 5 hidden. Here is where each one goes.</h3>
+  <dl class="where"><div><dt>Tax IDs</dt><dd>Locked in your books with the passphrase. Screens show only the last 4.</dd></div><div><dt>Account numbers</dt><dd>Only the last 4 are kept.</dd></div><div><dt>Addresses, phones, emails</dt><dd>Replaced with a short tag, so the same one is still recognized next time.</dd></div><div><dt>The original files</dt><dd>Stay in your folder, untouched. Nothing is copied out.</dd></div></dl>
+  <label class="tick"><input type="checkbox" id="privtick" ${S.privTick?'checked':''}> I looked over what was found and hidden</label>
+  <div class="bar"><a href="#privacy" data-act="privmark">Something was missed? Hide it yourself</a><div class="row"><button class="btn sm" type="button" data-act="privreplay">Watch again</button><button class="btn go" type="button" data-next="sort" ${S.privTick?'':'disabled'}>Next: sort and post</button></div></div></div>`;
+ else end=`<div class="bar"><span class="note" id="privmsg">Reading files…</span><button class="btn sm" type="button" data-act="privskip">Skip to the result</button></div>`;
+ return intro+mock("state","priv",[["ready","Before"],["check","Result"]])+phases+`<div class="pv">${doc}${tally}</div>`+end+foot("No AI, no internet. Masking runs on this PC")},
+
+sort(){
+ const rows=[["10-02","Office supply store","Office expense","-84.19","4,033.88",0],["10-05",'Transfer to acct <span class="tok">****6721</span>',"Owner draw","-500.00","3,533.88",0],["10-09","Client payment, invoice 104","Gross receipts","2,400.00","5,933.88",0],["10-09","Client payment, invoice 104","Gross receipts","2,400.00","8,333.88",1],["10-14",'Payment to <span class="tok">[phone c21e]</span>',"Contract labor","-1,250.00","7,083.88",0]];
+ const cols=S.cols==="new"?`<div class="box warn"><div class="bar"><h3>This bank's file layout is new</h3><button class="btn sm" type="button" data-set="cols:saved">Looks right, remember it</button></div>
+  <div class="grid2"><label class="f">Posting Date<select id="m1"><option>Date</option><option>Ignore</option></select></label><label class="f">Details<select id="m2"><option>Description</option><option>Ignore</option></select></label><label class="f">Amount<select id="m3"><option>Amount</option><option>Debit</option><option>Credit</option></select></label><label class="f">Money out shows as<select id="sg"><option>A minus sign</option><option>A plus sign</option></select></label></div></div>`:'';
+ return `<div class="head"><div class="eyebrow">Step 5 of 6</div><h2>Sort and post</h2><p class="lede">Pick a category for each row, then post it. Each post makes one balanced entry, so your CPA sees both sides.</p></div>
+  ${mock("columns","cols",[["new","New bank layout"],["saved","Layout known"]])}${cols}
+  <div class="tbl"><table><thead><tr><th>Date</th><th>Description, masked</th><th>Category</th><th class="num">Amount</th><th class="num">Balance</th><th></th></tr></thead><tbody>
+  ${rows.map((r,i)=>{const p=S.posted[i],d=r[5];return `<tr><td class="mono">${r[0]}</td><td>${r[1]}${d?'<br><span class="pill warn">Same as the row above?</span>':''}</td><td>${p?r[2]:`<select id="cat${i}"><option>${r[2]}</option><option>Supplies</option><option>Transfer between my accounts</option><option>Not sure yet</option></select>`}</td><td class="num">${r[3]}</td><td class="num">${r[4]}</td><td>${p?'<span class="pill ok">Posted</span>':d?`<label class="tick" style="font-size:.8rem"><input type="checkbox" id="duptick" ${S.dupTick?'checked':''}> Post anyway</label> <button class="btn sm" type="button" data-post="${i}" ${S.dupTick?'':'disabled'}>Post</button>`:`<button class="btn sm" type="button" data-post="${i}">Post</button>`}</td></tr>`}).join('')}
+  <tr class="total"><td colspan="3">Showing 5 of 49 rows</td><td class="num">2,965.81</td><td></td><td></td></tr></tbody></table></div>
+  <div class="bar"><span class="note">A posted entry can't be edited. A correction adds a reversing entry, so the history stays whole.</span>${next("vendors","Next: 1099 vendors")}</div>${foot()}`},
+
+vendors(){
+ const m=mock("books","venLocked",[[false,"Open"],[true,"Locked"]]);
+ const head=`<div class="head"><div class="eyebrow">Step 6 of 6</div><h2>1099 vendors</h2><p class="lede">Contractors you paid for work. Mark the ones who may need a 1099-NEC. Your CPA confirms the yearly threshold.</p></div>`;
+ if(S.venLocked) return head+m+`<div class="box bad"><h3>Open your books to save a tax ID</h3><p>Tax IDs are locked with your passphrase, so they can only be saved while the books are open. Nothing was saved.</p><div class="row"><a class="btn sm" href="#lock" data-set="vault:locked">Open my books</a></div></div>`+foot();
+ return head+m+(S.ven==="found"?`<div class="box warn"><div class="bar"><div><h3>The privacy check found a W-9</h3><p class="note">w-9-contractor-a.pdf: Example Contractor A, tax ID <span class="tok">***-**-4410</span></p></div><div class="row"><button class="btn sm" type="button" data-set="ven:list">Not now</button><button class="btn go sm" type="button" data-set="ven:list">Add as a 1099 vendor</button></div></div></div>`:'')+
+ `<div class="tbl"><table><thead><tr><th>Vendor</th><th>1099</th><th>Tax ID</th><th class="num">Paid in 2026</th><th></th></tr></thead><tbody>
+  <tr><td>Example Contractor A</td><td><span class="pill ok">Yes</span></td><td><span class="tok">***-**-4410</span></td><td class="num">1,250.00</td><td><button class="btn sm" type="button">Edit</button></td></tr>
+  <tr><td>Example Contractor B</td><td><span class="pill ok">Yes</span></td><td><span class="tok">***-**-6789</span></td><td class="num">3,600.00</td><td><button class="btn sm" type="button">Edit</button></td></tr>
+  <tr><td>Example Supplier</td><td><span class="pill">No</span></td><td><span class="tok">**-***0318</span></td><td class="num">412.50</td><td><button class="btn sm" type="button">Edit</button></td></tr>
+  <tr><td>Example Design Studio</td><td><span class="pill ok">Yes</span></td><td><span class="pill warn">No W-9 yet</span></td><td class="num">900.00</td><td><button class="btn sm" type="button">Edit</button></td></tr>
+  <tr class="total"><td colspan="3">Total paid to 1099 vendors</td><td class="num">5,750.00</td><td></td></tr></tbody></table></div>
+  <p class="note">A full tax ID is never shown on screen, in a log, or in any export unless you choose to include it in your CPA packet.</p>`+foot()}
+};
+
+function cur(){const h=location.hash.slice(1);return STEPS.some(s=>s.id===h)?h:"setup"}
+let timers=[];
+function clearTimers(){timers.forEach(clearTimeout);timers=[]}
+function render(){
+ clearTimers();
+ const c=cur(),i=STEPS.findIndex(s=>s.id===c);
+ $('path').innerHTML=STEPS.map((s,k)=>`<li><a href="#${s.id}" class="${S.done[s.id]?'done':''}" ${s.id===c?'aria-current="step"':''}><span class="n">${k+1}</span><b>${s.t}</b><small>${s.s}</small></a></li>`).join('');
+ $('sheet').innerHTML=`<section class="screen">${V[c]()}</section>`;
+ const open=S.vault==="open"&&!S.venLocked;$('lockseal').textContent="Books: "+(open?"open":"locked");$('lockseal').className=open?"":"lock";
+ if(c==="privacy"){if(["read","find","mask"].includes(S.priv))runPrivacy();else if(S.priv==="check")showResult()}
+ if(c==="lock"&&S.vault==="slow"){let n=8;const t=setInterval(()=>{n--;const e=$('cd');if(!e||n<0){clearInterval(t);return}e.textContent="0:0"+n},1000);timers.push(t)}
+}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function setPhase(p,msg){S.priv=p;document.querySelectorAll('.phases li').forEach((li,k)=>{const at=["read","find","mask","check"].indexOf(p);li.className=k===at?'on':k<at?'done':''});const m=$('privmsg');if(m&&msg)m.textContent=msg}
+function bump(id,by){const e=$(id);if(e)e.textContent=+e.textContent+by}
+function runPrivacy(){
+ const items=[...document.querySelectorAll('.pii')];const kinds=["Tax ID","Account no.","Address","Phone","Email"];
+ const idx=el=>kinds.indexOf(el.dataset.kind);
+ if(reduce){showResult();return}
+ const at=(ms,f)=>timers.push(setTimeout(f,ms));
+ setPhase("read","Reading 4 files on this computer…");
+ at(1200,()=>{setPhase("find","Looking for personal details…");$('doc').classList.add('scanning')});
+ items.forEach((el,k)=>at(1500+k*420,()=>{el.classList.add('found');bump('f'+idx(el),1);bump('fs',1)}));
+ const t2=1500+items.length*420+900;
+ at(t2,()=>{setPhase("mask","Hiding each one…");$('doc').classList.remove('scanning')});
+ items.forEach((el,k)=>at(t2+300+k*650,()=>{el.classList.add('striking');at(320,()=>{el.firstChild.textContent=el.dataset.tok;el.classList.remove('found');el.classList.add('masked');bump('m'+idx(el),1);bump('ms',1)})}));
+ at(t2+300+items.length*650+700,()=>{S.priv="check";render()});
+}
+function showResult(){document.querySelectorAll('.pii').forEach(el=>{el.firstChild.textContent=el.dataset.tok;el.classList.add('masked')});for(let k=0;k<5;k++){$('f'+k).textContent=1;$('m'+k).textContent=1}$('fs').textContent=5;$('ms').textContent=5;setPhase("check")}
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-mock],[data-set],[data-next],[data-post],[data-act]');if(!t)return;
+ if(t.dataset.mock){let v=t.dataset.v;if(v==="true")v=true;if(v==="false")v=false;S[t.dataset.mock]=v;if(t.dataset.mock==="priv")S.privTick=false}
+ if(t.dataset.set){if(t.tagName==="A"&&!t.getAttribute('href').startsWith('#lock')||t.tagName==="A")e.preventDefault();const[k,v]=t.dataset.set.split(':');S[k]=v;if(k==="vault"){S.rec=false;S.recTick=false}if(t.getAttribute('href')==="#lock"&&location.hash!=="#lock"){location.hash="lock";return}}
+ if(t.dataset.next){S.done[cur()]=1;location.hash=t.dataset.next;return}
+ if(t.dataset.post){S.posted[t.dataset.post]=1}
+ const a=t.dataset.act;
+ if(a){e.preventDefault()}
+ if(a==="recshow")S.rec=true;if(a==="rechide"){S.rec=false;S.recTick=false}
+ if(a==="privrun"||a==="privreplay"){S.priv="read";S.privTick=false}
+ if(a==="privskip")S.priv="check";
+ if(a==="privmark")return;
+ render();
+});
+document.addEventListener('change',e=>{
+ const id=e.target.id;
+ if(e.target.name==="kind")S.kind=e.target.value;
+ if(id==="duptick"||id==="rectick"||id==="privtick"){S[{duptick:"dupTick",rectick:"recTick",privtick:"privTick"}[id]]=e.target.checked;render()}
+ if(id.startsWith("file"))S.pick[id.slice(4)]=e.target.checked?1:0;
+});
+addEventListener('hashchange',render);
+render();
+</script>
