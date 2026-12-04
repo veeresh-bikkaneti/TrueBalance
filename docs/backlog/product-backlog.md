@@ -1,5 +1,7 @@
 # TrueBalance product backlog (refined)
 
+> Superseded on Dec 4 2026 by [docs/backlog/backlog.md](backlog.md) and the Pages site (`docs/index.html`): one file for epics, features, bugs and tech debt. Kept for history.
+
 Last refinement: 2026-11-25. Source of truth for order and scope. Each item maps to one draft PR and one spec in `docs/specs/prompts/`. Token figures are planning caps and estimates, not measurements.
 
 ## Product goal
