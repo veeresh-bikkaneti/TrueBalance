@@ -16,4 +16,11 @@ public interface IPiiMasker
     string Mask(string text);
 
     PiiMaskingResult MaskDetailed(string text);
+
+    /// <summary>
+    /// Reloads the fingerprint key from the host key store, for after a restore swapped the key
+    /// file. A key set in configuration (Pii:FingerprintKey) is never replaced. Key bytes never
+    /// leave the masker.
+    /// </summary>
+    void Reload();
 }

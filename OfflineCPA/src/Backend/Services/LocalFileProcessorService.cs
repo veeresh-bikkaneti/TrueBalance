@@ -1,3 +1,4 @@
+using Application.Backups;
 using Application.Imports;
 using Application.Interfaces;
 using Application.Uploads;
@@ -14,11 +15,14 @@ public class LocalFileProcessorService : BackgroundService
     private readonly string _inputDirectory;
     private readonly IServiceProvider _serviceProvider;
 
+    private readonly RestoreGate? _restoreGate;
+
     public LocalFileProcessorService(ILogger<LocalFileProcessorService> logger, IConfiguration configuration, IServiceProvider serviceProvider)
     {
         _logger = logger;
         _serviceProvider = serviceProvider;
         _inputDirectory = configuration.GetValue<string>("Bookkeeping:InputDirectory") ?? "/app/data/input";
+        _restoreGate = serviceProvider.GetService<RestoreGate>();
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -38,6 +42,13 @@ public class LocalFileProcessorService : BackgroundService
 
         while (!stoppingToken.IsCancellationRequested)
         {
+            // While a restore swap runs, background work that touches the books pauses.
+            if (_restoreGate?.Active == true)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                continue;
+            }
+
             try
             {
                 await ProcessFilesAsync(stoppingToken);

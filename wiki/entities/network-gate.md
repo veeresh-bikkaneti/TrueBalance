@@ -5,7 +5,7 @@ checked:
   OfflineCPA/src/Infrastructure/Networking/DisabledIntegrationSettings.cs: bcfebc42ced358fbc1f2fd78bc986a04e2812e0e
   OfflineCPA/src/Application/Ledger/LedgerNetworkAttemptLog.cs: 97acf66ec4e0ad83f2dffc3397c4a2bf57d5d27a
   OfflineCPA/src/Domain/Ledger/LedgerEvents.cs: 0f2353cb70b036d5ee51ecaab0ff79afe6a6b5f7
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 186fab3ccee75e8132654ad3554b8f175b55eeaf
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 665bd731432a20ced6b326b434a8c548e65b7d43
   OfflineCPA/src/Infrastructure/Networking/ScopedNetworkAttemptLog.cs: 89c699f17af6648406dd0896dc1907cf71a05b0d
   OfflineCPA/src/Infrastructure/Networking/NetworkingModule.cs: 6b71a6d1751dd5e52d395f2e9084f4af2ad754bd
   OfflineCPA/src/Backend/Endpoints/NetworkEndpoints.cs: b772dfb75723e8370a98c3bee24412399615e83a
@@ -14,13 +14,13 @@ checked:
   OfflineCPA/src/Application/Ai/IAiAssist.cs: b32faecea493216c82c0db7e88de674f29554945
   OfflineCPA/src/Infrastructure/IAdapterModule.cs: d8fef4533ad154804d873af75694525f05154305
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 4b31f63e710a02b0af061c922419729cdfc3cf06
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 54411f2b1364f9a97f32930825c7ce341e56d25d
   OfflineCPA/src/Infrastructure/Throttle/ThrottleModule.cs: c93d3bd375057cdb2533a14ce45e9e0de35c55ac
   OfflineCPA/src/Infrastructure/Vendors/VendorsModule.cs: bcf5892b14a4a33e139b83483f9745521bfc500d
   OfflineCPA/tests/TrueBalance.Tests/Networking/NetworkGateTests.cs: 9462be3d36fd4af7a920053bc0c86173e91c2ad1
-  OfflineCPA/tests/TrueBalance.Tests/Networking/AdapterModuleTests.cs: 2dff26e876550f037296f69e3b768fd75ac32f09
+  OfflineCPA/tests/TrueBalance.Tests/Networking/AdapterModuleTests.cs: 5d2aed7c914506f4b712d33c93dcc1e64583d9e4
   OfflineCPA/tests/TrueBalance.Tests/Networking/GateLogIsolationTests.cs: 6fc0135e933a05e783edb15705f3b48891f0e462
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 3cb0c254118d7df61540a670dad51a0f059f9bf8
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 225e9f7f80cfc2f35b9735d79cc82121acbfae04
   OfflineCPA/tests/TrueBalance.Tests/Ledger/TypeNameHelper.cs: f04a70cc2a904c6be3bc1426315b5f50a10bf8d4
   OfflineCPA/tests/TrueBalance.Tests/Ledger/TypeNameHelperTests.cs: 6670dbca3b10d74c40588d8ce761a84a9e0642ad
   OfflineCPA/tests/TrueBalance.Tests/Networking/NetworkSentinelTests.cs: d31751ecef85a60ceecdabca182732ab9da27265

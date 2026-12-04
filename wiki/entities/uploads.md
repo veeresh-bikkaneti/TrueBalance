@@ -1,18 +1,19 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 4b31f63e710a02b0af061c922419729cdfc3cf06
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 54411f2b1364f9a97f32930825c7ce341e56d25d
   OfflineCPA/src/Application/Interfaces/IDocumentVault.cs: 8d3b7ddb7f73004bd41d40945ee4c05cac3b97ea
   OfflineCPA/src/Application/Uploads/StoredUpload.cs: d0f89183d09d583b499dbb4352993efda461b885
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Infrastructure/Options/UploadOptions.cs: fc001e7133419e9f39b450e2ec17defc33b9f264
-  OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: ed5597384422c563393b95422f981c2d9dfd9d7b
+  OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: eb0bf289807b17a70fde052263bb6b108321d494
   OfflineCPA/src/Infrastructure/Vault/VaultModule.cs: c2262c2a53bcd338af103e0879133fdcea1a6212
-  OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 0b5148f920a80d068e3b0b98aba8e95c5403318e
+  OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 2d2c75aa591dc109bda4e7f47f370f7bc4321bca
+  OfflineCPA/src/Backend/Endpoints/BackupEndpoints.cs: f2b6e9474a6dd34421ce8fb52ac1106d7d16444a
   OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 8eebefad33f134ade84e8f918dda3c647dbe3be3
   OfflineCPA/src/Application/Uploads/PurgeOriginals.cs: 0be9488eb3fbae8596b74925e8332eb09fe16df1
   OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
   OfflineCPA/src/Infrastructure/Services/PdfFileParser.cs: b269b192cbf46fbd51d256ac9404d0be8f8b31df
-  OfflineCPA/src/Backend/Services/LocalFileProcessorService.cs: 386a38d5ea989a34871a17c5bc3c26a2d4626304
+  OfflineCPA/src/Backend/Services/LocalFileProcessorService.cs: 9a1d499f1921d0157cc59696e23bcdcb79ddf9ee
   OfflineCPA/tests/TrueBalance.Tests/SecureUploadStoreTests.cs: e7abee5785bce00869b0ed039773a11fcfb5aa48
   OfflineCPA/tests/TrueBalance.Tests/FolderWatchLogTests.cs: 233e7d97e6762cc53b49014f64494eb1031c6230
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultTests.cs: e4a0ae2b52e53e98b621c74d038804318ea30c11
@@ -41,6 +42,8 @@ Files are sealed with AES-256-GCM: nonce, tag, ciphertext, with the file name au
 ## Changing the passphrase
 
 A change opens the data key with the current passphrase and seals it again under the new one, which needs at least 12 characters. No stored document is touched (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L73-L92). On the first unlock of a version 1 vault, its passphrase key becomes the data key, so no document is encrypted again (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L284-L293). `vault.json` is written to a temporary file, flushed, then renamed over the old one (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L365-L375).
+
+A passphrase change or recovery also records `LastPassphraseChangeAtUtc` in the book settings, so the Backups tab can say older backups still open with the old passphrase (repo: OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs#L104-L121). For backups, the vault exposes `CurrentDataKey()` while unlocked and the static `OpenKeySlots(settingsJson, secret, recovery)` to open a backup's own copy of `vault.json` (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L487-L520). See [[backups]].
 
 A change does not replace the data key. Someone who has an older copy of `vault.json` and the passphrase it was made with can still recover that key. For a vault upgraded from version 1, the old passphrase and the old salt are enough. (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L284-L293) (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L348-L362)
 

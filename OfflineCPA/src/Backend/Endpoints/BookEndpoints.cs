@@ -20,8 +20,16 @@ public sealed class BookEndpoints : IEndpointModule
             .WithName("GetBookSettings")
             .WithOpenApi();
 
-        app.MapPost("/api/books/setup", async (SetupBooksRequest request, IChartOfAccountsSeeder seeder, IPiiMasker masker) =>
+        app.MapPost("/api/books/setup", async (SetupBooksRequest request, HttpContext http, IChartOfAccountsSeeder seeder, IPiiMasker masker) =>
         {
+            // While an interrupted restore's roll back has not finished, creating new books is refused.
+            var backupPaths = http.RequestServices.GetService<Application.Backups.IBackupPaths>();
+            if (backupPaths is not null
+                && Infrastructure.Backups.RestoreJournalRecovery.HasIncompleteRollback(backupPaths))
+            {
+                return Results.BadRequest(new { error = Application.Backups.BackupMessages.RollbackIncomplete });
+            }
+
             if (!seeder.SupportedKinds.Contains(request.Kind, StringComparer.OrdinalIgnoreCase))
             {
                 return Results.BadRequest(new { error = masker.Mask($"Unknown books kind '{request.Kind}'. Supported kinds: {string.Join(", ", seeder.SupportedKinds)}.") });

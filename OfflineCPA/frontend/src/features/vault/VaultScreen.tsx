@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react
 import { ApiError } from '../../shared/api';
 import type { Route } from '../../shared/route';
 import { getVaultStatus, loadVaultStatus, subscribeVaultStatus } from '../../shared/vaultStatus';
+import { confirmRestore, openRestoreFile, type OpenRestoreResult } from '../../shared/backups';
 import {
   changePassphrase,
   lockVault,
@@ -30,6 +31,9 @@ export function VaultScreen({ routes }: { routes: readonly Route[] }) {
     void loadVaultStatus();
   }, []);
 
+  if (status.rollbackIncomplete) {
+    return <RollbackIncomplete />;
+  }
   if (status.unlocked) {
     return <OpenBooks routes={routes} makeNewCode={makeNewCode} />;
   }
@@ -50,11 +54,30 @@ export function VaultScreen({ routes }: { routes: readonly Route[] }) {
   return <Locked onRecover={() => setRecovering(true)} />;
 }
 
+/** While an interrupted restore's roll back has not finished: no setup, no unlock, just the state. */
+function RollbackIncomplete() {
+  return (
+    <section>
+      <p className="eyebrow">Step 2 of 6</p>
+      <h2>Almost done putting your books back</h2>
+      <p role="alert">
+        TrueBalance couldn&apos;t finish putting your books back after an interrupted restore. Nothing was deleted.
+        Close other programs and restart TrueBalance. Your safety copy is in the Safety copies folder.
+      </p>
+    </section>
+  );
+}
+
 function FirstTime() {
   const [passphrase, setPassphrase] = useState('');
   const [again, setAgain] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+
+  if (restoring) {
+    return <NewComputerRestore onBack={() => setRestoring(false)} />;
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -108,6 +131,152 @@ function FirstTime() {
         {error && <p role="alert" className="vault-error">{error}</p>}
         <button type="submit" disabled={busy}>Lock my books with this</button>
       </form>
+      <aside className="vault-panel">
+        <h3>Moving from another computer?</h3>
+        <p className="vault-hint">
+          Bring back your books from a TrueBalance backup file, for example on a USB drive.
+        </p>
+        <button type="button" onClick={() => setRestoring(true)}>
+          Restore from a backup
+        </button>
+      </aside>
+    </section>
+  );
+}
+
+/** "Restore from a backup" on first run: open a .tbbackup by path, then restore these books into the empty data folder. */
+function NewComputerRestore({ onBack }: { onBack: () => void }) {
+  const [path, setPath] = useState('');
+  const [secret, setSecret] = useState('');
+  const [recovery, setRecovery] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [opened, setOpened] = useState<OpenRestoreResult | null>(null);
+  const [done, setDone] = useState(false);
+
+  async function open(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await openRestoreFile(path.trim(), secret, recovery);
+      setSecret('');
+      setOpened(result);
+    } catch (caught) {
+      setError(errorText(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function restore() {
+    if (!opened) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await confirmRestore(opened.restoreId, '', null, null);
+      setDone(true);
+      await loadVaultStatus();
+    } catch (caught) {
+      setError(errorText(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section>
+      <h2>Restore from a backup</h2>
+      {done ? (
+        <p role="status">
+          Your books are restored and locked. Open them with the same passphrase or recovery code.
+        </p>
+      ) : (
+        <form className="vault-form" onSubmit={opened ? (event) => { event.preventDefault(); void restore(); } : open}>
+          <div className="vault-field">
+            <label htmlFor="restore-file">Backup file</label>
+            <input
+              id="restore-file"
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              value={path}
+              disabled={opened !== null}
+              onChange={(event) => setPath(event.target.value)}
+              aria-describedby="restore-file-hint"
+            />
+            <p id="restore-file-hint" className="vault-hint">
+              Type or paste the full path to the .tbbackup file. A read-only USB drive works.
+            </p>
+          </div>
+          {!opened && (
+            <>
+              <fieldset className="vault-field">
+                <legend>Open with</legend>
+                <label>
+                  <input type="radio" name="restore-secret" checked={!recovery} onChange={() => setRecovery(false)} />
+                  The passphrase my books had when this backup was made
+                </label>
+                <label>
+                  <input type="radio" name="restore-secret" checked={recovery} onChange={() => setRecovery(true)} />
+                  The recovery code from then
+                </label>
+              </fieldset>
+              <div className="vault-field">
+                <label htmlFor="restore-secret">{recovery ? 'Recovery code' : 'Passphrase'}</label>
+                <input
+                  id="restore-secret"
+                  type="password"
+                  autoComplete="off"
+                  value={secret}
+                  onChange={(event) => setSecret(event.target.value)}
+                />
+                <p className="vault-hint">Typed here only; never saved or shown.</p>
+              </div>
+            </>
+          )}
+          {opened && (
+            <dl className="vault-summary">
+              <dt>Made</dt>
+              <dd>{new Date(opened.backupMadeAtUtc).toLocaleString()}</dd>
+              <dt>Entries</dt>
+              <dd>{opened.backup.entries}</dd>
+              <dt>Documents</dt>
+              <dd>{opened.backup.documents}</dd>
+              <dt>Locked through</dt>
+              <dd>
+                {opened.backup.periods.filter((p) => p.isLocked).map((p) => p.name).join(', ') || 'none'}
+              </dd>
+              <dt>Trial balance</dt>
+              <dd>
+                ${opened.backup.totalDebits.toLocaleString('en-US', { minimumFractionDigits: 2 })} = $
+                {opened.backup.totalCredits.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </dd>
+            </dl>
+          )}
+          {opened && (
+            <p className="vault-hint">
+              There are no books on this computer yet, so nothing is replaced and no safety copy is needed. After the
+              restore your books are locked; open them with the same passphrase or recovery code.
+            </p>
+          )}
+          {error && <p role="alert" className="vault-error">{error}</p>}
+          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+            <button type="button" onClick={onBack} disabled={busy}>
+              Cancel
+            </button>
+            {opened ? (
+              <button type="submit" disabled={busy}>
+                Restore these books
+              </button>
+            ) : (
+              <button type="submit" disabled={busy || path.trim().length === 0 || secret.length === 0}>
+                Open and check
+              </button>
+            )}
+          </div>
+        </form>
+      )}
     </section>
   );
 }

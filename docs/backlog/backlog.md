@@ -65,7 +65,7 @@ The story map on the Demo page reads this table. Each row is one approved mockup
 - [x] FT-023 | Feature | E1 Trust and release | F1.3 Trust claims proven | Done | Shipped | Network attempts list in Settings (M7) | PR 78, Dec 3
 - [x] FT-024 | Feature | E4 Tax detail | F4.3 1099 rules | Done | Shipped | 1099 vendor summary with linked payments (M7) | PR 78, Dec 3
 - [x] FT-025 | Feature | E2 Books and ledger | F2.6 Posting fixes | Done | Shipped | Ledger cleanups and vendor picker in Sort and post (M7) | PR 78, Dec 3
-- [ ] FT-026 | Feature | E8 Privacy and vault | F8.4 Backups and restore | In progress | In flight | Sealed backups to any folder, safe restore, new-computer restore, guard for filed months (M8) | PR 79, fix round
+- [x] FT-026 | Feature | E8 Privacy and vault | F8.4 Backups and restore | Done | Shipped | Sealed backups to any folder, safe restore, new-computer restore, guard for filed months (M8) | PR 79
 - [x] FT-027 | Feature | E6 Quality and docs | F6.2 Docs that match main | Done | Shipped | Pages site: home, screen demos, one board for features, bugs and tech debt, roadmap | Pages site PR, Dec 4
 
 ## Bugs

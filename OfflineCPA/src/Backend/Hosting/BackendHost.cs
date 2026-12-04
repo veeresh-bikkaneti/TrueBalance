@@ -157,6 +157,14 @@ public static class BackendHost
 
         var app = builder.Build();
 
+        // Before the vault or the database opens: roll back an interrupted restore from its
+        // swap journal, then sweep leftover staging folders. Never blocks startup.
+        var backupPaths = app.Services.GetService<Application.Backups.IBackupPaths>();
+        if (backupPaths is not null)
+        {
+            Infrastructure.Backups.RestoreJournalRecovery.RecoverAtStartup(backupPaths, app.Logger);
+        }
+
         app.Lifetime.ApplicationStarted.Register(() =>
         {
             var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()?.Addresses.FirstOrDefault();

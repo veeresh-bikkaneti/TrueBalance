@@ -76,6 +76,8 @@ public sealed class MaskingPiiMasker : IPiiMasker
     public string Mask(string text) => _masker.Mask(text);
 
     public Domain.Pii.PiiMaskingResult MaskDetailed(string text) => _masker.MaskDetailed(text);
+
+    public void Reload() => _masker.Reload();
 }
 
 /// <summary>Vault double that keeps the client file name so tests can prove

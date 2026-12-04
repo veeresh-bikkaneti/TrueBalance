@@ -22,3 +22,6 @@ export interface NetworkAttempts {
 export function listNetworkAttempts(take = 200): Promise<NetworkAttempts> {
   return api<NetworkAttempts>(`/network/attempts?take=${take}`);
 }
+
+export { backupStatus, snoozeBackupReminder, listBackups, makeBackup, setBackupFolder, checkBackup, setBackupReminder, dismissSecondCopyTip, openRestore, openRestoreFile, confirmRestore, downloadReminderIcs, downloadRemovedEntries } from '../../shared/backups';
+export type { BackupFileInfo, BackupStatus, PeriodLockInfo, BackupBooksSummary, PeriodCompare, RestoreCompare, MakeBackupResult, OpenRestoreResult, ConfirmRestoreResult } from '../../shared/backups';

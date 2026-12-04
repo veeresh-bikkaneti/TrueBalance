@@ -55,3 +55,29 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   }
   return data as T;
 }
+
+/**
+ * The same guarded call as `api`, but for file downloads (reports, calendar
+ * files, CSV lists): returns the raw bytes as a Blob instead of parsing JSON.
+ */
+export async function apiFile(path: string): Promise<Blob> {
+  const base = import.meta.env.VITE_API_URL || '/api';
+  const headers: Record<string, string> = {};
+  const token = readLaunchToken();
+  if (token) {
+    headers[TOKEN_HEADER] = token;
+  }
+
+  const response = await fetch(`${base}${path}`, { headers });
+  if (!response.ok) {
+    let message = `Request failed (${response.status})`;
+    try {
+      const data = (await response.json()) as { error?: unknown } | null;
+      if (typeof data?.error === 'string') message = data.error;
+    } catch {
+      // keep the status-based message
+    }
+    throw new ApiError(message, response.status);
+  }
+  return response.blob();
+}

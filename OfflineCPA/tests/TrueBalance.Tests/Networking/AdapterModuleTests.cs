@@ -51,6 +51,7 @@ public class AdapterModuleTests
         Assert.Equal(
             new[]
             {
+                "Infrastructure.Backups",
                 "Infrastructure.Data",
                 "Infrastructure.Networking",
                 "Infrastructure.Papers.Kinds",

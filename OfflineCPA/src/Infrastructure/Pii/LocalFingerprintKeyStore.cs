@@ -18,6 +18,38 @@ public static class LocalFingerprintKeyStore
 
     public static byte[] LoadOrCreate(string path) => LoadOrCreate(path, out _);
 
+    /// <summary>Reads the raw key from an existing file. Fails closed when the file is missing or unreadable.</summary>
+    public static byte[] ReadRaw(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        if (!File.Exists(fullPath))
+        {
+            throw new InvalidOperationException("The PII fingerprint key file is missing.");
+        }
+
+        return Read(fullPath);
+    }
+
+    /// <summary>Writes the raw key to the file, owner-only where the OS supports it, overwriting any existing file.</summary>
+    public static void Write(string path, byte[] key)
+    {
+        var fullPath = Path.GetFullPath(path);
+        var directory = Path.GetDirectoryName(fullPath);
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        var options = new FileStreamOptions { Mode = FileMode.Create, Access = FileAccess.Write };
+        if (!OperatingSystem.IsWindows())
+        {
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        }
+
+        using var stream = new FileStream(fullPath, options);
+        stream.Write(key);
+    }
+
     public static byte[] LoadOrCreate(string path, out bool generated)
     {
         generated = false;

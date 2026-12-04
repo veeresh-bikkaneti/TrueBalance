@@ -1,0 +1,2 @@
+/* Home reminder banners. Colors come only from the theme tokens (docs/design/app-theme.md). */
+.home-banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--warnSoft);color:var(--warn);border:1px solid var(--warn);border-radius:var(--r-panel);padding:10px 14px}

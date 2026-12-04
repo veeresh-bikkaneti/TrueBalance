@@ -4,11 +4,13 @@ import { api } from './api';
 export interface VaultStatus {
   created: boolean;
   unlocked: boolean;
+  /** True while an interrupted restore's roll back has not finished; setup is refused then. */
+  rollbackIncomplete: boolean;
   /** False until the first status read resolves. */
   loaded: boolean;
 }
 
-const locked: VaultStatus = { created: false, unlocked: false, loaded: false };
+const locked: VaultStatus = { created: false, unlocked: false, rollbackIncomplete: false, loaded: false };
 
 let status: VaultStatus = locked;
 let loaded = false;
@@ -53,7 +55,7 @@ export function refreshVaultStatus(): Promise<void> {
   const ticket = ++generation;
   return api<VaultStatus>('/vault/status')
     .then((next) => {
-      if (ticket === generation) emit({ created: next.created, unlocked: next.unlocked, loaded: true });
+      if (ticket === generation) emit({ created: next.created, unlocked: next.unlocked, rollbackIncomplete: next.rollbackIncomplete ?? false, loaded: true });
     })
     .catch(() => {
       // A failed read leaves the last state. The seal stays locked until a read works.

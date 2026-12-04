@@ -292,12 +292,16 @@ public sealed partial class EncryptedFileVault : IDocumentVault, IVaultControl
         return dataKey;
     }
 
-    private static async Task<VaultSettings> ReadSettingsAsync(string path, CancellationToken ct)
+    private static async Task<VaultSettings> ReadSettingsAsync(string path, CancellationToken ct) =>
+        ReadSettings(await File.ReadAllBytesAsync(path, ct));
+
+    /// <summary>Parses a vault settings block from bytes; a backup carries its own copy of this file.</summary>
+    private static VaultSettings ReadSettings(byte[] json)
     {
         VaultSettings? settings;
         try
         {
-            settings = JsonSerializer.Deserialize<VaultSettings>(await File.ReadAllTextAsync(path, ct));
+            settings = JsonSerializer.Deserialize<VaultSettings>(json);
         }
         catch (JsonException)
         {
@@ -480,7 +484,52 @@ public sealed partial class EncryptedFileVault : IDocumentVault, IVaultControl
 
     // Books key sealing (slice M4): the same data key and AAD discipline as the
     // SecretCipher part, under a name no stored document can collide with.
-    private const string BooksKeyWrap = SettingsFile + ":books";
+    internal const string BooksKeyWrap = SettingsFile + ":books";
+
+    /// <summary>The in-memory data key, while the vault is unlocked. Backups derive their key from it.</summary>
+    public byte[] CurrentDataKey() => Key().ToArray();
+
+    /// <summary>
+    /// Opens the data key from a backup's own key-slot block (its copy of vault.json):
+    /// the passphrase the books had on the backup day, or the recovery code valid then.
+    /// A wrong secret gets the same message as a wrong passphrase.
+    /// </summary>
+    public static byte[] OpenKeySlots(byte[] settingsJson, string secret, bool recovery)
+    {
+        var settings = ReadSettings(settingsJson);
+        if (settings.Version != 2)
+        {
+            throw new VaultException(Damaged);
+        }
+
+        var wrap = recovery ? settings.Recovery : settings.Passphrase;
+        if (wrap is null)
+        {
+            throw new VaultException(WrongPassphrase);
+        }
+
+        // The key-slot block comes from a backup header nothing has authenticated yet:
+        // bound the derivation settings before spending any work on them.
+        if (settings.Kdf != Kdf
+            || settings.Iterations is < 100_000 or > 10_000_000
+            || wrap.Salt is null || wrap.Salt.Length < 16
+            || wrap.SealedKey is null || wrap.SealedKey.Length == 0)
+        {
+            throw new VaultException(Damaged);
+        }
+
+        // People type a recovery code by hand, so case, dashes and spaces do not matter.
+        var normalized = recovery
+            ? new string((secret ?? string.Empty).Where(char.IsAsciiLetterOrDigit).ToArray()).ToUpperInvariant()
+            : secret ?? string.Empty;
+        return Unwrap(wrap, normalized, settings.Iterations, recovery ? RecoveryWrap : PassphraseWrap);
+    }
+
+    /// <summary>Seals bytes with an explicit key under a wrap name; used for a backup's books key.</summary>
+    public static byte[] SealWithKey(byte[] key, string name, byte[] plain) => Seal(key, name, plain);
+
+    /// <summary>Opens bytes sealed with an explicit key under a wrap name; used for a backup's books key.</summary>
+    public static byte[] OpenWithKey(byte[] key, string name, byte[] data) => Open(key, name, data);
 
     /// <summary>Seals the books database key with the vault's data key.</summary>
     public byte[] SealWithVaultKey(byte[] plaintext) => Seal(Key(), BooksKeyWrap, plaintext);
