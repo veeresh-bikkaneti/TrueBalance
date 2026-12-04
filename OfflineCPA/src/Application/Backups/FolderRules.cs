@@ -48,6 +48,12 @@ public static class FolderRules
             throw new BackupException(BackupMessages.Damaged);
         }
 
+        // The UNC check runs on the raw input too: GetFullPath would mangle a \\server\share prefix on a non-Windows host.
+        if (filePath.StartsWith("\\\\", StringComparison.Ordinal))
+        {
+            throw new BackupException(BackupMessages.NetworkFolder);
+        }
+
         string full;
         try
         {
