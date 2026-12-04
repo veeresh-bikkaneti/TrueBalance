@@ -104,7 +104,7 @@ td.n{white-space:nowrap}
 .demos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .demo{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:14px;text-decoration:none;color:var(--ink);animation:feed .45s both;animation-delay:calc(var(--i)*60ms)}
 .demo:hover{border-color:var(--ink)}
-.thumb{display:block;width:100%;height:auto;align-self:start;aspect-ratio:16/10;object-fit:cover;object-position:left top;border:2px solid var(--ink);border-radius:5px;background:var(--bar)}
+.thumb{display:block;width:100%;height:auto;align-self:start;aspect-ratio:1/1;object-fit:contain;object-position:center top;border:2px solid var(--ink);border-radius:5px;background:var(--bar)}
 .demo h3{font:700 20px "Geist",system-ui,sans-serif;margin:0}
 .demo p{margin:4px 0 8px;font-size:14px;color:var(--soft)}
 .demo .pills{margin-top:6px}
@@ -299,7 +299,7 @@ function demo(){
   const D=state.demos;
   if(!D.length) return `<h2 class="sec">Screen demos</h2><p class="sub">The Demo screens table is missing from the backlog file.</p>`;
   const cards=D.map((d,n)=>{const fts=demoTickets(d);const built=fts.length&&fts.every(isDone);const thumb='demo/thumbs/'+d.page.slice(5).replace(/\.html$/,'.jpg');const eps=[...new Set(fts.map(i=>i.epic))].sort((x,y)=>epicOrder(x)-epicOrder(y));
-    return `<a class="demo" href="${esc(d.page)}" style="--i:${n}"><img class="thumb" src="${esc(thumb)}" alt="" loading="lazy" width="640" height="375"><div><h3>${esc(d.name)}</h3><p>${esc(d.screens.join(' → '))}</p><span class="state${built?'':' rev'}">${built?'Built':'In flight'}</span> <small style="color:var(--soft)">${fts.length} ${fts.length===1?'ticket':'tickets'} · ${esc(eps.map(e=>e.split(' ')[0]).join(', '))}</small><div class="pills">${fts.map(pill).join('')}</div></div></a>`}).join('');
+    return `<a class="demo" href="${esc(d.page)}" style="--i:${n}"><img class="thumb" src="${esc(thumb)}" alt="" loading="lazy" width="640" height="640"><div><h3>${esc(d.name)}</h3><p>${esc(d.screens.join(' → '))}</p><span class="state${built?'':' rev'}">${built?'Built':'In flight'}</span> <small style="color:var(--soft)">${fts.length} ${fts.length===1?'ticket':'tickets'} · ${esc(eps.map(e=>e.split(' ')[0]).join(', '))}</small><div class="pills">${fts.map(pill).join('')}</div></div></a>`}).join('');
   const covered=new Set(D.flatMap(d=>demoTickets(d).map(i=>featKey(i.feat))));
   const cols=D.map(d=>`<section class="scol"><a href="${esc(d.page)}">${esc(d.id)} ${esc(d.name)}<small>${esc(d.screens.length)} screens</small></a>${groupByEpic(demoTickets(d)).map(([e,fm])=>`<div class="sep2">${esc(e)}</div>${[...fm.entries()].map(([k,f])=>featBox(k,f)).join('')}`).join('')}</section>`).join('');
   const next=state.epics.filter(e=>e.horizon!=='Later'&&!/^E6 /.test(e.name)).flatMap(e=>e.feats.map(f=>({e,f,k:featKey(f)}))).filter(x=>!covered.has(x.k)&&openOn(x.k).length);
