@@ -84,12 +84,53 @@ public sealed class EfBooksSummaryStore(OfflineCPADbContext liveDb, IBackupPaths
                 accounts.TryGetValue(posting.AccountId, out var account);
                 rows.Add(new RemovedEntryRow(
                     entry.Date, entry.Id, entry.Memo, account?.Code ?? string.Empty,
+                    account?.Name ?? string.Empty, entry.Status.ToString(), entry.ReversesEntryId, entry.ReversedByEntryId,
                     posting.Amount > 0m ? posting.Amount : 0m,
                     posting.Amount < 0m ? -posting.Amount : 0m));
             }
         }
 
         return rows;
+    }
+
+    public async Task<IReadOnlyList<LedgerAuditRecord>> ReadLiveAuditNewerThanAsync(DateTime? newestUtc, CancellationToken ct = default)
+    {
+        // >= so a row written in the same second as the backup's newest row is carried too;
+        // AppendAuditRowsToRestoredAsync skips ids the restored books already have.
+        var query = liveDb.LedgerAuditRecords.OrderBy(r => r.OccurredAtUtc).ThenBy(r => r.Id).AsQueryable();
+        if (newestUtc is { } watermark)
+        {
+            query = query.Where(r => r.OccurredAtUtc >= watermark).AsQueryable();
+        }
+
+        return await query.ToListAsync(ct);
+    }
+
+    public async Task AppendAuditRowsToRestoredAsync(byte[] booksKey, IReadOnlyList<LedgerAuditRecord> rows, CancellationToken ct = default)
+    {
+        if (rows.Count == 0)
+        {
+            return;
+        }
+
+        await using var db = OpenLiveWithKey(booksKey);
+        var existingIds = (await db.LedgerAuditRecords.Select(r => r.Id).ToListAsync(ct)).ToHashSet();
+        db.LedgerAuditRecords.AddRange(rows.Where(r => !existingIds.Contains(r.Id)));
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task ClearMissingBackupFolderAsync(byte[] booksKey, CancellationToken ct = default)
+    {
+        await using var db = OpenLiveWithKey(booksKey);
+        var book = await db.BookSettings.FirstOrDefaultAsync(ct);
+        if (book is not null
+            && !string.IsNullOrWhiteSpace(book.BackupFolder)
+            && !Directory.Exists(book.BackupFolder))
+        {
+            // The restored books came from another computer; don't carry over its drive letter.
+            book.BackupFolder = string.Empty;
+            await db.SaveChangesAsync(ct);
+        }
     }
 
     private SqliteOfflineCPADbContext OpenStaged(string stagedRoot, byte[] booksKey)
@@ -145,9 +186,19 @@ public sealed class EfBooksSummaryStore(OfflineCPADbContext liveDb, IBackupPaths
             .ToDictionary(g => g.Key, g => g.SelectMany(e => e.Postings).Where(p => p.Amount > 0m).Sum(p => p.Amount));
         var periodInfos = periods.Select(p => new PeriodLockInfo(
             p.Name, p.StartDate, p.EndDate, p.IsLocked, p.LockedAtUtc,
-            periodTotals.GetValueOrDefault(p.Id))).ToList();
+            periodTotals.GetValueOrDefault(p.Id), p.Id)).ToList();
 
         var documents = paths.ListSealedDocumentNames(uploadsFolder);
+
+        var accountBalances = accounts
+            .Select(a => new AccountBalanceInfo(a.Code, a.Name, balanceByAccount.GetValueOrDefault(a.Id)))
+            .OrderBy(a => a.Code, StringComparer.Ordinal)
+            .ToList();
+
+        var lastAuditAtUtc = await db.LedgerAuditRecords
+            .Select(r => (DateTime?)r.OccurredAtUtc)
+            .MaxAsync(ct);
+
         return new BackupBooksSummary(
             entries.Count,
             entries.Count == 0 ? null : entries.Max(e => e.Date),
@@ -157,6 +208,20 @@ public sealed class EfBooksSummaryStore(OfflineCPADbContext liveDb, IBackupPaths
             totalCredits,
             revenue - expenses,
             entries.Select(e => e.Id).ToList(),
-            documents);
+            documents,
+            Trips: await db.MileageLog.CountAsync(ct),
+            Expenses: await db.Expenses.CountAsync(ct),
+            Vendors: await db.Vendors.CountAsync(ct),
+            PaymentLinks: await db.VendorPayments.CountAsync(ct),
+            PaperRecords: await db.PaperRecords.CountAsync(ct),
+            Accounts: accounts.Count,
+            LastAuditAtUtc: lastAuditAtUtc,
+            AccountBalances: accountBalances,
+            EntryDates: entries.Select(e => new EntryDateInfo(e.Id, e.Date)).ToList(),
+            PeriodAccounts: ledgerEntries
+                .SelectMany(e => e.Postings.Where(p => p.Amount > 0m).Select(p => (e.PeriodId, p.AccountId, p.Amount)))
+                .GroupBy(x => (x.PeriodId, x.AccountId))
+                .Select(g => new PeriodAccountInfo(g.Key.PeriodId, g.Key.AccountId, g.Sum(x => x.Amount)))
+                .ToList());
     }
 }

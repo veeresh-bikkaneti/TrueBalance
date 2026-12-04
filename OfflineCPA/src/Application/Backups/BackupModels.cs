@@ -1,14 +1,28 @@
 namespace Application.Backups;
 
 /// <summary>One user-facing backup error. The message is shown on screen as-is; it never holds a path, file name or secret.</summary>
-public sealed class BackupException : Exception
+public class BackupException : Exception
 {
     public BackupException(string message) : base(message)
     {
     }
 }
 
-public sealed record PeriodLockInfo(string Name, DateOnly StartDate, DateOnly EndDate, bool IsLocked, DateTime? LockedAtUtc, decimal Total);
+/// <summary>A conflict the screen must show as its own state (HTTP 409): the restore needs a second typed confirm.</summary>
+public sealed class BackupConflictException : BackupException
+{
+    public BackupConflictException(string message) : base(message)
+    {
+    }
+}
+
+public sealed record PeriodLockInfo(string Name, DateOnly StartDate, DateOnly EndDate, bool IsLocked, DateTime? LockedAtUtc, decimal Total, Guid PeriodId = default);
+
+public sealed record AccountBalanceInfo(string Code, string Name, decimal Balance);
+
+public sealed record EntryDateInfo(Guid EntryId, DateOnly Date);
+
+public sealed record PeriodAccountInfo(Guid PeriodId, Guid AccountId, decimal DebitTotal);
 
 /// <summary>What one set of books holds: counts, locked periods and balances. Entry ids and document names drive the restore compare.</summary>
 public sealed record BackupBooksSummary(
@@ -20,7 +34,17 @@ public sealed record BackupBooksSummary(
     decimal TotalCredits,
     decimal NetIncome,
     IReadOnlyList<Guid> EntryIds,
-    IReadOnlyList<string> DocumentNames);
+    IReadOnlyList<string> DocumentNames,
+    int Trips = 0,
+    int Expenses = 0,
+    int Vendors = 0,
+    int PaymentLinks = 0,
+    int PaperRecords = 0,
+    int Accounts = 0,
+    DateTime? LastAuditAtUtc = null,
+    IReadOnlyList<AccountBalanceInfo>? AccountBalances = null,
+    IReadOnlyList<EntryDateInfo>? EntryDates = null,
+    IReadOnlyList<PeriodAccountInfo>? PeriodAccounts = null);
 
 public sealed record PeriodCompare(
     string Name,
@@ -36,7 +60,15 @@ public sealed record RestoreCompare(
     int RemovedDocuments,
     int ReturnedEntries,
     int ReturnedDocuments,
-    IReadOnlyList<PeriodCompare> Periods);
+    IReadOnlyList<PeriodCompare> Periods,
+    int RemovedTrips = 0,
+    int RemovedExpenses = 0,
+    int RemovedVendors = 0,
+    int RemovedPaymentLinks = 0,
+    int RemovedPaperRecords = 0,
+    int RemovedAccounts = 0,
+    bool TouchesLockedPeriods = false,
+    IReadOnlyList<string>? LockedPeriodsToReopen = null);
 
 public sealed record BackupFileInfo(
     string FileName,
@@ -69,7 +101,8 @@ public sealed record OpenRestoreResult(
     RestoreCompare Compare,
     string BackupAppVersion,
     bool BroughtUpToDate,
-    DateTime BackupMadeAtUtc);
+    DateTime BackupMadeAtUtc,
+    bool NoBooksYet);
 
 public sealed record ConfirmRestoreResult(
     decimal RestoredTotalDebits,
@@ -78,6 +111,22 @@ public sealed record ConfirmRestoreResult(
     string SafetyCopyFileName,
     bool BroughtUpToDate,
     string BackupAppVersion,
-    DateTime BackupMadeAtUtc);
+    DateTime BackupMadeAtUtc,
+    decimal RestoredDebitBalances = 0m,
+    decimal RestoredCreditBalances = 0m,
+    decimal RestoredNetIncome = 0m,
+    bool ReopenedLockedPeriods = false,
+    IReadOnlyList<string>? ReopenedPeriodNames = null,
+    bool NoBooksYet = false);
 
-public sealed record RemovedEntryRow(DateOnly Date, Guid EntryId, string Memo, string AccountCode, decimal Debit, decimal Credit);
+public sealed record RemovedEntryRow(
+    DateOnly Date,
+    Guid EntryId,
+    string Memo,
+    string AccountCode,
+    string AccountName,
+    string Status,
+    Guid? ReversesEntryId,
+    Guid? ReversedByEntryId,
+    decimal Debit,
+    decimal Credit);

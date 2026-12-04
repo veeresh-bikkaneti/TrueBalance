@@ -15,6 +15,8 @@ public sealed class BackupModule : IAdapterModule
         services.AddSingleton<IBackupBundleReader, BackupBundleReaderImpl>();
         services.AddSingleton<IBackupIndexStore, BackupIndexStore>();
         services.AddSingleton<IDataFolderSwap, DataFolderSwap>();
+        services.AddSingleton<RestoreGate>();
+        services.AddSingleton<IFingerprintKeyStore, Infrastructure.Pii.FingerprintKeyStoreAdapter>();
         services.AddScoped<IBooksSummaryStore, EfBooksSummaryStore>();
         services.AddScoped<IBooksHostControl, BooksHostControl>();
     }

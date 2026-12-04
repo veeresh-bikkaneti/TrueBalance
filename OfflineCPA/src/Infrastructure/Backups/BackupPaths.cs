@@ -50,21 +50,71 @@ public sealed class BackupPaths : IBackupPaths
 
     public bool IsNetworkPath(string path)
     {
+        if (string.IsNullOrEmpty(path))
+        {
+            return false;
+        }
+
         if (path.StartsWith("\\\\", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        string full;
+        try
+        {
+            full = Path.GetFullPath(path);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+
+        // A local device path (\\?\C:\...) is local; only \\?\UNC\... names a network share.
+        if (full.StartsWith("\\\\?\\", StringComparison.Ordinal))
+        {
+            return full.StartsWith("\\\\?\\UNC\\", StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Resolve links and junctions first, so a local folder that points to a network share is refused.
+        var resolved = ResolveLink(full);
+        if (resolved.StartsWith("\\\\", StringComparison.Ordinal))
         {
             return true;
         }
 
         try
         {
-            var root = Path.GetPathRoot(Path.GetFullPath(path));
+            var root = Path.GetPathRoot(resolved);
             return root is not null && new DriveInfo(root).DriveType == DriveType.Network;
         }
-        catch (Exception) when (path.Length > 0)
+        catch (Exception)
         {
             // A root that cannot be probed is treated as local; the writable check still applies.
             return false;
         }
+    }
+
+    private static string ResolveLink(string full)
+    {
+        try
+        {
+            if (File.Exists(full))
+            {
+                return File.ResolveLinkTarget(full, returnFinalTarget: true)?.FullName ?? full;
+            }
+
+            if (Directory.Exists(full))
+            {
+                return Directory.ResolveLinkTarget(full, returnFinalTarget: true)?.FullName ?? full;
+            }
+        }
+        catch (Exception)
+        {
+            // Unresolvable stays as-is; the UNC prefix check above already caught plain UNC paths.
+        }
+
+        return full;
     }
 
     public bool FolderExistsAndWritable(string path)

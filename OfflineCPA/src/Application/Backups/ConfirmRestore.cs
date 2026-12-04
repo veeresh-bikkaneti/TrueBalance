@@ -1,3 +1,4 @@
+using System.Globalization;
 using Application.Interfaces;
 using Domain.Entities;
 using Domain.Enums;
@@ -5,10 +6,16 @@ using Domain.Enums;
 namespace Application.Backups;
 
 /// <summary>
-/// Restore step 2: with RESTORE typed, saves a verified safety copy of the books
-/// as they are now, closes every database connection, swaps the staged files in,
-/// checks the balances match, writes the audit record into the restored books and
-/// locks the books. Any failure puts the old files back and changes nothing.
+/// Restore step 2: with RESTORE typed (and, when the restore would reopen a
+/// locked period, with UNLOCK and the period names typed too), saves a
+/// verified safety copy of the books as they are now, closes every database
+/// connection behind one host-level gate, swaps the staged files in, checks
+/// the per-account balances match, appends the change history written after
+/// the backup into the restored books, writes the audit record and locks the
+/// books. Any failure puts the old files back and changes nothing. When no
+/// vault exists yet (a new computer), there is nothing to replace: no safety
+/// copy and no typed RESTORE, and the server checks that here, not only in
+/// the UI.
 /// </summary>
 public sealed class ConfirmRestore(
     IBackupPaths paths,
@@ -16,6 +23,8 @@ public sealed class ConfirmRestore(
     IBooksSummaryStore summaries,
     IDataFolderSwap swap,
     IBooksHostControl hostControl,
+    IVaultControl vault,
+    IFingerprintKeyStore fingerprintKeys,
     MakeBackup makeBackup,
     RestoreSessionStore sessions,
     IPiiMasker masker,
@@ -24,7 +33,11 @@ public sealed class ConfirmRestore(
     public const string LocalUserId = "local";
     public const string RequiredConfirmation = "RESTORE";
 
-    public async Task<ConfirmRestoreResult> HandleAsync(string restoreId, string confirmation, string? reason, CancellationToken ct = default)
+    /// <summary>The second typed confirm when the restore would reopen locked periods: UNLOCK plus the period names.</summary>
+    public static string ExpectedUnlock(IReadOnlyList<string> periodNames) =>
+        "UNLOCK " + string.Join(", ", periodNames);
+
+    public async Task<ConfirmRestoreResult> HandleAsync(string restoreId, string confirmation, string? unlockConfirmation, string? reason, CancellationToken ct = default)
     {
         var now = clock.UtcNow;
         if (!Guid.TryParseExact(restoreId, "N", out var id))
@@ -33,32 +46,71 @@ public sealed class ConfirmRestore(
         }
 
         var session = sessions.Get(id, now) ?? throw new BackupException(BackupMessages.RestoreExpired);
-        if (!string.Equals(confirmation, RequiredConfirmation, StringComparison.Ordinal))
+
+        // Checked on the server: the no-books path is reached only while no vault exists.
+        var noBooksYet = !vault.Created;
+
+        if (!noBooksYet)
         {
-            throw new BackupException(BackupMessages.TypeRestore);
+            if (!string.Equals(confirmation, RequiredConfirmation, StringComparison.Ordinal))
+            {
+                throw new BackupException(BackupMessages.TypeRestore);
+            }
+
+            var reopen = session.LockedPeriodsToReopen;
+            if (reopen.Count > 0
+                && !string.Equals(unlockConfirmation, ExpectedUnlock(reopen), StringComparison.Ordinal))
+            {
+                throw new BackupConflictException(BackupMessages.TypeUnlock);
+            }
         }
 
-        // Free space for the safety copy, before anything is written.
-        var needed = Math.Max(swap.LiveDataSizeBytes(), 1);
-        if (paths.FreeSpaceBytes(paths.DataFolder) < needed)
+        if (noBooksYet)
         {
-            throw new BackupException(BackupMessages.NotEnoughSpace(needed));
+            // A new-computer restore still needs room for the staged files, checked before the swap.
+            long stagedBytes = 0;
+            foreach (var file in Directory.GetFiles(session.StagingDir, "*", SearchOption.AllDirectories))
+            {
+                stagedBytes += new FileInfo(file).Length;
+            }
+
+            if (paths.FreeSpaceBytes(paths.DataFolder) < stagedBytes)
+            {
+                throw new BackupException(BackupMessages.NotEnoughSpace(stagedBytes));
+            }
         }
 
-        // Step 1 of the swap: a verified safety copy of the books as they are now.
-        string safetyFileName;
-        try
+        // The change history written after the backup is read before the swap, while the live books are still there.
+        IReadOnlyList<LedgerAuditRecord> liveAuditAfterBackup = Array.Empty<LedgerAuditRecord>();
+        if (!noBooksYet)
         {
-            var safety = await makeBackup.HandleAsync(paths.SafetyCopiesFolder, ct);
-            safetyFileName = safety.FileName;
+            liveAuditAfterBackup = await summaries.ReadLiveAuditNewerThanAsync(session.BackupSummary.LastAuditAtUtc, ct);
         }
-        catch (BackupException)
+
+        string safetyFileName = string.Empty;
+        if (!noBooksYet)
         {
-            throw;
-        }
-        catch (Exception)
-        {
-            throw new BackupException(BackupMessages.NothingRestored);
+            // Free space for the safety copy, before anything is written.
+            var needed = Math.Max(swap.LiveDataSizeBytes(), 1);
+            if (paths.FreeSpaceBytes(paths.DataFolder) < needed)
+            {
+                throw new BackupException(BackupMessages.NotEnoughSpace(needed));
+            }
+
+            // Step 1 of the swap: a verified safety copy of the books as they are now.
+            try
+            {
+                var safety = await makeBackup.HandleAsync(paths.SafetyCopiesFolder, ct);
+                safetyFileName = safety.FileName;
+            }
+            catch (BackupException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                throw new BackupException(BackupMessages.NothingRestored);
+            }
         }
 
         var oldDir = Path.Combine(session.StagingDir, "old");
@@ -66,6 +118,16 @@ public sealed class ConfirmRestore(
         {
             hostControl.CloseDatabaseConnections();
             await swap.SwapInAsync(session.StagingDir, oldDir, ct);
+            if (!File.Exists(paths.FingerprintKeyFile))
+            {
+                // The backup carries the key sealed; write it through this host's own store.
+                // A pre-fix backup swapped the raw entry into place, so the file exists already.
+                RestoreFingerprintKey(session);
+                if (!File.Exists(paths.FingerprintKeyFile))
+                {
+                    throw new InvalidOperationException("The backup holds no fingerprint key.");
+                }
+            }
         }
         catch (Exception)
         {
@@ -73,18 +135,19 @@ public sealed class ConfirmRestore(
             throw new BackupException(BackupMessages.NothingRestored);
         }
 
-        // Final check on the restored books, opened with the backup's own books key.
+        // Final check on the restored books, opened with the backup's own books key:
+        // the whole per-account map plus net income must match, not just the grand totals.
         BackupBooksSummary restored;
         try
         {
             restored = await summaries.ReadRestoredLiveAsync(session.BackupBooksKey, ct);
-            if (restored.TotalDebits != session.BackupSummary.TotalDebits
-                || restored.TotalCredits != session.BackupSummary.TotalCredits
-                || restored.Entries != session.BackupSummary.Entries
-                || restored.Documents != session.BackupSummary.Documents)
+            if (!SummariesMatch(restored, session.BackupSummary))
             {
                 throw new BackupException(BackupMessages.NothingRestored);
             }
+
+            // From here a crash keeps the restored books: the journal says the final check passed.
+            swap.FinalCheckPassed();
 
             var maskedReason = masker.Mask((reason ?? string.Empty).Trim());
             if (maskedReason.Length > 200)
@@ -92,11 +155,29 @@ public sealed class ConfirmRestore(
                 maskedReason = maskedReason[..200];
             }
 
+            var details = $"Restored backup from {session.BackupMadeAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC";
+            if (maskedReason.Length > 0)
+            {
+                details += $". Reason: {maskedReason}";
+            }
+
+            var reopened = session.LockedPeriodsToReopen;
+            if (reopened.Count > 0)
+            {
+                details += $". Reopened: {string.Join(", ", reopened)}";
+            }
+
+            // Keep the history: the rows written after the backup are appended as they are, then the restore row.
+            await summaries.AppendAuditRowsToRestoredAsync(session.BackupBooksKey, liveAuditAfterBackup, ct);
             await summaries.AppendAuditToRestoredAsync(
                 session.BackupBooksKey,
                 LedgerAuditRecord.For(LedgerAction.BackupRestored, LedgerAction.BackupRestored.ToEventName(),
-                    LocalUserId, now, details: maskedReason),
+                    LocalUserId, now, details: details),
                 ct);
+
+            await summaries.ClearMissingBackupFolderAsync(session.BackupBooksKey, ct);
+
+            swap.CompleteSwap();
         }
         catch (BackupException)
         {
@@ -114,9 +195,80 @@ public sealed class ConfirmRestore(
         sessions.Remove(id);
         MakeBackup.TryDelete(session.StagingDir);
 
+        var balances = restored.AccountBalances ?? Array.Empty<AccountBalanceInfo>();
+        var debitBalances = balances.Where(a => a.Balance > 0m).Sum(a => a.Balance);
+        var creditBalances = -balances.Where(a => a.Balance < 0m).Sum(a => a.Balance);
+
         return new ConfirmRestoreResult(
             restored.TotalDebits, restored.TotalCredits, restored.Periods,
-            safetyFileName, session.BroughtUpToDate, session.BackupAppVersion, session.BackupMadeAtUtc);
+            safetyFileName, session.BroughtUpToDate, session.BackupAppVersion, session.BackupMadeAtUtc,
+            RestoredDebitBalances: debitBalances,
+            RestoredCreditBalances: creditBalances,
+            RestoredNetIncome: restored.NetIncome,
+            ReopenedLockedPeriods: session.LockedPeriodsToReopen.Count > 0,
+            ReopenedPeriodNames: session.LockedPeriodsToReopen,
+            NoBooksYet: noBooksYet);
+    }
+
+    /// <summary>
+    /// Puts the backup's fingerprint key back through the current host's own key store,
+    /// so on desktop it is DPAPI-locked to the current Windows user again. A pre-fix backup
+    /// carrying the raw entry was already swapped into place by the swap itself.
+    /// </summary>
+    private void RestoreFingerprintKey(RestoreSession session)
+    {
+        var sealedPath = Path.Combine(session.StagingDir, "pii-fingerprint.key.sealed");
+        if (!File.Exists(sealedPath))
+        {
+            return;
+        }
+
+        var sealedBlob = File.ReadAllBytes(sealedPath);
+        byte[] raw;
+        try
+        {
+            raw = keys.OpenWithDataKey(session.BackupDataKey, BackupKeyPurposes.FingerprintKey, sealedBlob);
+        }
+        finally
+        {
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(sealedBlob);
+        }
+
+        try
+        {
+            fingerprintKeys.WriteRaw(raw);
+        }
+        finally
+        {
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(raw);
+        }
+
+        File.Delete(sealedPath);
+    }
+
+    internal static bool SummariesMatch(BackupBooksSummary restored, BackupBooksSummary backup)
+    {
+        if (restored.Entries != backup.Entries
+            || restored.Documents != backup.Documents
+            || restored.NetIncome != backup.NetIncome)
+        {
+            return false;
+        }
+
+        var backupMap = (backup.AccountBalances ?? Array.Empty<AccountBalanceInfo>())
+            .ToDictionary(a => a.Code, a => a.Balance, StringComparer.Ordinal);
+        foreach (var account in restored.AccountBalances ?? Array.Empty<AccountBalanceInfo>())
+        {
+            if (!backupMap.TryGetValue(account.Code, out var expected) || expected != account.Balance)
+            {
+                return false;
+            }
+
+            backupMap.Remove(account.Code);
+        }
+
+        // Accounts that only existed before the backup must not be left over either.
+        return backupMap.Values.All(b => b == 0m);
     }
 
     private async Task TryRollbackAsync(string stagingDir, string oldDir)
@@ -124,11 +276,15 @@ public sealed class ConfirmRestore(
         try
         {
             await swap.RollbackAsync(stagingDir, oldDir, CancellationToken.None);
-            MakeBackup.TryDelete(stagingDir);
         }
         catch (Exception)
         {
             // A failed rollback must never mask the original restore failure.
+        }
+        finally
+        {
+            hostControl.RestoreFinished();
+            MakeBackup.TryDelete(stagingDir);
         }
     }
 }

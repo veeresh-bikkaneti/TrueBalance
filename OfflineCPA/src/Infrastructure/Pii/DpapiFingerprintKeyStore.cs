@@ -23,6 +23,33 @@ public static class DpapiFingerprintKeyStore
 
     public static byte[] LoadOrCreate(string path) => LoadOrCreate(path, out _);
 
+    /// <summary>Reads the raw key from an existing file. Fails closed when the file is missing or unreadable.</summary>
+    public static byte[] ReadRaw(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        if (!File.Exists(fullPath))
+        {
+            throw new InvalidOperationException("The PII fingerprint key file is missing.");
+        }
+
+        return Unprotect(fullPath, File.ReadAllBytes(fullPath));
+    }
+
+    /// <summary>Writes the raw key wrapped for the current Windows user only, overwriting any existing file.</summary>
+    public static void Write(string path, byte[] key)
+    {
+        var fullPath = Path.GetFullPath(path);
+        var directory = Path.GetDirectoryName(fullPath);
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        var blob = Protect(key);
+        using var stream = new FileStream(fullPath, FileMode.Create, FileAccess.Write);
+        stream.Write(blob);
+    }
+
     public static byte[] LoadOrCreate(string path, out bool generated)
     {
         if (!OperatingSystem.IsWindows())

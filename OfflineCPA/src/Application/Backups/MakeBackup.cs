@@ -13,6 +13,7 @@ namespace Application.Backups;
 public sealed class MakeBackup(
     IBackupPaths paths,
     IBackupKeys keys,
+    IFingerprintKeyStore fingerprintKeys,
     IBooksKeyStore booksKeys,
     IBackupSnapshot snapshot,
     IBackupBundleWriter bundleWriter,
@@ -58,7 +59,7 @@ public sealed class MakeBackup(
         try
         {
             var snapshotPath = await snapshot.SnapshotDatabaseAsync(staging, ct);
-            var entries = BuildEntries(snapshotPath);
+            var entries = BuildEntries(snapshotPath, staging, dataKey);
             var fileName = UniqueFileName(folderFull, now);
             var vaultSlots = await File.ReadAllBytesAsync(paths.VaultSettingsFile, ct);
             var verified = await bundleWriter.WriteAndVerifyAsync(
@@ -98,13 +99,29 @@ public sealed class MakeBackup(
         }
     }
 
-    private IReadOnlyList<BackupEntrySource> BuildEntries(string snapshotPath)
+    private IReadOnlyList<BackupEntrySource> BuildEntries(string snapshotPath, string staging, byte[] dataKey)
     {
+        // The fingerprint key travels sealed with the backup's own data key, never as the
+        // DPAPI-locked file, so a restore works on another computer or Windows account.
+        var rawFingerprintKey = fingerprintKeys.ReadRaw();
+        byte[] sealedFingerprintKey;
+        try
+        {
+            sealedFingerprintKey = keys.SealWithDataKey(dataKey, BackupKeyPurposes.FingerprintKey, rawFingerprintKey);
+        }
+        finally
+        {
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(rawFingerprintKey);
+        }
+
+        var sealedKeyPath = Path.Combine(staging, "pii-fingerprint.key.sealed");
+        File.WriteAllBytes(sealedKeyPath, sealedFingerprintKey);
+
         var entries = new List<BackupEntrySource>
         {
             new("truebalance.db", snapshotPath),
             new("truebalance.bookskey.vault", paths.BooksKeyVaultFile),
-            new("pii-fingerprint.key", paths.FingerprintKeyFile),
+            new("pii-fingerprint.key.sealed", sealedKeyPath),
             new("user-assets/vault.json", paths.VaultSettingsFile),
         };
         foreach (var name in paths.ListSealedDocumentNames(paths.UploadsFolder))
@@ -135,7 +152,8 @@ public sealed class MakeBackup(
         return name;
     }
 
-    internal static void TryDelete(string dir)
+    /// <summary>Best-effort recursive delete of a staging folder; used by the swap and the startup sweep too.</summary>
+    public static void TryDelete(string dir)
     {
         try
         {

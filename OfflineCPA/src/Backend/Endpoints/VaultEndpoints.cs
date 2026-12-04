@@ -2,6 +2,7 @@ using System.Globalization;
 using Application.Interfaces;
 using Application.Uploads;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace Backend.Endpoints;
 
@@ -104,18 +105,26 @@ public sealed class VaultEndpoints : IEndpointModule
     /// <summary>Records the passphrase change so the Backups tab can say older backups open with the old one.</summary>
     private static async Task MarkPassphraseChangedAsync(HttpContext http, CancellationToken ct)
     {
-        var settings = http.RequestServices.GetService<IBookSettingsStore>();
-        var clock = http.RequestServices.GetService<IClock>();
-        if (settings is null || clock is null)
+        try
         {
-            return;
-        }
+            var settings = http.RequestServices.GetService<IBookSettingsStore>();
+            var clock = http.RequestServices.GetService<IClock>();
+            if (settings is null || clock is null)
+            {
+                return;
+            }
 
-        var book = await settings.GetAsync(ct);
-        if (book is not null)
+            var book = await settings.GetAsync(ct);
+            if (book is not null)
+            {
+                book.LastPassphraseChangeAtUtc = clock.UtcNow;
+                await settings.SaveAsync(book, ct);
+            }
+        }
+        catch (Exception)
         {
-            book.LastPassphraseChangeAtUtc = clock.UtcNow;
-            await settings.SaveAsync(book, ct);
+            // The passphrase change already succeeded; the marker write must not turn it into an error. No secret is logged.
+            http.RequestServices.GetService<ILogger<VaultEndpoints>>()?.LogWarning("The passphrase-change note could not be saved.");
         }
     }
 

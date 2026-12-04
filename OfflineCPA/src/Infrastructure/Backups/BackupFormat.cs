@@ -27,7 +27,7 @@ public static class BackupFormat
     public const int ChunkPlainBytes = 1024 * 1024;
     public const long MaxChunks = 1L << 24; // well below the 2^32 AesGcm invocation limit
     public const int MaxEntries = 100_000;
-    public const long MaxTotalPlainBytes = MaxChunks * ChunkPlainBytes;
+    public const long MaxTotalPlainBytes = 64L << 30; // 64 GiB cap on one backup file
     public const int SaltBytes = 32;
     public static readonly byte[] HkdfInfo = "TrueBalance backup v1"u8.ToArray();
 

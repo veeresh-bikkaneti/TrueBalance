@@ -40,6 +40,47 @@ public static class FolderRules
         }
     }
 
+    /// <summary>Resolves a full path to an existing .tbbackup file, readable even from a read-only drive. The file's folder gets the network rule.</summary>
+    public static string ResolveBackupFilePath(IBackupPaths paths, string? filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            throw new BackupException(BackupMessages.Damaged);
+        }
+
+        string full;
+        try
+        {
+            full = Path.GetFullPath(filePath);
+        }
+        catch (Exception)
+        {
+            throw new BackupException(BackupMessages.Damaged);
+        }
+
+        var name = Path.GetFileName(full);
+        if (!name.EndsWith(".tbbackup", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("..", StringComparison.Ordinal))
+        {
+            throw new BackupException(BackupMessages.Damaged);
+        }
+
+        // Network folders are refused first, even for a path that also does not exist.
+        var folder = Path.GetDirectoryName(full)!;
+        if (paths.IsNetworkPath(full) || paths.IsNetworkPath(folder))
+        {
+            throw new BackupException(BackupMessages.NetworkFolder);
+        }
+
+        if (!File.Exists(full))
+        {
+            throw new BackupException(BackupMessages.BackupFileMissing);
+        }
+
+        // Read-only is fine: the file is only ever opened for reading.
+        return full;
+    }
+
     /// <summary>Resolves a plain file name (never a path) inside the backup folder or the safety-copy folder.</summary>
     public static string ResolveListedFile(IBackupPaths paths, string? backupFolder, string fileName)
     {

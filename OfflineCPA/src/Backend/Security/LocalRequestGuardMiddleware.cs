@@ -1,3 +1,4 @@
+using Application.Backups;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Hosting;
 
@@ -21,17 +22,20 @@ public sealed class LocalRequestGuardMiddleware
     private readonly RequestDelegate _next;
     private readonly LocalServerOptions _options;
     private readonly LaunchToken _token;
+    private readonly RestoreGate _restoreGate;
     private readonly bool _isDevelopment;
 
     public LocalRequestGuardMiddleware(
         RequestDelegate next,
         LocalServerOptions options,
         LaunchToken token,
-        IHostEnvironment environment)
+        IHostEnvironment environment,
+        RestoreGate? restoreGate = null)
     {
         _next = next;
         _options = options;
         _token = token;
+        _restoreGate = restoreGate ?? new RestoreGate();
         _isDevelopment = environment.IsDevelopment();
     }
 
@@ -39,6 +43,14 @@ public sealed class LocalRequestGuardMiddleware
     {
         var request = context.Request;
         var devOrigin = DevOrigin();
+
+        // While a restore swap runs, new API work is refused with a plain message.
+        if (_restoreGate.Active && request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            await context.Response.WriteAsJsonAsync(new { error = BackupMessages.Restoring });
+            return;
+        }
 
         if (!HostIsAllowed(request.Host.Value, devOrigin))
         {

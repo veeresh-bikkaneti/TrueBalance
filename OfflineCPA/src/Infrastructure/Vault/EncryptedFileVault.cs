@@ -508,6 +508,16 @@ public sealed partial class EncryptedFileVault : IDocumentVault, IVaultControl
             throw new VaultException(WrongPassphrase);
         }
 
+        // The key-slot block comes from a backup header nothing has authenticated yet:
+        // bound the derivation settings before spending any work on them.
+        if (settings.Kdf != Kdf
+            || settings.Iterations is < 100_000 or > 10_000_000
+            || wrap.Salt is null || wrap.Salt.Length < 16
+            || wrap.SealedKey is null || wrap.SealedKey.Length == 0)
+        {
+            throw new VaultException(Damaged);
+        }
+
         // People type a recovery code by hand, so case, dashes and spaces do not matter.
         var normalized = recovery
             ? new string((secret ?? string.Empty).Where(char.IsAsciiLetterOrDigit).ToArray()).ToUpperInvariant()

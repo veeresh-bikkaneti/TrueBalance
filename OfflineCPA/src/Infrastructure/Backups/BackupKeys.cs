@@ -13,4 +13,10 @@ public sealed class BackupKeys(EncryptedFileVault vault) : IBackupKeys
 
     public byte[] OpenBooksKeySeal(byte[] dataKey, byte[] sealedBytes) =>
         EncryptedFileVault.OpenWithKey(dataKey, EncryptedFileVault.BooksKeyWrap, sealedBytes);
+
+    public byte[] SealWithDataKey(byte[] dataKey, string purpose, byte[] plain) =>
+        EncryptedFileVault.SealWithKey(dataKey, purpose, plain);
+
+    public byte[] OpenWithDataKey(byte[] dataKey, string purpose, byte[] sealedBytes) =>
+        EncryptedFileVault.OpenWithKey(dataKey, purpose, sealedBytes);
 }

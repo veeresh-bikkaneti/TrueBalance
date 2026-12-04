@@ -46,12 +46,12 @@ public sealed class ReminderIcs(IBookSettingsStore settings, IClock clock)
             $"DTSTAMP:{now:yyyyMMddTHHmmss}Z",
             $"DTSTART;VALUE=DATE:{nextDue:yyyyMMdd}",
             $"RRULE:FREQ=DAILY;INTERVAL={days.ToString(CultureInfo.InvariantCulture)}",
-            "SUMMARY:Back up TrueBalance",
-            "DESCRIPTION:Open TrueBalance, go to Settings, Backups, and make a backup.",
+            "SUMMARY:" + EscapeText("Back up TrueBalance"),
+            "DESCRIPTION:" + EscapeText("Open TrueBalance, go to Settings, Backups, and make a backup."),
             "BEGIN:VALARM",
             "ACTION:DISPLAY",
             "TRIGGER:-P1D",
-            "DESCRIPTION:Back up TrueBalance",
+            "DESCRIPTION:" + EscapeText("Back up TrueBalance"),
             "END:VALARM",
             "END:VEVENT",
             "END:VCALENDAR",
@@ -68,6 +68,12 @@ public sealed class ReminderIcs(IBookSettingsStore settings, IClock clock)
 
         return Encoding.UTF8.GetBytes(builder.ToString());
     }
+
+    /// <summary>Escapes a TEXT value per RFC 5545 section 3.3.11: backslash, semicolon and comma.</summary>
+    internal static string EscapeText(string value) =>
+        value.Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace(";", "\\;", StringComparison.Ordinal)
+            .Replace(",", "\\,", StringComparison.Ordinal);
 
     /// <summary>Folds a content line at 75 octets with a CRLF plus one space, per RFC 5545 section 3.1. Content here is ASCII.</summary>
     internal static IEnumerable<string> Fold(string line)

@@ -36,6 +36,18 @@ public interface IBackupKeys
 
     /// <summary>Opens the books key sealed with a given data key (a backup's bookskey.vault entry).</summary>
     byte[] OpenBooksKeySeal(byte[] dataKey, byte[] sealedBytes);
+
+    /// <summary>Seals bytes with the backup's data key under a purpose label.</summary>
+    byte[] SealWithDataKey(byte[] dataKey, string purpose, byte[] plain);
+
+    /// <summary>Opens bytes sealed with the backup's data key under a purpose label.</summary>
+    byte[] OpenWithDataKey(byte[] dataKey, string purpose, byte[] sealedBytes);
+}
+
+/// <summary>Purpose labels for data-key seals inside a backup. No stored document can collide with these names.</summary>
+public static class BackupKeyPurposes
+{
+    public const string FingerprintKey = "backup:fingerprint-key";
 }
 
 /// <summary>Takes a consistent, still-encrypted snapshot of the live database file.</summary>
@@ -56,6 +68,15 @@ public interface IBooksSummaryStore
     Task<BackupBooksSummary> ReadRestoredLiveAsync(byte[] booksKey, CancellationToken ct = default);
     Task AppendAuditToRestoredAsync(byte[] booksKey, LedgerAuditRecord record, CancellationToken ct = default);
     Task<IReadOnlyList<RemovedEntryRow>> ReadRemovedEntriesAsync(IReadOnlySet<Guid> removedIds, CancellationToken ct = default);
+
+    /// <summary>Live audit rows newer than the backup's newest row, in order, copied as they are (ids and times). Read before the swap.</summary>
+    Task<IReadOnlyList<LedgerAuditRecord>> ReadLiveAuditNewerThanAsync(DateTime? newestUtc, CancellationToken ct = default);
+
+    /// <summary>Appends copied audit rows into the restored database, in order, before the BackupRestored row.</summary>
+    Task AppendAuditRowsToRestoredAsync(byte[] booksKey, IReadOnlyList<LedgerAuditRecord> rows, CancellationToken ct = default);
+
+    /// <summary>Clears the restored books' saved backup folder when that folder does not exist on this computer.</summary>
+    Task ClearMissingBackupFolderAsync(byte[] booksKey, CancellationToken ct = default);
 }
 
 /// <summary>The small local index of files this app made and checked, kept beside the data folder's root. Never a log.</summary>
@@ -74,6 +95,9 @@ public interface IBooksHostControl
 {
     void CloseDatabaseConnections();
     void LockBooks();
+
+    /// <summary>Opens the request gate again after a restore that rolled back.</summary>
+    void RestoreFinished();
 }
 
 /// <summary>One open restore offer. Lives in memory only, expires, and holds the backup's keys until confirmed or dropped.</summary>
@@ -88,10 +112,12 @@ public sealed record RestoreSession(
     string BackupAppVersion,
     bool BroughtUpToDate,
     DateTime BackupMadeAtUtc,
-    string SchemaId);
+    string SchemaId,
+    IReadOnlyList<string> LockedPeriodsToReopen,
+    bool NoBooksYet);
 
 /// <summary>In-memory store of open restore offers, short-lived. Registered as a singleton by the endpoint module.</summary>
-public sealed class RestoreSessionStore
+public sealed class RestoreSessionStore(IBackupPaths? backupPaths = null)
 {
     private readonly Dictionary<Guid, RestoreSession> _sessions = new();
     private readonly object _gate = new();
@@ -143,11 +169,38 @@ public sealed class RestoreSessionStore
         }
     }
 
-    private static void ZeroKeys(RestoreSession session)
+    private void ZeroKeys(RestoreSession session)
     {
         System.Security.Cryptography.CryptographicOperations.ZeroMemory(session.BackupDataKey);
         System.Security.Cryptography.CryptographicOperations.ZeroMemory(session.BackupBooksKey);
+        // An expired or cancelled offer leaves no staging folder behind.
+        if (backupPaths is not null)
+        {
+            MakeBackup.TryDelete(session.StagingDir);
+        }
     }
 }
 
 
+
+/// <summary>The host's own fingerprint key store, used by backups: read the raw key, and write it back locked to this host and user.</summary>
+public interface IFingerprintKeyStore
+{
+    /// <summary>Reads the raw fingerprint key through the host's store. Fails closed when the file is unreadable.</summary>
+    byte[] ReadRaw();
+
+    /// <summary>Writes the raw key through the host's store, so on desktop it is locked to the current Windows user again.</summary>
+    void WriteRaw(byte[] key);
+}
+
+/// <summary>Process-wide gate while a restore swap runs: new requests are refused and background book work pauses.</summary>
+public sealed class RestoreGate
+{
+    private int _active;
+
+    public bool Active => _active != 0;
+
+    public void Enter() => Interlocked.Increment(ref _active);
+
+    public void Exit() => Interlocked.Decrement(ref _active);
+}

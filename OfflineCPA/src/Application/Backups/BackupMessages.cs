@@ -38,6 +38,14 @@ public static class BackupMessages
 
     public const string TypeRestore = "Type RESTORE to turn on the replace button.";
 
+    public const string TypeUnlock =
+        "This restore would reopen a locked period. Type UNLOCK and the period names to go ahead.";
+
+    public const string BackupFileMissing =
+        "That backup file can't be reached. Plug the drive in or pick another file. Your books are fine.";
+
+    public const string Restoring = "Restoring, try again in a moment";
+
     public const string RestoreExpired = "This restore offer has expired. Open the backup again.";
 
     public const string RemindersOff = "Reminders are turned off. Turn them on to get a calendar file.";

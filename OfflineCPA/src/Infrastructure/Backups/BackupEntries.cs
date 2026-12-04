@@ -12,13 +12,19 @@ public static class BackupEntries
     public const string Database = "truebalance.db";
     public const string BooksKeySeal = "truebalance.bookskey.vault";
     public const string FingerprintKey = "pii-fingerprint.key";
+
+    /// <summary>The fingerprint key sealed with the backup's own data key, so it travels to another computer.</summary>
+    public const string FingerprintKeySealed = "pii-fingerprint.key.sealed";
     public const string VaultSettings = "user-assets/vault.json";
     public const string UploadsPrefix = "user-assets/";
 
+    // FingerprintKey stays allowed so pre-fix backups (which carry the raw entry) still restore
+    // on the same computer; new backups write FingerprintKeySealed instead.
     private static readonly HashSet<string> Exact = new(StringComparer.Ordinal)
     {
-        Database, BooksKeySeal, FingerprintKey, VaultSettings
+        Database, BooksKeySeal, FingerprintKey, FingerprintKeySealed, VaultSettings
     };
+
 
     private static readonly Regex SealedDocument = new("^[0-9a-f]{32}\\.[a-z0-9]{1,10}\\.enc$", RegexOptions.Compiled);
 

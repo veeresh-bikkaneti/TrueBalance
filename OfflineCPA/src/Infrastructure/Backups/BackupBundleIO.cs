@@ -73,6 +73,22 @@ public sealed class BackupBundleWriterImpl : IBackupBundleWriter
 
             File.Move(tmpPath, finalPath, overwrite: false);
         }
+        catch (Exception)
+        {
+            // A failed write leaves no <name>.tbbackup.tmp behind.
+            try
+            {
+                if (File.Exists(tmpPath))
+                {
+                    File.Delete(tmpPath);
+                }
+            }
+            catch (IOException)
+            {
+            }
+
+            throw;
+        }
         finally
         {
             CryptographicOperations.ZeroMemory(key);

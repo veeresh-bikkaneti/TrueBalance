@@ -38,6 +38,10 @@ public sealed class RemovedEntriesCsv(
                 row.EntryId.ToString(),
                 masker.Mask(row.Memo),
                 row.AccountCode,
+                masker.Mask(row.AccountName),
+                row.Status,
+                row.ReversesEntryId?.ToString() ?? string.Empty,
+                row.ReversedByEntryId is { } rev && removedIds.Contains(rev) ? "Yes" : string.Empty,
                 row.Debit.ToString("0.00", CultureInfo.InvariantCulture),
                 row.Credit.ToString("0.00", CultureInfo.InvariantCulture),
             });
@@ -47,7 +51,7 @@ public sealed class RemovedEntriesCsv(
             "removed-entries",
             "Entries a restore would remove",
             "Recordkeeping support only; not tax or legal advice",
-            new[] { "Date", "Entry", "Memo", "Account", "Debit", "Credit" },
+            new[] { "Date", "Entry", "Memo", "Account", "Account name", "Status", "Reverses entry", "Reversal also removed", "Debit", "Credit" },
             table);
         return await exporter.ExportCsvAsync(report, ct);
     }

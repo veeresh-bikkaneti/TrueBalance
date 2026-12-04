@@ -10,7 +10,8 @@ public sealed record CheckRequest(string FileName);
 public sealed record ReminderRequest(int Days);
 public sealed record DismissTipRequest(string Folder);
 public sealed record RestoreOpenRequest(string FileName, string Secret, bool Recovery);
-public sealed record RestoreConfirmRequest(string Confirmation, string? Reason);
+public sealed record RestoreOpenFileRequest(string Path, string Secret, bool Recovery);
+public sealed record RestoreConfirmRequest(string Confirmation, string? UnlockConfirmation, string? Reason);
 
 /// <summary>
 /// Backup routes: make, list, check, folder and reminder settings, the calendar
@@ -97,6 +98,11 @@ public sealed class BackupEndpoints : IEndpointModule
         .WithName("OpenRestore")
         .WithOpenApi();
 
+        app.MapPost("/api/backups/restore/open-file", (RestoreOpenFileRequest request, OpenRestore useCase, HttpContext http, CancellationToken ct) =>
+            Guard(http, async () => Results.Ok(await useCase.HandleFileAsync(request.Path, request.Secret, request.Recovery, ct))))
+        .WithName("OpenRestoreFile")
+        .WithOpenApi();
+
         app.MapGet("/api/backups/restore/{id}/removed-entries.csv", (string id, RemovedEntriesCsv useCase, HttpContext http, CancellationToken ct) =>
             Guard(http, async () =>
             {
@@ -107,7 +113,7 @@ public sealed class BackupEndpoints : IEndpointModule
         .WithOpenApi();
 
         app.MapPost("/api/backups/restore/{id}/confirm", (string id, RestoreConfirmRequest request, ConfirmRestore useCase, HttpContext http, CancellationToken ct) =>
-            Guard(http, async () => Results.Ok(await useCase.HandleAsync(id, request.Confirmation, request.Reason, ct))))
+            Guard(http, async () => Results.Ok(await useCase.HandleAsync(id, request.Confirmation, request.UnlockConfirmation, request.Reason, ct))))
         .WithName("ConfirmRestore")
         .WithOpenApi();
     }
@@ -125,6 +131,10 @@ public sealed class BackupEndpoints : IEndpointModule
         try
         {
             return await action();
+        }
+        catch (BackupConflictException ex)
+        {
+            return Results.Conflict(new { error = ex.Message });
         }
         catch (BackupException ex)
         {

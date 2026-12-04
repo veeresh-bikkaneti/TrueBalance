@@ -66,4 +66,10 @@ public interface IDataFolderSwap
 
     /// <summary>Total size of the live data files a safety copy would need room for.</summary>
     long LiveDataSizeBytes();
+
+    /// <summary>Marks the journal final-check-passed, so a crash after this point keeps the restored books.</summary>
+    void FinalCheckPassed();
+
+    /// <summary>Deletes the swap journal. Called only after the final check on the restored books passes.</summary>
+    void CompleteSwap();
 }
