@@ -1,31 +1,68 @@
 # TrueBalance prompt 06: PII sanitization layer, encrypted vault and no-leak tests
 
-Phase: P1 | Branch: `feat/pii-layer` | Token cap: 120k | Estimate: 70k | Max helper seats: 3
-Depends on: Prompts 04b and 05 merged.
+Phase: P1 | Branch: `feat/pii-layer` | Token cap: 120k | Estimate: 85k | Max helper seats: 3 (the reviewer counts as one)
+Depends on: 04b, 05 and 05c merged (all on `main` at `7cb49cf`, 2026-11-27). Runs at the same time as 07 (tax maps); see "Running beside 07".
 
-You are working in the TrueBalance repo. This prompt is self-contained. Do this one PR only.
+You are working in the TrueBalance repo. This prompt is self-contained. Do this one PR only. Backend only: add no UI (prompt 10 builds the unlock screen).
 
-## Task
+## Why
 
-Users will import bank statements, W-2s and W-9s. Make PII protection a first-class layer.
+Users will import bank statements, W-2s and W-9s. Today uploads are stored as plain files, and three masking gaps from the PR 45 review are still open. Until this PR merges, nobody should load real documents.
 
-Scope:
-1. Extend the 04b `PiiPolicy` detectors and shared fixtures (do not fork them). Add card numbers, date of birth and street address; 04b already covers SSN, EIN/ITIN, account and routing numbers. Use local patterns with checksums where they exist (card: Luhn; routing: ABA check digit). No AI or remote service.
-2. Detection already runs at import (04b + 05); add it to free-text fields and document text. Keep only what bookkeeping needs; store a needed value (for example a vendor TIN for 1099s) encrypted at field level and show it masked (`***-**-1234`).
-3. `EncryptedFileVault` implementing `IDocumentVault`: originals stored encrypted (AES-GCM via .NET built-ins), key derived from the user passphrase (PBKDF2 or Argon2 via a vetted library; arena the choice and cite sources). Replace plaintext upload storage.
-4. Logging: extend the 04b redaction filter to the new types.
-5. Exports default to masked values; full TIN only when the user opts in per export.
-6. Temp files: parse in memory where possible; delete staging files after import; "purge originals" action that warns about IRS retention periods (cite the IRS "How long should I keep records" page with a confidence tag).
-7. AI boundary doc (`docs/privacy.md`): no AI model ever receives raw PII; any future `IAiAssist` gets tokenized text only, ships disabled, and its use appears in the Network log.
+## State of main (2026-11-27, `7cb49cf`)
 
-Acceptance criteria (tests first):
-- Fixtures with fake SSNs, account and routing numbers run through import -> post -> export -> error path; assert none of the raw values appear in logs, exports, API error bodies, or the database in plaintext.
-- Detection tests for each PII type, including false-positive checks (invoice numbers, phone numbers).
-- Vault round-trip test; wrong passphrase fails closed.
+- Masking core (04b): `PiiPolicy`, `IPiiMasker`, four detectors in `OfflineCPA/src/Infrastructure/Pii/Detectors/` (SSN, EIN/ITIN, bank account, ABA routing), tokens `[TYPE ****last4 fp:<hex>]`, masked logs and error bodies. `PiiType` says 06 adds cards, dates of birth and addresses.
+- Import (05, 05b, 05c): staged rows hold masked text only. Importers read a file path: `IDocumentVault.FindPath` is called in `ImportUseCases.cs` (`ImportStatement` and `PreviewCsvLayout`) and passed to `IStatementImporter.ParseAsync(path, map)`.
+- Upload store: `SecureUploadStore` (`IDocumentVault`) writes a generated file name, unencrypted. The folder watcher stores each file in the vault and queues a batch.
+- 182 to 183 tests pass (one key-store test skips on Windows).
 
-Cite NIST SP 800-122 for the minimization principle with a confidence tag. Out of scope: SQLite store (11).
+## Read first, and nothing else until you need it
 
-## Context (read first)
+`AGENTS.md`, `wiki/index.md`, `wiki/entities/pii-masking.md`, `wiki/concepts/pii-boundary.md`, `wiki/entities/uploads.md`, `wiki/entities/statement-import.md`, `docs/adr/0005-pii-minimize-mask-encrypt-ai-boundary.md`.
+
+## Change
+
+1. **Detectors.** Extend `PiiPolicy`, `PiiType` and the shared fixtures; do not fork them. Add card numbers (Luhn check), dates of birth and street addresses. Local patterns only, no AI or remote service.
+2. **Close the three gaps carried from the PR 45 review** [Tested on PR 45 at 3154cb5]. Each gets a failing test first:
+   - an unbroken run of 18 or more digits is left raw;
+   - an account number joined to an SSN by an underscore is left raw (shape: SSN, `_`, then account digit groups joined by `_`);
+   - digit runs split by a double space, `--` or ` - ` are left raw.
+   Also add a false-positive test that a list of invoice numbers ("Invoices 1001 1002 1003 1004 1005") is not masked, plus phone numbers and plain dates.
+3. **Masking reach.** Detection already runs at import. Add it to free-text fields (journal memos and any description an API accepts) and to document text before it is stored or logged. Extend the log redaction filter to the new types.
+4. **Encrypted vault.** `EncryptedFileVault` implements `IDocumentVault` and replaces `SecureUploadStore` for new uploads.
+   - AES-GCM from .NET built-ins. The key is derived from a passphrase. Arena PBKDF2 (built in) against Argon2id (needs a vetted, pinned, offline package), cite sources, and pick one.
+   - Vault settings (salt, KDF parameters, a key check value) live in a file next to the vault, not in the database.
+   - Unlock: `POST /api/vault/unlock` takes the passphrase and keeps the derived key in memory only, never on disk or in logs. While locked, upload and import refuse with the fixed message "Unlock the books first." A wrong passphrase fails closed.
+   - Replace `FindPath` with a method that opens a decrypted read stream, and change `IStatementImporter.ParseAsync` to take a stream, so no decrypted copy is written to disk. Update the import use cases and importers to match.
+   - Existing plain files: add a one-time "encrypt existing uploads" step that encrypts each file then deletes the plain copy. Test it.
+5. **Field-level encryption primitive.** Add `IFieldProtector` (protect, unprotect, show masked such as `***-**-1234`) with tests on a test-only type. Add no column that uses it yet: 08 adds the vendor TIN for 1099s.
+6. **Exports** default to masked values. Full values only when the caller opts in per export, and that choice is logged without the values.
+7. **Temp files and purge.** Delete any staging copy after import. Add a "purge originals" use case that refuses unless the caller confirms, and whose response warns about IRS record retention periods (cite the IRS "How long should I keep records" page with a confidence tag).
+8. **`docs/privacy.md`**: no AI model ever receives raw PII. Any future `IAiAssist` gets tokenized text only, ships disabled, and each use shows in the network log. Cite NIST SP 800-122 for minimization with a confidence tag. Not legal or tax advice.
+
+## Tests first (tdd): each failing once, then passing
+
+Fake values only, from the shared fixtures:
+- one detection test per new type, with false-positive checks;
+- one test per carried gap (item 2);
+- fake SSNs, account and routing numbers, and card numbers run through upload, import, post, export and an error path: none appear raw in logs, exports, API error bodies, database rows, or the vault files on disk;
+- vault round trip; a wrong passphrase fails closed; a locked vault refuses upload and import;
+- the existing no-leak tests and `ImportNoLeakTests` still pass.
+
+## If the cap gets close
+
+After sharpen and how, if your estimate is over the cap, do items 1 to 3 and 8 in this PR and stop. Report the rest as "06b: vault" so Veeresh can launch it next. Do not start the vault half way.
+
+## Running beside 07 (ownership fences)
+
+07 runs at the same time on `feat/tax-maps`. To keep the two PRs apart:
+- **07 owns** `Account.cs`, `TaxLineItem.cs`, the seed charts in `OfflineCPA/src/Infrastructure/Seed/`, the chart seeder, `tax-maps/`, `wiki/index.md`, `wiki/entities/charts-of-accounts.md`, `wiki/entities/data-and-migrations.md`, and the only EF migration in the pair. Do not edit them.
+- **06 adds no migration and no new column.** If you find you need one, stop and ask Veeresh first.
+- **06 owns** `OfflineCPA/src/Infrastructure/Pii/`, `Domain/Pii/`, the vault and upload code, the import use cases and importers, `docs/privacy.md`, `wiki/entities/pii-masking.md`, `wiki/entities/uploads.md`, `wiki/entities/statement-import.md` and `wiki/concepts/pii-boundary.md`. Link any new wiki page from `pii-boundary.md`, not from `wiki/index.md`, so the wiki lint orphan check still passes.
+- **Shared file:** `OfflineCPA/src/Backend/Program.cs`. Add your wiring as one contiguous block, or better, inside `PiiModule`. Touch no other line.
+- If 07 merges first and GitHub shows a conflict, make `feat/pii-layer-2` from the latest `main`, cherry-pick your commits, fix the conflict there, open a new draft PR that says it replaces the old one, and close the old one. No rebase, no force push, no `git merge`.
+
+## Background (from the 2026-11-19 review; many items are fixed on main now)
 
 Repo: github.com/veeresh-bikkaneti/TrueBalance (public). App code lives in `OfflineCPA/`: .NET 8 solution (`src/Domain`, `src/Application`, `src/Infrastructure`, `src/Backend` minimal API), Vite + React frontend (`frontend/`), docker-compose with Postgres 15. TrueBalance is a free, open-source, offline bookkeeping app for small businesses and households. It must balance books and produce reports a CPA can use to file taxes. It must never connect to the internet unless the user turns on an integration, and no AI model (local or remote) may ever receive raw PII.
 
@@ -48,10 +85,9 @@ Target architecture (all prompts build toward it):
 
 ## Budget (token economy)
 
-- Check the repo for an AGENTS.md (or similar) token budget. At the time of writing none exists. If one exists now, use whichever cap is stricter.
-- Cap and estimate for this prompt are in the header. Say both before you start.
-- Stop and ask Veeresh before you pass the cap. Do not push past it on your own.
-- Report tokens used (main plus every helper) and estimated cost with the result.
+- `AGENTS.md` section 3 holds the rules; this header's cap wins. Say the cap and your estimate before the first edit, warn at 80%, and stop and ask Veeresh before you pass it.
+- Count every helper's tokens against the cap. The reviewer reads only the diff and this prompt's Change list, gets at most 15k of the cap, and reports one accept or reject line per item. If its share runs out, stop and report instead of re-running it.
+- Never name a vendor or model.
 
 ## How to run this (orchestration)
 
@@ -112,6 +148,14 @@ Applied to this PR: tag format is `[High 3/3]` (agreeing sources / sources check
 - Open a draft PR only. Veeresh reviews and merges; never merge.
 - PR body: a "Before:" paragraph, an "After:" paragraph, one sentence on what the change does, then a short "How" paragraph, then the test commands run with pass counts.
 
+## Gates (paste every output)
+
+- Each new test failing once, then passing.
+- `dotnet test OfflineCPA/OfflineCPA.sln`: paste the counts (183 total on `main`).
+- `python3 .agent/scripts/wiki_lint.py`, run from the repo root, passes with no STALE entries after you update the wiki pages you own.
+- `git log origin/main..HEAD --format=%B | grep -i -E "co-authored-by|generated with"` prints nothing.
+- CI is green on the draft PR.
+
 ## Report back (pstack:teach + i-have-adhd)
 
-Answer first in one line (done, blocked, or needs a decision), then 3 to 5 bullets: what changed, PR link, tests run with exact counts, tokens used vs cap and estimated cost, and the one decision you need from Veeresh (if any). Explain any new concept in one plain sentence.
+Line 1 is the PR link, head SHA and CI result (or "blocked" and why). Then one bullet per Change item, tests run with exact counts, and the one decision you need from Veeresh, if any. Explain any new concept in one plain sentence. End with the footer `Budget: uncached <n> | cached <n> | output <n> | turns <n> | $<n> of $<cap> (<p>%)`, writing "Data not available." for anything you can't measure.

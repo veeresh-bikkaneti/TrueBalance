@@ -1,7 +1,7 @@
 # TrueBalance prompt D1: Group Dependabot updates and clear the backlog
 
 Phase: P0 chore | Branch: `chore/dependabot-groups` | Token cap: 15k | Estimate: 10k | Max helper seats: 0 (main session only)
-Depends on: Prompt 02 (PR 26) merged and main green.
+Depends on: Prompt 02 merged (done 2026-11-25 as PR 30, which replaced PR 26) and main green.
 
 You are working in the TrueBalance repo. This prompt is self-contained. Do this one PR only.
 
@@ -30,10 +30,11 @@ Acceptance criteria: config validates (Dependabot shows no config error on the P
 
 Repo: github.com/veeresh-bikkaneti/TrueBalance (public). App code lives in `OfflineCPA/`: .NET 8 solution (`src/Domain`, `src/Application`, `src/Infrastructure`, `src/Backend` minimal API), tests in `tests/TrueBalance.Tests` (xUnit), Vite + React frontend (`frontend/`), docker-compose with Postgres 15 for development. TrueBalance is a free, open-source, offline bookkeeping app for small businesses and households. It must balance books and produce reports a CPA can use to file taxes. It must never connect to the internet unless the user turns on an integration, and no AI model (local or remote) may ever receive raw PII.
 
-State of main on 2026-11-25 (commit 81f584f):
-- Merged: 00 baseline tests and CI (PR 13), ADR 0011 local modular monolith (PR 14), agent refresh and wiki (PR 15), 01 initial EF migration and seedable charts of accounts for household, sole proprietor and S-corp (PR 23).
-- The backend CI job on main is red: `JsonChartOfAccountsSeeder.cs` calls `ToHashSetAsync`, which does not compile against the EF Core 8 packages in use. The fix is on `fix/security-hardening` (PR 26).
-- The current model calls the entry header `Transaction` and its lines `JournalEntry`, with a signed `Amount` (positive debit, negative credit). Tables: Accounts, Transactions, JournalEntries.
+State of main on 2026-11-26 (commit 2d582fd, CI green):
+- Merged: 00 baseline tests and CI (PR 13), ADR 0011 (PR 14), agent refresh and wiki (PR 15), 01 migrations and charts of accounts (PR 23), R1 research (PR 27), 03 and 03b double-entry ledger with domain events and audit log (PR 28), A1 feature board (PR 29), C1 = D2 plan sync + 02 security hardening (PR 30, replaced PR 26, now closed), W1 code wiki (PR 31).
+- Ledger types: `JournalEntry` with `Posting` lines (sum must be 0), `Period`, `LedgerAuditRecord`. The older `Transaction` type is still used by the upload route and the Excel export until 05 and 08 replace it.
+- Read `wiki/index.md` and the module page before opening code (AGENTS.md read order).
+- Open Dependabot PRs at the time of writing: 24 (flatted) and 25 (esbuild and vite).
 - ADR 0011: one local app. The backend is a modular monolith (modules: Ledger, Import, PII/Masking, Vault, TaxMaps, Reporting, Settings) enforced by project or namespace rules and architecture tests. Events are in-process only, with an append-only event log table that holds masked data only. No broker, no microservices, no microfrontends. Docker is for developers only.
 - ADR 0010: PII masking core (04b) lands before statement import (05).
 

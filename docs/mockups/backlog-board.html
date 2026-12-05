@@ -1,0 +1,471 @@
+<title>TrueBalance demo site</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a maintainer's backlog for an accounting app
+   IDEA green-bar printout and columnar ledger pad: rows ruled in pale green, cards like posting stubs
+   PICTURE the board itself, five ledger columns, with a posting tally strip above it
+   COLOUR green-bar ground, ledger ink, stamp red for Must, carbon blue for Should, slate for Could
+   TYPE Archivo Narrow display, Atkinson Hyperlegible text, Courier Prime for item numbers only
+   LAYOUT laptop: title and tally across the top, tabs, then five columns; phone: tally, tabs, columns scroll sideways */
+:root{color-scheme:light dark;--bg:light-dark(#f4f8f0,#0d1712);--bar:light-dark(#e2eedb,#122119);--ink:light-dark(#10261a,#e3eee4);--soft:light-dark(#4a5e51,#9db3a3);--rule:light-dark(#c3d6bb,#24382b);--card:light-dark(#fffffb,#15241b);--must:light-dark(#c8102e,#ff5a6e);--should:light-dark(#1d4ed8,#7aa2ff);--could:light-dark(#5b6b62,#a3b2a8);--done:light-dark(#2f7d4f,#5fd08f);--hole:light-dark(#d5e3cd,#08100c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg) repeating-linear-gradient(180deg,var(--bar) 0 28px,transparent 28px 56px);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;min-height:100%}
+body::before,body::after{content:"";position:fixed;top:0;bottom:0;width:22px;background:radial-gradient(circle at 11px 14px,var(--hole) 0 5px,transparent 5.5px) 0 0/22px 28px;pointer-events:none;opacity:.9}
+body::before{left:4px}body::after{right:4px}
+.wrap{max-width:1320px;margin:0 auto;padding:28px max(5vw,36px,env(safe-area-inset-left,0px)) 48px max(5vw,36px,env(safe-area-inset-right,0px))}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:24px;align-items:end}
+h1{font:700 clamp(32px,4.4vw,50px)/1.05 "Archivo Narrow",sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.lede{margin:0;color:var(--soft);max-width:60ch}
+.lede b{color:var(--ink)}
+.tally{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:14px 16px}
+.tally h2{font:700 15px/1.2 "Archivo Narrow",sans-serif;margin:0 0 8px}
+.stack{display:flex;height:16px;border-radius:3px;overflow:hidden;background:var(--bar)}
+.stack span{display:block;height:100%}
+.keys{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:13px;color:var(--soft)}
+.keys i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.big{font:700 34px/1 "Archivo Narrow",sans-serif}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.figs div{font-size:13px;color:var(--soft)}
+.tabs{display:flex;gap:4px;margin:22px 0 12px;border-bottom:2px solid var(--ink);flex-wrap:wrap}
+.tabs a{font:700 17px "Archivo Narrow",sans-serif;padding:8px 14px;color:var(--ink);text-decoration:none;border-radius:5px 5px 0 0}
+.tabs a[aria-current]{background:var(--ink);color:var(--bg)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.chip{font:inherit;font-size:14px;border:1px solid var(--rule);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select,input[type=search]{font:inherit;font-size:16px;border:1px solid var(--rule);background:var(--card);color:var(--ink);border-radius:6px;padding:6px 10px;min-height:38px}
+input[type=search]{width:min(260px,100%)}
+.board{display:grid;grid-template-columns:repeat(5,minmax(230px,1fr));gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.col{scroll-snap-align:start;background:color-mix(in srgb,var(--card) 70%,transparent);border:1px solid var(--rule);border-radius:6px;padding:10px;min-height:200px}
+.col h3{display:flex;justify-content:space-between;font:700 17px "Archivo Narrow",sans-serif;margin:0 0 8px;padding-bottom:6px;border-bottom:3px double var(--rule)}
+.card{background:var(--card);border:1px solid var(--rule);border-left:4px solid var(--sev);border-radius:4px;padding:9px 10px;margin-bottom:8px;animation:feed .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*22ms)}
+.card.Must{--sev:var(--must)}.card.Should{--sev:var(--should)}.card.Could{--sev:var(--could)}
+.card p{margin:4px 0 6px;font-size:14px;line-height:1.4}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--soft)}
+.id{font:700 13px "Courier Prime",monospace;color:var(--sev)}
+.done .id,.done p{text-decoration:line-through;text-decoration-color:var(--done)}
+.stamp{float:right;font:700 11px "Archivo Narrow",sans-serif;color:var(--sev);border:1.5px solid var(--sev);border-radius:3px;padding:0 4px;transform:rotate(-4deg)}
+@keyframes feed{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.card,.row{animation:none}}
+.list{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--rule)}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);font-size:14px;vertical-align:top}
+th{font:700 15px "Archivo Narrow",sans-serif;background:var(--bar)}
+td.n{white-space:nowrap}
+.row{animation:feed .4s both;animation-delay:calc(var(--i)*12ms)}
+.tick{width:18px;height:18px;border:1.5px solid var(--ink);border-radius:3px;display:inline-grid;place-items:center;font-size:13px}
+.map{display:grid;gap:14px}
+.epic{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:12px}
+.epic h3{font:700 20px/1.1 "Archivo Narrow",sans-serif;margin:0 0 6px}
+.feats{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.feat{border:1px solid var(--rule);border-radius:4px;padding:8px;background:var(--bg)}
+.feat b{font-size:14px}
+.prog{height:6px;background:var(--bar);border-radius:3px;margin:6px 0;overflow:hidden}
+.prog span{display:block;height:100%;background:var(--done)}
+.pills{display:flex;flex-wrap:wrap;gap:4px}
+.pills span{font:700 11.5px "Courier Prime",monospace;padding:1px 5px;border-radius:3px;border:1px solid var(--sev);color:var(--sev)}
+.pills .Must{--sev:var(--must)}.pills .Should{--sev:var(--should)}.pills .Could{--sev:var(--could)}
+.note{font-size:13px;color:var(--soft);margin-top:18px}
+.empty{color:var(--soft);font-size:14px;padding:8px}
+.site{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding-bottom:12px;border-bottom:3px double var(--rule);margin-bottom:22px}
+.brand{font:700 24px "Archivo Narrow",sans-serif;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:8px}
+.brand svg{width:26px;height:26px}
+.nav{display:flex;gap:2px;flex-wrap:wrap}
+.nav a{font:700 16px "Archivo Narrow",sans-serif;color:var(--ink);text-decoration:none;padding:7px 12px;border-radius:5px}
+.nav a[aria-current]{background:var(--ink);color:var(--bg)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+.hero h1{font-size:clamp(34px,4.8vw,56px)}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{font:700 16px "Archivo Narrow",sans-serif;text-decoration:none;padding:10px 16px;border-radius:5px;border:2px solid var(--ink);color:var(--ink);background:var(--card)}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.track{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:18px}
+.track h2{font:700 18px "Archivo Narrow",sans-serif;margin:0 0 12px}
+.stop{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;position:relative;padding-bottom:16px}
+.stop::before{content:"";position:absolute;left:13px;top:22px;bottom:0;width:3px;background:var(--rule)}
+.stop:last-child::before{display:none}
+.stop.ok::before{background:var(--done)}
+.dot{width:28px;height:28px;border-radius:50%;border:3px solid var(--rule);background:var(--bg);display:grid;place-items:center;font-size:13px;font-weight:700;position:relative;z-index:1}
+.ok .dot{background:var(--done);border-color:var(--done);color:var(--bg)}
+.now .dot{border-color:var(--must)}
+.stop b{display:block;font-size:15px}.stop small{color:var(--soft);font-size:13px}
+.pct{font:700 14px "Courier Prime",monospace;white-space:nowrap}
+.promises{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:28px}
+.promise{background:var(--card);border:1px solid var(--rule);border-top:4px solid var(--ink);border-radius:4px;padding:14px}
+.promise h3{font:700 19px "Archivo Narrow",sans-serif;margin:0 0 4px}
+.promise p{margin:0;font-size:14.5px;color:var(--soft)}
+.demos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.demo{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:14px;text-decoration:none;color:var(--ink);animation:feed .45s both;animation-delay:calc(var(--i)*60ms)}
+.demo:hover{border-color:var(--ink)}
+.win{height:100px;border:2px solid var(--ink);border-radius:5px;display:grid;grid-template-columns:30% 1fr;overflow:hidden;background:var(--bg)}
+.win i{background:var(--ink);opacity:.85}
+.win span{background:repeating-linear-gradient(180deg,var(--bar) 0 9px,transparent 9px 18px);border-left:2px solid var(--ink)}
+.demo h3{font:700 20px "Archivo Narrow",sans-serif;margin:0}
+.demo p{margin:4px 0 8px;font-size:14.5px}
+.state{font-size:12.5px;font-weight:700;border-radius:3px;padding:2px 6px;border:1.5px solid var(--done);color:var(--done)}
+.state.rev{border-color:var(--should);color:var(--should)}
+.lanes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.lane{background:color-mix(in srgb,var(--card) 70%,transparent);border:1px solid var(--rule);border-radius:6px;padding:12px}
+.lane h3{font:700 20px "Archivo Narrow",sans-serif;margin:0 0 2px}
+.lane>small{color:var(--soft);display:block;margin-bottom:10px}
+.rm{background:var(--card);border:1px solid var(--rule);border-radius:4px;padding:10px;margin-bottom:8px}
+.rm b{font-size:15px}
+h2.sec{font:700 28px/1.1 "Archivo Narrow",sans-serif;margin:0 0 6px}
+.sub{color:var(--soft);margin:0 0 18px;max-width:70ch}
+@media(max-width:900px){.lanes{grid-template-columns:repeat(2,minmax(0,1fr))}.demos{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}.promises{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.lanes{grid-template-columns:minmax(0,1fr)}.demo{grid-template-columns:minmax(0,1fr)}.win{height:70px}}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}.epic{grid-template-columns:minmax(0,1fr)}body::before,body::after{display:none}.wrap{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}}
+@media(max-width:600px){.stackt thead{display:none}.stackt tr{display:grid;padding-block:8px}.stackt td{display:flex;gap:10px;border:0;padding:3px 8px}.stackt td::before{content:attr(data-l);font-weight:700;min-width:5.5em}}
+.card.Feature{--sev:var(--done)}.card.Feature.flight{--sev:var(--should)}
+.kind{font:700 11px "Archivo Narrow",sans-serif;letter-spacing:.04em;text-transform:uppercase;margin-left:6px;padding:0 4px;border-radius:2px;background:var(--bar);color:var(--soft)}
+.kind.BG{background:var(--must);color:var(--card)}
+.kind.FT{background:var(--done);color:var(--card)}
+.figs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pills .Feature{--sev:var(--done)}.pills .flight{--sev:var(--should)}
+.pills .bug{border-style:dashed;border-width:1.5px}
+.counts{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--soft);margin-top:4px}
+.counts b{color:var(--ink)}
+.chips{display:inline-flex;flex-wrap:wrap;gap:6px}
+.shown{font-size:13.5px;color:var(--soft);flex-basis:100%}
+.sep{width:1px;height:28px;background:var(--rule);margin:0 4px}
+</style>
+
+<div class="wrap">
+  <header class="site">
+    <a class="brand" href="#home"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="3" width="22" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M2 10h22M2 16h22M10 3v20" stroke="currentColor" stroke-width="2"/></svg>TrueBalance</a>
+    <nav class="nav" aria-label="Site"><a href="#home" id="n-home">Home</a><a href="#demo" id="n-demo">Demo</a><a href="#board" id="n-board">Board</a><a href="#roadmap" id="n-roadmap">Roadmap</a></nav>
+  </header>
+  <section id="page"></section>
+  <section id="boardview">
+  <header class="top">
+    <div>
+      <h1>Features, bugs and tech debt</h1>
+      <p class="lede" id="lede">Loading the backlog file.</p>
+    </div>
+    <section class="tally" aria-label="Posting summary">
+      <div class="figs" id="figs"></div>
+      <div class="stack" id="stack" role="img"></div>
+      <div class="keys"><span><i style="background:var(--done)"></i>Done</span><span><i style="background:var(--should);opacity:.55"></i>In flight</span><span><i style="background:var(--must)"></i>Must open</span><span><i style="background:var(--should)"></i>Should open</span><span><i style="background:var(--could)"></i>Could open</span></div>
+    </section>
+  </header>
+
+  <nav class="tabs" aria-label="Views">
+    <a href="#board" id="t-board">Board</a><a href="#backlog" id="t-backlog">Backlog</a><a href="#map" id="t-map">Feature map</a>
+  </nav>
+
+  <div class="filters" role="group" aria-label="Filters">
+    <span class="chips" id="kinds"></span><span class="sep" aria-hidden="true"></span><span class="chips" id="sevs"></span>
+    <select id="seat" aria-label="Seat"><option value="">All seats</option><option>CPA</option><option>Bookkeeper</option><option>Architect</option><option>Known</option><option>Shipped</option><option>In flight</option></select>
+    <select id="epic" aria-label="Epic"><option value="">All epics</option></select>
+    <input type="search" id="q" placeholder="Search items" aria-label="Search items">
+    <button class="chip" type="button" id="clear" hidden>Clear filters</button>
+    <span class="shown" id="shown" aria-live="polite"></span>
+  </div>
+
+  <main id="view"></main>
+  </section>
+  <p class="note" id="note"></p>
+</div>
+
+<script type="text/plain" id="embedded"># TrueBalance backlog: epics, features, bugs and tech debt
+
+This file is the one source of truth for the whole product: shipped features, work in flight, bugs, and the tech debt the council found. The Pages site (Board, Feature map, Roadmap) reads it live. To check an item off, edit this file on GitHub: change `[ ]` to `[x]` and set the status to `Done`. To move a card, change its status.
+
+Line format (one item per line, fields split by ` | `):
+`- [ ] ID | Severity | Epic | Feature | Status | Seat | Gap | Evidence`
+
+- Kind is in the ID: `FT-` is a feature (shipped or in flight), `BG-` is a bug (broken today), `TD-` is tech debt (missing or weak, not broken).
+- Severity: `Feature` for FT items; for BG and TD items `Must` (wrong books, wrong tax output, data loss, PII leak, broken trust claim), `Should` (hit in a normal year), `Could` (polish).
+- Status: `Backlog`, `Ready`, `In progress`, `In review`, `Done`. A checked box always counts as Done.
+- Seat: for BG and TD items `CPA`, `Bookkeeper`, `Architect` or `Known` (raised in an earlier review); for FT items `Shipped` or `In flight`.
+- Evidence: a file and line, a PR, or `inferred` (read from what the code lacks, not from a run).
+- Source: council review of main `b2d9ce1`, Dec 4 2026 (three seats, clean context). IRS facts the council couldn't verify are written as questions marked `needs source`. Recordkeeping support only, not tax advice.
+
+## Epics and features
+
+Horizon drives the Roadmap page: `Now` (this release), `Next` (the CPA-ready release), `Later`.
+
+| Epic | Horizon | Features |
+|---|---|---|
+| E1 Trust and release | Now | F1.1 Screens inside the exe · F1.2 One store, encrypted · F1.3 Trust claims proven · F1.4 Release and supply chain · F1.5 Offline by default |
+| E2 Books and ledger | Next | F2.0 Double-entry core · F2.1 Reports screen · F2.2 Journal entries and reversals · F2.3 Accounts and registers · F2.4 Splits, transfers, opening balances · F2.5 Home that shows what needs you · F2.6 Posting fixes · F2.7 Setup and lock |
+| E3 Year end, CPA ready | Next | F3.1 Close the year · F3.2 Carry balances forward · F3.3 CPA packet fixes · F3.4 Audit trail and retention |
+| E4 Tax detail | Next | F4.1 S-corp owner pay and shareholders · F4.2 Charts and tax lines · F4.3 1099 rules · F4.4 Mileage and receipts · F4.5 Assets, home office, sales tax, inventory |
+| E5 Papers and daily flow | Later | F5.1 Navigation and labels · F5.2 Faster sorting · F5.3 Household use · F5.4 Paper intake · F5.5 Statement import |
+| E6 Quality and docs | Now | F6.1 Tests that match the product · F6.2 Docs that match main · F6.3 Agent workflows · F6.5 App foundations |
+| E7 Scope decisions | Later | F7.1 Invoices and bills (owner decides) |
+| E8 Privacy and vault | Now | F8.1 Masking · F8.2 Masking and vault hygiene · F8.3 Encrypted vault · F8.4 Backups and restore |
+
+## Features (shipped and in flight)
+
+- [x] FT-001 | Feature | E6 Quality and docs | F6.1 Tests that match the product | Done | Shipped | Baseline backend tests and CI gate | PR 13, Nov 24
+- [x] FT-002 | Feature | E2 Books and ledger | F2.0 Double-entry core | Done | Shipped | Migrations and starter charts for household, Schedule C and 1120-S | PR 23, Nov 24
+- [x] FT-003 | Feature | E2 Books and ledger | F2.0 Double-entry core | Done | Shipped | Double-entry ledger: balanced posting, locked posted entries, reversals, period lock | PR 28, Nov 25
+- [x] FT-004 | Feature | E1 Trust and release | F1.3 Trust claims proven | Done | Shipped | Security hardening: loopback only, safe uploads, no secrets in code | PR 30, Nov 25
+- [x] FT-005 | Feature | E6 Quality and docs | F6.2 Docs that match main | Done | Shipped | Code wiki agents read before the code | PR 31, Nov 26
+- [x] FT-006 | Feature | E1 Trust and release | F1.5 Offline by default | Done | Shipped | Ports and adapters with a network-off gate, default deny | PR 44, Nov 26
+- [x] FT-007 | Feature | E8 Privacy and vault | F8.1 Masking | Done | Shipped | PII masking core runs before statement import | PR 45, Nov 26
+- [x] FT-008 | Feature | E5 Papers and daily flow | F5.5 Statement import | Done | Shipped | Staged statement import with review before posting | PR 46, Nov 27
+- [x] FT-009 | Feature | E5 Papers and daily flow | F5.5 Statement import | Done | Shipped | Bank sign layout confirmed once; card balances read as owed; discard a wrong batch | PRs 47-49, Nov 27
+- [x] FT-010 | Feature | E4 Tax detail | F4.2 Charts and tax lines | Done | Shipped | Versioned tax maps with tax line IDs on accounts | PR 50, Nov 27
+- [x] FT-011 | Feature | E8 Privacy and vault | F8.1 Masking | Done | Shipped | Card, birth date, address, phone and email detectors; memos masked | PRs 51, 53, 54, Nov 27
+- [x] FT-012 | Feature | E8 Privacy and vault | F8.3 Encrypted vault | Done | Shipped | Uploads encrypted at rest; wrapped data key; recovery code for a lost passphrase | PRs 52, 56, 61, Nov 27
+- [x] FT-013 | Feature | E6 Quality and docs | F6.5 App foundations | Done | Shipped | App shell with self-registering feature folders, endpoint modules, tooling upgrade | PRs 55, 62, 64, Nov 27-30
+- [x] FT-014 | Feature | E2 Books and ledger | F2.7 Setup and lock | Done | Shipped | Open TrueBalance safely and set up books (M1) | PR 67, Dec 2
+- [x] FT-015 | Feature | E3 Year end, CPA ready | F3.3 CPA packet fixes | Done | Shipped | Ledger reports and the CPA packet export (API) | PR 70, Dec 2
+- [x] FT-016 | Feature | E5 Papers and daily flow | F5.4 Paper intake | Done | Shipped | Bring in papers, privacy check, sort and post (M3) | PR 71, Dec 2
+- [x] FT-017 | Feature | E2 Books and ledger | F2.7 Setup and lock | Done | Shipped | Lock your books with a passphrase (M2) | PR 73, Dec 2
+- [x] FT-018 | Feature | E4 Tax detail | F4.3 1099 rules | Done | Shipped | 1099 vendors with sealed tax IDs (M2) | PR 73, Dec 2
+- [x] FT-019 | Feature | E1 Trust and release | F1.4 Release and supply chain | Done | Shipped | One Windows app: TrueBalance.exe with the screens in WebView2 (M4) | PR 74, Dec 2
+- [x] FT-020 | Feature | E3 Year end, CPA ready | F3.3 CPA packet fixes | Done | Shipped | CSV cells can't run as spreadsheet formulas | PR 75, Dec 2
+- [x] FT-021 | Feature | E5 Papers and daily flow | F5.4 Paper intake | Done | Shipped | Paper inbox with templates for PDF, Word, web, text and CSV; modern app window (M5) | PR 76, Dec 2
+- [x] FT-022 | Feature | E4 Tax detail | F4.4 Mileage and receipts | Done | Shipped | Trip logs, expense reports and receipts (M6) | PR 77, Dec 3
+- [x] FT-023 | Feature | E1 Trust and release | F1.3 Trust claims proven | Done | Shipped | Network attempts list in Settings (M7) | PR 78, Dec 3
+- [x] FT-024 | Feature | E4 Tax detail | F4.3 1099 rules | Done | Shipped | 1099 vendor summary with linked payments (M7) | PR 78, Dec 3
+- [x] FT-025 | Feature | E2 Books and ledger | F2.6 Posting fixes | Done | Shipped | Ledger cleanups and vendor picker in Sort and post (M7) | PR 78, Dec 3
+- [ ] FT-026 | Feature | E8 Privacy and vault | F8.4 Backups and restore | In progress | In flight | Sealed backups to any folder, safe restore, new-computer restore, guard for filed months (M8) | PR 79, fix round
+- [x] FT-027 | Feature | E6 Quality and docs | F6.2 Docs that match main | Done | Shipped | Pages site: home, screen demos, one board for features, bugs and tech debt, roadmap | Pages site PR, Dec 4
+
+## Bugs
+
+Something that is broken today: the app does the wrong thing, or a screen says one thing and does another.
+
+- [ ] BG-001 | Must | E1 Trust and release | F1.1 Screens inside the exe | Backlog | Architect | CI uploads only TrueBalance.exe, but the screens are loose wwwroot files beside it; a downloaded exe likely opens with no screens, and the CI self-test passes because it runs in the publish folder | .github/workflows/ci.yml:100-128; OfflineCPA/src/Desktop/Desktop.csproj:33 (inferred, not run) (was TD-001)
+- [ ] BG-002 | Must | E1 Trust and release | F1.2 One store, encrypted | Backlog | Architect | Desktop mode still loads .env and honors ConnectionStrings:DefaultConnection, so a stray setting quietly switches the books to unencrypted Postgres | OfflineCPA/src/Backend/Hosting/BackendHost.cs:40,215-221 (was TD-002)
+- [ ] BG-003 | Must | E1 Trust and release | F1.3 Trust claims proven | Backlog | Architect | desktop.log writes ex.Message without the PII masker, breaking the masked-logs claim | OfflineCPA/src/Desktop/AppLog.cs (was TD-004)
+- [ ] BG-004 | Must | E2 Books and ledger | F2.4 Splits, transfers, opening balances | Backlog | Bookkeeper | Transfers between own accounts and card payments post twice when both statements are imported, because duplicates are checked per account only | OfflineCPA/src/Application/Imports/ImportUseCases.cs:72-76 (was TD-008)
+- [ ] BG-005 | Must | E2 Books and ledger | F2.6 Posting fixes | Backlog | Bookkeeper | The Expenses Purpose box has a value but no onChange, so typing does nothing and expenses that need a purpose can never post | OfflineCPA/frontend/src/features/expenses/ExpensesScreen.tsx:226-232 (was TD-011)
+- [ ] BG-006 | Must | E3 Year end, CPA ready | F3.3 CPA packet fixes | Backlog | Known | A filed 1099 summary can change after filing (later-year reversal, link changes in locked periods, no generated date) | cpa-review-2026-12-03 item 3 (was TD-015)
+- [ ] BG-007 | Should | E3 Year end, CPA ready | F3.3 CPA packet fixes | Backlog | Known | Tax-line summary shows meals at 100% vs line 24b at 50%, wrong total, ignores the year asked for | cpa-review-2026-12-03 item 6 (was TD-036)
+- [ ] BG-008 | Should | E2 Books and ledger | F2.4 Splits, transfers, opening balances | Backlog | Bookkeeper | With no balance column, the Ledger's Balance runs from zero, not the account's real balance | features/imports/SortScreen.tsx (was TD-028)
+- [ ] BG-009 | Should | E3 Year end, CPA ready | F3.4 Audit trail and retention | Backlog | CPA | Expense changes and new trips write no audit row, and no screen shows the audit log | inferred (was TD-029)
+- [ ] BG-010 | Should | E3 Year end, CPA ready | F3.4 Audit trail and retention | Backlog | CPA | Purge-originals deletes every year's originals at once, with no per-year purge and no check for linked receipts | vault/purge-originals (was TD-030)
+- [ ] BG-011 | Should | E5 Papers and daily flow | F5.1 Navigation and labels | Backlog | Bookkeeper | Esc anywhere jumps back a screen, even while typing, so a half-typed form is lost | shell/Shell.tsx:85 (was TD-047)
+- [ ] BG-012 | Should | E5 Papers and daily flow | F5.1 Navigation and labels | Backlog | Bookkeeper | Year pickers follow the computer clock, not the books' tax year | features/mileage; features/vendors (was TD-053)
+- [ ] BG-013 | Could | E5 Papers and daily flow | F5.1 Navigation and labels | Backlog | Bookkeeper | The duplicate flag says "Same as the row above?" but means a match from an earlier import; posted expenses show "picked" | features/imports; features/expenses (was TD-070)
+- [ ] BG-014 | Could | E5 Papers and daily flow | F5.1 Navigation and labels | Backlog | Bookkeeper | When the account list fails to load, the error is swallowed and the dropdown is just empty | features/expenses; features/papers (was TD-071)
+
+## Tech debt
+
+Missing screens, missing features, weak tests and stale docs: nothing is broken, but a user or CPA will hit it.
+
+- [ ] TD-003 | Must | E1 Trust and release | F1.3 Trust claims proven | Backlog | Architect | Trust page says deleting the data folder and exe removes everything, but single-file self-extract unpacks native libraries under %TEMP% | docs/trust.md; Desktop.csproj IncludeNativeLibrariesForSelfExtract [Moderate 1/1, Microsoft docs]
+- [ ] TD-005 | Must | E2 Books and ledger | F2.1 Reports screen | Backlog | CPA, Bookkeeper, Architect | No screen shows P&L, balance sheet, trial balance or GL, and no button builds the CPA packet; both exist only as API routes | frontend/src has no reports or cpa-packet call
+- [ ] TD-006 | Must | E2 Books and ledger | F2.2 Journal entries and reversals | Backlog | CPA, Bookkeeper | No screen posts a manual or adjusting journal entry (depreciation, accruals, payroll, owner contributions, corrections) | ledger/entries API only
+- [ ] TD-007 | Must | E2 Books and ledger | F2.2 Journal entries and reversals | Backlog | Bookkeeper | A posted mistake can't be reversed from the app, though the Ledger screen tells the user a correction adds a reversing entry | ledger/entries/{id}/reverse API only
+- [ ] TD-009 | Must | E2 Books and ledger | F2.4 Splits, transfers, opening balances | Backlog | CPA | No opening-balance step, so a business that switches mid-year starts cash, loans and equity at zero | inferred
+- [ ] TD-010 | Must | E2 Books and ledger | F2.4 Splits, transfers, opening balances | Backlog | CPA, Bookkeeper | An imported row or expense posts to one category only; loan payments, mixed receipts and payroll deposits can't be split | inferred
+- [ ] TD-012 | Must | E4 Tax detail | F4.1 S-corp owner pay and shareholders | Backlog | CPA | No payroll records: no withholding or payroll-tax liability accounts, no gross-to-net, so owner pay gets booked net | inferred
+- [ ] TD-013 | Must | E3 Year end, CPA ready | F3.1 Close the year | Backlog | Known | No way to close a year: no period created outside tests, no lock screen, lock state not shown | cpa-review-2026-12-03 item 1
+- [ ] TD-014 | Must | E3 Year end, CPA ready | F3.2 Carry balances forward | Backlog | Known | Balance sheet and trial balance use one year only: no carry-forward, prior years' net income or opening column | cpa-review-2026-12-03 item 2
+- [ ] TD-016 | Must | E4 Tax detail | F4.2 Charts and tax lines | Backlog | Known | Charts of accounts are incomplete and can't be extended (S-corp distributions, shareholder loans; Schedule C lines, credit card, fixed assets, owner draws; no Add account) | cpa-review-2026-12-03 item 4
+- [ ] TD-018 | Should | E1 Trust and release | F1.3 Trust claims proven | Backlog | Architect | Does WebView2 reach Microsoft by default (reputation checks, runtime updates)? needs source; turn its services off or say so in the trust page | OfflineCPA/src/Desktop/MainForm.cs
+- [ ] TD-019 | Should | E1 Trust and release | F1.3 Trust claims proven | Backlog | Architect | The socket sentinel returns early on Windows and the desktop app makes raw HttpClients outside the network gate | Infrastructure/Networking; Desktop
+- [ ] TD-020 | Should | E1 Trust and release | F1.4 Release and supply chain | Backlog | Architect, Known | No version number, changelog, release workflow or checksum file; the exe is unsigned | Desktop.csproj; frontend package.json 0.0.0
+- [ ] TD-021 | Should | E1 Trust and release | F1.4 Release and supply chain | Backlog | Architect | No NuGet lock files, Actions pinned by tag not SHA, signing password passed on the command line | .github/workflows/ci.yml
+- [ ] TD-022 | Should | E1 Trust and release | F1.4 Release and supply chain | Backlog | Architect | Swashbuckle ships in the Release exe; a prerelease PdfPig parses untrusted PDFs; Dependabot backlog open | Backend.csproj; Infrastructure.csproj
+- [ ] TD-023 | Should | E1 Trust and release | F1.2 One store, encrypted | Backlog | Architect | The Postgres prototype keeps its own migration set beside SQLite, so every schema change is written twice | Infrastructure/Migrations
+- [ ] TD-024 | Should | E1 Trust and release | F1.3 Trust claims proven | Backlog | Architect | No crash handlers in the desktop app, so an error shows the default .NET dialog | OfflineCPA/src/Desktop/Program.cs
+- [ ] TD-025 | Should | E2 Books and ledger | F2.3 Accounts and registers | Backlog | Bookkeeper | No screen lists accounts with balances or shows a register per account | inferred
+- [ ] TD-026 | Should | E2 Books and ledger | F2.3 Accounts and registers | Backlog | Bookkeeper | Posted entries can't be searched or filtered by date, payee, amount or account | GET transactions has no screen
+- [ ] TD-027 | Should | E2 Books and ledger | F2.5 Home that shows what needs you · F2.6 Posting fixes | Backlog | Bookkeeper | Home is a list of links with no first-run guide and no needs-attention counts | features/home/Home.tsx
+- [ ] TD-031 | Should | E3 Year end, CPA ready | F3.3 CPA packet fixes | Backlog | CPA | A journal entry has no reference or source-document field; the GL export shows a GUID only | inferred
+- [ ] TD-032 | Should | E3 Year end, CPA ready | F3.3 CPA packet fixes | Backlog | CPA | Reports run Jan 1 to Dec 31 only: no month or quarter ranges, no fiscal year | reports/{name}
+- [ ] TD-033 | Should | E3 Year end, CPA ready | F3.3 CPA packet fixes | Backlog | CPA | Setup never asks cash or accrual basis and no report states it; do Schedule C line F and 1120-S Schedule B ask for it? needs source | features/setup
+- [ ] TD-034 | Should | E3 Year end, CPA ready | F3.3 CPA packet fixes | Backlog | CPA | Nothing tracks book-to-tax differences or AAA; are Schedules M-1 and M-2 needed for this filer size? needs source | inferred
+- [ ] TD-035 | Should | E3 Year end, CPA ready | F3.3 CPA packet fixes | Backlog | Known | CPA packet: README lacks periods and locks, no event-log CSV, GL lacks status and reversal columns, XLSX cells as text, receipts index, unreconciled warning on every account | cpa-review-2026-12-03 item 10
+- [ ] TD-037 | Should | E4 Tax detail | F4.1 S-corp owner pay and shareholders | Backlog | CPA | No shareholder register (ownership percent, basis, distributions per shareholder) for K-1s | inferred
+- [ ] TD-038 | Should | E4 Tax detail | F4.1 S-corp owner pay and shareholders | Backlog | CPA | Estimated tax payments can't be tagged with date, quarter and amount | inferred
+- [ ] TD-039 | Should | E4 Tax detail | F4.5 Assets, home office, sales tax, inventory | Backlog | CPA | No fixed-asset register (placed in service, cost, business use, method, disposal) for Form 4562 | inferred
+- [ ] TD-040 | Should | E4 Tax detail | F4.5 Assets, home office, sales tax, inventory | Backlog | CPA | No home office inputs and no accountable-plan reimbursement report | inferred
+- [ ] TD-041 | Should | E4 Tax detail | F4.5 Assets, home office, sales tax, inventory | Backlog | CPA | No sales-tax payable account, so deposits that include sales tax inflate gross receipts | tax-maps
+- [ ] TD-042 | Should | E4 Tax detail | F4.5 Assets, home office, sales tax, inventory | Backlog | CPA | No inventory account, so beginning and ending inventory for COGS can't be kept | tax-maps/1120s-2026.json
+- [ ] TD-043 | Should | E4 Tax detail | F4.3 1099 rules | Backlog | CPA | No place to record 1099s the business receives (NEC, MISC, K, INT) or check them against gross receipts | features/papers
+- [ ] TD-044 | Should | E4 Tax detail | F4.3 1099 rules | Backlog | Known | 1099 rules: entity type, attorney flag, payment kind; count expense or COGS debits only; exempt corporations except attorneys | cpa-review-2026-12-03 item 7
+- [ ] TD-045 | Should | E4 Tax detail | F4.3 1099 rules | Backlog | Known | Vendor full tax ID is stored sealed but never opened (owner's call: drop it or add an audited reveal); no W-9 received date | cpa-review-2026-12-03 item 8
+- [ ] TD-046 | Should | E4 Tax detail | F4.4 Mileage and receipts | Backlog | Known | Mileage: trip types, vehicle placed-in-service date, business miles by rate window (2026: 72.5 cents to Jun 30, 76 cents from Jul 1) | cpa-review-2026-12-03 item 9 [Moderate 1/1]
+- [ ] TD-048 | Should | E5 Papers and daily flow | F5.2 Faster sorting | Backlog | Bookkeeper | Each row needs its own Post click; no post-all with suggested category or bulk category | features/imports/SortScreen.tsx
+- [ ] TD-049 | Should | E5 Papers and daily flow | F5.1 Navigation and labels | Backlog | Bookkeeper | Two step systems disagree ("Step 3 of 6" on screens vs 8 step pills in the shell) | shell/Shell.tsx; screens
+- [ ] TD-050 | Should | E5 Papers and daily flow | F5.1 Navigation and labels | Backlog | Bookkeeper | The "Ledger" menu item opens a statement-sorting screen titled Sort and post | features/imports/route.tsx
+- [ ] TD-051 | Should | E5 Papers and daily flow | F5.4 Paper intake | Backlog | Bookkeeper | The folder screen says it reads W-2s and W-9s, but the Paper inbox disables tax forms and no step takes them | features/intake; features/papers
+- [ ] TD-052 | Should | E5 Papers and daily flow | F5.2 Faster sorting | Backlog | Bookkeeper | A batch shows only "CSV, staged", with no file name, account, dates or posted counts | features/imports/SortScreen.tsx
+- [ ] TD-054 | Should | E5 Papers and daily flow | F5.2 Faster sorting | Backlog | Bookkeeper | "Business card" posts with no card account picked, so two cards can't be told apart | features/expenses
+- [ ] TD-055 | Should | E5 Papers and daily flow | F5.3 Household use | Backlog | Bookkeeper | Household books are forced through business purpose and 1099 steps | features/expenses; shell
+- [ ] TD-056 | Should | E5 Papers and daily flow | F5.1 Navigation and labels | Backlog | Bookkeeper | Raw code names on screens (SignedReversed, DebitCredit, trip-log) and a color-only stage bar | features/papers; features/templates
+- [ ] TD-057 | Should | E6 Quality and docs | F6.1 Tests that match the product | Backlog | Architect | No end-to-end test drives the packaged exe through setup, unlock, import, post and export | inferred
+- [ ] TD-058 | Should | E6 Quality and docs | F6.1 Tests that match the product | Backlog | Architect | Windows-only tests return early on Linux and pass; the Windows job checks a hard-coded floor of 473 tests | .github/workflows/ci.yml
+- [ ] TD-059 | Should | E6 Quality and docs | F6.1 Tests that match the product | Backlog | Architect | Trust claims are still tagged Inferred and several point to a file, not a test | docs/trust.md
+- [ ] TD-060 | Should | E6 Quality and docs | F6.1 Tests that match the product | Backlog | Architect | Home has no test, Templates one, Folder, Privacy and Mileage two; few test locked-books and server-error states | frontend tests
+- [ ] TD-061 | Should | E6 Quality and docs | F6.1 Tests that match the product | Backlog | Architect | No accessibility testing (no axe, no keyboard or screen-reader checks) | frontend tests
+- [ ] TD-062 | Should | E6 Quality and docs | F6.2 Docs that match main | Backlog | Architect | README says the Windows app is not merged and points to a 14-day PR artifact | README.md
+- [ ] TD-063 | Should | E6 Quality and docs | F6.2 Docs that match main | Backlog | Architect | walkthrough.md describes the November Postgres prototype | OfflineCPA/walkthrough.md
+- [ ] TD-064 | Should | E6 Quality and docs | F6.2 Docs that match main | Backlog | Architect | AGENTS.md repo state is frozen at Nov 25 (main 18db3df, PR 26) | AGENTS.md
+- [x] TD-065 | Should | E6 Quality and docs | F6.2 Docs that match main | Done | Architect | Feature board and product backlog still describe Nov 25; this file replaces them | docs/roadmap/feature-board.md; docs/backlog/product-backlog.md
+- [ ] TD-077 | Should | E6 Quality and docs | F6.2 Docs that match main | Backlog | Architect | README calls TrueBalance open source, but the repo has no LICENSE file, so nobody may legally reuse the code | repo root, Dec 4
+- [ ] TD-066 | Should | E6 Quality and docs | F6.3 Agent workflows | Backlog | Architect | .agent has no offline, crypto and double-entry pre-merge review, verification run, repo audit or lessons log | .agent/workflows
+- [ ] TD-067 | Should | E8 Privacy and vault | F8.2 Masking and vault hygiene | Backlog | Known | The masker has no person-name detector, so names show unmasked app-wide | Later list
+- [ ] TD-068 | Should | E8 Privacy and vault | F8.2 Masking and vault hygiene | Backlog | Known | Old plain files in processed/ are not cleaned; no data-key rotation | Later list
+- [ ] TD-069 | Should | E2 Books and ledger | F2.4 Splits, transfers, opening balances | Backlog | Known | No reconciliation to a statement's ending balance (planned Release 3) | roadmap
+- [ ] TD-072 | Could | E5 Papers and daily flow | F5.2 Faster sorting | Backlog | Bookkeeper | Auto-categorize is an invisible last-used-category rule; no rules screen, no recurring entries | inferred
+- [ ] TD-073 | Could | E4 Tax detail | F4.4 Mileage and receipts | Backlog | CPA | Receipt kept is a yes or no with no warning for lodging or larger expenses; does Pub 463 set a receipt threshold? needs source | features/expenses
+- [ ] TD-074 | Could | E6 Quality and docs | F6.2 Docs that match main | Backlog | Architect | Leftover prototype docs sit next to the code (architecture_research, implementation_plan, task, docs/roadmap) | OfflineCPA/*.md
+- [ ] TD-075 | Could | E8 Privacy and vault | F8.2 Masking and vault hygiene | Backlog | Architect, Known | desktop.log has no size cap or rotation; ADDR fingerprint should use normalized text; README overstates masking | Desktop/AppLog.cs; Later list
+- [ ] TD-076 | Could | E7 Scope decisions | F7.1 Invoices and bills (owner decides) | Backlog | CPA, Bookkeeper | No customers, invoices, bills or aging; council suggests saying in the docs that cash-basis books are the scope for now | inferred
+</script>
+<script>
+{
+const STATUSES=['Backlog','Ready','In progress','In review','Done'];
+const SEVS=['Must','Should','Could'];
+const KINDS={FT:'Features',BG:'Bugs',TD:'Tech debt'};
+const KIND1={FT:'Feature',BG:'Bug',TD:'Debt'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const state={kind:new Set(),sev:new Set(),seat:'',epic:'',q:'',items:[],epics:[]};
+const isDone=i=>i.status==='Done', isOpen=i=>!isDone(i);
+const of=(k,l=state.items)=>l.filter(i=>i.kind===k);
+
+function parse(md){
+  const items=[],epics=[];
+  for(const line of md.split(/\r?\n/)){
+    const e=line.match(/^\|\s*(E\d+ [^|]+?)\s*\|\s*(Now|Next|Later)\s*\|\s*([^|]+?)\s*\|\s*$/);
+    if(e){epics.push({name:e[1],horizon:e[2],feats:e[3].split(' · ').map(s=>s.trim())});continue;}
+    const m=line.match(/^- \[( |x|X)\] (.+)$/);
+    if(!m) continue;
+    const f=m[2].split(' | ').map(s=>s.trim());
+    const k=(f[0]||'').match(/^(FT|BG|TD)-\d+$/);
+    if(f.length<8||!k) continue;
+    const kind=k[1],checked=m[1]!==' ';
+    const status=checked?'Done':(STATUSES.includes(f[4])?f[4]:'Backlog');
+    const sev=kind==='FT'?'Feature':(SEVS.includes(f[1])?f[1]:'Could');
+    items.push({id:f[0],kind,sev,epic:f[2],feat:f[3],status,seat:f[5],gap:f[6],ev:f.slice(7).join(' | ')});
+  }
+  return {items,epics};
+}
+
+function visible(){
+  const q=state.q.toLowerCase();
+  const k=state.kind,s=state.sev;
+  return state.items.filter(i=>(!k.size||k.has(i.kind))&&(!s.size||(i.kind==='FT'?k.has('FT'):s.has(i.sev)))&&(!state.seat||i.seat.includes(state.seat))&&(!state.epic||i.epic===state.epic)&&(!q||(i.id+' '+i.gap+' '+i.feat+' '+i.ev).toLowerCase().includes(q)));
+}
+const openSev=(s,l=state.items)=>l.filter(i=>i.kind!=='FT'&&i.sev===s&&isOpen(i)).length;
+
+function tally(){
+  const all=state.items,ft=of('FT'),shipped=ft.filter(isDone).length,flight=ft.filter(isOpen).length;
+  const bugs=of('BG').filter(isOpen).length,debt=of('TD').filter(isOpen).length,must=openSev('Must');
+  const fixed=all.filter(i=>i.kind!=='FT'&&isDone(i)).length;
+  document.getElementById('lede').innerHTML=`<b>${shipped} features shipped, ${flight} in flight.</b> ${bugs} bugs and ${debt} tech-debt items are open, <b>${must} of them Must</b>. Every line comes from one backlog file: check one off there and this page follows.`;
+  document.getElementById('figs').innerHTML=`<div><span class="big" style="color:var(--done)">${shipped}</span><br>shipped</div><div><span class="big" style="color:var(--should)">${flight}</span><br>in flight</div><div><span class="big" style="color:var(--must)">${bugs}</span><br>bugs open</div><div><span class="big">${debt}</span><br>debt open</div>`;
+  const parts=[['done',shipped+fixed,1],['should',flight,.55],['must',must,1],['should',openSev('Should'),1],['could',openSev('Could'),1]];
+  const st=document.getElementById('stack');
+  st.innerHTML=parts.map(([k,n,o])=>`<span style="width:${all.length?n/all.length*100:0}%;background:var(--${k});opacity:${o}"></span>`).join('');
+  st.setAttribute('aria-label',`${shipped+fixed} done, ${flight} in flight, ${must} Must open, ${openSev('Should')} Should open, ${openSev('Could')} Could open`);
+}
+
+const stampOf=i=>i.kind==='FT'?(isDone(i)?'Shipped':'In flight'):i.sev;
+const cls=i=>`${i.sev}${i.kind==='FT'&&isOpen(i)?' flight':''}`;
+const card=(i,n)=>`<article class="card ${cls(i)}${isDone(i)&&i.kind!=='FT'?' done':''}" style="--i:${n}"><span class="stamp">${esc(stampOf(i))}</span><span class="id">${esc(i.id)}</span><span class="kind ${i.kind}">${KIND1[i.kind]}</span><p>${esc(i.gap)}</p><div class="meta"><span>${esc(i.feat)}</span><span>${esc(i.kind==='FT'?i.ev:i.seat)}</span></div></article>`;
+
+function board(list){
+  return `<div class="board">${STATUSES.map(s=>{const c=list.filter(i=>i.status===s);return `<section class="col" aria-label="${s}"><h3><span>${s}</span><span>${c.length}</span></h3>${c.map(card).join('')||'<div class="empty">Nothing here.</div>'}</section>`}).join('')}</div>`;
+}
+
+function backlog(list){
+  const rows=list.map((i,n)=>`<tr class="row" style="--i:${n}"><td data-l="Done"><span class="tick" aria-label="${isDone(i)?'done':'open'}">${isDone(i)?'✓':''}</span></td><td class="n" data-l="ID"><span class="id" style="--sev:var(--${i.kind==='FT'?(isDone(i)?'done':'should'):i.sev.toLowerCase()})">${esc(i.id)}</span></td><td data-l="Kind">${KIND1[i.kind]}</td><td data-l="Severity">${esc(stampOf(i))}</td><td data-l="Item">${esc(i.gap)}</td><td data-l="Feature">${esc(i.feat)}</td><td data-l="Status">${esc(i.status)}</td><td data-l="Source">${esc(i.kind==='FT'?i.ev:i.seat)}</td></tr>`).join('');
+  return `<div class="list"><table class="stackt"><thead><tr><th></th><th>ID</th><th>Kind</th><th>Severity</th><th>Item</th><th>Feature</th><th>Status</th><th>Source</th></tr></thead><tbody>${rows||'<tr><td colspan="8">No items match.</td></tr>'}</tbody></table></div>`;
+}
+
+function counts(l){
+  const ft=of('FT',l);
+  return `<div class="counts"><span><b>${ft.filter(isDone).length}</b> shipped</span><span><b>${ft.filter(isOpen).length}</b> in flight</span><span><b>${of('BG',l).filter(isOpen).length}</b> bugs</span><span><b>${of('TD',l).filter(isOpen).length}</b> debt</span><span style="color:var(--must)"><b style="color:inherit">${openSev('Must',l)}</b> Must</span></div>`;
+}
+const pill=i=>`<span class="${i.kind==='FT'?(isDone(i)?'Feature':'flight'):i.sev}${i.kind==='BG'?' bug':''}" title="${esc(KIND1[i.kind]+': '+i.gap)}">${esc(i.id)}</span>`;
+const pct=l=>l.length?l.filter(isDone).length/l.length*100:0;
+
+function map(list){
+  const names=state.epics.length?state.epics.map(e=>e.name):[...new Set(state.items.map(i=>i.epic))];
+  return `<div class="map">${names.map(e=>{const ei=list.filter(i=>i.epic===e);if(!ei.length)return '';const ep=state.epics.find(x=>x.name===e);
+    const order=ep?ep.feats:[];const feats=[...new Set([...order.filter(f=>ei.some(i=>i.feat.includes(f))),...ei.map(i=>i.feat)])].filter((f,ix,a)=>!a.some((g,j)=>j<ix&&f.includes(g)));
+    return `<section class="epic"><div><h3>${esc(e)}</h3><div class="meta">${ep?ep.horizon:''} · ${ei.filter(isDone).length} of ${ei.length} done</div><div class="prog"><span style="width:${pct(ei)}%"></span></div>${counts(ei)}</div><div class="feats">${feats.map(f=>{const fi=ei.filter(i=>i.feat.includes(f));return `<div class="feat"><b>${esc(f)}</b><div class="prog"><span style="width:${pct(fi)}%"></span></div><div class="pills">${fi.map(pill).join('')}</div></div>`}).join('')}</div></section>`}).join('')}</div>
+  <p class="note">Pill colors: green shipped, blue in flight, red Must, blue Should, grey Could. A dashed pill is a bug.</p>`;
+}
+
+/* ---- site pages ---- */
+function home(){
+  const ft=of('FT'),shipped=ft.filter(isDone).length,flight=ft.filter(isOpen);
+  const nowEp=state.epics.filter(e=>e.horizon==='Now').map(e=>e.name);
+  const nowOpen=state.items.filter(i=>i.kind!=='FT'&&nowEp.includes(i.epic)&&isOpen(i));
+  const nowMust=nowOpen.filter(i=>i.sev==='Must').length;
+  const stops=[
+    ['ok','Foundations','Double-entry ledger, masking, encrypted vault, statement import','PRs 13 to 64'],
+    ['ok','Release 1: the Windows app','Set up, lock, bring in papers, sort and post, one exe','M1 to M6'],
+    ['ok','Release 2: proof and 1099s','Network attempts list, 1099 summary, vendor picker','M7'],
+    [flight.length?'now':'ok','Backups and restore',flight.map(i=>i.gap).join('; ')||'Shipped',flight.length?'In review':'Done'],
+    ['','Next: trust and release fixes',`${nowOpen.length} open items in the Now epics, ${nowMust} Must`,'Now'],
+    ['','Then: CPA ready','Close the year, carry balances, reports and journal screens','Next']];
+  return `<div class="hero"><div><h1>Bookkeeping that stays on your computer.</h1><p class="lede">TrueBalance is a free Windows app for small businesses and households. By default your books live in one encrypted file on your own PC, the app is built to make no network calls unless you turn an integration on, and no AI reads your data. The open trust items are on the board.</p><p class="lede" style="margin-top:8px"><b>${shipped} features shipped</b>, ${flight.length} in flight, ${of('BG').filter(isOpen).length} bugs open.</p><div class="cta"><a class="btn primary" href="#demo">See the screens</a><a class="btn" href="#board">Open the board</a><a class="btn" href="#roadmap">Roadmap</a></div></div>
+  <section class="track" aria-label="Release track"><h2>Where it stands</h2>${stops.map((s,n)=>`<div class="stop ${s[0]}"><span class="dot">${s[0]==='ok'?'✓':n+1}</span><div><b>${esc(s[1])}</b><small>${esc(s[2])}</small></div><span class="pct">${esc(s[3])}</span></div>`).join('')}</section></div>
+  <div class="promises"><div class="promise"><h3>Offline by default</h3><p>No telemetry, no cloud. Settings lists the network attempts its gate blocked.</p></div><div class="promise"><h3>No AI on your data</h3><p>Sorting and masking are plain rules you can read. Nothing is sent to a model.</p></div><div class="promise"><h3>Built for your CPA</h3><p>Real double-entry books and a yearly packet export. Year close is next on the roadmap. Recordkeeping help, not tax advice.</p></div></div>`;
+}
+const DEMOS=[
+  ['demo/release1.html','Release 1: the Windows app','Set up books, lock with a passphrase, bring in papers, check privacy, sort and post.','Built','M1 to M4'],
+  ['demo/paper-intake.html','Paper inbox and trips','PDF, Word, web, text and CSV templates; trip logs, expense reports, receipts.','Built','M5 and M6'],
+  ['demo/release2.html','Release 2: proof and 1099s','Network attempts list, 1099 summary with linked payments, vendor picker.','Built','M7'],
+  ['demo/backups.html','Backups and restore','Sealed backups to any folder, safe restore, restore on a new computer.','In review','M8, PR 79']];
+function demo(){
+  return `<h2 class="sec">Screen demos</h2><p class="sub">The approved mockups for each release, as drawn before any code. Click one to open it full size.</p><div class="demos">${DEMOS.map((d,n)=>`<a class="demo" href="${d[0]}" style="--i:${n}"><div class="win" aria-hidden="true"><i></i><span></span></div><div><h3>${esc(d[1])}</h3><p>${esc(d[2])}</p><span class="state${d[3]==='Built'?'':' rev'}">${esc(d[3])}</span> <small style="color:var(--soft)">${esc(d[4])}</small></div></a>`).join('')}</div>`;
+}
+function roadmap(){
+  const ft=of('FT').filter(isDone);
+  const lane=h=>{const eps=state.epics.filter(e=>e.horizon===h);return `<section class="lane"><h3>${h}</h3><small>${h==='Now'?'This release':h==='Next'?'The CPA-ready release':'After that'}</small>${eps.map(e=>{const ei=state.items.filter(i=>i.epic===e.name);return `<div class="rm"><b>${esc(e.name)}</b><div class="prog"><span style="width:${pct(ei)}%"></span></div>${counts(ei)}</div>`}).join('')||'<div class="empty">Nothing yet.</div>'}</section>`};
+  const byEpic=[...new Set(ft.map(i=>i.epic))];
+  return `<h2 class="sec">Roadmap</h2><p class="sub">Shipped work on the left, then what comes now, next and later. Each epic shows its features, bugs and tech debt from the backlog file.</p><div class="lanes"><section class="lane"><h3>Shipped</h3><small>${ft.length} features on main</small>${byEpic.map(e=>`<div class="rm"><b>${esc(e)}</b><div class="pills" style="margin-top:6px">${ft.filter(i=>i.epic===e).map(pill).join('')}</div></div>`).join('')}</section>${['Now','Next','Later'].map(lane).join('')}</div>`;
+}
+
+const PAGES={home,demo,roadmap};
+function render(){
+  const v=(location.hash||'#home').slice(1);
+  const isBoard=['board','backlog','map'].includes(v);
+  const page=isBoard?'board':(PAGES[v]?v:'home');
+  for(const n of ['home','demo','board','roadmap']){const a=document.getElementById('n-'+n);if(n===page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
+  document.getElementById('boardview').hidden=!isBoard;
+  const pg=document.getElementById('page');pg.hidden=isBoard;
+  if(!isBoard){pg.innerHTML=PAGES[page]();return;}
+  for(const t of ['board','backlog','map']){const a=document.getElementById('t-'+t);if(t===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
+  const list=visible();
+  const any=state.kind.size||state.sev.size||state.seat||state.epic||state.q;
+  document.getElementById('shown').textContent=any?`Showing ${list.length} of ${state.items.length}`:`Showing all ${state.items.length}. Tap a chip to show only that kind or severity.`;
+  document.getElementById('clear').hidden=!any;
+  document.getElementById('view').innerHTML=v==='board'?board(list):v==='backlog'?backlog(list):map(list);
+}
+
+function chips(id,keys,label,set){
+  const el=document.getElementById(id);
+  el.innerHTML=keys.map(k=>`<button class="chip" type="button" data-k="${k}" aria-pressed="false">${label(k)}</button>`).join('');
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;if(set.has(k))set.delete(k);else set.add(k);b.setAttribute('aria-pressed',set.has(k));render();});
+}
+function filters(){
+  chips('kinds',Object.keys(KINDS),k=>KINDS[k],state.kind);
+  chips('sevs',SEVS,s=>s,state.sev);
+  const ep=document.getElementById('epic');
+  ep.innerHTML+=(state.epics.length?state.epics.map(e=>e.name):[...new Set(state.items.map(i=>i.epic))]).map(e=>`<option>${esc(e)}</option>`).join('');
+  ep.onchange=()=>{state.epic=ep.value;render();};
+  const seat=document.getElementById('seat');seat.onchange=()=>{state.seat=seat.value;render();};
+  const q=document.getElementById('q');q.oninput=()=>{state.q=q.value;render();};
+  document.getElementById('clear').onclick=()=>{state.kind.clear();state.sev.clear();state.seat='';state.epic='';state.q='';seat.value='';ep.value='';q.value='';document.querySelectorAll('.filters .chip').forEach(b=>b.setAttribute('aria-pressed','false'));render();};
+}
+
+async function load(){
+  let md=null,src='';
+  try{const r=await fetch('../backlog/backlog.md',{cache:'no-store'});if(r.ok){md=await r.text();src='docs/backlog/backlog.md on main';}}catch(e){}
+  let p=md?parse(md):{items:[],epics:[]};
+  if(!p.items.length){p=parse(document.getElementById('embedded').textContent);src='the copy embedded in this mockup (the live site reads docs/backlog/backlog.md)';}
+  state.items=p.items;state.epics=p.epics;
+  document.getElementById('note').textContent=`Read from ${src}. ${state.items.length} items in ${state.epics.length} epics. Dev and docs site only: the TrueBalance app itself is built to stay offline.`;
+  tally();filters();render();
+}
+addEventListener('hashchange',()=>{render();scrollTo(0,0);});
+load();
+}
+</script>

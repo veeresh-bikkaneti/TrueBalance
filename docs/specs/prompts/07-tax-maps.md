@@ -1,29 +1,52 @@
 # TrueBalance prompt 07: Tax category maps as versioned data, beyond S-corp
 
-Phase: P1 | Branch: `feat/tax-maps` | Token cap: 120k | Estimate: 80k | Max helper seats: 2
-Depends on: Prompt 03 merged.
+Phase: P1 | Branch: `feat/tax-maps` | Token cap: 120k | Estimate: 80k | Max helper seats: 2 (the reviewer counts as one)
+Depends on: 03 merged (on `main`; latest is `7cb49cf`, 2026-11-27). Runs at the same time as 06 (PII layer); see "Running beside 06".
 
-You are working in the TrueBalance repo. This prompt is self-contained. Do this one PR only.
+You are working in the TrueBalance repo. This prompt is self-contained. Do this one PR only. Backend only: add no UI.
 
-## Task
+## Why
 
-Replace the `TaxLineItem` enum with data so households, sole proprietors and S corporations all fit, and a new tax year is a data change.
+Tax lines are a C# enum, `TaxLineItem`, written for Form 1120-S only, and two of its lines are wrong. A household or a sole proprietor gets no tax lines at all, and a new tax year needs a code change.
 
-Scope:
-1. Versioned map files: `tax-maps/schedule-c-2026.json`, `tax-maps/1120s-2026.json`, `tax-maps/household.json` (categories only). Each account maps to a form line ID; maps carry source links.
-2. Verify every line from the current IRS form or instructions before writing it. Fix the 1120-S mapping: line 19 Energy Efficient Commercial Buildings Deduction, line 20 Other Deductions (travel and meals belong under Other Deductions). Schedule C Part II lines 8 through 27b. Tag each map file with source links and a confidence tag.
-3. Account flags: `IsMeals` (50% limit note for the CPA, cite IRS Pub 463), `Is1099Vendor` on vendors, mileage log fields (date, purpose, miles, start/end) for vehicle use.
-4. 1099 threshold as data per tax year (for 2026 payments sources report $2,000, inflation-adjusted after 2026; verify and tag), not a constant in code.
-5. Migration: map existing enum values to the new map IDs; remove the enum.
+## State of main (2026-11-27, `7cb49cf`)
 
-Acceptance criteria:
-- Test: every seeded account in each chart maps to a valid line in its map.
-- Test: changing the tax year swaps maps with no code change.
-- Map files validated by a JSON schema in CI.
+- `Domain/Enums/TaxLineItem.cs`: 1120-S lines 1a to 19 plus Schedule L lines, stored as an `int` column `Account.TaxFormLine`. It labels `OtherDeductions = 19`, `Travel = 20`, `Meals = 21`.
+- Seed charts in `OfflineCPA/src/Infrastructure/Seed/`: `s-corporation.json` (20 accounts with enum names), `sole-proprietor.json` (17 accounts, all `None`), `household.json` (15 accounts, all `None`, including a "Credit Card" liability). `JsonChartOfAccountsSeeder` parses the names with `Enum.TryParse`.
+- There is no vendor entity yet.
+- 182 to 183 tests pass (one key-store test skips on Windows).
 
-Out of scope: report rendering (08).
+## Read first, and nothing else until you need it
 
-## Context (read first)
+`AGENTS.md`, `wiki/index.md`, `wiki/entities/charts-of-accounts.md`, `wiki/entities/data-and-migrations.md`, `wiki/entities/ledger.md`.
+
+## Change
+
+1. **Versioned map files**: `tax-maps/schedule-c-2026.json`, `tax-maps/1120s-2026.json` and `tax-maps/household.json` (categories only). Each account maps to a form line ID, and each map file carries source links and a confidence tag. Validate the files with a JSON schema that CI runs.
+2. **Verify every line** against the current IRS form or instructions before writing it. Fix the 1120-S mapping: line 19 is the Energy Efficient Commercial Buildings Deduction and line 20 is Other Deductions, so travel and meals go under Other Deductions. Schedule C Part II covers lines 8 to 27b.
+3. **Give every seeded account a valid line**, including the sole-proprietor chart (Schedule C). Add a "Sales returns and allowances" account to the sole-proprietor chart (Schedule C line 2) and to the S-corporation chart (1120-S line 1b). 05b left this account to you: a customer refund posts there.
+4. **Account flag `IsMeals`** with a 50% limit note for the CPA (cite IRS Publication 463), and a **mileage log** entity (date, purpose, miles, start and end odometer) for vehicle use.
+5. **1099 threshold as data per tax year**, not a constant in code. For 2026 payments sources report $2,000, inflation-adjusted after 2026; verify and tag it. Do not add a vendor entity or a 1099 vendor flag: 08 adds vendors with their TIN.
+6. **One migration**, added last after all tests pass: map existing enum values to the new map IDs, then remove the enum.
+
+## Tests first (tdd): each failing once, then passing
+
+- every seeded account in each chart maps to a valid line in its map;
+- changing the tax year swaps maps with no code change;
+- the migration maps every old enum value present in the seeds to a map ID;
+- the schema check fails on a broken map file.
+
+Out of scope: report rendering and the CPA packet (08), vendors and 1099s (08).
+
+## Running beside 06 (ownership fences)
+
+06 runs at the same time on `feat/pii-layer`. To keep the two PRs apart:
+- **07 owns** `Account.cs`, `TaxLineItem.cs`, the seed charts, the chart seeder, `tax-maps/`, the CI schema step, `wiki/index.md`, `wiki/entities/charts-of-accounts.md`, `wiki/entities/data-and-migrations.md` and any new tax-maps wiki page. **07 has the only EF migration in the pair.**
+- **06 owns** everything under `Pii/`, the vault and upload code, the import use cases and importers, `docs/privacy.md` and the PII and import wiki pages. Do not edit them.
+- **Shared file:** `OfflineCPA/src/Backend/Program.cs`. Add your wiring as one contiguous block, or better, in a module class of your own. Touch no other line.
+- If 06 merges first and GitHub shows a conflict, make `feat/tax-maps-2` from the latest `main`, cherry-pick every commit except the migration, regenerate the migration, open a new draft PR that says it replaces the old one, and close the old one. No rebase, no force push, no `git merge`.
+
+## Background (from the 2026-11-19 review; many items are fixed on main now)
 
 Repo: github.com/veeresh-bikkaneti/TrueBalance (public). App code lives in `OfflineCPA/`: .NET 8 solution (`src/Domain`, `src/Application`, `src/Infrastructure`, `src/Backend` minimal API), Vite + React frontend (`frontend/`), docker-compose with Postgres 15. TrueBalance is a free, open-source, offline bookkeeping app for small businesses and households. It must balance books and produce reports a CPA can use to file taxes. It must never connect to the internet unless the user turns on an integration, and no AI model (local or remote) may ever receive raw PII.
 
@@ -46,10 +69,9 @@ Target architecture (all prompts build toward it):
 
 ## Budget (token economy)
 
-- Check the repo for an AGENTS.md (or similar) token budget. At the time of writing none exists. If one exists now, use whichever cap is stricter.
-- Cap and estimate for this prompt are in the header. Say both before you start.
-- Stop and ask Veeresh before you pass the cap. Do not push past it on your own.
-- Report tokens used (main plus every helper) and estimated cost with the result.
+- `AGENTS.md` section 3 holds the rules; this header's cap wins. Say the cap and your estimate before the first edit, warn at 80%, and stop and ask Veeresh before you pass it.
+- Count every helper's tokens against the cap. The reviewer reads only the diff and this prompt's Change list, gets at most 15k of the cap, and reports one accept or reject line per item. If its share runs out, stop and report instead of re-running it.
+- Never name a vendor or model.
 
 ## How to run this (orchestration)
 
@@ -110,6 +132,14 @@ Applied to this PR: tag format is `[High 3/3]` (agreeing sources / sources check
 - Open a draft PR only. Veeresh reviews and merges; never merge.
 - PR body: a "Before:" paragraph, an "After:" paragraph, one sentence on what the change does, then a short "How" paragraph, then the test commands run with pass counts.
 
+## Gates (paste every output)
+
+- Each new test failing once, then passing.
+- `dotnet test OfflineCPA/OfflineCPA.sln`: paste the counts (183 total on `main`).
+- `python3 .agent/scripts/wiki_lint.py`, run from the repo root, passes with no STALE entries after you update the wiki pages you own.
+- `git log origin/main..HEAD --format=%B | grep -i -E "co-authored-by|generated with"` prints nothing.
+- CI is green on the draft PR.
+
 ## Report back (pstack:teach + i-have-adhd)
 
-Answer first in one line (done, blocked, or needs a decision), then 3 to 5 bullets: what changed, PR link, tests run with exact counts, tokens used vs cap and estimated cost, and the one decision you need from Veeresh (if any). Explain any new concept in one plain sentence.
+Line 1 is the PR link, head SHA and CI result (or "blocked" and why). Then one bullet per Change item, tests run with exact counts, and the one decision you need from Veeresh, if any. Explain any new concept in one plain sentence. End with the footer `Budget: uncached <n> | cached <n> | output <n> | turns <n> | $<n> of $<cap> (<p>%)`, writing "Data not available." for anything you can't measure.

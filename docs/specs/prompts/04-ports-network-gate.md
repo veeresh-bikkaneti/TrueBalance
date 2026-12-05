@@ -2,6 +2,7 @@
 
 Phase: P0 | Branch: `feat/ports-and-network-gate` | Token cap: 100k | Estimate: 65k | Max helper seats: 2
 Depends on: Prompt 03 merged.
+Note (2026-11-26, parallel run with 07): main is `5a3a86b` or later (PRs 27 to 38 merged). Prompt 07 runs at the same time and owns the only EF migration in this pair. Do not add a migration or change the `OfflineCPADbContext` model here: write gate rows to `LedgerAuditRecords` with a new `EventType` string value (the column is a 40-character string). In `Program.cs`, add your DI and endpoint wiring as one contiguous block. Read `wiki/index.md` and the module pages first, and update the pages for the modules you touch (AGENTS.md read order and definition of done).
 Note (2026-11-25, ADR 0011): put the ports and the network gate in their modules per `docs/architecture/modules.md` from 03, and extend 03's architecture tests so no module calls the network except through `INetworkGate`. The gate's log rows go to the EventLog from 03 (masked).
 
 You are working in the TrueBalance repo. This prompt is self-contained. Do this one PR only.

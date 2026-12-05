@@ -1,0 +1,449 @@
+<title>TrueBalance Paper Intake</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
+<style>
+/* Layout: a Windows app window. Left rail for the books, a top bar with lock state, and a work canvas.
+   The paper itself sits beside the controls, with each field's column lit in the field's own color. */
+:root{
+  --bg:#eef1f5; --bg2:#e3e8ef; --surface:#ffffff; --surface2:#f6f8fb; --line:#dfe4ec; --line2:#c9d1dd;
+  --ink:#0f1b2b; --ink2:#41506a; --muted:#6b7a90;
+  --accent:#1d5cff; --accent-ink:#ffffff; --accent-soft:#e6edff;
+  --ok:#0b8a6a; --ok-soft:#e1f4ee; --warn:#b66a00; --warn-soft:#fdf0db; --bad:#c8372a; --bad-soft:#fbe6e3;
+  --mask:#b4235a; --mask-soft:#fbe4ee;
+  --f1:#1d5cff; --f2:#0b8a6a; --f3:#c77d00; --f4:#c8372a; --f5:#0e7c9a; --f6:#5b6b84; --f7:#8a5a00;
+  --shadow:0 1px 2px rgba(15,27,43,.06),0 8px 24px -12px rgba(15,27,43,.18);
+  --ui:"Geist","Segoe UI Variable","Segoe UI",system-ui,sans-serif;
+  --mono:"Geist Mono",ui-monospace,Consolas,monospace;
+  --display:"Fraunces",Georgia,serif;
+  --r:12px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0a0f17; --bg2:#0f1622; --surface:#121a26; --surface2:#172131; --line:#223047; --line2:#2e3f5a;
+  --ink:#e7edf6; --ink2:#b4c0d3; --muted:#8392a9;
+  --accent:#6f97ff; --accent-ink:#06122e; --accent-soft:#18264a;
+  --ok:#3fcf9f; --ok-soft:#0f2b23; --warn:#f0b04a; --warn-soft:#2f2410; --bad:#ff7d6e; --bad-soft:#331816;
+  --mask:#ff7fab; --mask-soft:#33162a;
+  --f1:#6f97ff; --f2:#3fcf9f; --f3:#f0b04a; --f4:#ff7d6e; --f5:#4fc6e6; --f6:#9aa9c2; --f7:#d9a54a;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0a0f17; --bg2:#0f1622; --surface:#121a26; --surface2:#172131; --line:#223047; --line2:#2e3f5a;
+  --ink:#e7edf6; --ink2:#b4c0d3; --muted:#8392a9;
+  --accent:#6f97ff; --accent-ink:#06122e; --accent-soft:#18264a;
+  --ok:#3fcf9f; --ok-soft:#0f2b23; --warn:#f0b04a; --warn-soft:#2f2410; --bad:#ff7d6e; --bad-soft:#331816;
+  --mask:#ff7fab; --mask-soft:#33162a;
+  --f1:#6f97ff; --f2:#3fcf9f; --f3:#f0b04a; --f4:#ff7d6e; --f5:#4fc6e6; --f6:#9aa9c2; --f7:#d9a54a;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7); color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:14.5px;line-height:1.5;
+  background-image:radial-gradient(1200px 500px at 85% -10%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 60%),
+  radial-gradient(800px 400px at -10% 110%,color-mix(in srgb,var(--ok) 10%,transparent),transparent 60%)}
+.page{max-width:1280px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:14px}
+h1,h2,h3{margin:0;text-wrap:balance}
+p{margin:0}
+.note{color:var(--muted);font-size:.84rem}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;color:inherit}
+
+.review-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:.82rem;color:var(--muted)}
+.review-bar b{color:var(--ink);font-weight:600}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:5px 12px;border-radius:999px;cursor:pointer;color:var(--ink2);font-size:.8rem;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+
+/* App window */
+.win{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;display:grid;grid-template-rows:auto 1fr;min-height:720px}
+.titlebar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface2)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:-.01em}
+.brand svg{width:22px;height:22px}
+.titlebar .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:.76rem;font-weight:500;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);white-space:nowrap}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
+.wbtn{width:28px;height:22px;display:grid;place-items:center;color:var(--muted)}
+.body{display:grid;grid-template-columns:212px minmax(0,1fr);min-height:0}
+@media (max-width:860px){.body{grid-template-columns:1fr}.rail{display:none}}
+.rail{border-right:1px solid var(--line);padding:14px 10px;display:grid;align-content:start;gap:2px;background:var(--surface2)}
+.rail a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--ink2);text-decoration:none;font-weight:500;font-size:.9rem}
+.rail a svg{width:17px;height:17px;flex:none}
+.rail a[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+.rail .badge{margin-left:auto;font-size:.7rem;font-weight:600;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:1px 7px}
+.rail .grp{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:14px 10px 4px}
+.canvas{padding:20px 22px 0;display:grid;grid-template-rows:auto auto 1fr auto;gap:16px;min-width:0}
+@media (max-width:520px){.canvas{padding:16px 12px 0}}
+
+/* Stepper */
+.steps{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
+.steps a{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;text-decoration:none;color:var(--ink2);font-size:.84rem;font-weight:500;border:1px solid var(--line);background:var(--surface)}
+.steps .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:600;background:var(--surface2);border:1px solid var(--line);color:var(--muted)}
+.steps a.done .n{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.steps a[aria-current="step"]{border-color:var(--accent);color:var(--ink);box-shadow:0 0 0 3px var(--accent-soft)}
+.steps a[aria-current="step"] .n{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ph{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+.ph h2{font-family:var(--display);font-weight:600;font-size:1.7rem;letter-spacing:-.01em;line-height:1.15}
+.ph p{color:var(--ink2);max-width:62ch;margin-top:4px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);padding:9px 16px;border-radius:9px;font-weight:600;cursor:pointer;font-size:.9rem;white-space:nowrap}
+.btn:hover{border-color:var(--ink2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.sm{padding:6px 11px;font-size:.82rem;border-radius:8px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--ink2)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+kbd{font-family:var(--mono);font-size:.72rem;padding:1px 5px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;color:var(--muted);background:var(--surface2)}
+.actionbar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 0 16px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(8px)}
+.actionbar .grow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+.panel{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);min-width:0}
+.panel>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.panel>header h3{font-size:.92rem;font-weight:600}
+.panel .pb{padding:14px;display:grid;gap:12px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:.74rem;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.bad{background:var(--bad-soft);color:var(--bad)}.pill.info{background:var(--accent-soft);color:var(--accent)}
+.tok{font-family:var(--mono);font-size:.82em;background:var(--mask-soft);color:var(--mask);padding:1px 6px;border-radius:5px;white-space:nowrap}
+
+/* Inbox */
+.inbox{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+@media (max-width:1060px){.inbox{grid-template-columns:1fr}}
+.drop{position:relative;border:1.5px dashed var(--line2);border-radius:var(--r);padding:20px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:
+  linear-gradient(135deg,color-mix(in srgb,var(--accent) 6%,transparent),transparent 55%),var(--surface2)}
+@media (max-width:620px){.drop{grid-template-columns:1fr}}
+.drop .ico{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.drop b{font-size:1rem}
+.fmts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.fmt{font-family:var(--mono);font-size:.7rem;padding:2px 7px;border-radius:5px;background:var(--surface);border:1px solid var(--line);color:var(--ink2)}
+.fmt.soon{border-style:dashed;color:var(--muted)}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.filters button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 11px;font-size:.8rem;cursor:pointer;color:var(--ink2)}
+.filters button[aria-pressed="true"]{border-color:var(--ink);color:var(--ink);font-weight:600}
+.files{list-style:none;margin:0;padding:0;display:grid}
+.files li{display:grid;grid-template-columns:36px minmax(0,1.3fr) minmax(0,1.6fr) auto;gap:14px;align-items:center;padding:11px 14px;border-top:1px solid var(--line)}
+.files li:first-child{border-top:0}
+.files li.hl{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+@media (max-width:720px){.files li{grid-template-columns:36px minmax(0,1fr) auto}.files .stages{grid-column:2/-1}}
+.ftype{width:36px;height:42px;border-radius:6px;display:grid;place-items:end center;padding-bottom:5px;font-family:var(--mono);font-size:.58rem;font-weight:600;color:var(--surface);position:relative;clip-path:polygon(0 0,70% 0,100% 22%,100% 100%,0 100%)}
+.ftype.pdf{background:var(--bad)}.ftype.csv{background:var(--ok)}.ftype.docx{background:var(--accent)}.ftype.html{background:var(--f5)}.ftype.txt{background:var(--f6)}
+.fn{font-weight:600;font-size:.88rem;overflow-wrap:anywhere}
+.fmeta{font-size:.78rem;color:var(--muted)}
+.stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.stage{display:grid;gap:4px}
+.stage span{font-size:.66rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage i{display:block;height:5px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
+.stage i::after{content:"";position:absolute;inset:0;border-radius:3px;transform-origin:left;background:var(--c,var(--ok))}
+.stage.todo i::after{transform:scaleX(0)}
+.stage.stop i::after{--c:var(--warn)}
+.stage.fail i::after{--c:var(--bad)}
+@media (prefers-reduced-motion:no-preference){
+  .stage:not(.todo) i::after{animation:fill .5s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--d,0) * 90ms + var(--row,0) * 70ms)}
+  @keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .files li{animation:rise .4s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--row,0) * 60ms)}
+  .screen>*{animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
+  .screen>*:nth-child(2){animation-delay:.05s}.screen>*:nth-child(3){animation-delay:.1s}.screen>*:nth-child(4){animation-delay:.15s}
+  @keyframes rise{from{transform:translateY(6px);opacity:.4}to{transform:none;opacity:1}}
+}
+.side{display:grid;gap:16px}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat div{border-radius:10px;padding:10px;background:var(--surface2);display:grid}
+.stat b{font-size:1.4rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{font-size:.74rem;color:var(--muted)}
+.stat .ok b{color:var(--ok)}.stat .warn b{color:var(--warn)}.stat .bad b{color:var(--bad)}
+.masked{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:.86rem}
+.masked li{display:flex;justify-content:space-between;gap:8px}
+.lockline{display:flex;gap:10px;align-items:flex-start;font-size:.84rem;color:var(--ink2)}
+.lockline svg{flex:none;width:18px;height:18px;color:var(--ok);margin-top:2px}
+
+/* Split work view */
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:1060px){.split{grid-template-columns:1fr}}
+.viewer{background:var(--bg2);border-radius:var(--r);border:1px solid var(--line);padding:16px;display:grid;gap:10px;min-width:0}
+.viewer .vt{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}
+.paper{background:#fdfdfb;color:#1d232c;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 12px 30px -16px rgba(0,0,0,.35);padding:20px 22px;font-size:.78rem;line-height:1.45;min-width:0;overflow-x:auto}
+.paper .ph1{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:2px solid #1d232c;padding-bottom:8px;margin-bottom:10px}
+.paper .ph1 b{font-size:.95rem}
+.paper .ph1 small{color:#5a6472;display:block}
+.paper .tok{background:#fbe4ee;color:#9c1c4b}
+.paper table{border-collapse:collapse;width:100%;min-width:440px}
+.paper th{text-align:left;font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;color:#5a6472;padding:5px 7px;border-bottom:1px solid #cfd5dd}
+.paper td{padding:5px 7px;border-bottom:1px solid #eceff3;position:relative}
+.paper td.num,.paper th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+.paper .foot{display:flex;justify-content:space-between;margin-top:10px;font-weight:600}
+.paper.csv{font-family:var(--mono);font-size:.72rem}
+.paper.csv th{font-family:var(--mono)}
+/* Field regions lit on the paper */
+.paper [data-col]{transition:background .2s, box-shadow .2s}
+.paper [data-col].lit{background:color-mix(in srgb,var(--fc) 14%,transparent)}
+.paper th[data-col].lit{box-shadow:inset 0 3px 0 var(--fc);color:var(--fc)}
+.paper [data-col].focus{background:color-mix(in srgb,var(--fc) 30%,transparent)}
+.paper [data-col].miss{background:repeating-linear-gradient(135deg,transparent 0 5px,rgba(200,55,42,.10) 5px 10px)}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.legend span{display:inline-flex;align-items:center;gap:5px;font-size:.74rem;color:var(--ink2)}
+.legend i{width:9px;height:9px;border-radius:3px;background:var(--fc)}
+
+/* Kind picker */
+.kinds{display:grid;gap:8px}
+.kind{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--surface)}
+.kind:hover{border-color:var(--line2)}
+.kind:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.kind input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.kind b{font-weight:600;font-size:.92rem}
+.kind small{display:block;color:var(--muted);font-size:.78rem}
+.kind.off{opacity:.5;cursor:not-allowed}
+.conf{display:grid;gap:4px;min-width:84px;justify-items:end}
+.conf .bar{width:84px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.conf .bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.conf span{font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.evid{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:.86rem}
+.evid li{display:flex;gap:9px;align-items:flex-start}
+.evid svg{flex:none;width:16px;height:16px;color:var(--ok);margin-top:2px}
+
+/* Mapping */
+.tplbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tplchip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.8rem;background:var(--surface);cursor:pointer}
+.tplchip.match{border-color:var(--ok);background:var(--ok-soft);color:var(--ok);font-weight:600}
+.matchbanner{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:10px;background:var(--ok-soft);color:var(--ok);font-size:.88rem}
+.matchbanner.new{background:var(--accent-soft);color:var(--accent)}
+.matchbanner svg{flex:none;width:20px;height:20px}
+.matchbanner b{font-weight:600}
+.fields{display:grid;gap:6px}
+.fld{display:grid;grid-template-columns:10px minmax(0,1fr) minmax(0,1.1fr);gap:10px;align-items:center;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface)}
+.fld:hover,.fld:focus-within{border-color:var(--fc);box-shadow:0 0 0 3px color-mix(in srgb,var(--fc) 16%,transparent)}
+.fld .dot{width:10px;height:10px;border-radius:3px;background:var(--fc)}
+.fld .nm{font-weight:600;font-size:.86rem}
+.fld .nm em{font-style:normal;font-size:.66rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--bad);margin-left:6px}
+.fld .nm small{display:block;font-weight:400;color:var(--muted);font-size:.74rem}
+.fld .val{display:grid;gap:3px;min-width:0}
+.fld select{font:inherit;font-size:.8rem;padding:5px 8px;border:1px solid var(--line2);border-radius:7px;background:var(--surface2);color:var(--ink);min-width:0;width:100%}
+.fld .sample{font-family:var(--mono);font-size:.74rem;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fld.missing{border-style:dashed}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label.f{display:grid;gap:5px;font-size:.8rem;font-weight:600;color:var(--ink2);min-width:0}
+label.f input,label.f select{font:inherit;font-weight:400;font-size:.88rem;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);color:var(--ink);width:100%;min-width:0}
+label.f .hint{font-weight:400;font-size:.74rem;color:var(--muted)}
+.src{font-size:.78rem;color:var(--muted);display:flex;gap:8px;align-items:flex-start}
+.src svg{flex:none;width:14px;height:14px;margin-top:2px}
+
+/* Review */
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.check{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:6px;background:var(--surface)}
+.check header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.check b{font-weight:600;font-size:.9rem}
+.check p{font-size:.82rem;color:var(--ink2)}
+.check.ok{border-top:3px solid var(--ok)}.check.warn{border-top:3px solid var(--warn)}
+.grid{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.grid table{border-collapse:collapse;width:100%;min-width:620px;font-size:.86rem}
+.grid th{text-align:left;font-size:.7rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:9px 12px;background:var(--surface2);border-bottom:1px solid var(--line)}
+.grid td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.grid td.num,.grid th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+.grid tr.dim td{color:var(--muted)}
+.grid tr.total td{font-weight:600;border-bottom:0;background:var(--surface2)}
+.grid td.flag{background:var(--warn-soft)}
+.grid td input{font:inherit;font-size:.84rem;padding:5px 8px;border:1px solid var(--warn);border-radius:7px;background:var(--surface);color:var(--ink);width:100%;min-width:180px}
+.toast{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--surface);font-size:.86rem;box-shadow:var(--shadow)}
+.toast svg{width:18px;height:18px;color:var(--ok)}
+</style>
+
+<div class="page">
+  <div class="review-bar">
+    <span><b>Mockup for review.</b> Every name, number and file here is made-up example data.</span>
+    <span class="seg" role="group" aria-label="Example paper">
+      <button type="button" data-kindmock="statement">Statement</button>
+      <button type="button" data-kindmock="trip">Trip log</button>
+      <button type="button" data-kindmock="expense">Expense report</button>
+    </span>
+  </div>
+
+  <div class="win" role="application" aria-label="TrueBalance window mockup">
+    <div class="titlebar">
+      <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="var(--accent)"/><path d="M7 12.5l3 3 7-7" stroke="var(--accent-ink)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>TrueBalance</span>
+      <span class="note">Pretend Bakery LLC · 2026 books</span>
+      <span class="sp"></span>
+      <span class="chip"><i></i>Offline · 0 network calls</span>
+      <span class="chip">Books unlocked</span>
+      <span class="wbtn" aria-hidden="true">—</span><span class="wbtn" aria-hidden="true">☐</span><span class="wbtn" aria-hidden="true">✕</span>
+    </div>
+    <div class="body">
+      <nav class="rail" aria-label="Books">
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7v9H5z"/></svg>Home</a>
+        <a href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></svg>Paper inbox<span class="badge">3</span></a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>Ledger</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M3 17V9l3-4h8l4 4h3v8"/></svg>Mileage log</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Expenses</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</a>
+        <span class="grp">Setup</span>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M9 5v14"/></svg>Templates</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>Lock and privacy</a>
+      </nav>
+      <main class="canvas">
+        <ol class="steps" id="steps" aria-label="Adding papers"></ol>
+        <div class="ph" id="ph"></div>
+        <section class="screen" id="screen" aria-live="polite"></section>
+        <div class="actionbar" id="actions"></div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<script>
+const STEPS=[["inbox","Add papers"],["identify","What is it"],["template","Match the layout"],["review","Check and add"]];
+const S={step:"inbox",kind:"statement",tpl:"new",fixed:false,filter:"all",focus:null};
+const $=id=>document.getElementById(id);
+const ICON={check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4 4 10-10"/></svg>',
+ info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+ lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
+ up:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>',
+ spark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/></svg>'};
+const FC=["--f1","--f2","--f3","--f4","--f5","--f6","--f7"];
+const num=c=>/^-?[\d,]+(\.\d+)?$/.test(String(c).replace(/<[^>]+>/g,''));
+
+/* Each kind of paper: its own example file, fields and checks. Required fields follow IRS recordkeeping pages (see source line). */
+const K={
+ statement:{name:"Bank or card statement",into:"Ledger entries",file:"card-oct.pdf",type:"pdf",reader:"PDF text reader",conf:94,
+  evidence:["Every line starts with a date and ends with an amount","A running balance column on the right","Opening and closing balance lines in the header"],
+  head:{t:"Card statement",l:["Statement period Oct 1 to Oct 31, 2026","Account <span class=tok>•••• masked</span> · <span class=tok>name masked</span>"],r:["Opening balance 2,012.40","Closing balance 681.59"]},
+  cols:["Date","Description","Amount","Balance"],
+  rows:[["10/02","PAYMENT THANK YOU","-1,200.00","812.40"],["10/04","OFFICE SUPPLY STORE #118","86.17","898.57"],["10/09","FUEL STATION 2231","54.02","952.59"],["10/15","PAYMENT FROM <span class=tok>acct masked</span>","-300.00","652.59"],["10/21","SOFTWARE SUBSCRIPTION","29.00","681.59"]],
+  pfoot:["5 transactions","Closing 681.59"],
+  fields:[["Date",1,"When it posted",0],["Description",1,"Who you paid or who paid you",1],["Amount",1,"Minus sign means money in",2],["Balance",0,"Lets TrueBalance check totals",3],["Check number",0,"",-1]],
+  opts:[["Date style",["Month/day, year from header","Day/month","Year-month-day"]],["Amounts",["One column, minus is money in","Two columns, money in and out"]]],
+  saved:[["Checking, CSV",false],["Work card, PDF",true]],tplName:"Work card, PDF",
+  gridHead:["Date","Description","Amount","Status"],
+  grid:[["2026-10-02","PAYMENT THANK YOU","-1,200.00","new"],["2026-10-04","OFFICE SUPPLY STORE #118","86.17","new"],["2026-10-09","FUEL STATION 2231","54.02","dup"],["2026-10-15","PAYMENT FROM <span class=tok>acct masked</span>","-300.00","new"],["2026-10-21","SOFTWARE SUBSCRIPTION","29.00","new"]],
+  total:["","Charges less payments","-1,330.81",""],
+  checks:()=>[["ok","Balance adds up","Opening 2,012.40 + charges 169.19 − payments 1,500.00 = closing 681.59.","Matches"],["ok","Every line read","5 of 5 lines with a date and an amount.","5 of 5"],["warn","Already in your books","Oct 9 fuel matches an entry from last week's bank file. It will be skipped.","1 skipped"]],
+  add:"Add 4 entries to the ledger",blocked:()=>false,
+  src:"Needed fields come from irs.gov “What kind of records should I keep” and Publication 583: payee, amount, date and a description."},
+ trip:{name:"Trip log (mileage)",into:"Mileage log",file:"trips-october.csv",type:"csv",reader:"CSV reader",conf:88,
+  evidence:["Columns for date, from, to and odometer","Odometer readings that rise row by row","No money columns"],
+  head:null,cols:["day","from","to","why","odo_start","odo_end"],
+  rows:[["10/03","Office","Client site, north side","Install review","48,210","48,236"],["10/07","Office","Supply store","Pick up toner","48,301","48,309"],["10/11","Home","Trade show hall","","48,402","48,447"],["10/18","Office","Client site, east side","Quarterly check-in","48,520","48,561"],["10/25","Home","Grocery store","Personal","48,610","48,618"]],
+  fields:[["Date",1,"Day of the trip",0],["Where you went",1,"Destination",2],["Business purpose",1,"Why the trip was for work",3],["Odometer start",1,"Or a miles column",4],["Odometer end",1,"",5],["Starting point",0,"",1],["Vehicle",0,"If you have more than one",-1]],
+  opts:[["Miles from",["Odometer start and end","A miles column"]],["Personal trips",["Rows marked Personal stay out","Ask me each time"]]],
+  saved:[["My trip log, CSV",true],["Phone app export",false]],tplName:"My trip log, CSV",
+  gridHead:["Date","Where","Business purpose","Miles"],
+  grid:[["2026-10-03","Client site, north side","Install review","26.0"],["2026-10-07","Supply store","Pick up toner","8.0"],["2026-10-11","Trade show hall","FLAG","45.0"],["2026-10-18","Client site, east side","Quarterly check-in","41.0"],["2026-10-25","Grocery store","Personal","out"]],
+  total:["","","Business miles","120.0"],
+  checks:()=>[["ok","Odometer adds up","Each trip ends at or below the next trip's start reading.","Matches"],[S.fixed?"ok":"warn","Business purpose",S.fixed?"Every business trip has a purpose.":"The Oct 11 trip has no purpose. Add one below or leave the trip out.",S.fixed?"Complete":"1 to fix"],["ok","Personal trips","Oct 25 is marked Personal and stays out of business miles.","1 left out"]],
+  add:"Add 4 trips to the mileage log",blocked:()=>!S.fixed,
+  src:"IRS Publication 463 asks for the time, place and business purpose of travel. The exact mileage-log list in its chapter 5 gets checked on the IRS site before this is built."},
+ expense:{name:"Expense report",into:"Expenses with receipts",file:"expense-report-q3.docx",type:"docx",reader:"Word reader",conf:91,
+  evidence:["A table with date, paid to, purpose and amount","A total line at the bottom","A “submitted by” line above the table"],
+  head:{t:"Expense report, July to September",l:["Submitted by <span class=tok>name masked</span>"],r:["Report total 868.30"]},
+  cols:["Date","Paid to","For","Amount","Paid with","Receipt"],
+  rows:[["Sep 04","Print shop","Flyers for open house","148.00","Card","Yes"],["Sep 12","Hotel near expo","Expo, 2 nights","412.36","Card","Yes"],["Sep 13","Diner","Dinner with client","63.80","Cash","No"],["Sep 20","Parking garage","Client meeting downtown","18.00","Cash","Yes"],["Sep 28","Hardware store","Shelving for stockroom","226.14","Personal card","Yes"]],
+  pfoot:["5 expenses","Total 868.30"],
+  fields:[["Date",1,"When you paid",0],["Paid to",1,"Payee",1],["Amount",1,"",3],["Business purpose",1,"What it was for",2],["Paid with",0,"Card, cash or personal card",4],["Receipt kept",0,"Yes or no",5],["Category",0,"You pick it on the next step",-1]],
+  opts:[["Date style",["Month day, year from header","Day/month"]],["Personal card",["Mark for paying back to me","Treat like the business card"]]],
+  saved:[["Quarterly report, Word",true]],tplName:"Quarterly report, Word",
+  gridHead:["Date","Paid to","Amount","Receipt"],
+  grid:[["2026-09-04","Print shop","148.00","kept"],["2026-09-12","Hotel near expo","412.36","kept"],["2026-09-13","Diner","63.80","none"],["2026-09-20","Parking garage","18.00","kept"],["2026-09-28","Hardware store","226.14","kept"]],
+  total:["","Report total","868.30",""],
+  checks:()=>[["ok","Total adds up","Rows add up to the report's own total, 868.30.","Matches"],["warn","Receipts","The Sep 13 dinner has no receipt. You can add it now and attach one later.","1 without"],["warn","Paid with a personal card","Sep 28 may need paying back to you. It is marked for review.","Marked"]],
+  add:"Add 5 expenses",blocked:()=>false,
+  src:"Needed fields come from irs.gov “What kind of records should I keep” and Publication 583: payee, amount, date and business purpose."}
+};
+const FILES=[
+ ["checking-oct.csv","csv","Bank or card statement","Matched “Checking, CSV”",[1,1,1,1,1],"ok","Ready","ready"],
+ ["card-oct.pdf","pdf","Bank or card statement","Matched “Work card, PDF”",[1,1,1,1,1],"ok","Ready","ready"],
+ ["trips-october.csv","csv","Trip log","Matched “My trip log, CSV”",[1,1,1,1,1],"ok","Ready","ready"],
+ ["expense-report-q3.docx","docx","Expense report","New layout, map it once",[1,1,1,2,0],"warn","Map layout","you"],
+ ["hotel-folio.html","html","Saved web page","Receipt or bill? You choose",[1,1,2,0,0],"warn","Pick kind","you"],
+ ["notes.txt","txt","Text note","No dates or amounts found",[1,1,2,0,0],"warn","Pick kind","you"],
+ ["scanned-statement.pdf","pdf","Scanned PDF, no text","Reading scans comes later",[3,0,0,0,0],"bad","Can't read yet","fail"]
+];
+const STG=["Read","Mask","Identify","Layout","Ready"];
+
+function paper(k,mapped){
+ const lit=new Set(k.fields.filter(f=>f[3]>=0).map(f=>f[3]));
+ const colOf=i=>{const f=k.fields.findIndex(x=>x[3]===i);return f>=0?FC[f]:null};
+ const cell=(tag,c,i)=>{const fc=colOf(i);const cls=[num(c)?'num':'',mapped&&fc?'lit':''].join(' ');return `<${tag} data-col="${i}" class="${cls}" ${fc?`style="--fc:var(${fc})"`:''}>${c||'&nbsp;'}</${tag}>`};
+ const h=k.head?`<div class="ph1"><div><b>${k.head.t}</b>${k.head.l.map(x=>`<small>${x}</small>`).join('')}</div><div style="text-align:right">${k.head.r.map(x=>`<small>${x}</small>`).join('')}</div></div>`:'';
+ return `<div class="paper ${k.type==='csv'?'csv':''}" id="paper">${h}<table><thead><tr>${k.cols.map((c,i)=>cell('th',c,i)).join('')}</tr></thead><tbody>${k.rows.map(r=>`<tr>${r.map((c,i)=>cell('td',c,i)).join('')}</tr>`).join('')}</tbody></table>${k.pfoot?`<div class="foot"><span>${k.pfoot[0]}</span><span>${k.pfoot[1]}</span></div>`:''}</div>`;
+}
+function viewer(k,mapped){
+ return `<div class="viewer"><div class="vt"><span><span class="mono">${k.file}</span> · ${k.reader} · masked before saving</span><span>Page 1 of 1</span></div>${paper(k,mapped)}
+ ${mapped?`<div class="legend">${k.fields.filter(f=>f[3]>=0).map(f=>`<span style="--fc:var(${FC[k.fields.indexOf(f)]})"><i></i>${f[0]}</span>`).join('')}</div>`:''}</div>`;
+}
+
+const V={
+inbox:{h:["Paper inbox","Drop in statements, trip logs and expense reports. TrueBalance reads them on this PC, masks private details, and learns each layout once."],
+ body(){const f=S.filter;const list=FILES.filter(x=>f==="all"||x[7]===f);
+  return `<div class="inbox"><div style="display:grid;gap:12px;min-width:0">
+  <div class="drop"><span class="ico">${ICON.up}</span><div><b>Drop files here</b><div class="note">Or press <kbd>Ctrl</kbd> <kbd>O</kbd>. Web links are never opened: save the page to your PC first, then drop the file.</div>
+   <div class="fmts"><span class="fmt">.pdf</span><span class="fmt">.docx</span><span class="fmt">.html</span><span class="fmt">.txt</span><span class="fmt">.csv</span><span class="fmt">.ofx .qfx</span><span class="fmt soon">photos, later</span></div></div>
+   <button class="btn" type="button">Choose files</button></div>
+  <div class="filters" role="group" aria-label="Show">${[["all","All 7"],["you","Needs you 3"],["ready","Ready 3"],["fail","Can't read 1"]].map(([v,t])=>`<button type="button" data-filter="${v}" aria-pressed="${f===v}">${t}</button>`).join('')}</div>
+  <div class="panel"><ul class="files">${list.map((x,r)=>`<li style="--row:${r}" class="${x[7]==='you'?'hl':''}"><span class="ftype ${x[1]}">${x[1].toUpperCase()}</span>
+   <div style="min-width:0"><div class="fn">${x[0]}</div><div class="fmeta">${x[2]} · ${x[3]}</div></div>
+   <div class="stages" aria-label="Progress">${x[4].map((s,d)=>`<div class="stage ${s===0?'todo':s===2?'stop':s===3?'fail':''}" style="--d:${d}"><span>${STG[d]}</span><i></i></div>`).join('')}</div>
+   <span class="pill ${x[5]}">${x[6]}</span></li>`).join('')}</ul></div></div>
+  <aside class="side"><div class="panel"><header><h3>This batch</h3><span class="note">just now</span></header><div class="pb">
+   <div class="stat"><div class="ok"><b>3</b><span>Ready</span></div><div class="warn"><b>3</b><span>Need you</span></div><div class="bad"><b>1</b><span>Can't read</span></div></div></div></div>
+   <div class="panel"><header><h3>Masked before saving</h3><span class="pill ok">12 items</span></header><div class="pb">
+   <ul class="masked"><li><span>Account numbers</span><span class="mono">4</span></li><li><span>Names</span><span class="mono">6</span></li><li><span>Street addresses</span><span class="mono">2</span></li></ul>
+   <div class="lockline">${ICON.lock}<span>Originals stay in your encrypted books folder. Nothing leaves this PC.</span></div></div></div></aside></div>`},
+ act:()=>`<div class="grow"><span class="note">3 papers need you before they can be added.</span></div><button class="btn primary" type="button" data-go="identify">Review the 3 that need you</button>`},
+identify:{h:()=>["What kind of paper is this?","The kind decides what TrueBalance pulls out and where it lands in your books. It suggests one; you confirm."],
+ body(){const k=K[S.kind];
+  return `<div class="split">${viewer(k,false)}<div style="display:grid;gap:14px;min-width:0">
+  <div class="panel"><header><h3>Suggested: ${k.name}</h3><span class="pill info">${k.conf}% sure</span></header><div class="pb"><ul class="evid">${k.evidence.map(e=>`<li>${ICON.check}<span>${e}</span></li>`).join('')}</ul></div></div>
+  <div class="kinds" role="radiogroup" aria-label="Kind of paper">
+  ${Object.entries(K).map(([id,x])=>`<label class="kind"><input type="radio" name="kind" data-kind="${id}" ${S.kind===id?'checked':''}><span><b>${x.name}</b><small>Goes to: ${x.into}</small></span><span class="conf"><span class="bar"><i style="width:${id===S.kind?x.conf:Math.max(4,100-x.conf-60)}%"></i></span><span>${id===S.kind?x.conf:Math.max(4,100-x.conf-60)}%</span></span></label>`).join('')}
+  <label class="kind"><input type="radio" name="kind"><span><b>Receipt or bill</b><small>Goes to: one expense with its proof of payment</small></span><span class="conf"><span class="bar"><i style="width:3%"></i></span><span>3%</span></span></label>
+  <label class="kind off"><input type="radio" name="kind" disabled><span><b>Tax form</b><small>W-2, W-9 and 1099 have their own step</small></span><span></span></label></div></div></div>`},
+ act:()=>`<button class="btn ghost" type="button" data-go="inbox">Back</button><div class="grow"><span class="note"><kbd>1</kbd>–<kbd>5</kbd> pick a kind</span><button class="btn primary" type="button" data-go="template">This is a ${K[S.kind].name.toLowerCase()}</button></div>`},
+template:{h:()=>S.tpl==="new"?["Teach TrueBalance this layout","Point each field at its column once. Hover a field to see it on the paper. The next paper with this layout skips this step."]:["This layout matches a saved template","Same columns as last time, so it will be read the same way. You can still change any field."],
+ body(){const k=K[S.kind];const isNew=S.tpl==="new";const L="ABCDEFG";
+  return `<div class="split">${viewer(k,true)}<div style="display:grid;gap:14px;min-width:0">
+  <div class="seg" role="group" aria-label="Mockup state"><button type="button" data-tpl="new" aria-pressed="${isNew}">New layout</button><button type="button" data-tpl="saved" aria-pressed="${!isNew}">Matches a saved one</button></div>
+  ${isNew?`<div class="matchbanner new">${ICON.spark}<span><b>New layout.</b> TrueBalance guessed every column below from the headings. Check them, name it, done.</span></div>`:`<div class="matchbanner">${ICON.check}<span><b>Matches “${k.tplName}”.</b> Read 4 times before with no fixes.</span></div>`}
+  <div class="fields">${k.fields.map((f,i)=>`<div class="fld ${f[3]<0?'missing':''}" data-field="${f[3]}" style="--fc:var(${FC[i]})" tabindex="-1"><span class="dot"></span><span class="nm">${f[0]}${f[1]?'<em>needed</em>':''}${f[2]?`<small>${f[2]}</small>`:''}</span>
+   <span class="val"><select id="map-${S.kind}-${i}" aria-label="Column for ${f[0]}"><option>${f[3]>=0?`Column ${L[f[3]]} · ${k.cols[f[3]]}`:'Not on this paper'}</option><option>Not on this paper</option>${k.cols.map((c,j)=>`<option>Column ${L[j]} · ${c}</option>`).join('')}</select>
+   <span class="sample">${f[3]>=0?'e.g. '+String(k.rows[1][f[3]]).replace(/<[^>]+>/g,'')||'blank':'—'}</span></span></div>`).join('')}</div>
+  <div class="opts">${k.opts.map((o,i)=>`<label class="f">${o[0]}<select id="opt-${S.kind}-${i}">${o[1].map(x=>`<option>${x}</option>`).join('')}</select></label>`).join('')}
+   <label class="f">Template name<input type="text" id="tpl-${S.kind}" value="${isNew?'':k.tplName}" placeholder="Your own name for it"><span class="hint">Saved on this PC only.</span></label></div>
+  <div class="tplbar"><span class="note">Your saved templates:</span>${k.saved.map(t=>`<span class="tplchip ${!isNew&&t[1]?'match':''}">${t[0]}</span>`).join('')}</div>
+  <p class="src">${ICON.info}<span>${k.src}</span></p></div></div>`},
+ act:()=>`<button class="btn ghost" type="button" data-go="identify">Back</button><div class="grow"><button class="btn primary" type="button" data-go="review">${S.tpl==="new"?"Save template and read":"Read with this template"}</button></div>`},
+review:{h:()=>["Check before it goes in your books",`Read with “${K[S.kind].tplName}”. Nothing is added until you press the button.`],
+ body(){const k=K[S.kind];
+  const st=v=>({new:'<span class="pill ok">New</span>',dup:'<span class="pill warn">Already in books</span>',kept:'<span class="pill ok">Kept</span>',none:'<span class="pill warn">None</span>',out:'<span class="pill warn">Left out</span>'})[v];
+  return `<div class="checks">${k.checks().map(c=>`<div class="check ${c[0]}"><header><b>${c[1]}</b><span class="pill ${c[0]}">${c[3]}</span></header><p>${c[2]}</p></div>`).join('')}</div>
+  <div class="grid"><table><thead><tr>${k.gridHead.map((h,i)=>`<th class="${i===k.gridHead.length-1&&S.kind==='trip'||i===2&&S.kind!=='trip'?'num':''}">${h}</th>`).join('')}</tr></thead><tbody>
+  ${k.grid.map(r=>`<tr class="${r.includes('dup')||r.includes('out')?'dim':''}">${r.map(c=>c==="FLAG"?(S.fixed?`<td>Booth setup for spring expo</td>`:`<td class="flag"><input type="text" id="fix" placeholder="Why was this trip for work?" aria-label="Business purpose for the Oct 11 trip"></td>`):`<td class="${num(c)?'num':''}">${st(c)||c}</td>`).join('')}</tr>`).join('')}
+  <tr class="total">${k.total.map(c=>`<td class="${num(c)?'num':''}">${c}</td>`).join('')}</tr></tbody></table></div>
+  ${S.kind==='trip'&&!S.fixed?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" data-fix="1">Save purpose</button><button class="btn sm ghost" type="button" data-fix="1">Leave Oct 11 out</button></div>`:''}`},
+ act:()=>{const k=K[S.kind];return `<button class="btn ghost" type="button" data-go="template">Back</button><div class="grow"><span class="note">Template “${k.tplName}” saved on this PC</span><button class="btn primary" type="button" ${k.blocked()?'disabled':''}>${k.add}</button></div>`}}
+};
+
+function render(){
+ const i=STEPS.findIndex(s=>s[0]===S.step);const v=V[S.step];
+ $("steps").innerHTML=STEPS.map((s,j)=>`<li><a href="#${s[0]}" class="${j<i?'done':''}" ${j===i?'aria-current="step"':''}><span class="n">${j<i?'✓':j+1}</span>${s[1]}</a></li>`).join('');
+ const h=typeof v.h==="function"?v.h():v.h;
+ $("ph").innerHTML=`<div><h2>${h[0]}</h2><p>${h[1]}</p></div>`;
+ $("screen").innerHTML=v.body();$("actions").innerHTML=v.act();
+ document.querySelectorAll("[data-kindmock]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.kindmock===S.kind)));
+}
+function show(id){if(V[id]){S.step=id;render();}}
+document.addEventListener("click",e=>{
+ const t=e.target.closest("[data-go],[data-kindmock],[data-tpl],[data-fix],[data-filter],.steps a");if(!t)return;
+ if(t.matches(".steps a")){e.preventDefault();show(t.getAttribute("href").slice(1));try{history.replaceState(null,"","#"+S.step)}catch(_){}return;}
+ if(t.dataset.go){show(t.dataset.go);return;}
+ if(t.dataset.kindmock){S.kind=t.dataset.kindmock;S.fixed=false;if(S.step==="inbox")S.step="identify";render();return;}
+ if(t.dataset.tpl){S.tpl=t.dataset.tpl;render();return;}
+ if(t.dataset.filter){S.filter=t.dataset.filter;render();return;}
+ if(t.dataset.fix){S.fixed=true;render();}
+});
+document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.kind;if(k&&K[k]){S.kind=k;S.fixed=false;render();}});
+/* Hovering or focusing a field lights its column on the paper */
+function light(col,on){document.querySelectorAll(`#paper [data-col="${col}"]`).forEach(c=>c.classList.toggle("focus",on))}
+document.addEventListener("pointerover",e=>{const f=e.target.closest(".fld");if(f)light(f.dataset.field,true)});
+document.addEventListener("pointerout",e=>{const f=e.target.closest(".fld");if(f)light(f.dataset.field,false)});
+document.addEventListener("focusin",e=>{const f=e.target.closest(".fld");if(f)light(f.dataset.field,true)});
+document.addEventListener("focusout",e=>{const f=e.target.closest(".fld");if(f)light(f.dataset.field,false)});
+document.addEventListener("keydown",e=>{if(S.step!=="identify"||e.target.matches("input,select"))return;const ks=Object.keys(K);const n=+e.key;if(n>=1&&n<=ks.length){S.kind=ks[n-1];render();}});
+window.addEventListener("hashchange",()=>show(location.hash.slice(1)));
+const h0=location.hash.slice(1);if(V[h0])S.step=h0;
+render();
+</script>

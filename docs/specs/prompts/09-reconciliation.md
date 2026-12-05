@@ -1,7 +1,7 @@
 # TrueBalance prompt 09: Bank reconciliation
 
 Phase: P1 | Branch: `feat/reconciliation` | Token cap: 100k | Estimate: 70k | Max helper seats: 2
-Depends on: Prompts 05 and 08 merged.
+Depends on: prompt 05 and story F4.2 (reports) merged; to be split into stories on the story map.
 
 You are working in the TrueBalance repo. This prompt is self-contained. Do this one PR only.
 

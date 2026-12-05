@@ -6,7 +6,7 @@ Depends on: PR 28 and PR 29 merged (done 2026-11-25, main `18db3df` or later).
 You are working in the TrueBalance repo. Veeresh wants D2 and 02 done in **one session and one draft PR**. This file is the only launch prompt. It tells you how to run the two detailed prompts together. Where this file and D2 or 02 disagree, this file wins.
 
 ## Inputs
-Veeresh works in a web interface and runs no commands himself. You run every command. He attaches `truebalance-prompts-2026-11-25.zip` to this message. Unzip it into a new empty folder outside the repo (for example `/tmp/tb-prompts`). It holds `D2-sync-plan-and-agents.md`, `02-security-hardening.md`, this file, the other prompts and `MANIFEST.sha256`. D2's "Inputs" section means this folder. If you cannot see the attachment, stop and say so in one line.
+Veeresh works in a web interface and runs no commands himself. You run every command. He attaches the newest `truebalance-prompts-<date>-<time>.zip` to this message. Unzip it into a new empty folder outside the repo (for example `/tmp/tb-prompts`). It holds `D2-sync-plan-and-agents.md`, `02-security-hardening.md`, this file, the other prompts and `MANIFEST.sha256`. D2's "Inputs" section means this folder. If you cannot see the attachment, stop and say so in one line.
 
 ## Overrides (read these before D2 and 02)
 1. **One branch:** `chore/sync-and-security-2026-11-25` from the latest `origin/main`. Ignore the branch names in D2 and 02.
