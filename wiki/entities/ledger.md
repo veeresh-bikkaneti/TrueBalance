@@ -15,8 +15,11 @@ checked:
   OfflineCPA/src/Backend/LedgerRequests.cs: cd02a916185db8645f80fa8eb129a211e71c22e7
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 665bd731432a20ced6b326b434a8c548e65b7d43
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
+  OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs: a10bd3ffdde16c042ec887c71aaa32050e189dd3
+  OfflineCPA/src/Backend/Endpoints/OpeningBalanceEndpoints.cs: eb85f6a5e4eb844f67da2cf5e674410b1e4051e5
   OfflineCPA/src/Application/Ledger/RegisterSearch.cs: 8fe295afa46e4b6724762e99880c9aa9862f8af8
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs: 2acbc125af3c0bb70537d24866961e3bf0b47815
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/OpeningBalanceTests.cs: 1920f2b180074a237e921e57ab3b202b49d04c9b
   OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs: 409e1292e2a651658f4fb7d8cb1ad86362262d2d
   OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs: 9751f866ea1a07a27ab96b1ed9be46c59ee13130
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 225e9f7f80cfc2f35b9735d79cc82121acbfae04
@@ -52,6 +55,9 @@ Routes, all thin, map a rule failure to HTTP 400. Until a later prompt there is 
 - `GET /api/ledger/accounts`
 - `GET /api/ledger/accounts/{accountId}/register?from=&to=`
 - `GET /api/ledger/entries/search?from=&to=&amount=&memo=&reference=`
+- `POST /api/ledger/opening-balances`
+
+`POST /api/ledger/opening-balances` posts one entry dated the day before the books start. Books start on January 1 of the saved tax year, and the day before has to already sit in an open period (repo: OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs#L51-L57). The lines are assets and liabilities plus the chart's seeded equity account: household and sole proprietor use code 3000, an S corporation uses 3100 (Retained Earnings, not 3000 Capital Stock) (repo: OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs#L33-L38). A missing code or an unbalanced set is refused before any row is written (repo: OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs#L48-L49) (repo: OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs#L99-L102). Running it again reverses the earlier opening entry first, which writes the usual reversal audit row, then posts the new one (repo: OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs#L106-L120) (repo: OfflineCPA/src/Backend/Endpoints/OpeningBalanceEndpoints.cs#L23-L37).
 
 `GET /api/ledger/accounts/{accountId}/register` returns date, reference, memo, debit, credit, and a running balance for one account. The running balance starts at the signed sum of every posted or reversed line before `from` (the account balance at the start). With no `from`, that start is zero and every posted line is a row. A positive line is a debit; a negative line is a credit. A reversal row carries `reversesEntryId`, the original entry id. An unknown account is 404 (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L80-L89) (repo: OfflineCPA/src/Application/Ledger/RegisterSearch.cs#L46-L68).
 
@@ -61,7 +67,7 @@ Routes, all thin, map a rule failure to HTTP 400. Until a later prompt there is 
 
 Balance and lock rules are on [[double-entry-invariants]]. The audit row for each event is on [[event-log]].
 
-Behavior tests live in `LedgerTests` (reject unbalanced posts, reversals, locked periods, audit rows) (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs#L11-L15). `JournalReferenceTests` repeats the unbalanced post, the linked reversal plus its audit row, and the locked-period refusal on the encrypted SQLite store, and checks that the general ledger prefers the reference (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs#L22-L159). `RegisterSearchTests` reads the register and the search from that same encrypted store, including a reversal link and a reference that is not the memo (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs#L27-L152). Posting into a locked period is still the domain test `Posting_into_a_locked_period_fails_on_post` (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs#L136-L144). A reversal with a blank reason is refused before any row is written (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L26-L27). Post still refuses an unbalanced decimal total and an entry with fewer than two lines (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L87-L91). Namespace rules live in `LedgerArchitectureTests` (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs#L22-L108).
+Behavior tests live in `LedgerTests` (reject unbalanced posts, reversals, locked periods, audit rows) (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs#L11-L15). `OpeningBalanceTests` posts an opening entry, refuses an unbalanced set, and checks the second run's reversal and audit row on the encrypted SQLite store (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/OpeningBalanceTests.cs#L28-L100). `JournalReferenceTests` repeats the unbalanced post, the linked reversal plus its audit row, and the locked-period refusal on the encrypted SQLite store, and checks that the general ledger prefers the reference (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs#L22-L159). `RegisterSearchTests` reads the register and the search from that same encrypted store, including a reversal link and a reference that is not the memo (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs#L27-L152). Posting into a locked period is still the domain test `Posting_into_a_locked_period_fails_on_post` (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs#L136-L144). A reversal with a blank reason is refused before any row is written (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L26-L27). Post still refuses an unbalanced decimal total and an entry with fewer than two lines (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L87-L91). Namespace rules live in `LedgerArchitectureTests` (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs#L22-L108).
 
 ## Change it safely
 
