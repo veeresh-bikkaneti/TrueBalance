@@ -7,16 +7,14 @@ using ClosedXML.Excel;
 namespace Infrastructure.Reporting;
 
 /// <summary>
-/// Renders a <see cref="ReportData"/> to CSV or an XLSX workbook. All values arrive
-/// as pre-formatted text, so the adapter only writes cells; it never computes.
+/// Renders a <see cref="ReportData"/> to CSV or an XLSX workbook. CSV is the table
+/// only. XLSX writes amount columns as numbers and leaves every other cell as text.
 /// </summary>
 public sealed class ReportFileExporter : IReportExporter
 {
     public Task<byte[]> ExportCsvAsync(ReportData report, CancellationToken cancellationToken = default)
     {
         var sb = new StringBuilder();
-        sb.AppendLine(Csv(report.Title));
-        sb.AppendLine(Csv(report.PeriodLabel));
         sb.AppendLine(string.Join(',', report.Columns.Select(Csv)));
         foreach (var row in report.Rows)
         {
@@ -41,7 +39,18 @@ public sealed class ReportFileExporter : IReportExporter
         {
             for (var c = 0; c < cells.Count; c++)
             {
-                worksheet.Cell(row, c + 1).Value = cells[c];
+                var cell = worksheet.Cell(row, c + 1);
+                var text = cells[c];
+                var header = c < report.Columns.Count ? report.Columns[c] : string.Empty;
+                if (IsAmountColumn(header) && TryAmount(text, out var amount))
+                {
+                    cell.Value = amount;
+                    cell.Style.NumberFormat.Format = NumberFormat(text);
+                }
+                else
+                {
+                    cell.Value = text;
+                }
             }
             row++;
         }
@@ -57,6 +66,32 @@ public sealed class ReportFileExporter : IReportExporter
         return cell.Contains(',') || cell.Contains('"') || cell.Contains('\n') || cell.Contains('\r')
             ? "\"" + cell.Replace("\"", "\"\"") + "\""
             : cell;
+    }
+
+    /// <summary>Money and mile columns. A code column is not one of these, so "0100" stays text.</summary>
+    private static bool IsAmountColumn(string header) =>
+        header.Contains("amount", StringComparison.OrdinalIgnoreCase)
+        || header.Contains("debit", StringComparison.OrdinalIgnoreCase)
+        || header.Contains("credit", StringComparison.OrdinalIgnoreCase)
+        || header.Contains("opening", StringComparison.OrdinalIgnoreCase)
+        || header.Contains("miles", StringComparison.OrdinalIgnoreCase)
+        || header.Contains("paid", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A decimal point marks money. A digit-only account code does not.</summary>
+    private static bool TryAmount(string text, out decimal amount)
+    {
+        if (text.Contains('.')
+            && decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out amount))
+            return true;
+        amount = 0m;
+        return false;
+    }
+
+    private static string NumberFormat(string text)
+    {
+        var dot = text.IndexOf('.');
+        var places = dot < 0 ? 0 : text.Length - dot - 1;
+        return places == 0 ? "0" : "0." + new string('0', places);
     }
 
     /// <summary>

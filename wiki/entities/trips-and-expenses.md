@@ -14,8 +14,8 @@ checked:
   OfflineCPA/src/Backend/Endpoints/ExpenseEndpoints.cs:c2e4a495e7528ba684b866f61f3ab002000dc0c7
   OfflineCPA/src/Infrastructure/Migrations/20261203110604_TripsAndExpenses.cs:f4bb2aed5ded2deb4157f8a62a4f4d93110dfc51
   OfflineCPA/frontend/src/features/papers/PapersScreen.tsx:d8bd9e88138df51a6f09a2f3ea3f51a24286f72c
-  OfflineCPA/src/Application/Reports/BuildReport.cs:dab69f6321493288f52c511018aab1abcd8ed879
-  OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs:adf516bca41bf827166c84f254e6ead633655b52
+  OfflineCPA/src/Application/Reports/BuildReport.cs:901b1c90a460c14697ebb3b4008c82760f8da3b7
+  OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs:179f6d6c8325a3d10200db0c7d20d3c5721de5d6
 ---
 
 # Trips and expenses (slice M6)

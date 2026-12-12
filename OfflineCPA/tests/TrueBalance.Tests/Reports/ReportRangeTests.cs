@@ -92,7 +92,6 @@ public class ReportRangeTests
         Assert.Equal(HttpStatusCode.OK, year.StatusCode);
         Assert.Contains("profit-and-loss-2026.csv", DownloadName(year));
         var yearCsv = await year.Content.ReadAsStringAsync();
-        Assert.Contains("Tax year 2026", yearCsv, StringComparison.Ordinal);
         Assert.Contains("Total expenses,140.00", yearCsv, StringComparison.Ordinal);
 
         var omitted = await client.GetAsync("/api/reports/profit-and-loss?format=csv");
@@ -103,7 +102,6 @@ public class ReportRangeTests
         Assert.Equal(HttpStatusCode.OK, february.StatusCode);
         Assert.Contains("profit-and-loss-2026-02.csv", DownloadName(february));
         var februaryCsv = await february.Content.ReadAsStringAsync();
-        Assert.Contains("2026-02-01 to 2026-02-28", februaryCsv, StringComparison.Ordinal);
         Assert.Contains("Total expenses,40.00", februaryCsv, StringComparison.Ordinal);
         Assert.DoesNotContain("100.00", februaryCsv, StringComparison.Ordinal);
 

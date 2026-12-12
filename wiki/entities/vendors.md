@@ -13,8 +13,8 @@ checked:
   OfflineCPA/src/Application/Expenses/Expenses.cs: c15976430733e0d06b05193cf947598efd268832
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 1e685b5a9118cb505c5ecc1fcbe097f3a39389c5
   OfflineCPA/src/Infrastructure/Migrations/20261203175819_Release2.cs: 72d405f7f903a9cbd1bed424f3de7aabe4d26af8
-  OfflineCPA/src/Application/Reports/BuildReport.cs: dab69f6321493288f52c511018aab1abcd8ed879
-  OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: adf516bca41bf827166c84f254e6ead633655b52
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 901b1c90a460c14697ebb3b4008c82760f8da3b7
+  OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 179f6d6c8325a3d10200db0c7d20d3c5721de5d6
   OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs: 215b40c1c9090dfdb11e0f6e6fa64a428d07ee54
 ---
 # Vendors

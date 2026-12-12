@@ -805,7 +805,7 @@ public class TripsAndExpensesTests
         // Formula-safe exports carry the reports too.
         var exporter = new ReportFileExporter();
         var csv = System.Text.Encoding.UTF8.GetString(await exporter.ExportCsvAsync(expenseReport.Report));
-        Assert.Contains("Expense list", csv, StringComparison.Ordinal);
+        Assert.Contains("Receipt kept", csv, StringComparison.Ordinal);
         var xlsx = await exporter.ExportXlsxAsync(mileageReport.Report);
         Assert.NotEmpty(xlsx);
     }

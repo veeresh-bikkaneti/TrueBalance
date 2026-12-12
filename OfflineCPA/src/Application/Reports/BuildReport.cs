@@ -111,9 +111,25 @@ public sealed class BuildReport(
             rows.Add(Row(string.Empty, "Retained earnings", AccountType.Equity.ToString(), Fmt(debit), Fmt(credit), Fmt(carry.PriorOpenSigned)));
         }
 
+        AddBucket(UncategorizedAssetId, "Uncategorized assets", AccountType.Asset);
+        AddBucket(UncategorizedIncomeId, "Uncategorized income", AccountType.Revenue);
         rows.Add(Row(string.Empty, "Total", string.Empty, Fmt(totalDebit), Fmt(totalCredit), Fmt(totalOpen)));
         return new ReportData("trial-balance", "Trial balance", PeriodLabel(query),
             Cols("Code", "Name", "Type", "Debit", "Credit", "Opening"), rows);
+
+        void AddBucket(Guid id, string name, AccountType type)
+        {
+            if (!carry.Opening.ContainsKey(id) && !carry.Ending.ContainsKey(id))
+                return;
+            var signed = Signed(carry.Ending, id);
+            var bucketDebit = signed > 0m ? signed : 0m;
+            var bucketCredit = signed < 0m ? -signed : 0m;
+            var opening = Signed(carry.Opening, id);
+            totalDebit += bucketDebit;
+            totalCredit += bucketCredit;
+            totalOpen += opening;
+            rows.Add(Row(string.Empty, name, type.ToString(), Fmt(bucketDebit), Fmt(bucketCredit), Fmt(opening)));
+        }
     }
 
     private ReportData ProfitAndLoss(ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines)
@@ -130,6 +146,12 @@ public sealed class BuildReport(
             var amount = -balances[account.Id];
             totalRevenue += amount;
             rows.Add(Row("Revenue", account.Code, account.Name, Fmt(amount)));
+        }
+        var uncategorizedIncome = UncategorizedIncome(accounts, lines);
+        if (uncategorizedIncome != 0m)
+        {
+            totalRevenue += uncategorizedIncome;
+            rows.Add(Row("Revenue", string.Empty, "Uncategorized income", Fmt(uncategorizedIncome)));
         }
         rows.Add(Row("Revenue", string.Empty, "Total revenue", Fmt(totalRevenue)));
         foreach (var account in expenses)
@@ -161,8 +183,12 @@ public sealed class BuildReport(
         }
 
         AddAccounts("Assets", AccountType.Asset);
-        var totalAssets = SectionEnd(AccountType.Asset);
-        var openAssets = SectionOpen(AccountType.Asset);
+        var uncategorizedAssets = Signed(carry.Ending, UncategorizedAssetId);
+        var openUncategorizedAssets = Signed(carry.Opening, UncategorizedAssetId);
+        if (uncategorizedAssets != 0m || openUncategorizedAssets != 0m)
+            rows.Add(Row("Assets", string.Empty, "Uncategorized assets", Fmt(uncategorizedAssets), Fmt(openUncategorizedAssets)));
+        var totalAssets = SectionEnd(AccountType.Asset) + uncategorizedAssets;
+        var openAssets = SectionOpen(AccountType.Asset) + openUncategorizedAssets;
         rows.Add(Row("Assets", string.Empty, "Total assets", Fmt(totalAssets), Fmt(openAssets)));
         AddAccounts("Liabilities", AccountType.Liability);
         var totalLiabilities = SectionEnd(AccountType.Liability);
@@ -374,6 +400,24 @@ public sealed class BuildReport(
         return "Under the limit";
     }
 
+    // Stable ids for lines whose account is not on the chart. Not a real account.
+    private static readonly Guid UncategorizedAssetId = new("aaaaaaaa-0000-4000-8000-000000000001");
+    private static readonly Guid UncategorizedIncomeId = new("aaaaaaaa-0000-4000-8000-000000000002");
+
+    /// <summary>Credits to an account that is not on the chart. Debits are assets, not income.</summary>
+    private static decimal UncategorizedIncome(IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines)
+    {
+        var known = new HashSet<Guid>(accounts.Select(a => a.Id));
+        decimal income = 0m;
+        foreach (var line in lines)
+        {
+            if (known.Contains(line.AccountId) || line.Amount >= 0m)
+                continue;
+            income += -line.Amount;
+        }
+        return income;
+    }
+
     /// <summary>
     /// Opening and ending signed balances. Income from calendar years before the
     /// as-of date rolls into retained earnings (or the owner's equity account),
@@ -401,8 +445,27 @@ public sealed class BuildReport(
 
         foreach (var line in lines)
         {
+            // A posted line whose account is gone is still money. A credit is
+            // uncategorized income. A debit is an uncategorized asset.
+            var accountId = line.AccountId;
             if (!typeById.TryGetValue(line.AccountId, out var type))
-                continue;
+            {
+                if (line.Amount < 0m)
+                {
+                    type = AccountType.Revenue;
+                    accountId = UncategorizedIncomeId;
+                }
+                else if (line.Amount > 0m)
+                {
+                    type = AccountType.Asset;
+                    accountId = UncategorizedAssetId;
+                }
+                else
+                {
+                    continue;
+                }
+            }
+
             var income = type is AccountType.Revenue or AccountType.Expense;
             if (income)
             {
@@ -411,7 +474,7 @@ public sealed class BuildReport(
                 else if (line.Date < range.From)
                 {
                     niOpen += line.Amount;
-                    Add(opening, line.AccountId, line.Amount);
+                    Add(opening, accountId, line.Amount);
                 }
 
                 if (line.Date < endStart)
@@ -419,15 +482,15 @@ public sealed class BuildReport(
                 else if (line.Date <= range.To)
                 {
                     niEnd += line.Amount;
-                    Add(ending, line.AccountId, line.Amount);
+                    Add(ending, accountId, line.Amount);
                 }
             }
             else
             {
                 if (line.Date < range.From)
-                    Add(opening, line.AccountId, line.Amount);
+                    Add(opening, accountId, line.Amount);
                 if (line.Date <= range.To)
-                    Add(ending, line.AccountId, line.Amount);
+                    Add(ending, accountId, line.Amount);
             }
         }
 

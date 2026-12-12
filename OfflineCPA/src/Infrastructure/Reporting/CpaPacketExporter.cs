@@ -34,7 +34,7 @@ public sealed class CpaPacketExporter(BuildReport buildReport, IReportExporter f
             readme.AppendLine($"TrueBalance CPA packet, tax year {taxYear}");
             readme.AppendLine($"Generated {DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC");
             readme.AppendLine("PII masking: every memo and account name is masked; no raw PII is included.");
-            readme.AppendLine("Recordkeeping support only; not tax or legal advice.");
+            readme.AppendLine("Recordkeeping support only. This is not a tax return and not tax advice or legal advice.");
             readme.AppendLine();
             readme.AppendLine("Files:");
 

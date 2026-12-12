@@ -141,7 +141,7 @@ public class ReportTests
 
         var csv = Encoding.UTF8.GetString(await exporter.ExportCsvAsync(report));
 
-        Assert.Contains("\"Demo, title\"", csv);
+        Assert.Equal("A,B", CsvLines(csv)[0]);
         Assert.Contains("\"say \"\"hi\"\", ok\"", csv);
     }
 
