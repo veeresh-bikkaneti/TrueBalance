@@ -3,7 +3,8 @@ checked:
   OfflineCPA/src/Application/Imports/ImportUseCases.cs: ebf042aa23c3d06c4bc0876ef6687a4ff6c544f5
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Domain/Entities/StagedRow.cs: ac9b99c78eb91a6da2ac50ca72891c2781ac0f51
-  OfflineCPA/src/Application/Imports/ImportReview.cs: bbb889d74b47d683d0be105e2dce2ac9ed50f65a
+  OfflineCPA/src/Application/Imports/ImportReview.cs: ce8cae770ed5e7943cf7518d9f9052595a3bf6d8
+  OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: ec6cb4bcff2b432ee3130dc689a0513c98208d2c
   OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: a8f477c3eab773d6f9d8311f887bbaa84636579d
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: 7a503963374e18376d00fbeebd049f72a72bd08c
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
@@ -26,7 +27,7 @@ A batch goes Queued, then Staged or Failed; a Failed batch can be tried again, a
 
 All three importers share `IStatementImporter`; PDF results are marked experimental (repo: OfflineCPA/src/Application/Interfaces/IStatementImporter.cs#L10-L22). Row rules live on the entity (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L1-L81).
 
-`GET /api/imports/{batchId}/rows` adds a matched-transfer label when two staged rows are on accounts the user owns, for the same amount, with opposite signs, within five days. A split post stays off until the category lines equal the row total, and then it writes one balanced entry (repo: OfflineCPA/src/Application/Imports/ImportReview.cs#L131-L210) (repo: OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs#L43-L90). Unmatch is remembered only until the app restarts, because that flag is not a column (repo: OfflineCPA/src/Application/Imports/ImportReview.cs#L93-L110).
+`GET /api/imports/{batchId}/rows` adds a matched-transfer label when two staged rows are on accounts the user owns, for the same amount, with opposite signs, within five days (repo: OfflineCPA/src/Application/Imports/ImportReview.cs#L55-L110). A split post stays off until the category lines equal the row total, and then it writes one balanced entry (repo: OfflineCPA/src/Application/Ledger/SplitStagedRow.cs#L8-L50) (repo: OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs#L43-L90). Unmatch is remembered only until the app restarts, because that flag is not a column (repo: OfflineCPA/src/Application/Imports/ImportReview.cs#L17-L40).
 
 ## Vault
 
