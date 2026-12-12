@@ -11,7 +11,7 @@ public interface ILedgerStore
     Task<Period?> FindPeriodForDateAsync(DateOnly date, CancellationToken ct = default);
     Task<IReadOnlyList<AccountBalance>> GetAccountBalancesAsync(CancellationToken ct = default);
     Task<IReadOnlyList<Account>> GetAccountsAsync(CancellationToken ct = default);
-    /// <summary>Posted and reversed ledger lines in the date range, flattened for read-only reports.</summary>
+    /// <summary>Posted and reversed ledger lines in the date range, flattened for read-only reports. Reference is JournalEntries.Reference.</summary>
     Task<IReadOnlyList<LedgerLine>> GetLedgerLinesAsync(DateOnly from, DateOnly to, CancellationToken ct = default);
     Task AppendAuditAsync(LedgerAuditRecord record, CancellationToken ct = default);
     /// <summary>Audit rows for the given actions, newest first, at most <paramref name="take"/> rows.</summary>
@@ -23,5 +23,5 @@ public interface ILedgerStore
 
 public sealed record AccountBalance(Guid AccountId, string Code, string Name, decimal Balance);
 
-/// <summary>One posted ledger line flattened for reports: the signed amount is positive for a debit, negative for a credit. Reference is the entry's source-document id when one was set.</summary>
-public sealed record LedgerLine(DateOnly Date, Guid EntryId, string Memo, Guid AccountId, decimal Amount, string? Reference = null);
+/// <summary>One posted ledger line flattened for reports: the signed amount is positive for a debit, negative for a credit. Reference is JournalEntries.Reference when one was set. ReversesEntryId is set only on a reversal.</summary>
+public sealed record LedgerLine(DateOnly Date, Guid EntryId, string Memo, Guid AccountId, decimal Amount, string? Reference = null, Guid? ReversesEntryId = null);

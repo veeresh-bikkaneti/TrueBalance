@@ -56,11 +56,12 @@ public sealed class EfLedgerStore : ILedgerStore
             .Join(_db.Postings,
                 e => e.Id,
                 p => p.JournalEntryId,
-                (e, p) => new { e.Date, e.Id, e.Memo, e.Reference, p.AccountId, p.Amount })
+                (e, p) => new { e.Date, e.Id, e.Memo, e.Reference, e.ReversesEntryId, p.AccountId, p.Amount })
             .OrderBy(r => r.Date).ThenBy(r => r.Id).ThenBy(r => r.AccountId)
             .ToListAsync(ct);
 
-        return rows.Select(r => new LedgerLine(r.Date, r.Id, r.Memo, r.AccountId, r.Amount, r.Reference)).ToList();
+        // Reference is the JournalEntries.Reference column, not the memo and not the entry id.
+        return rows.Select(r => new LedgerLine(r.Date, r.Id, r.Memo, r.AccountId, r.Amount, r.Reference, r.ReversesEntryId)).ToList();
     }
 
     public async Task AppendAuditAsync(LedgerAuditRecord record, CancellationToken ct = default)

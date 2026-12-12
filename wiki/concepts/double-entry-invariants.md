@@ -1,11 +1,11 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: c1ad9ae58c97cd42b1dfb14f14a4246b9c676fb1
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: efabe28b821c3ae67684ca46d3d6e1ea304feb5d
   OfflineCPA/src/Domain/Entities/Posting.cs: 53956565729f8b7d009c0bcc9997481f9ea6e4f5
   OfflineCPA/src/Domain/Ledger/Money.cs: a2a10d99251e73d37eedc059e1b804a57e1e3f36
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: e0eb1073a6d67100c113d5056866af929a0e1198
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: b22e076ae304800c3a021057a29752f9db8872b7
-  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 0073d4257ab472b4d26919607ffd547cca917bad
+  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 74f90a37eb9281760c38f0d6a1d9c23976660e22
   OfflineCPA/src/Domain/Entities/Period.cs: 8fc4aa4ef88e8a3704f79f9eff1d8523f9745f9e
   OfflineCPA/src/Domain/Ledger/LedgerRuleException.cs: 92027b237a61fba254c7ea8da00f866c1ecf3788
   OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e

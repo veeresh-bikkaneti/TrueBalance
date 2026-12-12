@@ -1,12 +1,12 @@
 ---
 checked:
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: b22e076ae304800c3a021057a29752f9db8872b7
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: c1ad9ae58c97cd42b1dfb14f14a4246b9c676fb1
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: efabe28b821c3ae67684ca46d3d6e1ea304feb5d
   OfflineCPA/src/Domain/Entities/Posting.cs: 53956565729f8b7d009c0bcc9997481f9ea6e4f5
   OfflineCPA/src/Domain/Entities/Period.cs: 8fc4aa4ef88e8a3704f79f9eff1d8523f9745f9e
   OfflineCPA/src/Domain/Enums/JournalEntryStatus.cs: 8eb3b37ef9b17fad255980f39c475a6dfcde9fd3
-  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: a970acde733eb14ed023faa8df6dac74894828c6
-  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 0073d4257ab472b4d26919607ffd547cca917bad
+  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: 3dd03996ee83ea6e5326b37ce3dba999f8af0f86
+  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 74f90a37eb9281760c38f0d6a1d9c23976660e22
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: ee70bae97edc36995c7c65f926921d23091064b8
   OfflineCPA/src/Application/Ledger/PostEntry.cs: 217aa96c2eb36a46c284a071ff1002b382aab670
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: 3df8c6d01fa9ddf191065fdc7583228ad1e039ac
@@ -15,14 +15,16 @@ checked:
   OfflineCPA/src/Backend/LedgerRequests.cs: cd02a916185db8645f80fa8eb129a211e71c22e7
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 665bd731432a20ced6b326b434a8c548e65b7d43
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
+  OfflineCPA/src/Application/Ledger/RegisterSearch.cs: 8fe295afa46e4b6724762e99880c9aa9862f8af8
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs: 2acbc125af3c0bb70537d24866961e3bf0b47815
   OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs: 409e1292e2a651658f4fb7d8cb1ad86362262d2d
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs: 9751f866ea1a07a27ab96b1ed9be46c59ee13130
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 225e9f7f80cfc2f35b9735d79cc82121acbfae04
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
 ---
 # Ledger
 
-The ledger is the double-entry book: draft an entry, post it, reverse it, lock a period, and read account balances (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L50-L138) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L72).
+The ledger is the double-entry book: draft an entry, post it, reverse it, lock a period, read account balances, and read one account's register or search posted entries (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L50-L138) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L99).
 
 ## Types and files
 
@@ -47,12 +49,19 @@ Routes, all thin, map a rule failure to HTTP 400. Until a later prompt there is 
 - `POST /api/ledger/entries/{id}/reverse`
 - `POST /api/ledger/periods/{id}/lock`
 - `GET /api/ledger/balances`
+- `GET /api/ledger/accounts`
+- `GET /api/ledger/accounts/{accountId}/register?from=&to=`
+- `GET /api/ledger/entries/search?from=&to=&amount=&memo=&reference=`
+
+`GET /api/ledger/accounts/{accountId}/register` returns date, reference, memo, debit, credit, and a running balance for one account. The running balance starts at the signed sum of every posted or reversed line before `from` (the account balance at the start). With no `from`, that start is zero and every posted line is a row. A positive line is a debit; a negative line is a credit. A reversal row carries `reversesEntryId`, the original entry id. An unknown account is 404 (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L80-L89) (repo: OfflineCPA/src/Application/Ledger/RegisterSearch.cs#L46-L68).
+
+`GET /api/ledger/entries/search` returns posted and reversed entries. Date, amount, memo, and reference are optional and combined. Amount matches a line or its opposite sign. Memo is the entry memo. Reference is `JournalEntries.Reference`, not the memo and not the entry id (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L91-L99) (repo: OfflineCPA/src/Application/Ledger/RegisterSearch.cs#L100-L110) (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L59-L64). Drafts stay out of both reads.
 
 ## Invariants and tests
 
 Balance and lock rules are on [[double-entry-invariants]]. The audit row for each event is on [[event-log]].
 
-Behavior tests live in `LedgerTests` (reject unbalanced posts, reversals, locked periods, audit rows) (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs#L11-L15). `JournalReferenceTests` repeats the unbalanced post, the linked reversal plus its audit row, and the locked-period refusal on the encrypted SQLite store, and checks that the general ledger prefers the reference (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs#L22-L159). A reversal with a blank reason is refused before any row is written (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L26-L27). Post still refuses an unbalanced decimal total and an entry with fewer than two lines (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L87-L91). Namespace rules live in `LedgerArchitectureTests` (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs#L22-L108).
+Behavior tests live in `LedgerTests` (reject unbalanced posts, reversals, locked periods, audit rows) (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs#L11-L15). `JournalReferenceTests` repeats the unbalanced post, the linked reversal plus its audit row, and the locked-period refusal on the encrypted SQLite store, and checks that the general ledger prefers the reference (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs#L22-L159). `RegisterSearchTests` reads the register and the search from that same encrypted store, including a reversal link and a reference that is not the memo (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs#L27-L152). Posting into a locked period is still the domain test `Posting_into_a_locked_period_fails_on_post` (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs#L136-L144). A reversal with a blank reason is refused before any row is written (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L26-L27). Post still refuses an unbalanced decimal total and an entry with fewer than two lines (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L87-L91). Namespace rules live in `LedgerArchitectureTests` (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs#L22-L108).
 
 ## Change it safely
 

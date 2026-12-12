@@ -76,5 +76,26 @@ public static class LedgerEndpoints
         })
         .WithName("GetChartAccounts")
         .WithOpenApi();
+
+        app.MapGet("/api/ledger/accounts/{accountId:guid}/register", async (
+            Guid accountId, DateOnly? from, DateOnly? to, ILedgerStore store, CancellationToken ct) =>
+        {
+            var register = await new GetAccountRegister(store).HandleAsync(accountId, from, to, ct);
+            return register is null
+                ? Results.NotFound(new { error = "That account is not in the chart." })
+                : Results.Ok(register);
+        })
+        .WithName("GetAccountRegister")
+        .WithOpenApi();
+
+        app.MapGet("/api/ledger/entries/search", async (
+            DateOnly? from, DateOnly? to, decimal? amount, string? memo, string? reference,
+            ILedgerStore store, CancellationToken ct) =>
+        {
+            var hits = await new SearchJournalEntries(store).HandleAsync(new JournalSearch(from, to, amount, memo, reference), ct);
+            return Results.Ok(hits);
+        })
+        .WithName("SearchLedgerEntries")
+        .WithOpenApi();
     }
 }
