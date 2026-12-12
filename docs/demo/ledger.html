@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger screens</title>
+<!-- The live app loads Fraunces, Geist, and Geist Mono from local font files. This page only names those families in font-family, then uses the same fallback stacks as theme.css. -->
+<style>
+:root{
+  color-scheme:light;
+  --bg:#eef1f5; --bg2:#e3e8ef; --surface:#ffffff; --surface2:#f6f8fb;
+  --line:#dfe4ec; --lineStrong:#c9d1dd;
+  --ink:#0f1b2b; --ink2:#41506a; --muted:#6b7a90;
+  --accent:#1d5cff; --accentInk:#ffffff; --accentSoft:#e6edff;
+  --ok:#0b8a6a; --okSoft:#e1f4ee;
+  --warn:#b66a00; --warnSoft:#fdf0db;
+  --bad:#c8372a; --badSoft:#fbe6e3;
+  --r-panel:12px; --r-btn:9px; --r-pill:999px;
+  --font-ui:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"Geist Mono",ui-monospace,"SF Mono",Consolas,monospace;
+  --font-display:"Fraunces",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0a0f17; --bg2:#0f1622; --surface:#121a26; --surface2:#172131;
+    --line:#223047; --lineStrong:#2e3f5a;
+    --ink:#e7edf6; --ink2:#b4c0d3; --muted:#8392a9;
+    --accent:#6f97ff; --accentInk:#06122e; --accentSoft:#18264a;
+    --ok:#3fcf9f; --okSoft:#0f2b23;
+    --warn:#f0b04a; --warnSoft:#2f2410;
+    --bad:#ff7d6e; --badSoft:#331816;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0a0f17; --bg2:#0f1622; --surface:#121a26; --surface2:#172131;
+  --line:#223047; --lineStrong:#2e3f5a;
+  --ink:#e7edf6; --ink2:#b4c0d3; --muted:#8392a9;
+  --accent:#6f97ff; --accentInk:#06122e; --accentSoft:#18264a;
+  --ok:#3fcf9f; --okSoft:#0f2b23;
+  --warn:#f0b04a; --warnSoft:#2f2410;
+  --bad:#ff7d6e; --badSoft:#331816;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; color:var(--ink); background-color:var(--bg);
+  font-family:var(--font-ui); font-size:15px; line-height:1.55;
+  background-image:
+    radial-gradient(56rem 36rem at 88% -8%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 62%),
+    radial-gradient(48rem 32rem at -12% 108%, color-mix(in srgb, var(--ok) 10%, transparent), transparent 62%),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent) 0 10px, transparent 10px);
+  background-repeat:no-repeat; background-attachment:fixed;
+}
+h1,h2{font-family:var(--font-display); font-weight:600; margin:0; text-wrap:balance}
+h1{font-size:1.85rem; line-height:1.15}
+h2{font-size:1.35rem; line-height:1.2}
+h3{margin:0; font-size:1.02rem}
+p{margin:0}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.page{max-width:1280px; margin:0 auto; padding-block:20px 72px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); display:grid; gap:16px}
+.top{display:flex; flex-wrap:wrap; gap:12px 18px; justify-content:space-between; align-items:flex-end}
+.brand{display:flex; gap:12px; align-items:center}
+.mark{width:36px; height:36px; display:grid; place-items:center; border-radius:10px; background:var(--accent); color:var(--accentInk); font-family:var(--font-display); font-weight:600}
+.eyebrow{font-family:var(--font-mono); font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; color:var(--ink2); margin:0 0 4px}
+.lede{color:var(--ink2); max-width:62ch}
+.layout{display:grid; grid-template-columns:230px minmax(0,1fr); gap:16px; align-items:start}
+.nav{position:sticky; top:12px; display:grid; gap:4px; padding:10px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-panel); box-shadow:inset 4px 0 0 var(--accent)}
+.nav button,.switch button,.btn{
+  font:inherit; font-weight:600; cursor:pointer;
+}
+.nav button{
+  text-align:left; font-weight:500; color:var(--ink2); background:transparent;
+  border:1px solid transparent; border-radius:var(--r-btn); padding:8px 10px;
+}
+.nav button[aria-current="page"],.switch button[aria-current="page"]{
+  background:var(--accentSoft); color:var(--ink); font-weight:600; border-color:var(--accent);
+}
+.view{display:grid; gap:14px; min-width:0}
+[hidden]{display:none !important}
+.panel{
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--r-panel);
+  padding:18px; display:grid; gap:14px; min-width:0;
+  box-shadow:inset 4px 0 0 var(--accent), 0 12px 28px color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.switch{display:flex; flex-wrap:wrap; gap:8px}
+.switch button{
+  font-weight:500; color:var(--ink); background:var(--surface2);
+  border:1px solid var(--lineStrong); border-radius:var(--r-pill); padding:6px 12px;
+}
+.fields{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px}
+label.field,label.check{display:grid; gap:4px; color:var(--ink); font-size:.92rem}
+label.check{grid-template-columns:auto 1fr; align-items:center}
+input,select,textarea{
+  font:inherit; color:var(--ink); background:var(--surface);
+  border:1px solid var(--lineStrong); border-radius:var(--r-btn); padding:8px 10px; width:100%; min-width:0;
+}
+input::placeholder,textarea::placeholder{color:var(--ink2); opacity:1}
+textarea{min-height:4.5rem; resize:vertical}
+table{width:100%; border-collapse:collapse}
+th,td{padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top}
+th{font-size:.78rem; font-weight:600; color:var(--ink2)}
+tr.group th{background:var(--bg2); color:var(--ink); font-family:var(--font-display); font-size:1.05rem; font-weight:600}
+tr.total td{font-weight:600; border-top:2px solid var(--lineStrong)}
+tr.reversal td{background:var(--warnSoft)}
+.num{font-family:var(--font-mono); font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap}
+.code{font-family:var(--font-mono)}
+.tag{display:inline-block; margin-left:6px; padding:1px 8px; border:1px solid var(--lineStrong); border-radius:var(--r-pill); font-family:var(--font-mono); font-size:.72rem; color:var(--ink2)}
+.accounts tr.is-hidden{display:none}
+.accounts:has(#show-hidden:checked) tr.is-hidden{display:table-row}
+.pair{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.choice{display:grid; gap:4px; padding:12px; border:1px solid var(--line); border-radius:var(--r-btn); background:var(--surface2)}
+.choice:has(input:checked){border-color:var(--accent); background:var(--accentSoft)}
+.cards{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.diff,.flag{display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; justify-content:space-between; padding:12px 14px; border-radius:var(--r-panel); color:var(--ink)}
+.diff.ok,.flag-ok{background:var(--okSoft); border:1px solid color-mix(in srgb, var(--ok) 35%, var(--line))}
+.diff.bad,.flag-bad{background:var(--badSoft); border:1px solid color-mix(in srgb, var(--bad) 35%, var(--line))}
+.flag-warn{background:var(--warnSoft); border:1px solid color-mix(in srgb, var(--warn) 35%, var(--line)); color:var(--ink)}
+.callout{padding:12px 14px; border-radius:var(--r-btn); border-left:4px solid var(--accent); background:var(--accentSoft); color:var(--ink)}
+.btn{display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:var(--r-btn); border:1px solid transparent; text-decoration:none}
+.btn-primary{background:var(--accent); color:var(--accentInk)}
+.btn-quiet{background:var(--surface); color:var(--ink); border-color:var(--lineStrong)}
+.btn[disabled]{background:var(--surface2); color:var(--ink2); border-color:var(--line); cursor:not-allowed; opacity:1}
+.pill{display:inline-flex; align-items:center; padding:3px 10px; border-radius:var(--r-pill); background:var(--accentSoft); color:var(--ink); font-family:var(--font-mono); font-size:.75rem}
+.state-grid{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px}
+.state-grid article{display:grid; gap:6px; align-content:start}
+a{color:var(--accent)}
+tr.reversal a{color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){
+  .page > *{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+  .page > *:nth-child(2){animation-delay:.08s}
+  .page > *:nth-child(3){animation-delay:.16s}
+}
+@keyframes rise{from{opacity:.2; transform:translateY(8px)} to{opacity:1; transform:none}}
+@media (max-width:800px){
+  .layout{grid-template-columns:1fr}
+  .nav{position:static; grid-template-columns:1fr 1fr}
+}
+@media (max-width:720px){
+  .fields,.pair,.cards,.state-grid{grid-template-columns:1fr}
+  table.stack thead{display:none}
+  table.stack tr{display:block; margin:0 0 10px; padding:6px 8px; border:1px solid var(--line); border-radius:10px; background:var(--surface)}
+  table.stack tr.group{background:var(--bg2)}
+  table.stack td,table.stack tr.group th{display:grid; grid-template-columns:7.4rem minmax(0,1fr); gap:8px; border:0; padding:4px 2px}
+  table.stack td::before{content:attr(data-label); color:var(--ink2); font-size:.78rem}
+  table.stack tr.group th{grid-template-columns:1fr}
+  table.stack tr.group th::before{content:none}
+  .accounts:has(#show-hidden:checked) tr.is-hidden{display:block}
+}
+@media (max-width:480px){
+  .nav{grid-template-columns:1fr}
+  h1{font-size:1.55rem}
+}
+</style>
+</head>
+<body>
+<a href="../#demo" style="position:fixed;right:12px;bottom:12px;z-index:9999;font:600 14px/1 system-ui,sans-serif;background:#0f1b2b;color:#ffffff;padding:9px 12px;border-radius:6px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)">Back to all demos</a>
+<div class="page">
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">Tb</span>
+      <div>
+        <p class="eyebrow">TrueBalance demo · Slice S2</p>
+        <h1>Ledger</h1>
+      </div>
+    </div>
+    <button type="button" class="btn btn-quiet" id="theme" aria-pressed="false">Dark theme</button>
+  </header>
+  <div class="layout">
+    <nav class="nav" aria-label="Ledger views">
+      <button type="button" data-goto="accounts" data-group="main" aria-current="page">Accounts</button>
+      <button type="button" data-goto="register" data-group="main" aria-current="false">Register</button>
+      <button type="button" data-goto="journal" data-group="main" aria-current="false">Journal entry</button>
+      <button type="button" data-goto="reverse" data-group="main" aria-current="false">Reverse</button>
+      <button type="button" data-goto="opening" data-group="main" aria-current="false">Opening balances</button>
+      <button type="button" data-goto="add" data-group="main" aria-current="false">Add account</button>
+      <button type="button" data-goto="split" data-group="main" aria-current="false">Split a row</button>
+      <button type="button" data-goto="transfer" data-group="main" aria-current="false">Matched transfer</button>
+      <button type="button" data-goto="card" data-group="main" aria-current="false">Business card</button>
+    </nav>
+    <main>
+      <section class="view" data-panel="main" data-id="accounts">
+        <div class="panel accounts">
+          <div>
+            <h2>Accounts</h2>
+            <p class="lede">Sample books opened 2026-01-01. Balances are positive in the normal direction for that type. Hidden accounts stay out until you ask for them.</p>
+          </div>
+          <label class="check"><input type="checkbox" id="show-hidden"> Show hidden accounts</label>
+          <table class="stack">
+            <thead><tr><th>Code</th><th>Name</th><th class="num">Balance</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr class="group"><th colspan="4">Asset</th></tr>
+              <tr><td class="code" data-label="Code">1000</td><td data-label="Name">Cash on hand <span class="tag">Built in</span></td><td class="num" data-label="Balance">620.00</td><td data-label="Notes">Cannot delete</td></tr>
+              <tr><td class="code" data-label="Code">1010</td><td data-label="Name">Checking <span class="tag">Built in</span></td><td class="num" data-label="Balance">8,500.00</td><td data-label="Notes">Cannot delete</td></tr>
+              <tr><td class="code" data-label="Code">1500</td><td data-label="Name">Equipment</td><td class="num" data-label="Balance">2,400.00</td><td data-label="Notes"></td></tr>
+              <tr><td class="code" data-label="Code">1510</td><td data-label="Name">Accumulated depreciation</td><td class="num" data-label="Balance">0.00</td><td data-label="Notes">Contra asset</td></tr>
+              <tr class="is-hidden"><td class="code" data-label="Code">1999</td><td data-label="Name">Suspense <span class="tag">Hidden</span></td><td class="num" data-label="Balance">0.00</td><td data-label="Notes">Hidden</td></tr>
+              <tr class="total"><td data-label="Code"></td><td data-label="Name">Asset total</td><td class="num" data-label="Balance">11,520.00</td><td data-label="Notes"></td></tr>
+              <tr class="group"><th colspan="4">Liability</th></tr>
+              <tr><td class="code" data-label="Code">2000</td><td data-label="Name">Card A</td><td class="num" data-label="Balance">500.58</td><td data-label="Notes"></td></tr>
+              <tr><td class="code" data-label="Code">2010</td><td data-label="Name">Card B</td><td class="num" data-label="Balance">215.50</td><td data-label="Notes"></td></tr>
+              <tr><td class="code" data-label="Code">2100</td><td data-label="Name">Loan</td><td class="num" data-label="Balance">3,000.00</td><td data-label="Notes"></td></tr>
+              <tr><td class="code" data-label="Code">2300</td><td data-label="Name">Federal withholding</td><td class="num" data-label="Balance">0.00</td><td data-label="Notes">Payroll draft not posted</td></tr>
+              <tr><td class="code" data-label="Code">2310</td><td data-label="Name">State withholding</td><td class="num" data-label="Balance">0.00</td><td data-label="Notes">Payroll draft not posted</td></tr>
+              <tr><td class="code" data-label="Code">2320</td><td data-label="Name">Social security</td><td class="num" data-label="Balance">0.00</td><td data-label="Notes">Payroll draft not posted</td></tr>
+              <tr><td class="code" data-label="Code">2330</td><td data-label="Name">Medicare</td><td class="num" data-label="Balance">0.00</td><td data-label="Notes">Payroll draft not posted</td></tr>
+              <tr><td class="code" data-label="Code">2340</td><td data-label="Name">Unemployment</td><td class="num" data-label="Balance">0.00</td><td data-label="Notes">Payroll draft not posted</td></tr>
+              <tr class="total"><td data-label="Code"></td><td data-label="Name">Liability total</td><td class="num" data-label="Balance">3,716.08</td><td data-label="Notes"></td></tr>
+              <tr class="group"><th colspan="4">Equity</th></tr>
+              <tr><td class="code" data-label="Code">3000</td><td data-label="Name">Opening balance equity <span class="tag">Built in</span></td><td class="num" data-label="Balance">7,414.50</td><td data-label="Notes">Cannot delete</td></tr>
+              <tr><td class="code" data-label="Code">3100</td><td data-label="Name">Owner's equity</td><td class="num" data-label="Balance">1,000.00</td><td data-label="Notes"></td></tr>
+              <tr><td class="code" data-label="Code">3200</td><td data-label="Name">Retained earnings <span class="tag">Built in</span></td><td class="num" data-label="Balance">0.00</td><td data-label="Notes">Cannot delete</td></tr>
+              <tr class="total"><td data-label="Code"></td><td data-label="Name">Equity total</td><td class="num" data-label="Balance">8,414.50</td><td data-label="Notes"></td></tr>
+              <tr class="group"><th colspan="4">Income</th></tr>
+              <tr><td class="code" data-label="Code">4000</td><td data-label="Name">Sales</td><td class="num" data-label="Balance">250.00</td><td data-label="Notes"></td></tr>
+              <tr class="total"><td data-label="Code"></td><td data-label="Name">Income total</td><td class="num" data-label="Balance">250.00</td><td data-label="Notes"></td></tr>
+              <tr class="group"><th colspan="4">Expense</th></tr>
+              <tr><td class="code" data-label="Code">5000</td><td data-label="Name">Supplies</td><td class="num" data-label="Balance">42.18</td><td data-label="Notes"></td></tr>
+              <tr><td class="code" data-label="Code">5100</td><td data-label="Name">Meals</td><td class="num" data-label="Balance">18.40</td><td data-label="Notes"></td></tr>
+              <tr><td class="code" data-label="Code">5200</td><td data-label="Name">Rent</td><td class="num" data-label="Balance">800.00</td><td data-label="Notes"></td></tr>
+              <tr><td class="code" data-label="Code">5300</td><td data-label="Name">Wages</td><td class="num" data-label="Balance">0.00</td><td data-label="Notes">Payroll draft not posted</td></tr>
+              <tr><td class="code" data-label="Code">5310</td><td data-label="Name">Employer payroll tax</td><td class="num" data-label="Balance">0.00</td><td data-label="Notes">Payroll draft not posted</td></tr>
+              <tr><td class="code" data-label="Code">5400</td><td data-label="Name">Depreciation expense</td><td class="num" data-label="Balance">0.00</td><td data-label="Notes"></td></tr>
+              <tr class="is-hidden"><td class="code" data-label="Code">5999</td><td data-label="Name">Rounding <span class="tag">Hidden</span></td><td class="num" data-label="Balance">0.00</td><td data-label="Notes">Hidden</td></tr>
+              <tr class="total"><td data-label="Code"></td><td data-label="Name">Expense total</td><td class="num" data-label="Balance">860.58</td><td data-label="Notes"></td></tr>
+            </tbody>
+          </table>
+          <p class="diff ok"><span>Assets 11,520.00 minus liabilities 3,716.08 minus equity 8,414.50 minus income 250.00 plus expenses 860.58.</span> <strong>Difference 0.00</strong></p>
+        </div>
+      </section>
+
+      <section class="view" data-panel="main" data-id="register" hidden>
+        <div class="panel">
+          <div>
+            <h2>Register · Checking 1010</h2>
+            <p class="lede">Opening balance on 2025-12-31, from the opening entry, is 8,450.00. The running balance starts there. One row reverses an earlier line and stays linked to it.</p>
+          </div>
+          <p class="flag-ok">Opening balance 8,450.00</p>
+          <table class="stack">
+            <thead><tr><th>Date</th><th>Reference</th><th>Payee or memo</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>
+            <tbody>
+              <tr><td data-label="Date">2026-01-03</td><td class="code" data-label="Reference">JE-1001</td><td data-label="Payee or memo">Owner · contribution</td><td class="num" data-label="Debit">1,000.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">9,450.00</td></tr>
+              <tr><td data-label="Date">2026-01-08</td><td class="code" data-label="Reference">JE-1003</td><td data-label="Payee or memo">Sample Goods · sale</td><td class="num" data-label="Debit">250.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">9,700.00</td></tr>
+              <tr><td data-label="Date">2026-01-10</td><td class="code" data-label="Reference">JE-1004</td><td data-label="Payee or memo"><span class="pill">Matched transfer</span> to Cash on hand</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">200.00</td><td class="num" data-label="Balance">9,500.00</td></tr>
+              <tr><td data-label="Date">2026-01-12</td><td class="code" data-label="Reference">JE-1005</td><td data-label="Payee or memo">Rent</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">800.00</td><td class="num" data-label="Balance">8,700.00</td></tr>
+              <tr id="row-1006"><td data-label="Date">2026-01-14</td><td class="code" data-label="Reference">JE-1006</td><td data-label="Payee or memo">City Market · supplies · reversed by <a href="#row-1006r">JE-1006R</a></td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">35.00</td><td class="num" data-label="Balance">8,665.00</td></tr>
+              <tr class="reversal" id="row-1006r"><td data-label="Date">2026-01-16</td><td class="code" data-label="Reference">JE-1006R</td><td data-label="Payee or memo">Reversal of <a href="#row-1006">JE-1006</a> · wrong account</td><td class="num" data-label="Debit">35.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">8,700.00</td></tr>
+              <tr><td data-label="Date">2026-01-20</td><td class="code" data-label="Reference">JE-1007</td><td data-label="Payee or memo">Payment to Card A</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">200.00</td><td class="num" data-label="Balance">8,500.00</td></tr>
+            </tbody>
+          </table>
+          <p class="lede">Ending balance 8,500.00 matches the Checking account.</p>
+        </div>
+      </section>
+
+      <section class="view" data-panel="main" data-id="journal" hidden>
+        <div class="panel">
+          <div>
+            <h2>Journal entry</h2>
+            <p class="lede">Pick a template. The difference has to reach 0.00 before Post turns on. The payroll draft is not in the register.</p>
+          </div>
+          <div class="switch" role="group" aria-label="Templates">
+            <button type="button" data-goto="blank" data-group="tpl" aria-current="false">Blank</button>
+            <button type="button" data-goto="payroll" data-group="tpl" aria-current="page">Payroll</button>
+            <button type="button" data-goto="owner" data-group="tpl" aria-current="false">Owner contribution</button>
+            <button type="button" data-goto="depreciation" data-group="tpl" aria-current="false">Depreciation</button>
+          </div>
+
+          <div data-panel="tpl" data-id="blank" hidden>
+            <div class="fields">
+              <label class="field">Date <input type="date" value="2026-01-28"></label>
+              <label class="field">Reference <input value="JE-1011"></label>
+              <label class="field">Source document <input value="" placeholder="None yet"></label>
+            </div>
+            <table class="stack">
+              <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr></thead>
+              <tbody>
+                <tr><td data-label="Account">Not chosen</td><td class="num" data-label="Debit">25.00</td><td class="num" data-label="Credit"></td><td data-label="Memo"></td></tr>
+                <tr><td data-label="Account">Not chosen</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit"></td><td data-label="Memo"></td></tr>
+              </tbody>
+            </table>
+            <p class="diff bad"><span>Debits 25.00 · Credits 0.00 · Difference 25.00. Post stays off until the difference is 0.00.</span> <button type="button" class="btn" disabled>Post</button></p>
+          </div>
+
+          <div data-panel="tpl" data-id="payroll">
+            <div class="fields">
+              <label class="field">Date <input type="date" value="2026-01-31"></label>
+              <label class="field">Reference <input value="JE-1010"></label>
+              <label class="field">Source document <input value="Pay stub, period 01"></label>
+            </div>
+            <table class="stack">
+              <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr></thead>
+              <tbody>
+                <tr><td data-label="Account">5300 Wages</td><td class="num" data-label="Debit">1,200.00</td><td class="num" data-label="Credit"></td><td data-label="Memo">Gross wages</td></tr>
+                <tr><td data-label="Account">2300 Federal withholding</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">90.00</td><td data-label="Memo">Federal withholding</td></tr>
+                <tr><td data-label="Account">2310 State withholding</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">36.00</td><td data-label="Memo">State withholding</td></tr>
+                <tr><td data-label="Account">2320 Social security</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">74.40</td><td data-label="Memo">Social security withholding</td></tr>
+                <tr><td data-label="Account">2330 Medicare</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">17.40</td><td data-label="Memo">Medicare withholding</td></tr>
+                <tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">982.20</td><td data-label="Memo">Net pay</td></tr>
+                <tr><td data-label="Account">5310 Employer payroll tax</td><td class="num" data-label="Debit">74.40</td><td class="num" data-label="Credit"></td><td data-label="Memo">Employer social security</td></tr>
+                <tr><td data-label="Account">2320 Social security</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">74.40</td><td data-label="Memo">Employer social security</td></tr>
+                <tr><td data-label="Account">5310 Employer payroll tax</td><td class="num" data-label="Debit">17.40</td><td class="num" data-label="Credit"></td><td data-label="Memo">Employer Medicare</td></tr>
+                <tr><td data-label="Account">2330 Medicare</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">17.40</td><td data-label="Memo">Employer Medicare</td></tr>
+                <tr><td data-label="Account">5310 Employer payroll tax</td><td class="num" data-label="Debit">12.00</td><td class="num" data-label="Credit"></td><td data-label="Memo">Employer unemployment</td></tr>
+                <tr><td data-label="Account">2340 Unemployment</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">12.00</td><td data-label="Memo">Employer unemployment</td></tr>
+              </tbody>
+            </table>
+            <p class="callout">TrueBalance records the amounts you enter. It does not compute withholding or file payroll forms.</p>
+            <p class="diff ok"><span>Debits 1,303.80 · Credits 1,303.80 · Difference 0.00</span> <button type="button" class="btn btn-primary">Post</button></p>
+          </div>
+
+          <div data-panel="tpl" data-id="owner" hidden>
+            <div class="fields">
+              <label class="field">Date <input type="date" value="2026-01-31"></label>
+              <label class="field">Reference <input value="JE-1012"></label>
+              <label class="field">Source document <input value="Owner deposit slip"></label>
+            </div>
+            <table class="stack">
+              <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr></thead>
+              <tbody>
+                <tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Debit">500.00</td><td class="num" data-label="Credit"></td><td data-label="Memo">Owner contribution</td></tr>
+                <tr><td data-label="Account">3100 Owner's equity</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">500.00</td><td data-label="Memo">Owner contribution</td></tr>
+              </tbody>
+            </table>
+            <p class="lede">Template only. The 1,000.00 already in the register is a different posted entry.</p>
+            <p class="diff ok"><span>Debits 500.00 · Credits 500.00 · Difference 0.00</span> <button type="button" class="btn btn-primary">Post</button></p>
+          </div>
+
+          <div data-panel="tpl" data-id="depreciation" hidden>
+            <div class="fields">
+              <label class="field">Date <input type="date" value="2026-01-31"></label>
+              <label class="field">Reference <input value="JE-1013"></label>
+              <label class="field">Source document <input value="Depreciation schedule"></label>
+            </div>
+            <table class="stack">
+              <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr></thead>
+              <tbody>
+                <tr><td data-label="Account">5400 Depreciation expense</td><td class="num" data-label="Debit">40.00</td><td class="num" data-label="Credit"></td><td data-label="Memo">Monthly depreciation</td></tr>
+                <tr><td data-label="Account">1510 Accumulated depreciation</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">40.00</td><td data-label="Memo">Monthly depreciation</td></tr>
+              </tbody>
+            </table>
+            <p class="diff ok"><span>Debits 40.00 · Credits 40.00 · Difference 0.00</span> <button type="button" class="btn btn-primary">Post</button></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" data-panel="main" data-id="reverse" hidden>
+        <div class="panel">
+          <div>
+            <h2>Reverse a posted entry</h2>
+            <p class="lede">JE-1005 is posted. A reason is required. Reverse stays off until that box has text.</p>
+          </div>
+          <div class="fields">
+            <label class="field">Date <input type="date" value="2026-01-12" readonly></label>
+            <label class="field">Reference <input value="JE-1005" readonly></label>
+            <label class="field">Source document <input value="Rent notice" readonly></label>
+          </div>
+          <table class="stack">
+            <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr></thead>
+            <tbody>
+              <tr><td data-label="Account">5200 Rent</td><td class="num" data-label="Debit">800.00</td><td class="num" data-label="Credit"></td><td data-label="Memo">Rent</td></tr>
+              <tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">800.00</td><td data-label="Memo">Rent</td></tr>
+            </tbody>
+          </table>
+          <label class="field">Reason (required) <textarea placeholder="Why this entry should be reversed"></textarea></label>
+          <p class="diff bad"><span>Type a reason to reverse JE-1005. The new entry links back to this one.</span> <button type="button" class="btn" disabled>Reverse</button></p>
+          <p class="flag-warn">JE-1006R is already posted. It reverses JE-1006 and stays linked to that row in the register.</p>
+        </div>
+      </section>
+
+      <section class="view" data-panel="main" data-id="opening" hidden>
+        <div class="panel">
+          <div>
+            <h2>Opening balances</h2>
+            <p class="lede">Books start 2026-01-01. One journal entry is dated the day before, against Opening balance equity. Running it again reverses the earlier opening entry first.</p>
+          </div>
+          <div class="fields">
+            <label class="field">Start date <input type="date" value="2026-01-01" readonly></label>
+            <label class="field">Entry date <input type="date" value="2025-12-31" readonly></label>
+            <label class="field">Reference <input value="JE-OB" readonly></label>
+          </div>
+          <table class="stack">
+            <thead><tr><th>Item</th><th class="num">Amount</th></tr></thead>
+            <tbody>
+              <tr><td data-label="Item">Cash on hand</td><td class="num" data-label="Amount">420.00</td></tr>
+              <tr><td data-label="Item">Checking (cash)</td><td class="num" data-label="Amount">8,450.00</td></tr>
+              <tr class="total"><td data-label="Item">Cash total</td><td class="num" data-label="Amount">8,870.00</td></tr>
+              <tr><td data-label="Item">Card A</td><td class="num" data-label="Amount">640.00</td></tr>
+              <tr><td data-label="Item">Card B</td><td class="num" data-label="Amount">215.50</td></tr>
+              <tr><td data-label="Item">Loans</td><td class="num" data-label="Amount">3,000.00</td></tr>
+              <tr><td data-label="Item">Other assets · Equipment</td><td class="num" data-label="Amount">2,400.00</td></tr>
+              <tr><td data-label="Item">Other liabilities</td><td class="num" data-label="Amount">0.00</td></tr>
+              <tr class="total"><td data-label="Item">Equity · Opening balance equity</td><td class="num" data-label="Amount">7,414.50</td></tr>
+            </tbody>
+          </table>
+          <table class="stack">
+            <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead>
+            <tbody>
+              <tr><td data-label="Account">1000 Cash on hand</td><td class="num" data-label="Debit">420.00</td><td class="num" data-label="Credit"></td></tr>
+              <tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Debit">8,450.00</td><td class="num" data-label="Credit"></td></tr>
+              <tr><td data-label="Account">1500 Equipment</td><td class="num" data-label="Debit">2,400.00</td><td class="num" data-label="Credit"></td></tr>
+              <tr><td data-label="Account">2000 Card A</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">640.00</td></tr>
+              <tr><td data-label="Account">2010 Card B</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">215.50</td></tr>
+              <tr><td data-label="Account">2100 Loan</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">3,000.00</td></tr>
+              <tr><td data-label="Account">3000 Opening balance equity</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">7,414.50</td></tr>
+            </tbody>
+          </table>
+          <p class="diff ok"><span>Debits 11,270.00 · Credits 11,270.00 · Difference 0.00</span></p>
+          <p class="flag-warn">Run this again and TrueBalance reverses JE-OB, dated 2025-12-31, before it posts the new opening entry.</p>
+        </div>
+      </section>
+
+      <section class="view" data-panel="main" data-id="add" hidden>
+        <div class="panel">
+          <div>
+            <h2>Add account</h2>
+            <p class="lede">Codes are unique. Built-in accounts stay. They cannot be deleted.</p>
+          </div>
+          <div class="fields">
+            <label class="field">Code <input value="1020"></label>
+            <label class="field">Name <input value="Savings"></label>
+            <label class="field">Type
+              <select>
+                <option>Asset</option>
+                <option>Liability</option>
+                <option>Equity</option>
+                <option>Income</option>
+                <option>Expense</option>
+              </select>
+            </label>
+          </div>
+          <label class="field">Tax line (optional) <input placeholder="Optional tax line"></label>
+          <p class="diff ok"><span>1020 is free. Save can be used.</span> <button type="button" class="btn btn-primary">Save account</button></p>
+          <p class="flag-bad">Code 1010 is already used by Checking. Pick another code.</p>
+          <p class="flag-warn">Cash on hand, Checking, Opening balance equity, and Retained earnings are built in. They cannot be deleted.</p>
+        </div>
+      </section>
+
+      <section class="view" data-panel="main" data-id="split" hidden>
+        <div class="panel">
+          <div>
+            <h2>Split a row</h2>
+            <p class="lede">One charge, several category lines. Post stays off until the lines equal the row total. This row is not posted, so it is not in the account balances.</p>
+          </div>
+          <p class="flag">2026-01-22 · Card B · City Market · row total <strong class="num">48.00</strong></p>
+          <table class="stack">
+            <thead><tr><th>Category</th><th class="num">Amount</th><th>Memo</th></tr></thead>
+            <tbody>
+              <tr><td data-label="Category">5000 Supplies</td><td class="num" data-label="Amount">30.00</td><td data-label="Memo">City Market</td></tr>
+              <tr><td data-label="Category">5100 Meals</td><td class="num" data-label="Amount">12.00</td><td data-label="Memo">City Market</td></tr>
+              <tr class="total"><td data-label="Category">Lines</td><td class="num" data-label="Amount">42.00</td><td data-label="Memo"></td></tr>
+            </tbody>
+          </table>
+          <p class="diff bad"><span>Lines 42.00. Row total 48.00. Difference 6.00. Post stays off until the lines equal 48.00.</span> <button type="button" class="btn" disabled>Post</button></p>
+        </div>
+      </section>
+
+      <section class="view" data-panel="main" data-id="transfer" hidden>
+        <div class="panel">
+          <div>
+            <h2>Matched transfer</h2>
+            <p class="lede">Two of your own accounts. Same amount, opposite sign, two days apart (within 5). Labeled as a matched transfer.</p>
+          </div>
+          <p><span class="pill">Matched transfer</span></p>
+          <div class="pair">
+            <article class="choice">
+              <h3>1010 Checking</h3>
+              <p>2026-01-10 · JE-1004</p>
+              <p>Credit <strong class="num">200.00</strong></p>
+              <p class="lede">Transfer to Cash on hand</p>
+            </article>
+            <article class="choice">
+              <h3>1000 Cash on hand</h3>
+              <p>2026-01-12 · JE-1004</p>
+              <p>Debit <strong class="num">200.00</strong></p>
+              <p class="lede">Transfer from Checking</p>
+            </article>
+          </div>
+          <p class="diff ok"><span>200.00 out of Checking and 200.00 into Cash on hand.</span> <button type="button" class="btn btn-quiet">Unmatch</button></p>
+        </div>
+      </section>
+
+      <section class="view" data-panel="main" data-id="card" hidden>
+        <div class="panel">
+          <div>
+            <h2>Business card</h2>
+            <p class="lede">This charge is on a business card. Which card account should hold it? Card A and Card B stay apart. Nothing is posted until you choose.</p>
+          </div>
+          <p class="flag">2026-01-25 · City Market · <strong class="num">24.16</strong></p>
+          <div class="cards">
+            <label class="choice"><span><input type="radio" name="which-card"> Card A</span><span class="code">2000</span></label>
+            <label class="choice"><span><input type="radio" name="which-card"> Card B</span><span class="code">2010</span></label>
+          </div>
+          <p class="lede">Pick one account. The other card is left alone.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <section class="states" aria-label="Other states">
+    <h2>Other states</h2>
+    <div class="state-grid">
+      <article class="panel">
+        <h3>Empty books</h3>
+        <p>No accounts yet. Nothing to post.</p>
+      </article>
+      <article class="flag-warn">
+        <h3>Locked period</h3>
+        <p>January 2026 is locked. Post refused. Unlock the period to change it.</p>
+      </article>
+      <article class="flag-bad">
+        <h3>Error</h3>
+        <p>Could not save the entry. Nothing was posted.</p>
+      </article>
+    </div>
+  </section>
+</div>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById("theme");
+  if (!root.getAttribute("data-theme")) {
+    root.setAttribute("data-theme", window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  }
+  function paint() {
+    var dark = root.getAttribute("data-theme") === "dark";
+    btn.textContent = dark ? "Light theme" : "Dark theme";
+    btn.setAttribute("aria-pressed", dark ? "true" : "false");
+  }
+  paint();
+  btn.addEventListener("click", function () {
+    root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    paint();
+  });
+  var switches = document.querySelectorAll("[data-goto]");
+  for (var i = 0; i < switches.length; i++) {
+    switches[i].addEventListener("click", function () {
+      var group = this.getAttribute("data-group");
+      var id = this.getAttribute("data-goto");
+      var panels = document.querySelectorAll('[data-panel="' + group + '"]');
+      for (var p = 0; p < panels.length; p++) panels[p].hidden = panels[p].getAttribute("data-id") !== id;
+      var peers = document.querySelectorAll('[data-goto][data-group="' + group + '"]');
+      for (var b = 0; b < peers.length; b++) peers[b].setAttribute("aria-current", peers[b] === this ? "page" : "false");
+    });
+  }
+})();
+</script>
+</body>
+</html>
