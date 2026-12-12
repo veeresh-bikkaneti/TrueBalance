@@ -52,6 +52,7 @@ The story map on the Demo page reads this table. Each row is one approved mockup
 | D2 Paper inbox and trips | demo/paper-intake.html | Add papers · What is it · Match the layout · Check and add · Trip logs and expense reports | FT-021 · FT-022 |
 | D3 Release 2: proof and 1099s | demo/release2.html | Settings: network · Vendors: 1099 summary · Sort and post: vendor | FT-023 · FT-024 · FT-025 |
 | D4 Backups and restore | demo/backups.html | Home reminder · Settings: backups · Restore: open, compare, done · Errors · New computer | FT-026 |
+| D5 Reports and year end | demo/reports.html | Reports · Pick a range · Close the year · Audit log | FT-030 |
 
 ## Features (shipped and in flight)
 
