@@ -82,7 +82,7 @@ The story map on the Demo page reads this table. Each row is one approved mockup
 - [x] FT-025 | Feature | E2 Books and ledger | F2.6 Posting fixes | Done | Shipped | Ledger cleanups and vendor picker in Sort and post (M7) | PR 78, Dec 3
 - [x] FT-026 | Feature | E8 Privacy and vault | F8.4 Backups and restore | Done | Shipped | Sealed backups to any folder, safe restore, new-computer restore, guard for filed months (M8) | PR 79
 - [x] FT-027 | Feature | E6 Quality and docs | F6.2 Docs that match main | Done | Shipped | Pages site: home, screen demos, one board for features, bugs and tech debt, roadmap | Pages site PR, Dec 4
-- [x] FT-028 | Feature | E6 Quality and docs | F6.2 Docs that match main | Done | Shipped | Delivery plan to the Windows MVP: four slices, merge order and fixed quality gates, with every open item tagged to its slice | Board PR, Dec 12
+- [x] FT-028 | Feature | E6 Quality and docs | F6.2 Docs that match main | Done | Shipped | Delivery plan to the Windows MVP: four slices, merge order and fixed quality gates, with every open item tagged to its slice | PR 87, Dec 12
 
 ## Bugs
 
