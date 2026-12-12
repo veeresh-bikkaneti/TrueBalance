@@ -21,16 +21,20 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Backend\Backend.csproj" />
+    <ProjectReference Include="..\Application\Application.csproj" />
+    <ProjectReference Include="..\Infrastructure\Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="App.ico" LogicalName="TrueBalance.App.ico" />
   </ItemGroup>
 
-  <!-- The built screens, copied here from frontend/dist before publish (CI does
-       it; see the windows job). Nothing is served when the folder is absent. -->
+  <!-- Screens are compiled into the assembly. CI copies frontend/dist to wwwroot
+       before publish. Nothing is copied beside the exe. -->
   <ItemGroup>
-    <Content Include="wwwroot\**\*" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="wwwroot\**\*">
+      <LogicalName>screens/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
 </Project>

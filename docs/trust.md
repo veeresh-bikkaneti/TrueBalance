@@ -22,6 +22,8 @@ The folder holds the books file (`truebalance.db`), the document vault, the mask
 
 The books file is encrypted as a whole; it cannot be read without its key. The encryption is SQLite3 Multiple Ciphers, and the app uses the library's default cipher, which its own documentation calls ChaCha20-Poly1305 and its recommended default [Moderate 1/1 — https://utelle.github.io/SQLite3MultipleCiphers/].
 
+Desktop mode still opens that encrypted file when a `.env` file or `ConnectionStrings:DefaultConnection` is present. It does not switch the books to another database (`OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs`).
+
 How opening it works, in plain words:
 
 - Until you set a passphrase, the file's key is scrambled with Windows' own data protection for your user account (DPAPI). Someone who copies the folder to another account cannot open your books. DPAPI protection for the current user can only be undone by processes running as that user [High 2/2 — https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.protecteddata.protect and https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope].
@@ -44,6 +46,7 @@ You lose the books. There is no back door, and nobody can recover them for you. 
 ## Nothing goes to the internet
 
 - The app's server answers only on your own PC, at `127.0.0.1`, and only TrueBalance's own screens can talk to it (`OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs`).
+- The window sets WebView2 `IsReputationCheckingRequired` to false. Microsoft documents that when this is false for every WebView2 sharing the user data folder, SmartScreen is disabled, and that a Windows SmartScreen setting can still override it. The same page documents the other host settings this window turns off: developer tools, default context menus, browser accelerator keys, host objects, zoom control, pinch zoom, swipe navigation, the status bar, password autosave, and general autofill [High 1/1 — https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/winrt/microsoft_web_webview2_core/corewebview2settings]. This does not claim the WebView2 runtime update service is off.
 - There is no telemetry, no update check, no account, no cloud sync. Outbound network calls are blocked by default behind the network gate (`OfflineCPA/src/Application/Networking/INetworkGate.cs`).
 - There is no AI. The backend registers no assistant of any kind, and no text you type leaves your PC.
 

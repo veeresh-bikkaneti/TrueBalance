@@ -1,7 +1,6 @@
+using Application.Interfaces;
 using Backend.Hosting;
 using Backend.Security;
-using System.Net.Http;
-using System.Net.Http.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
@@ -19,12 +18,10 @@ public sealed class AppHost : IAsyncDisposable
     public static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(10);
 
     private readonly WebApplication _app;
-    private readonly LaunchToken _token;
 
     private AppHost(WebApplication app, int port)
     {
         _app = app;
-        _token = app.Services.GetRequiredService<LaunchToken>();
         Port = port;
     }
 
@@ -37,36 +34,38 @@ public sealed class AppHost : IAsyncDisposable
     /// answer counts as "start on home"; the screen itself shows the real
     /// state once loaded.
     /// </summary>
-    public async Task<bool> BooksAreLockedAsync()
+    public Task<bool> BooksAreLockedAsync()
     {
         try
         {
-            using var client = new HttpClient();
-            using var request = new HttpRequestMessage(HttpMethod.Get, $"http://127.0.0.1:{Port}/api/vault/status");
-            request.Headers.Add(LocalRequestGuardMiddleware.TokenHeader, _token.Value);
-            using var response = await client.SendAsync(request);
-            if (!response.IsSuccessStatusCode)
-            {
-                return false;
-            }
-
-            var status = await response.Content.ReadFromJsonAsync<VaultStatus>();
-            return status is { Created: true, Unlocked: false };
+            var vault = _app.Services.GetService<IVaultControl>();
+            return Task.FromResult(vault is { Created: true, Unlocked: false });
         }
         catch (Exception)
         {
-            return false;
+            return Task.FromResult(false);
         }
     }
-
-    private sealed record VaultStatus(bool Created, bool Unlocked);
 
     public static async Task<AppHost> StartAsync(
         string[] args,
         string? dataFolder,
         CancellationToken cancellationToken = default)
     {
-        var app = BackendHost.Build(args, HostMode.Desktop, dataFolder);
+        var folder = dataFolder ?? throw new ArgumentNullException(nameof(dataFolder));
+        var screens = EmbeddedScreens.Materialize(typeof(AppHost).Assembly, Path.Combine(folder, "screens"));
+        var notes = new List<string>();
+        WebApplication app;
+        using (var scope = DesktopLaunch.Open(args, screens, notes))
+        {
+            foreach (var note in notes)
+            {
+                AppLog.Info(note);
+            }
+
+            app = BackendHost.Build(scope.Args, HostMode.Desktop, folder);
+        }
+
         await app.StartAsync(cancellationToken);
 
         // The host listens on 127.0.0.1 port 0; the real port is written back to the

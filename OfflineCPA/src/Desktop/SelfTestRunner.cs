@@ -23,6 +23,8 @@ internal static partial class SelfTestRunner
             Directory.CreateDirectory(tempFolder);
             host = await AppHost.StartAsync(Array.Empty<string>(), tempFolder);
 
+            // The only HttpClient in the desktop app. It calls 127.0.0.1 for
+            // --self-test and nowhere else. Every other call stays off the network.
             using var http = new HttpClient
             {
                 BaseAddress = new Uri($"http://127.0.0.1:{host.Port}/"),

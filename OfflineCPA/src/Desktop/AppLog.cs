@@ -1,37 +1,43 @@
+using System.Security.Cryptography;
+using Application.Interfaces;
+using Infrastructure.Options;
+using Infrastructure.Pii;
+using Infrastructure.Pii.Detectors;
+using Microsoft.Extensions.Options;
+
 namespace TrueBalance.Desktop;
 
 /// <summary>
-/// The app's own small log, one file in the log folder under the data folder. No PII
-/// is ever written here: messages are short and written by the app itself.
+/// The app's own small log under the data folder. Every line passes the PII masker.
 /// </summary>
 internal static class AppLog
 {
-    private static readonly object Gate = new();
-    private static string? _path;
+    private static readonly DesktopLog Log = new();
+    private static IPiiMasker? _masker;
 
-    public static void Start(string logFolder) => _path = Path.Combine(logFolder, "desktop.log");
+    public static void Start(string logFolder) => Log.Start(logFolder, Mask);
 
-    public static void Info(string message) => Write("INFO ", message);
+    public static void Info(string message) => Log.Info(message);
 
-    public static void Error(string message) => Write("ERROR", message);
+    public static void Error(string message) => Log.Error(message);
 
-    private static void Write(string level, string message)
+    public static void Error(string message, Exception exception) => Log.Error(message, exception);
+
+    private static string Mask(string text)
     {
-        lock (Gate)
+        try
         {
-            if (_path is null)
-            {
-                return;
-            }
-
-            try
-            {
-                File.AppendAllText(_path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {level} {message}{Environment.NewLine}");
-            }
-            catch (IOException)
-            {
-                // A locked or full disk is not worth a second failure while the app is starting.
-            }
+            _masker ??= new PiiMasker(
+                Options.Create(new PiiOptions
+                {
+                    FingerprintKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
+                }),
+                PiiDetectors.All());
+            return _masker.Mask(text);
+        }
+        catch (Exception)
+        {
+            return "[log line withheld: masking failed]";
         }
     }
 }
