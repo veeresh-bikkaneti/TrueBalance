@@ -1,0 +1,78 @@
+name: Release
+
+# Runs only when a tag like v1.2.3 is pushed. The version string is read from
+# OfflineCPA/frontend/package.json. This file does not copy that string.
+# Artifacts only: no commit is pushed, and nothing is published to a store.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 20
+      - name: Read the version
+        id: version
+        shell: pwsh
+        run: |
+          $version = (Get-Content -Raw OfflineCPA/frontend/package.json | ConvertFrom-Json).version
+          if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
+            throw "OfflineCPA/frontend/package.json version must be major.minor.patch."
+          }
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "version=$version" -Encoding utf8NoBOM
+      - name: Build the screens
+        working-directory: OfflineCPA/frontend
+        run: |
+          npm ci
+          npm run build
+        env:
+          CYPRESS_INSTALL_BINARY: "0"
+      - name: Copy the screens into the app
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path OfflineCPA/src/Desktop/wwwroot | Out-Null
+          Copy-Item -Recurse -Force OfflineCPA/frontend/dist/* OfflineCPA/src/Desktop/wwwroot/
+      - name: Publish the app
+        shell: pwsh
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if ($env:APP_VERSION -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
+            throw "Refusing to publish without the version from package.json."
+          }
+          dotnet publish OfflineCPA/src/Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:Version=$env:APP_VERSION -p:InformationalVersion=$env:APP_VERSION -p:IncludeSourceRevisionInInformationalVersion=false
+      - name: Self-test the published app
+        run: OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe --self-test
+      - name: Write SHA-256 files for the exe and the zip
+        shell: pwsh
+        run: |
+          $exe = "OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe"
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          Copy-Item $exe release/TrueBalance.exe
+          Compress-Archive -Path release/TrueBalance.exe -DestinationPath release/TrueBalance.zip
+          foreach ($name in @("TrueBalance.exe", "TrueBalance.zip")) {
+            $hash = (Get-FileHash -Algorithm SHA256 -Path "release/$name").Hash
+            [System.IO.File]::WriteAllText("release/$name.sha256", "$hash  $name`n")
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: TrueBalance-${{ steps.version.outputs.version }}-win-x64
+          path: |
+            release/TrueBalance.exe
+            release/TrueBalance.zip
+            release/TrueBalance.exe.sha256
+            release/TrueBalance.zip.sha256
+          if-no-files-found: error

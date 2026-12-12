@@ -37,3 +37,6 @@ Parse recent entries with: `grep "^## \[" wiki/log.md | tail -5`
 
 ## [2026-11-28] update | Self-registering endpoint modules (S0.1)
 - Route groups implement `IEndpointModule` and are found by the host; the books, transactions and export routes moved out of `Program.cs`, and `wiki_lint.py --refresh` rewrites stale `checked:` hashes.
+
+## [2026-12-12] update | Tag release workflow
+- A `v*` tag builds the Windows exe, writes SHA-256 files for the exe and the zip, and uploads them. The version is read from `OfflineCPA/frontend/package.json`.

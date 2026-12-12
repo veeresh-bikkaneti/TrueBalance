@@ -7,6 +7,8 @@ checked:
   OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
   OfflineCPA/src/Backend/Security/LaunchToken.cs: 4b321fb3e9fca2c1104820546941ed8d470b128e
   docs/trust.md: 6994d16825882585cbf7a5e1dafd5cd69aff2f0b
+  .github/workflows/release.yml: 50aece5aa0986cbe20c1294d96ff846c6dfa79df
+  .agent/scripts/check_release_workflow.py: 2907f626fb7ea8ff8dae51e9555def0110cf7af2
 ---
 # Windows app
 
@@ -37,6 +39,8 @@ WebView2's user data folder lives under the data folder. Dev tools, the default 
 ## Publish
 
 CI runs the whole backend suite (the Windows-only tests, such as the DPAPI and named-event ones, run only in this job), builds the frontend, publishes with `dotnet publish OfflineCPA/src/Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true`, runs the self-test, signs only when a signing secret is configured (the job summary says "unsigned" otherwise), and uploads `TrueBalance.exe` as an artifact kept 14 days. The job summary prints the exe's SHA-256 after signing, so it matches the uploaded file; the plain-words version for readers is (repo: docs/trust.md#L50-L60). [Inferred] The job lives in `.github/workflows/ci.yml`.
+
+A tag that matches `v*` (for example `v1.2.3`) is the only trigger for a second workflow (repo: .github/workflows/release.yml#L6-L9). That job reads the version field from `OfflineCPA/frontend/package.json` and does not write the number into the workflow (repo: .github/workflows/release.yml#L27-L35). It publishes the Windows exe, zips that exe, and writes a SHA-256 file for the exe and for the zip (repo: .github/workflows/release.yml#L59-L69), then uploads the exe, the zip and both SHA-256 files (repo: .github/workflows/release.yml#L70-L78). It does not push a commit and it does not publish to a store. The text check fails when the tag filter, the checksum step, or an unpinned action is missing (repo: .agent/scripts/check_release_workflow.py#L36-L51).
 
 ## Change it safely
 
