@@ -1,0 +1,14 @@
+name: demo-screens
+on:
+  pull_request:
+    paths:
+      - 'docs/demo/**'
+  push:
+    paths:
+      - 'docs/demo/**'
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node docs/demo/check-screen.mjs

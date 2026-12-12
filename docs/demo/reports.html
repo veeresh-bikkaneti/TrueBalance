@@ -71,7 +71,7 @@ button{font:inherit;color:inherit}
 .rail a svg{width:17px;height:17px;flex:none}
 .rail a[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
 .rail .badge{margin-left:auto;font-size:.7rem;font-weight:600;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:1px 7px}
-.rail .grp{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:14px 10px 4px}
+.rail .grp{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:8px 8px 1px}
 .canvas{padding:20px 22px 0;display:grid;grid-template-rows:auto auto 1fr auto;gap:16px;min-width:0}
 @media (max-width:520px){.canvas{padding:16px 12px 0}}
 
@@ -296,7 +296,7 @@ label.field input,label.field textarea,label.field select{font:inherit;font-weig
 .sheet fieldset{border:1px solid var(--line);border-radius:12px;margin:0;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 14px}
 .sheet legend{padding:0 6px;font-weight:600;color:var(--ink)}
 .audit-filters{display:grid;gap:10px}
-.audit:has(#when-dec:checked) tbody tr:not([data-when="dec"]){display:none}
+.audit:has(#when-jan:checked) tbody tr:not([data-when="jan"]){display:none}
 .audit:has(#act-post:checked) tbody tr:not([data-action="post"]){display:none}
 .audit:has(#act-reverse:checked) tbody tr:not([data-action="reverse"]){display:none}
 .audit:has(#act-lock:checked) tbody tr:not([data-action="lock"]){display:none}
@@ -308,12 +308,28 @@ label.field input,label.field textarea,label.field select{font:inherit;font-weig
 .states{display:grid;gap:8px}
 .states h2{font-family:var(--display);font-size:1.25rem;font-weight:600;margin:0}
 
+
+.win{height:900px;min-height:0;grid-template-rows:auto minmax(0,1fr)}
+.body{min-height:0}
+.rail{padding:6px 8px;gap:0;overflow:auto}
+.rail a{gap:8px;padding:2px 8px;font-size:.8rem;line-height:1.3}
+.rail a svg{width:15px;height:15px}
+button.grp{display:flex;align-items:center;gap:6px;width:100%;padding:8px 8px 1px;margin:0;border:0;background:transparent;font:inherit;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);cursor:pointer;text-align:left}
+button.grp::before{content:"";width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--muted)}
+button.grp[aria-expanded="false"]::before{border:0;border-top:4px solid transparent;border-bottom:4px solid transparent;border-left:5px solid var(--muted)}
+.rail a.folded{display:none}
+label.tick{display:flex;flex-direction:row;align-items:center;gap:8px;width:max-content;margin:0;padding:0;border:0;background:transparent;font-weight:500;color:var(--ink);border-radius:0}
+label.tick input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+button.btn:disabled,button.btn[disabled]{opacity:.55;cursor:not-allowed;background:var(--surface);color:var(--ink);border:1px solid var(--line2);border-radius:9px;filter:none}
+button.btn.primary:disabled,button.btn.primary[disabled]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.sheet th.num,.sheet td.num,.grid th.num,.grid td.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+.months li.later{background:var(--surface2)}
 </style>
 <div class="page">
   <div class="review-bar">
     <span><b>Mockup for review.</b> Every name, number and host here is made-up example data.</span>
     <span class="seg" role="group" aria-label="Screen">
-      <button type="button" data-v="reports" aria-pressed="true">Reports</button><button type="button" data-v="close" aria-pressed="false">Close the year</button><button type="button" data-v="ten" aria-pressed="false">1099 summary</button><button type="button" data-v="basis" aria-pressed="false">Accounting basis</button><button type="button" data-v="audit" aria-pressed="false">Audit log</button>
+      <button type="button" data-v="reports" aria-pressed="true">Reports</button><button type="button" data-v="close" aria-pressed="false">Close the year</button><button type="button" data-v="basis" aria-pressed="false">Accounting basis</button><button type="button" data-v="audit" aria-pressed="false">Audit log</button>
     </span>
   </div>
   <div class="win" role="application" aria-label="TrueBalance window mockup">
@@ -329,33 +345,33 @@ label.field input,label.field textarea,label.field select{font:inherit;font-weig
       <nav class="rail" aria-label="Books">
         <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7v9H5z"/></svg>Home</a>
         <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></svg>Paper inbox</a>
-        <a href="#" data-nav="sort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h10M4 18h6"/></svg>Sort and post<span class="badge">3</span></a>
+        <a href="#" data-nav="sort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h10M4 18h6"/></svg>Sort and post<span class="badge">5</span></a>
         <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M3 17V9l3-4h8l4 4h3v8"/></svg>Mileage log</a>
         <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Expenses</a>
         <a href="#" data-nav="v1099"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11h5M18.5 8.5v5"/></svg>Vendors</a>
-        <span class="grp">Books</span>
+        <button type="button" class="grp" aria-expanded="true">Books</button>
         <a href="#" data-nav="accounts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 4v13"/></svg>Accounts</a>
         <a href="#" data-nav="register"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v14H4z"/><path d="M4 10h16M9 10v9"/></svg>Register</a>
         <a href="#" data-nav="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h11l5 5v11H4z"/><path d="M15 4v5h5M8 13h8M8 17h5"/></svg>Journal entry</a>
         <a href="#" data-nav="opening"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Opening balances</a>
         <a href="#" data-nav="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg>Add account</a>
-        <span class="grp">Reports</span>
+        <button type="button" class="grp" aria-expanded="true">Reports</button>
         <a href="#" data-nav="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</a>
         <a href="#" data-nav="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M9 15l2 2 4-4"/></svg>Close the year</a>
-        <a href="#" data-nav="ten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l5 5v13H6z"/><path d="M15 3v5h5M9 13h6M9 17h4"/></svg>1099 summary</a>
-        <a href="#" data-nav="basis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M8 15v-4M12 15V8M16 15v-6"/></svg>Accounting basis</a>
+        <a href="#" data-nav="basis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M8 21h8M4 8h16"/><path d="M7 8 4.5 14h5L7 8M17 8l-2.5 6h5L17 8"/></svg>Accounting basis</a>
         <a href="#" data-nav="audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Audit log</a>
-        <span class="grp">Setup</span>
+        <button type="button" class="grp" aria-expanded="true">Setup</button>
         <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M9 5v14"/></svg>Templates</a>
         <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>Lock and privacy</a>
         <a href="#" data-nav="net"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</a>
       </nav>
       <main class="canvas" style="grid-template-rows:auto 1fr">
-<section class="view on" id="v-reports">
+
+        <section class="view on" id="v-reports">
         <div class="sheet">
           <div>
             <h2>Reports</h2>
-            <p class="lede">Sample books for calendar year 2025. Parentheses mean the balance went down. A fiscal-year start comes later. These reports use the calendar year.</p>
+            <p class="lede">Pretend Bakery LLC, calendar year 2026. The figures are the posted account balances. A fiscal-year start comes later.</p>
           </div>
           <div class="switch" role="group" aria-label="Date range">
             <button type="button" data-goto="year" data-group="range" aria-current="page">Year</button>
@@ -375,353 +391,338 @@ label.field input,label.field textarea,label.field select{font:inherit;font-weig
             <button type="button" data-goto="tb" data-group="report" aria-current="false">Trial balance</button>
             <button type="button" data-goto="gl" data-group="report" aria-current="false">General ledger</button>
           </div>
-
           <div data-panel="report" data-id="pnl">
             <div data-panel="range" data-id="year">
-              <p class="eyebrow">Calendar year 2025</p>
-              <div class="hero"><span>Net income</span><strong>1,300.00</strong></div>
+              <p class="eyebrow">Calendar year 2026</p>
+              <div class="hero"><span>Net income</span><strong>−$610.58</strong></div>
+              
               <table class="stack">
                 <thead><tr><th>Account</th><th class="num">Amount</th></tr></thead>
                 <tbody>
                   <tr class="group"><th colspan="2">Income</th></tr>
-                  <tr><td data-label="Account">4000 Sales</td><td class="num" data-label="Amount">4,800.00</td></tr>
-                  <tr class="total"><td data-label="Account">Total income</td><td class="num" data-label="Amount">4,800.00</td></tr>
+                  <tr><td data-label="Account">4000 Sales</td><td class="num" data-label="Amount">$250.00</td></tr>
+                  <tr class="total"><td data-label="Account">Total income</td><td class="num" data-label="Amount">$250.00</td></tr>
                   <tr class="group"><th colspan="2">Expenses</th></tr>
-                  <tr><td data-label="Account">5000 Supplies</td><td class="num" data-label="Amount">860.00</td></tr>
-                  <tr><td data-label="Account">5100 Meals</td><td class="num" data-label="Amount">240.00</td></tr>
-                  <tr><td data-label="Account">5200 Rent</td><td class="num" data-label="Amount">2,400.00</td></tr>
-                  <tr class="total"><td data-label="Account">Total expenses</td><td class="num" data-label="Amount">3,500.00</td></tr>
-                  <tr class="total"><td data-label="Account">Net income</td><td class="num" data-label="Amount">1,300.00</td></tr>
+                  <tr><td data-label="Account">5000 Supplies</td><td class="num" data-label="Amount">$42.18</td></tr>
+                  <tr><td data-label="Account">5100 Meals</td><td class="num" data-label="Amount">$18.40</td></tr>
+                  <tr><td data-label="Account">5200 Rent</td><td class="num" data-label="Amount">$800.00</td></tr>
+                  <tr class="total"><td data-label="Account">Total expenses</td><td class="num" data-label="Amount">$860.58</td></tr>
+                  <tr class="total"><td data-label="Account">Net income</td><td class="num" data-label="Amount">−$610.58</td></tr>
                 </tbody>
               </table>
             </div>
-            <div data-panel="range" data-id="month" hidden>
-              <p class="eyebrow">March 2025</p>
-              <div class="hero"><span>Net income</span><strong>1,500.00</strong></div>
+<div data-panel="range" data-id="month" hidden>
+              <p class="eyebrow">January 2026</p>
+              <div class="hero"><span>Net income</span><strong>−$610.58</strong></div>
+              <p class="lede">January uses the same posted rows. Every posted entry is in January, so sales stay $250.00, expenses stay $860.58, and net income stays −$610.58. Checking still ends at $8,500.00.</p>
               <table class="stack">
                 <thead><tr><th>Account</th><th class="num">Amount</th></tr></thead>
                 <tbody>
                   <tr class="group"><th colspan="2">Income</th></tr>
-                  <tr><td data-label="Account">4000 Sales · Sample Goods</td><td class="num" data-label="Amount">1,500.00</td></tr>
-                  <tr class="total"><td data-label="Account">Total income</td><td class="num" data-label="Amount">1,500.00</td></tr>
+                  <tr><td data-label="Account">4000 Sales</td><td class="num" data-label="Amount">$250.00</td></tr>
+                  <tr class="total"><td data-label="Account">Total income</td><td class="num" data-label="Amount">$250.00</td></tr>
                   <tr class="group"><th colspan="2">Expenses</th></tr>
-                  <tr><td data-label="Account">5000 Supplies</td><td class="num" data-label="Amount">0.00</td></tr>
-                  <tr><td data-label="Account">5100 Meals</td><td class="num" data-label="Amount">0.00</td></tr>
-                  <tr><td data-label="Account">5200 Rent</td><td class="num" data-label="Amount">0.00</td></tr>
-                  <tr class="total"><td data-label="Account">Total expenses</td><td class="num" data-label="Amount">0.00</td></tr>
-                  <tr class="total"><td data-label="Account">Net income</td><td class="num" data-label="Amount">1,500.00</td></tr>
+                  <tr><td data-label="Account">5000 Supplies</td><td class="num" data-label="Amount">$42.18</td></tr>
+                  <tr><td data-label="Account">5100 Meals</td><td class="num" data-label="Amount">$18.40</td></tr>
+                  <tr><td data-label="Account">5200 Rent</td><td class="num" data-label="Amount">$800.00</td></tr>
+                  <tr class="total"><td data-label="Account">Total expenses</td><td class="num" data-label="Amount">$860.58</td></tr>
+                  <tr class="total"><td data-label="Account">Net income</td><td class="num" data-label="Amount">−$610.58</td></tr>
                 </tbody>
               </table>
-              <p class="lede">January and February have no expense rows. March is the only active month in the first quarter besides a 500.00 January sale.</p>
             </div>
-            <div data-panel="range" data-id="quarter" hidden>
-              <p class="eyebrow">Q1 2025 · 1 Jan through 31 Mar</p>
-              <div class="hero"><span>Net income</span><strong>2,000.00</strong></div>
+<div data-panel="range" data-id="quarter" hidden>
+              <p class="eyebrow">Q1 2026 · Jan 1 through Mar 31</p>
+              <div class="hero"><span>Net income</span><strong>−$610.58</strong></div>
+              <p class="lede">The quarter uses the same posted rows. Every posted entry is in January, so sales stay $250.00, expenses stay $860.58, and net income stays −$610.58. Checking still ends at $8,500.00.</p>
               <table class="stack">
                 <thead><tr><th>Account</th><th class="num">Amount</th></tr></thead>
                 <tbody>
                   <tr class="group"><th colspan="2">Income</th></tr>
-                  <tr><td data-label="Account">4000 Sales</td><td class="num" data-label="Amount">2,000.00</td></tr>
-                  <tr class="total"><td data-label="Account">Total income</td><td class="num" data-label="Amount">2,000.00</td></tr>
+                  <tr><td data-label="Account">4000 Sales</td><td class="num" data-label="Amount">$250.00</td></tr>
+                  <tr class="total"><td data-label="Account">Total income</td><td class="num" data-label="Amount">$250.00</td></tr>
                   <tr class="group"><th colspan="2">Expenses</th></tr>
-                  <tr><td data-label="Account">5000 Supplies</td><td class="num" data-label="Amount">0.00</td></tr>
-                  <tr><td data-label="Account">5100 Meals</td><td class="num" data-label="Amount">0.00</td></tr>
-                  <tr><td data-label="Account">5200 Rent</td><td class="num" data-label="Amount">0.00</td></tr>
-                  <tr class="total"><td data-label="Account">Total expenses</td><td class="num" data-label="Amount">0.00</td></tr>
-                  <tr class="total"><td data-label="Account">Net income</td><td class="num" data-label="Amount">2,000.00</td></tr>
+                  <tr><td data-label="Account">5000 Supplies</td><td class="num" data-label="Amount">$42.18</td></tr>
+                  <tr><td data-label="Account">5100 Meals</td><td class="num" data-label="Amount">$18.40</td></tr>
+                  <tr><td data-label="Account">5200 Rent</td><td class="num" data-label="Amount">$800.00</td></tr>
+                  <tr class="total"><td data-label="Account">Total expenses</td><td class="num" data-label="Amount">$860.58</td></tr>
+                  <tr class="total"><td data-label="Account">Net income</td><td class="num" data-label="Amount">−$610.58</td></tr>
                 </tbody>
               </table>
-              <p class="lede">January sale 500.00 plus March sale 1,500.00. No expenses in the quarter.</p>
             </div>
-            <div data-panel="range" data-id="custom" hidden>
-              <p class="eyebrow">Custom dates</p>
-              <div class="stack-2">
-                <label class="field">From <input type="date" value="2025-03-01" readonly></label>
-                <label class="field">To <input type="date" value="2025-03-31" readonly></label>
-              </div>
-              <div class="hero"><span>Net income</span><strong>1,500.00</strong></div>
+<div data-panel="range" data-id="custom" hidden>
+              <p class="eyebrow">Jan 1 to Jan 31</p>
+              <div class="hero"><span>Net income</span><strong>−$610.58</strong></div>
+              <p class="lede">These dates uses the same posted rows. Every posted entry is in January, so sales stay $250.00, expenses stay $860.58, and net income stays −$610.58. Checking still ends at $8,500.00.</p>
               <table class="stack">
                 <thead><tr><th>Account</th><th class="num">Amount</th></tr></thead>
                 <tbody>
-                  <tr><td data-label="Account">4000 Sales</td><td class="num" data-label="Amount">1,500.00</td></tr>
-                  <tr><td data-label="Account">Total expenses</td><td class="num" data-label="Amount">0.00</td></tr>
-                  <tr class="total"><td data-label="Account">Net income</td><td class="num" data-label="Amount">1,500.00</td></tr>
+                  <tr class="group"><th colspan="2">Income</th></tr>
+                  <tr><td data-label="Account">4000 Sales</td><td class="num" data-label="Amount">$250.00</td></tr>
+                  <tr class="total"><td data-label="Account">Total income</td><td class="num" data-label="Amount">$250.00</td></tr>
+                  <tr class="group"><th colspan="2">Expenses</th></tr>
+                  <tr><td data-label="Account">5000 Supplies</td><td class="num" data-label="Amount">$42.18</td></tr>
+                  <tr><td data-label="Account">5100 Meals</td><td class="num" data-label="Amount">$18.40</td></tr>
+                  <tr><td data-label="Account">5200 Rent</td><td class="num" data-label="Amount">$800.00</td></tr>
+                  <tr class="total"><td data-label="Account">Total expenses</td><td class="num" data-label="Amount">$860.58</td></tr>
+                  <tr class="total"><td data-label="Account">Net income</td><td class="num" data-label="Amount">−$610.58</td></tr>
                 </tbody>
               </table>
-              <p class="lede">These dates are March, so the figures match the month.</p>
             </div>
           </div>
-
           <div data-panel="report" data-id="bs" hidden>
             <div data-panel="range" data-id="year">
-              <p class="eyebrow">Balance sheet · calendar year 2025 · opening column is 1 Jan</p>
-              <p class="callout">Prior net income of 1,240.00 rolls into retained earnings. It is not its own line. This year's 1,300.00 stays on current net income until you close the year.</p>
+              <p class="eyebrow">Balance sheet · Calendar year 2026</p>
+              
               <table class="stack">
                 <thead><tr><th>Account</th><th class="num">Opening</th><th class="num">Change</th><th class="num">Ending</th></tr></thead>
                 <tbody>
                   <tr class="group"><th colspan="4">Assets</th></tr>
-                  <tr><td data-label="Account">1000 Cash on hand</td><td class="num" data-label="Opening">800.00</td><td class="num" data-label="Change">400.00</td><td class="num" data-label="Ending">1,200.00</td></tr>
-                  <tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Opening">4,500.00</td><td class="num" data-label="Change">1,900.00</td><td class="num" data-label="Ending">6,400.00</td></tr>
-                  <tr><td data-label="Account">1500 Equipment</td><td class="num" data-label="Opening">3,000.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">3,000.00</td></tr>
-                  <tr class="total"><td data-label="Account">Total assets</td><td class="num" data-label="Opening">8,300.00</td><td class="num" data-label="Change">2,300.00</td><td class="num" data-label="Ending">10,600.00</td></tr>
+                  <tr><td data-label="Account">1000 Cash on hand</td><td class="num" data-label="Opening">$420.00</td><td class="num" data-label="Change">$200.00</td><td class="num" data-label="Ending">$620.00</td></tr>
+                  <tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Opening">$8,450.00</td><td class="num" data-label="Change">$50.00</td><td class="num" data-label="Ending">$8,500.00</td></tr>
+                  <tr><td data-label="Account">1500 Equipment</td><td class="num" data-label="Opening">$2,400.00</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$2,400.00</td></tr>
+                  <tr class="total"><td data-label="Account">Total assets</td><td class="num">$11,270.00</td><td class="num">$250.00</td><td class="num">$11,520.00</td></tr>
                   <tr class="group"><th colspan="4">Liabilities</th></tr>
-                  <tr><td data-label="Account">2000 Card A</td><td class="num" data-label="Opening">500.00</td><td class="num" data-label="Change">(120.00)</td><td class="num" data-label="Ending">380.00</td></tr>
-                  <tr><td data-label="Account">2010 Card B</td><td class="num" data-label="Opening">200.00</td><td class="num" data-label="Change">(80.00)</td><td class="num" data-label="Ending">120.00</td></tr>
-                  <tr><td data-label="Account">2100 Loan</td><td class="num" data-label="Opening">2,500.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">2,500.00</td></tr>
-                  <tr class="total"><td data-label="Account">Total liabilities</td><td class="num" data-label="Opening">3,200.00</td><td class="num" data-label="Change">(200.00)</td><td class="num" data-label="Ending">3,000.00</td></tr>
+                  <tr><td data-label="Account">2000 Card A</td><td class="num" data-label="Opening">$640.00</td><td class="num" data-label="Change">−$139.42</td><td class="num" data-label="Ending">$500.58</td></tr>
+                  <tr><td data-label="Account">2010 Card B</td><td class="num" data-label="Opening">$215.50</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$215.50</td></tr>
+                  <tr><td data-label="Account">2100 Loan</td><td class="num" data-label="Opening">$3,000.00</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$3,000.00</td></tr>
+                  <tr class="total"><td data-label="Account">Total liabilities</td><td class="num">$3,855.50</td><td class="num">−$139.42</td><td class="num">$3,716.08</td></tr>
                   <tr class="group"><th colspan="4">Equity</th></tr>
-                  <tr><td data-label="Account">3000 Opening balance equity</td><td class="num" data-label="Opening">1,060.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">1,060.00</td></tr>
-                  <tr><td data-label="Account">3100 Owner's equity</td><td class="num" data-label="Opening">2,800.00</td><td class="num" data-label="Change">1,200.00</td><td class="num" data-label="Ending">4,000.00</td></tr>
-                  <tr><td data-label="Account">3200 Retained earnings</td><td class="num" data-label="Opening">1,240.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">1,240.00</td></tr>
-                  <tr><td data-label="Account">Current net income</td><td class="num" data-label="Opening">0.00</td><td class="num" data-label="Change">1,300.00</td><td class="num" data-label="Ending">1,300.00</td></tr>
-                  <tr class="total"><td data-label="Account">Total equity</td><td class="num" data-label="Opening">5,100.00</td><td class="num" data-label="Change">2,500.00</td><td class="num" data-label="Ending">7,600.00</td></tr>
-                  <tr class="total"><td data-label="Account">Liabilities + equity</td><td class="num" data-label="Opening">8,300.00</td><td class="num" data-label="Change">2,300.00</td><td class="num" data-label="Ending">10,600.00</td></tr>
+                  <tr><td data-label="Account">3000 Opening balance equity</td><td class="num" data-label="Opening">$7,414.50</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$7,414.50</td></tr>
+                  <tr><td data-label="Account">3100 Owner's equity</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Change">$1,000.00</td><td class="num" data-label="Ending">$1,000.00</td></tr>
+                  <tr><td data-label="Account">3200 Retained earnings</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$0.00</td></tr>
+                  <tr><td data-label="Account">Current net income</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Change">−$610.58</td><td class="num" data-label="Ending">−$610.58</td></tr>
+                  <tr class="total"><td data-label="Account">Total equity</td><td class="num">$7,414.50</td><td class="num">$389.42</td><td class="num">$7,803.92</td></tr>
+                  <tr class="total"><td data-label="Account">Liabilities + equity</td><td class="num">$11,270.00</td><td class="num">$250.00</td><td class="num">$11,520.00</td></tr>
                 </tbody>
               </table>
-              <p class="flag-ok">In balance. Assets 10,600.00 equal liabilities plus equity 10,600.00. Difference 0.00.</p>
+              <p class="flag-ok">In balance. Assets $11,520.00 equal liabilities plus equity $11,520.00. Difference $0.00.</p>
             </div>
-            <div data-panel="range" data-id="month" hidden>
-              <p class="eyebrow">Balance sheet · March 2025 · opening column is 1 Mar</p>
-              <p class="callout">Prior net income of 1,240.00 is inside retained earnings. January's 500.00 is current net income, not prior net income.</p>
+<div data-panel="range" data-id="month" hidden>
+              <p class="eyebrow">Balance sheet · January 2026</p>
+              <p class="lede">January uses the same posted rows. Every posted entry is in January, so sales stay $250.00, expenses stay $860.58, and net income stays −$610.58. Checking still ends at $8,500.00.</p>
               <table class="stack">
                 <thead><tr><th>Account</th><th class="num">Opening</th><th class="num">Change</th><th class="num">Ending</th></tr></thead>
                 <tbody>
-                  <tr><td data-label="Account">1000 Cash on hand</td><td class="num" data-label="Opening">800.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">800.00</td></tr>
-                  <tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Opening">5,000.00</td><td class="num" data-label="Change">1,500.00</td><td class="num" data-label="Ending">6,500.00</td></tr>
-                  <tr><td data-label="Account">1500 Equipment</td><td class="num" data-label="Opening">3,000.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">3,000.00</td></tr>
-                  <tr class="total"><td data-label="Account">Total assets</td><td class="num" data-label="Opening">8,800.00</td><td class="num" data-label="Change">1,500.00</td><td class="num" data-label="Ending">10,300.00</td></tr>
-                  <tr><td data-label="Account">2000 Card A</td><td class="num" data-label="Opening">500.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">500.00</td></tr>
-                  <tr><td data-label="Account">2010 Card B</td><td class="num" data-label="Opening">200.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">200.00</td></tr>
-                  <tr><td data-label="Account">2100 Loan</td><td class="num" data-label="Opening">2,500.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">2,500.00</td></tr>
-                  <tr class="total"><td data-label="Account">Total liabilities</td><td class="num" data-label="Opening">3,200.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">3,200.00</td></tr>
-                  <tr><td data-label="Account">3000 Opening balance equity</td><td class="num" data-label="Opening">1,060.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">1,060.00</td></tr>
-                  <tr><td data-label="Account">3100 Owner's equity</td><td class="num" data-label="Opening">2,800.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">2,800.00</td></tr>
-                  <tr><td data-label="Account">3200 Retained earnings</td><td class="num" data-label="Opening">1,240.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">1,240.00</td></tr>
-                  <tr><td data-label="Account">Current net income</td><td class="num" data-label="Opening">500.00</td><td class="num" data-label="Change">1,500.00</td><td class="num" data-label="Ending">2,000.00</td></tr>
-                  <tr class="total"><td data-label="Account">Total equity</td><td class="num" data-label="Opening">5,600.00</td><td class="num" data-label="Change">1,500.00</td><td class="num" data-label="Ending">7,100.00</td></tr>
-                  <tr class="total"><td data-label="Account">Liabilities + equity</td><td class="num" data-label="Opening">8,800.00</td><td class="num" data-label="Change">1,500.00</td><td class="num" data-label="Ending">10,300.00</td></tr>
+                  <tr class="group"><th colspan="4">Assets</th></tr>
+                  <tr><td data-label="Account">1000 Cash on hand</td><td class="num" data-label="Opening">$420.00</td><td class="num" data-label="Change">$200.00</td><td class="num" data-label="Ending">$620.00</td></tr>
+                  <tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Opening">$8,450.00</td><td class="num" data-label="Change">$50.00</td><td class="num" data-label="Ending">$8,500.00</td></tr>
+                  <tr><td data-label="Account">1500 Equipment</td><td class="num" data-label="Opening">$2,400.00</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$2,400.00</td></tr>
+                  <tr class="total"><td data-label="Account">Total assets</td><td class="num">$11,270.00</td><td class="num">$250.00</td><td class="num">$11,520.00</td></tr>
+                  <tr class="group"><th colspan="4">Liabilities</th></tr>
+                  <tr><td data-label="Account">2000 Card A</td><td class="num" data-label="Opening">$640.00</td><td class="num" data-label="Change">−$139.42</td><td class="num" data-label="Ending">$500.58</td></tr>
+                  <tr><td data-label="Account">2010 Card B</td><td class="num" data-label="Opening">$215.50</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$215.50</td></tr>
+                  <tr><td data-label="Account">2100 Loan</td><td class="num" data-label="Opening">$3,000.00</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$3,000.00</td></tr>
+                  <tr class="total"><td data-label="Account">Total liabilities</td><td class="num">$3,855.50</td><td class="num">−$139.42</td><td class="num">$3,716.08</td></tr>
+                  <tr class="group"><th colspan="4">Equity</th></tr>
+                  <tr><td data-label="Account">3000 Opening balance equity</td><td class="num" data-label="Opening">$7,414.50</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$7,414.50</td></tr>
+                  <tr><td data-label="Account">3100 Owner's equity</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Change">$1,000.00</td><td class="num" data-label="Ending">$1,000.00</td></tr>
+                  <tr><td data-label="Account">3200 Retained earnings</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$0.00</td></tr>
+                  <tr><td data-label="Account">Current net income</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Change">−$610.58</td><td class="num" data-label="Ending">−$610.58</td></tr>
+                  <tr class="total"><td data-label="Account">Total equity</td><td class="num">$7,414.50</td><td class="num">$389.42</td><td class="num">$7,803.92</td></tr>
+                  <tr class="total"><td data-label="Account">Liabilities + equity</td><td class="num">$11,270.00</td><td class="num">$250.00</td><td class="num">$11,520.00</td></tr>
                 </tbody>
               </table>
-              <p class="flag-ok">In balance. Difference 0.00.</p>
+              <p class="flag-ok">In balance. Assets $11,520.00 equal liabilities plus equity $11,520.00. Difference $0.00.</p>
             </div>
-            <div data-panel="range" data-id="quarter" hidden>
-              <p class="eyebrow">Balance sheet · Q1 2025 · opening column is 1 Jan</p>
-              <p class="callout">Prior net income of 1,240.00 is inside retained earnings. Quarter net income of 2,000.00 is the current line.</p>
+<div data-panel="range" data-id="quarter" hidden>
+              <p class="eyebrow">Balance sheet · Q1 2026 · Jan 1 through Mar 31</p>
+              <p class="lede">The quarter uses the same posted rows. Every posted entry is in January, so sales stay $250.00, expenses stay $860.58, and net income stays −$610.58. Checking still ends at $8,500.00.</p>
               <table class="stack">
                 <thead><tr><th>Account</th><th class="num">Opening</th><th class="num">Change</th><th class="num">Ending</th></tr></thead>
                 <tbody>
-                  <tr><td data-label="Account">1000 Cash on hand</td><td class="num" data-label="Opening">800.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">800.00</td></tr>
-                  <tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Opening">4,500.00</td><td class="num" data-label="Change">2,000.00</td><td class="num" data-label="Ending">6,500.00</td></tr>
-                  <tr><td data-label="Account">1500 Equipment</td><td class="num" data-label="Opening">3,000.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">3,000.00</td></tr>
-                  <tr class="total"><td data-label="Account">Total assets</td><td class="num" data-label="Opening">8,300.00</td><td class="num" data-label="Change">2,000.00</td><td class="num" data-label="Ending">10,300.00</td></tr>
-                  <tr><td data-label="Account">Total liabilities</td><td class="num" data-label="Opening">3,200.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">3,200.00</td></tr>
-                  <tr><td data-label="Account">3000 Opening balance equity</td><td class="num" data-label="Opening">1,060.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">1,060.00</td></tr>
-                  <tr><td data-label="Account">3100 Owner's equity</td><td class="num" data-label="Opening">2,800.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">2,800.00</td></tr>
-                  <tr><td data-label="Account">3200 Retained earnings</td><td class="num" data-label="Opening">1,240.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">1,240.00</td></tr>
-                  <tr><td data-label="Account">Current net income</td><td class="num" data-label="Opening">0.00</td><td class="num" data-label="Change">2,000.00</td><td class="num" data-label="Ending">2,000.00</td></tr>
-                  <tr class="total"><td data-label="Account">Total equity</td><td class="num" data-label="Opening">5,100.00</td><td class="num" data-label="Change">2,000.00</td><td class="num" data-label="Ending">7,100.00</td></tr>
-                  <tr class="total"><td data-label="Account">Liabilities + equity</td><td class="num" data-label="Opening">8,300.00</td><td class="num" data-label="Change">2,000.00</td><td class="num" data-label="Ending">10,300.00</td></tr>
+                  <tr class="group"><th colspan="4">Assets</th></tr>
+                  <tr><td data-label="Account">1000 Cash on hand</td><td class="num" data-label="Opening">$420.00</td><td class="num" data-label="Change">$200.00</td><td class="num" data-label="Ending">$620.00</td></tr>
+                  <tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Opening">$8,450.00</td><td class="num" data-label="Change">$50.00</td><td class="num" data-label="Ending">$8,500.00</td></tr>
+                  <tr><td data-label="Account">1500 Equipment</td><td class="num" data-label="Opening">$2,400.00</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$2,400.00</td></tr>
+                  <tr class="total"><td data-label="Account">Total assets</td><td class="num">$11,270.00</td><td class="num">$250.00</td><td class="num">$11,520.00</td></tr>
+                  <tr class="group"><th colspan="4">Liabilities</th></tr>
+                  <tr><td data-label="Account">2000 Card A</td><td class="num" data-label="Opening">$640.00</td><td class="num" data-label="Change">−$139.42</td><td class="num" data-label="Ending">$500.58</td></tr>
+                  <tr><td data-label="Account">2010 Card B</td><td class="num" data-label="Opening">$215.50</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$215.50</td></tr>
+                  <tr><td data-label="Account">2100 Loan</td><td class="num" data-label="Opening">$3,000.00</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$3,000.00</td></tr>
+                  <tr class="total"><td data-label="Account">Total liabilities</td><td class="num">$3,855.50</td><td class="num">−$139.42</td><td class="num">$3,716.08</td></tr>
+                  <tr class="group"><th colspan="4">Equity</th></tr>
+                  <tr><td data-label="Account">3000 Opening balance equity</td><td class="num" data-label="Opening">$7,414.50</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$7,414.50</td></tr>
+                  <tr><td data-label="Account">3100 Owner's equity</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Change">$1,000.00</td><td class="num" data-label="Ending">$1,000.00</td></tr>
+                  <tr><td data-label="Account">3200 Retained earnings</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$0.00</td></tr>
+                  <tr><td data-label="Account">Current net income</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Change">−$610.58</td><td class="num" data-label="Ending">−$610.58</td></tr>
+                  <tr class="total"><td data-label="Account">Total equity</td><td class="num">$7,414.50</td><td class="num">$389.42</td><td class="num">$7,803.92</td></tr>
+                  <tr class="total"><td data-label="Account">Liabilities + equity</td><td class="num">$11,270.00</td><td class="num">$250.00</td><td class="num">$11,520.00</td></tr>
                 </tbody>
               </table>
-              <p class="flag-ok">In balance. Difference 0.00. Card A 500.00, Card B 200.00, and Loan 2,500.00 did not move. They are the 3,200.00 of liabilities.</p>
+              <p class="flag-ok">In balance. Assets $11,520.00 equal liabilities plus equity $11,520.00. Difference $0.00.</p>
             </div>
-            <div data-panel="range" data-id="custom" hidden>
-              <p class="eyebrow">Balance sheet · 2025-03-01 to 2025-03-31</p>
-              <p class="callout">Prior net income of 1,240.00 is inside retained earnings.</p>
+<div data-panel="range" data-id="custom" hidden>
+              <p class="eyebrow">Balance sheet · Jan 1 to Jan 31</p>
+              <p class="lede">These dates uses the same posted rows. Every posted entry is in January, so sales stay $250.00, expenses stay $860.58, and net income stays −$610.58. Checking still ends at $8,500.00.</p>
               <table class="stack">
                 <thead><tr><th>Account</th><th class="num">Opening</th><th class="num">Change</th><th class="num">Ending</th></tr></thead>
                 <tbody>
-                  <tr><td data-label="Account">Total assets</td><td class="num" data-label="Opening">8,800.00</td><td class="num" data-label="Change">1,500.00</td><td class="num" data-label="Ending">10,300.00</td></tr>
-                  <tr><td data-label="Account">Total liabilities</td><td class="num" data-label="Opening">3,200.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">3,200.00</td></tr>
-                  <tr><td data-label="Account">3200 Retained earnings</td><td class="num" data-label="Opening">1,240.00</td><td class="num" data-label="Change">0.00</td><td class="num" data-label="Ending">1,240.00</td></tr>
-                  <tr><td data-label="Account">Current net income</td><td class="num" data-label="Opening">500.00</td><td class="num" data-label="Change">1,500.00</td><td class="num" data-label="Ending">2,000.00</td></tr>
-                  <tr class="total"><td data-label="Account">Liabilities + equity</td><td class="num" data-label="Opening">8,800.00</td><td class="num" data-label="Change">1,500.00</td><td class="num" data-label="Ending">10,300.00</td></tr>
+                  <tr class="group"><th colspan="4">Assets</th></tr>
+                  <tr><td data-label="Account">1000 Cash on hand</td><td class="num" data-label="Opening">$420.00</td><td class="num" data-label="Change">$200.00</td><td class="num" data-label="Ending">$620.00</td></tr>
+                  <tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Opening">$8,450.00</td><td class="num" data-label="Change">$50.00</td><td class="num" data-label="Ending">$8,500.00</td></tr>
+                  <tr><td data-label="Account">1500 Equipment</td><td class="num" data-label="Opening">$2,400.00</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$2,400.00</td></tr>
+                  <tr class="total"><td data-label="Account">Total assets</td><td class="num">$11,270.00</td><td class="num">$250.00</td><td class="num">$11,520.00</td></tr>
+                  <tr class="group"><th colspan="4">Liabilities</th></tr>
+                  <tr><td data-label="Account">2000 Card A</td><td class="num" data-label="Opening">$640.00</td><td class="num" data-label="Change">−$139.42</td><td class="num" data-label="Ending">$500.58</td></tr>
+                  <tr><td data-label="Account">2010 Card B</td><td class="num" data-label="Opening">$215.50</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$215.50</td></tr>
+                  <tr><td data-label="Account">2100 Loan</td><td class="num" data-label="Opening">$3,000.00</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$3,000.00</td></tr>
+                  <tr class="total"><td data-label="Account">Total liabilities</td><td class="num">$3,855.50</td><td class="num">−$139.42</td><td class="num">$3,716.08</td></tr>
+                  <tr class="group"><th colspan="4">Equity</th></tr>
+                  <tr><td data-label="Account">3000 Opening balance equity</td><td class="num" data-label="Opening">$7,414.50</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$7,414.50</td></tr>
+                  <tr><td data-label="Account">3100 Owner's equity</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Change">$1,000.00</td><td class="num" data-label="Ending">$1,000.00</td></tr>
+                  <tr><td data-label="Account">3200 Retained earnings</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Change">$0.00</td><td class="num" data-label="Ending">$0.00</td></tr>
+                  <tr><td data-label="Account">Current net income</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Change">−$610.58</td><td class="num" data-label="Ending">−$610.58</td></tr>
+                  <tr class="total"><td data-label="Account">Total equity</td><td class="num">$7,414.50</td><td class="num">$389.42</td><td class="num">$7,803.92</td></tr>
+                  <tr class="total"><td data-label="Account">Liabilities + equity</td><td class="num">$11,270.00</td><td class="num">$250.00</td><td class="num">$11,520.00</td></tr>
                 </tbody>
               </table>
-              <p class="flag-ok">Same opening column as March. Difference 0.00.</p>
+              <p class="flag-ok">In balance. Assets $11,520.00 equal liabilities plus equity $11,520.00. Difference $0.00.</p>
             </div>
           </div>
-
           <div data-panel="report" data-id="tb" hidden>
             <div data-panel="range" data-id="year">
-              <p class="eyebrow">Trial balance · calendar year 2025</p>
-              <p class="callout">The opening column is 1 Jan 2025. Prior net income of 1,240.00 is the retained earnings opening balance, not a separate account.</p>
+              <p class="eyebrow">Trial balance · Calendar year 2026</p>
+              
               <table class="stack">
                 <thead><tr><th>Account</th><th class="num">Opening</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Ending</th></tr></thead>
                 <tbody>
-                  <tr><td data-label="Account">1000 Cash on hand</td><td class="num" data-label="Opening">800.00 Dr</td><td class="num" data-label="Debit">1,200.00</td><td class="num" data-label="Credit">800.00</td><td class="num" data-label="Ending">1,200.00 Dr</td></tr>
-                  <tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Opening">4,500.00 Dr</td><td class="num" data-label="Debit">4,840.00</td><td class="num" data-label="Credit">2,940.00</td><td class="num" data-label="Ending">6,400.00 Dr</td></tr>
-                  <tr><td data-label="Account">1500 Equipment</td><td class="num" data-label="Opening">3,000.00 Dr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">3,000.00 Dr</td></tr>
-                  <tr><td data-label="Account">2000 Card A</td><td class="num" data-label="Opening">500.00 Cr</td><td class="num" data-label="Debit">120.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">380.00 Cr</td></tr>
-                  <tr><td data-label="Account">2010 Card B</td><td class="num" data-label="Opening">200.00 Cr</td><td class="num" data-label="Debit">80.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">120.00 Cr</td></tr>
-                  <tr><td data-label="Account">2100 Loan</td><td class="num" data-label="Opening">2,500.00 Cr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">2,500.00 Cr</td></tr>
-                  <tr><td data-label="Account">3000 Opening balance equity</td><td class="num" data-label="Opening">1,060.00 Cr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">1,060.00 Cr</td></tr>
-                  <tr><td data-label="Account">3100 Owner's equity</td><td class="num" data-label="Opening">2,800.00 Cr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">1,200.00</td><td class="num" data-label="Ending">4,000.00 Cr</td></tr>
-                  <tr><td data-label="Account">3200 Retained earnings</td><td class="num" data-label="Opening">1,240.00 Cr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">1,240.00 Cr</td></tr>
-                  <tr><td data-label="Account">4000 Sales</td><td class="num" data-label="Opening">0.00</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">4,800.00</td><td class="num" data-label="Ending">4,800.00 Cr</td></tr>
-                  <tr><td data-label="Account">5000 Supplies</td><td class="num" data-label="Opening">0.00</td><td class="num" data-label="Debit">900.00</td><td class="num" data-label="Credit">40.00</td><td class="num" data-label="Ending">860.00 Dr</td></tr>
-                  <tr><td data-label="Account">5100 Meals</td><td class="num" data-label="Opening">0.00</td><td class="num" data-label="Debit">240.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">240.00 Dr</td></tr>
-                  <tr><td data-label="Account">5200 Rent</td><td class="num" data-label="Opening">0.00</td><td class="num" data-label="Debit">2,400.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">2,400.00 Dr</td></tr>
+                  <tr><td data-label="Account">1000 Cash on hand</td><td class="num" data-label="Opening">$420.00 Dr</td><td class="num" data-label="Debit">$200.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$620.00 Dr</td></tr>
+<tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Opening">$8,450.00 Dr</td><td class="num" data-label="Debit">$1,285.00</td><td class="num" data-label="Credit">$1,235.00</td><td class="num" data-label="Ending">$8,500.00 Dr</td></tr>
+<tr><td data-label="Account">1500 Equipment</td><td class="num" data-label="Opening">$2,400.00 Dr</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$2,400.00 Dr</td></tr>
+<tr><td data-label="Account">2000 Card A</td><td class="num" data-label="Opening">$640.00 Cr</td><td class="num" data-label="Debit">$200.00</td><td class="num" data-label="Credit">$60.58</td><td class="num" data-label="Ending">$500.58 Cr</td></tr>
+<tr><td data-label="Account">2010 Card B</td><td class="num" data-label="Opening">$215.50 Cr</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$215.50 Cr</td></tr>
+<tr><td data-label="Account">2100 Loan</td><td class="num" data-label="Opening">$3,000.00 Cr</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$3,000.00 Cr</td></tr>
+<tr><td data-label="Account">3000 Opening balance equity</td><td class="num" data-label="Opening">$7,414.50 Cr</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$7,414.50 Cr</td></tr>
+<tr><td data-label="Account">3100 Owner's equity</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$1,000.00</td><td class="num" data-label="Ending">$1,000.00 Cr</td></tr>
+<tr><td data-label="Account">3200 Retained earnings</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$0.00</td></tr>
+<tr><td data-label="Account">4000 Sales</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$250.00</td><td class="num" data-label="Ending">$250.00 Cr</td></tr>
+<tr><td data-label="Account">5000 Supplies</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$77.18</td><td class="num" data-label="Credit">$35.00</td><td class="num" data-label="Ending">$42.18 Dr</td></tr>
+<tr><td data-label="Account">5100 Meals</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$18.40</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$18.40 Dr</td></tr>
+<tr><td data-label="Account">5200 Rent</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$800.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$800.00 Dr</td></tr>
                 </tbody>
               </table>
-              <p class="flag-ok">In balance. Opening 8,300.00 = 8,300.00. Period debits 9,780.00 = period credits 9,780.00. Ending debits 14,100.00 = ending credits 14,100.00.</p>
+              <p class="flag-ok">In balance. Opening $11,270.00 = $11,270.00. Period debits $2,580.58 = period credits $2,580.58. Ending debits $12,380.58 = ending credits $12,380.58.</p>
             </div>
-            <div data-panel="range" data-id="month" hidden>
-              <p class="eyebrow">Trial balance · March 2025 · opening column is 1 Mar</p>
-              <p class="callout">Retained earnings still opens at 1,240.00. That is prior net income. Sales already had a 500.00 credit from January.</p>
+<div data-panel="range" data-id="month" hidden>
+              <p class="eyebrow">Trial balance · January 2026</p>
+              <p class="lede">January uses the same posted rows. Every posted entry is in January, so sales stay $250.00, expenses stay $860.58, and net income stays −$610.58. Checking still ends at $8,500.00.</p>
               <table class="stack">
                 <thead><tr><th>Account</th><th class="num">Opening</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Ending</th></tr></thead>
                 <tbody>
-                  <tr><td data-label="Account">1000 Cash on hand</td><td class="num" data-label="Opening">800.00 Dr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">800.00 Dr</td></tr>
-                  <tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Opening">5,000.00 Dr</td><td class="num" data-label="Debit">1,500.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">6,500.00 Dr</td></tr>
-                  <tr><td data-label="Account">1500 Equipment</td><td class="num" data-label="Opening">3,000.00 Dr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">3,000.00 Dr</td></tr>
-                  <tr><td data-label="Account">2000 Card A</td><td class="num" data-label="Opening">500.00 Cr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">500.00 Cr</td></tr>
-                  <tr><td data-label="Account">2010 Card B</td><td class="num" data-label="Opening">200.00 Cr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">200.00 Cr</td></tr>
-                  <tr><td data-label="Account">2100 Loan</td><td class="num" data-label="Opening">2,500.00 Cr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">2,500.00 Cr</td></tr>
-                  <tr><td data-label="Account">3000 Opening balance equity</td><td class="num" data-label="Opening">1,060.00 Cr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">1,060.00 Cr</td></tr>
-                  <tr><td data-label="Account">3100 Owner's equity</td><td class="num" data-label="Opening">2,800.00 Cr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">2,800.00 Cr</td></tr>
-                  <tr><td data-label="Account">3200 Retained earnings</td><td class="num" data-label="Opening">1,240.00 Cr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">1,240.00 Cr</td></tr>
-                  <tr><td data-label="Account">4000 Sales</td><td class="num" data-label="Opening">500.00 Cr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">1,500.00</td><td class="num" data-label="Ending">2,000.00 Cr</td></tr>
-                  <tr><td data-label="Account">Expenses (three accounts)</td><td class="num" data-label="Opening">0.00</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">0.00</td></tr>
+                  <tr><td data-label="Account">1000 Cash on hand</td><td class="num" data-label="Opening">$420.00 Dr</td><td class="num" data-label="Debit">$200.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$620.00 Dr</td></tr>
+<tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Opening">$8,450.00 Dr</td><td class="num" data-label="Debit">$1,285.00</td><td class="num" data-label="Credit">$1,235.00</td><td class="num" data-label="Ending">$8,500.00 Dr</td></tr>
+<tr><td data-label="Account">1500 Equipment</td><td class="num" data-label="Opening">$2,400.00 Dr</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$2,400.00 Dr</td></tr>
+<tr><td data-label="Account">2000 Card A</td><td class="num" data-label="Opening">$640.00 Cr</td><td class="num" data-label="Debit">$200.00</td><td class="num" data-label="Credit">$60.58</td><td class="num" data-label="Ending">$500.58 Cr</td></tr>
+<tr><td data-label="Account">2010 Card B</td><td class="num" data-label="Opening">$215.50 Cr</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$215.50 Cr</td></tr>
+<tr><td data-label="Account">2100 Loan</td><td class="num" data-label="Opening">$3,000.00 Cr</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$3,000.00 Cr</td></tr>
+<tr><td data-label="Account">3000 Opening balance equity</td><td class="num" data-label="Opening">$7,414.50 Cr</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$7,414.50 Cr</td></tr>
+<tr><td data-label="Account">3100 Owner's equity</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$1,000.00</td><td class="num" data-label="Ending">$1,000.00 Cr</td></tr>
+<tr><td data-label="Account">3200 Retained earnings</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$0.00</td></tr>
+<tr><td data-label="Account">4000 Sales</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$250.00</td><td class="num" data-label="Ending">$250.00 Cr</td></tr>
+<tr><td data-label="Account">5000 Supplies</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$77.18</td><td class="num" data-label="Credit">$35.00</td><td class="num" data-label="Ending">$42.18 Dr</td></tr>
+<tr><td data-label="Account">5100 Meals</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$18.40</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$18.40 Dr</td></tr>
+<tr><td data-label="Account">5200 Rent</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$800.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$800.00 Dr</td></tr>
                 </tbody>
               </table>
-              <p class="flag-ok">In balance. Opening 8,800.00 = 8,800.00. Period 1,500.00 = 1,500.00. Ending 10,300.00 = 10,300.00.</p>
+              <p class="flag-ok">In balance. Opening $11,270.00 = $11,270.00. Period debits $2,580.58 = period credits $2,580.58. Ending debits $12,380.58 = ending credits $12,380.58.</p>
             </div>
-            <div data-panel="range" data-id="quarter" hidden>
-              <p class="eyebrow">Trial balance · Q1 2025 · opening column is 1 Jan</p>
-              <p class="callout">Retained earnings opens at 1,240.00, the prior net income. Sales open at zero and close the quarter at 2,000.00.</p>
+<div data-panel="range" data-id="quarter" hidden>
+              <p class="eyebrow">Trial balance · Q1 2026 · Jan 1 through Mar 31</p>
+              <p class="lede">The quarter uses the same posted rows. Every posted entry is in January, so sales stay $250.00, expenses stay $860.58, and net income stays −$610.58. Checking still ends at $8,500.00.</p>
               <table class="stack">
                 <thead><tr><th>Account</th><th class="num">Opening</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Ending</th></tr></thead>
                 <tbody>
-                  <tr><td data-label="Account">1000 Cash on hand</td><td class="num" data-label="Opening">800.00 Dr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">800.00 Dr</td></tr>
-                  <tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Opening">4,500.00 Dr</td><td class="num" data-label="Debit">2,000.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">6,500.00 Dr</td></tr>
-                  <tr><td data-label="Account">1500 Equipment</td><td class="num" data-label="Opening">3,000.00 Dr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">3,000.00 Dr</td></tr>
-                  <tr><td data-label="Account">Liabilities</td><td class="num" data-label="Opening">3,200.00 Cr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">3,200.00 Cr</td></tr>
-                  <tr><td data-label="Account">3000 Opening balance equity</td><td class="num" data-label="Opening">1,060.00 Cr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">1,060.00 Cr</td></tr>
-                  <tr><td data-label="Account">3100 Owner's equity</td><td class="num" data-label="Opening">2,800.00 Cr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">2,800.00 Cr</td></tr>
-                  <tr><td data-label="Account">3200 Retained earnings</td><td class="num" data-label="Opening">1,240.00 Cr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">1,240.00 Cr</td></tr>
-                  <tr><td data-label="Account">4000 Sales</td><td class="num" data-label="Opening">0.00</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">2,000.00</td><td class="num" data-label="Ending">2,000.00 Cr</td></tr>
+                  <tr><td data-label="Account">1000 Cash on hand</td><td class="num" data-label="Opening">$420.00 Dr</td><td class="num" data-label="Debit">$200.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$620.00 Dr</td></tr>
+<tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Opening">$8,450.00 Dr</td><td class="num" data-label="Debit">$1,285.00</td><td class="num" data-label="Credit">$1,235.00</td><td class="num" data-label="Ending">$8,500.00 Dr</td></tr>
+<tr><td data-label="Account">1500 Equipment</td><td class="num" data-label="Opening">$2,400.00 Dr</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$2,400.00 Dr</td></tr>
+<tr><td data-label="Account">2000 Card A</td><td class="num" data-label="Opening">$640.00 Cr</td><td class="num" data-label="Debit">$200.00</td><td class="num" data-label="Credit">$60.58</td><td class="num" data-label="Ending">$500.58 Cr</td></tr>
+<tr><td data-label="Account">2010 Card B</td><td class="num" data-label="Opening">$215.50 Cr</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$215.50 Cr</td></tr>
+<tr><td data-label="Account">2100 Loan</td><td class="num" data-label="Opening">$3,000.00 Cr</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$3,000.00 Cr</td></tr>
+<tr><td data-label="Account">3000 Opening balance equity</td><td class="num" data-label="Opening">$7,414.50 Cr</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$7,414.50 Cr</td></tr>
+<tr><td data-label="Account">3100 Owner's equity</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$1,000.00</td><td class="num" data-label="Ending">$1,000.00 Cr</td></tr>
+<tr><td data-label="Account">3200 Retained earnings</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$0.00</td></tr>
+<tr><td data-label="Account">4000 Sales</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$250.00</td><td class="num" data-label="Ending">$250.00 Cr</td></tr>
+<tr><td data-label="Account">5000 Supplies</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$77.18</td><td class="num" data-label="Credit">$35.00</td><td class="num" data-label="Ending">$42.18 Dr</td></tr>
+<tr><td data-label="Account">5100 Meals</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$18.40</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$18.40 Dr</td></tr>
+<tr><td data-label="Account">5200 Rent</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$800.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$800.00 Dr</td></tr>
                 </tbody>
               </table>
-              <p class="flag-ok">In balance. Opening 8,300.00 = 8,300.00. Period 2,000.00 = 2,000.00. Ending 10,300.00 = 10,300.00.</p>
+              <p class="flag-ok">In balance. Opening $11,270.00 = $11,270.00. Period debits $2,580.58 = period credits $2,580.58. Ending debits $12,380.58 = ending credits $12,380.58.</p>
             </div>
-            <div data-panel="range" data-id="custom" hidden>
-              <p class="eyebrow">Trial balance · 2025-03-01 to 2025-03-31</p>
-              <p class="callout">Opening column matches 1 Mar. Retained earnings 1,240.00 is prior net income.</p>
+<div data-panel="range" data-id="custom" hidden>
+              <p class="eyebrow">Trial balance · Jan 1 to Jan 31</p>
+              <p class="lede">These dates uses the same posted rows. Every posted entry is in January, so sales stay $250.00, expenses stay $860.58, and net income stays −$610.58. Checking still ends at $8,500.00.</p>
               <table class="stack">
                 <thead><tr><th>Account</th><th class="num">Opening</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Ending</th></tr></thead>
                 <tbody>
-                  <tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Opening">5,000.00 Dr</td><td class="num" data-label="Debit">1,500.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">6,500.00 Dr</td></tr>
-                  <tr><td data-label="Account">3200 Retained earnings</td><td class="num" data-label="Opening">1,240.00 Cr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">0.00</td><td class="num" data-label="Ending">1,240.00 Cr</td></tr>
-                  <tr><td data-label="Account">4000 Sales</td><td class="num" data-label="Opening">500.00 Cr</td><td class="num" data-label="Debit">0.00</td><td class="num" data-label="Credit">1,500.00</td><td class="num" data-label="Ending">2,000.00 Cr</td></tr>
+                  <tr><td data-label="Account">1000 Cash on hand</td><td class="num" data-label="Opening">$420.00 Dr</td><td class="num" data-label="Debit">$200.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$620.00 Dr</td></tr>
+<tr><td data-label="Account">1010 Checking</td><td class="num" data-label="Opening">$8,450.00 Dr</td><td class="num" data-label="Debit">$1,285.00</td><td class="num" data-label="Credit">$1,235.00</td><td class="num" data-label="Ending">$8,500.00 Dr</td></tr>
+<tr><td data-label="Account">1500 Equipment</td><td class="num" data-label="Opening">$2,400.00 Dr</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$2,400.00 Dr</td></tr>
+<tr><td data-label="Account">2000 Card A</td><td class="num" data-label="Opening">$640.00 Cr</td><td class="num" data-label="Debit">$200.00</td><td class="num" data-label="Credit">$60.58</td><td class="num" data-label="Ending">$500.58 Cr</td></tr>
+<tr><td data-label="Account">2010 Card B</td><td class="num" data-label="Opening">$215.50 Cr</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$215.50 Cr</td></tr>
+<tr><td data-label="Account">2100 Loan</td><td class="num" data-label="Opening">$3,000.00 Cr</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$3,000.00 Cr</td></tr>
+<tr><td data-label="Account">3000 Opening balance equity</td><td class="num" data-label="Opening">$7,414.50 Cr</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$7,414.50 Cr</td></tr>
+<tr><td data-label="Account">3100 Owner's equity</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$1,000.00</td><td class="num" data-label="Ending">$1,000.00 Cr</td></tr>
+<tr><td data-label="Account">3200 Retained earnings</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$0.00</td></tr>
+<tr><td data-label="Account">4000 Sales</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$0.00</td><td class="num" data-label="Credit">$250.00</td><td class="num" data-label="Ending">$250.00 Cr</td></tr>
+<tr><td data-label="Account">5000 Supplies</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$77.18</td><td class="num" data-label="Credit">$35.00</td><td class="num" data-label="Ending">$42.18 Dr</td></tr>
+<tr><td data-label="Account">5100 Meals</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$18.40</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$18.40 Dr</td></tr>
+<tr><td data-label="Account">5200 Rent</td><td class="num" data-label="Opening">$0.00</td><td class="num" data-label="Debit">$800.00</td><td class="num" data-label="Credit">$0.00</td><td class="num" data-label="Ending">$800.00 Dr</td></tr>
                 </tbody>
               </table>
-              <p class="flag-ok">In balance. Opening 8,800.00 = 8,800.00. Period 1,500.00 = 1,500.00. Ending 10,300.00 = 10,300.00. Other accounts match March and did not move.</p>
+              <p class="flag-ok">In balance. Opening $11,270.00 = $11,270.00. Period debits $2,580.58 = period credits $2,580.58. Ending debits $12,380.58 = ending credits $12,380.58.</p>
             </div>
           </div>
-
           <div data-panel="report" data-id="gl" hidden>
             <div class="block" data-panel="range" data-id="year">
-              <p class="eyebrow">General ledger · calendar year 2025</p>
-              <p class="lede">Every posted row is here. JE-330R reverses JE-330, so supplies and checking end where the trial balance says they end.</p>
+              <p class="eyebrow">General ledger · calendar year 2026</p>
+              
+              <p class="lede">Every posted row is here, in date order. Endings match the account list: Checking $8,500.00, Cash $620.00, Card A $500.58, Sales $250.00, Supplies $42.18, Meals $18.40, Rent $800.00.</p>
               <div class="block">
-                <h3>1000 Cash on hand · ending 1,200.00</h3>
-                <p class="lede">Opening balance 800.00</p>
-                <table class="stack">
-                  <thead><tr><th>Date</th><th>Reference</th><th>Memo</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>
-                  <tbody>
-                    <tr><td data-label="Date">2025-08-15</td><td class="code" data-label="Reference">JE-260</td><td data-label="Memo">Sample Goods</td><td class="num" data-label="Debit">1,200.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">2,000.00</td></tr>
-                    <tr><td data-label="Date">2025-09-12</td><td class="code" data-label="Reference">JE-270</td><td data-label="Memo">City Market</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">800.00</td><td class="num" data-label="Balance">1,200.00</td></tr>
-                  </tbody>
-                </table>
+                <h3>1000 Cash on hand · ending $620.00</h3>
+                <p class="lede">Opening balance $420.00 from Dec 31.</p>
+                <table class="stack"><thead><tr><th>Date</th><th>Reference</th><th>Memo</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead><tbody><tr><td data-label="Date">Jan 10</td><td class="code" data-label="Reference">JE-1004</td><td data-label="Memo">Transfer from Checking</td><td class="num" data-label="Debit">$200.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">$620.00</td></tr></tbody></table>
               </div>
               <div class="block">
-                <h3>1010 Checking · ending 6,400.00</h3>
-                <p class="lede">Opening balance 4,500.00</p>
-                <table class="stack">
-                  <thead><tr><th>Date</th><th>Reference</th><th>Memo</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>
-                  <tbody>
-                    <tr><td data-label="Date">2025-01-15</td><td class="code" data-label="Reference">JE-188</td><td data-label="Memo">Sample Goods</td><td class="num" data-label="Debit">500.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">5,000.00</td></tr>
-                    <tr><td data-label="Date">2025-03-12</td><td class="code" data-label="Reference">JE-201</td><td data-label="Memo">Sample Goods</td><td class="num" data-label="Debit">1,500.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">6,500.00</td></tr>
-                    <tr><td data-label="Date">2025-04-02</td><td class="code" data-label="Reference">JE-214</td><td data-label="Memo">Owner</td><td class="num" data-label="Debit">1,200.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">7,700.00</td></tr>
-                    <tr><td data-label="Date">2025-06-30</td><td class="code" data-label="Reference">JE-240</td><td data-label="Memo">Sample Goods</td><td class="num" data-label="Debit">1,600.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">9,300.00</td></tr>
-                    <tr><td data-label="Date">2025-07-01</td><td class="code" data-label="Reference">JE-251</td><td data-label="Memo">Rent</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">1,200.00</td><td class="num" data-label="Balance">8,100.00</td></tr>
-                    <tr><td data-label="Date">2025-10-01</td><td class="code" data-label="Reference">JE-280</td><td data-label="Memo">Rent</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">1,200.00</td><td class="num" data-label="Balance">6,900.00</td></tr>
-                    <tr><td data-label="Date">2025-11-04</td><td class="code" data-label="Reference">JE-288</td><td data-label="Memo">City Market</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">300.00</td><td class="num" data-label="Balance">6,600.00</td></tr>
-                    <tr><td data-label="Date">2025-12-09</td><td class="code" data-label="Reference">JE-310</td><td data-label="Memo">Card A payment</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">120.00</td><td class="num" data-label="Balance">6,480.00</td></tr>
-                    <tr><td data-label="Date">2025-12-16</td><td class="code" data-label="Reference">JE-318</td><td data-label="Memo">Card B payment</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">80.00</td><td class="num" data-label="Balance">6,400.00</td></tr>
-                    <tr><td data-label="Date">2025-12-20</td><td class="code" data-label="Reference">JE-330</td><td data-label="Memo">City Market</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">40.00</td><td class="num" data-label="Balance">6,360.00</td></tr>
-                    <tr><td data-label="Date">2025-12-22</td><td class="code" data-label="Reference">JE-330R</td><td data-label="Memo">Reversal of JE-330</td><td class="num" data-label="Debit">40.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">6,400.00</td></tr>
-                  </tbody>
-                </table>
+                <h3>1010 Checking · ending $8,500.00</h3>
+                <p class="lede">Opening balance $8,450.00 from Dec 31.</p>
+                <table class="stack"><thead><tr><th>Date</th><th>Reference</th><th>Memo</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead><tbody><tr><td data-label="Date">Jan 3</td><td class="code" data-label="Reference">JE-1001</td><td data-label="Memo">Owner contribution</td><td class="num" data-label="Debit">$1,000.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">$9,450.00</td></tr><tr><td data-label="Date">Jan 8</td><td class="code" data-label="Reference">JE-1003</td><td data-label="Memo">Sample Goods</td><td class="num" data-label="Debit">$250.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">$9,700.00</td></tr><tr><td data-label="Date">Jan 10</td><td class="code" data-label="Reference">JE-1004</td><td data-label="Memo">Transfer to Cash on hand</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">$200.00</td><td class="num" data-label="Balance">$9,500.00</td></tr><tr><td data-label="Date">Jan 12</td><td class="code" data-label="Reference">JE-1005</td><td data-label="Memo">Rent</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">$800.00</td><td class="num" data-label="Balance">$8,700.00</td></tr><tr><td data-label="Date">Jan 14</td><td class="code" data-label="Reference">JE-1006</td><td data-label="Memo">City Market · reversed by JE-1006R</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">$35.00</td><td class="num" data-label="Balance">$8,665.00</td></tr><tr><td data-label="Date">Jan 16</td><td class="code" data-label="Reference">JE-1006R</td><td data-label="Memo">Reversal of JE-1006</td><td class="num" data-label="Debit">$35.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">$8,700.00</td></tr><tr><td data-label="Date">Jan 20</td><td class="code" data-label="Reference">JE-1007</td><td data-label="Memo">Payment to Card A</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">$200.00</td><td class="num" data-label="Balance">$8,500.00</td></tr></tbody></table>
               </div>
               <div class="block">
-                <h3>1500 Equipment · 3,000.00 · no rows this year</h3>
-                <h3>2000 Card A · ending 380.00</h3>
-                <p class="lede">Opening credit 500.00. 2025-12-09 JE-310 debit 120.00. Ending credit 380.00.</p>
-                <h3>2010 Card B · ending 120.00</h3>
-                <p class="lede">Opening credit 200.00. 2025-12-16 JE-318 debit 80.00. Ending credit 120.00.</p>
-                <h3>2100 Loan · 2,500.00 credit · no rows this year</h3>
-                <h3>3000 Opening balance equity · 1,060.00 credit · no rows this year</h3>
-                <h3>3100 Owner's equity · ending 4,000.00</h3>
-                <p class="lede">Opening credit 2,800.00. 2025-04-02 JE-214 Owner credit 1,200.00. Ending credit 4,000.00.</p>
+                <h3>1500 Equipment · $2,400.00 · no rows this year</h3>
+                <h3>2000 Card A · ending $500.58</h3>
+                <p class="lede">Opening credit $640.00.</p>
+                <table class="stack"><thead><tr><th>Date</th><th>Reference</th><th>Memo</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead><tbody><tr><td data-label="Date">Jan 6</td><td class="code" data-label="Reference">JE-1002</td><td data-label="Memo">Supplies</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">$42.18</td><td class="num" data-label="Balance">$682.18</td></tr><tr><td data-label="Date">Jan 18</td><td class="code" data-label="Reference">JE-1008</td><td data-label="Memo">Meals</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">$18.40</td><td class="num" data-label="Balance">$700.58</td></tr><tr><td data-label="Date">Jan 20</td><td class="code" data-label="Reference">JE-1007</td><td data-label="Memo">Payment from Checking</td><td class="num" data-label="Debit">$200.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">$500.58</td></tr></tbody></table>
+                <h3>2010 Card B · $215.50 credit · no rows this year</h3>
+                <h3>2100 Loan · $3,000.00 credit · no rows this year</h3>
+                <h3>3000 Opening balance equity · $7,414.50 credit · no rows this year</h3>
+                <h3>3100 Owner's equity · ending $1,000.00</h3>
+                <p class="lede">Opens at $0.00. Jan 3 JE-1001 credit $1,000.00.</p>
+                <h3>3200 Retained earnings · $0.00</h3>
+                <p class="callout">No earlier year is in these books. Current net income of −$610.58 stays on its own line until you close the year.</p>
               </div>
               <div class="block">
-                <h3>3200 Retained earnings · ending 1,240.00</h3>
-                <p class="callout">No 2025 rows. The 1,240.00 opening credit is prior net income. It already rolled into this account. Current net income of 1,300.00 is not in this balance.</p>
-              </div>
-              <div class="block">
-                <h3>4000 Sales · ending 4,800.00</h3>
-                <p class="lede">Opening 0.00</p>
-                <table class="stack">
-                  <thead><tr><th>Date</th><th>Reference</th><th>Memo</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>
-                  <tbody>
-                    <tr><td data-label="Date">2025-01-15</td><td class="code" data-label="Reference">JE-188</td><td data-label="Memo">Sample Goods</td><td class="num" data-label="Credit">500.00</td><td class="num" data-label="Balance">500.00</td></tr>
-                    <tr><td data-label="Date">2025-03-12</td><td class="code" data-label="Reference">JE-201</td><td data-label="Memo">Sample Goods</td><td class="num" data-label="Credit">1,500.00</td><td class="num" data-label="Balance">2,000.00</td></tr>
-                    <tr><td data-label="Date">2025-06-30</td><td class="code" data-label="Reference">JE-240</td><td data-label="Memo">Sample Goods</td><td class="num" data-label="Credit">1,600.00</td><td class="num" data-label="Balance">3,600.00</td></tr>
-                    <tr><td data-label="Date">2025-08-15</td><td class="code" data-label="Reference">JE-260</td><td data-label="Memo">Sample Goods</td><td class="num" data-label="Credit">1,200.00</td><td class="num" data-label="Balance">4,800.00</td></tr>
-                  </tbody>
-                </table>
-              </div>
-              <div class="block">
-                <h3>5000 Supplies · ending 860.00</h3>
-                <table class="stack">
-                  <thead><tr><th>Date</th><th>Reference</th><th>Memo</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>
-                  <tbody>
-                    <tr><td data-label="Date">2025-09-12</td><td class="code" data-label="Reference">JE-270</td><td data-label="Memo">City Market</td><td class="num" data-label="Debit">640.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">640.00</td></tr>
-                    <tr><td data-label="Date">2025-11-04</td><td class="code" data-label="Reference">JE-288</td><td data-label="Memo">City Market</td><td class="num" data-label="Debit">220.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">860.00</td></tr>
-                    <tr><td data-label="Date">2025-12-20</td><td class="code" data-label="Reference">JE-330</td><td data-label="Memo">City Market</td><td class="num" data-label="Debit">40.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">900.00</td></tr>
-                    <tr><td data-label="Date">2025-12-22</td><td class="code" data-label="Reference">JE-330R</td><td data-label="Memo">Reversal of JE-330</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">40.00</td><td class="num" data-label="Balance">860.00</td></tr>
-                  </tbody>
-                </table>
-                <h3>5100 Meals · ending 240.00</h3>
-                <p class="lede">2025-09-12 JE-270 debit 160.00. 2025-11-04 JE-288 debit 80.00.</p>
-                <h3>5200 Rent · ending 2,400.00</h3>
-                <p class="lede">2025-07-01 JE-251 debit 1,200.00. 2025-10-01 JE-280 debit 1,200.00.</p>
+                <h3>4000 Sales · ending $250.00</h3>
+                <table class="stack"><thead><tr><th>Date</th><th>Reference</th><th>Memo</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead><tbody><tr><td data-label="Date">Jan 8</td><td class="code" data-label="Reference">JE-1003</td><td data-label="Memo">Sample Goods</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">$250.00</td><td class="num" data-label="Balance">$250.00</td></tr></tbody></table>
+                <h3>5000 Supplies · ending $42.18</h3>
+                <table class="stack"><thead><tr><th>Date</th><th>Reference</th><th>Memo</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead><tbody><tr><td data-label="Date">Jan 6</td><td class="code" data-label="Reference">JE-1002</td><td data-label="Memo">Card A</td><td class="num" data-label="Debit">$42.18</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">$42.18</td></tr><tr><td data-label="Date">Jan 14</td><td class="code" data-label="Reference">JE-1006</td><td data-label="Memo">City Market · Checking</td><td class="num" data-label="Debit">$35.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">$77.18</td></tr><tr><td data-label="Date">Jan 16</td><td class="code" data-label="Reference">JE-1006R</td><td data-label="Memo">Reversal of JE-1006</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">$35.00</td><td class="num" data-label="Balance">$42.18</td></tr></tbody></table>
+                <h3>5100 Meals · ending $18.40</h3>
+                <p class="lede">Jan 18 JE-1008 debit $18.40 on Card A.</p>
+                <h3>5200 Rent · ending $800.00</h3>
+                <p class="lede">Jan 12 JE-1005 debit $800.00.</p>
               </div>
             </div>
             <div class="block" data-panel="range" data-id="month" hidden>
-              <p class="eyebrow">General ledger · March 2025</p>
-              <h3>1010 Checking</h3>
-              <p class="lede">Opening 5,000.00. 2025-03-12 JE-201 Sample Goods debit 1,500.00. Ending 6,500.00.</p>
-              <h3>4000 Sales</h3>
-              <p class="lede">Opening credit 500.00. 2025-03-12 JE-201 credit 1,500.00. Ending credit 2,000.00.</p>
-              <h3>3200 Retained earnings</h3>
-              <p class="callout">No March rows. Balance stays 1,240.00. That figure is prior net income.</p>
-              <p class="lede">No March rows on cash, cards, loan, equity (other than the current profit), supplies, meals, or rent. Their 1 Mar and 31 Mar balances match the March balance sheet.</p>
+              <p class="eyebrow">General ledger · January 2026</p>
+              <p class="lede">January uses the same posted rows. Every posted entry is in January, so sales stay $250.00, expenses stay $860.58, and net income stays −$610.58. Checking still ends at $8,500.00.</p>
             </div>
             <div class="block" data-panel="range" data-id="quarter" hidden>
-              <p class="eyebrow">General ledger · Q1 2025</p>
-              <h3>1010 Checking · ending 6,500.00</h3>
-              <p class="lede">Opening 4,500.00. 2025-01-15 JE-188 debit 500.00, balance 5,000.00. 2025-03-12 JE-201 debit 1,500.00, balance 6,500.00.</p>
-              <h3>4000 Sales · ending 2,000.00</h3>
-              <p class="lede">Opening 0.00. 2025-01-15 credit 500.00. 2025-03-12 credit 1,500.00. Ending 2,000.00.</p>
-              <h3>3200 Retained earnings</h3>
-              <p class="callout">No rows in the quarter. Prior net income of 1,240.00 stays in this account.</p>
+              <p class="eyebrow">General ledger · Q1 2026</p>
+              <p class="lede">The quarter uses the same posted rows. Every posted entry is in January, so sales stay $250.00, expenses stay $860.58, and net income stays −$610.58. Checking still ends at $8,500.00.</p>
             </div>
             <div class="block" data-panel="range" data-id="custom" hidden>
-              <p class="eyebrow">General ledger · 2025-03-01 to 2025-03-31</p>
-              <p class="lede">Checking opens at 5,000.00, takes the 1,500.00 Sample Goods deposit, and ends at 6,500.00. Sales move from 500.00 to 2,000.00. Retained earnings stay 1,240.00, prior net income, with no rows in the range.</p>
+              <p class="eyebrow">General ledger · Jan 1 to Jan 31</p>
+              <p class="lede">This range uses the same posted rows. Every posted entry is in January, so sales stay $250.00, expenses stay $860.58, and net income stays −$610.58. Checking still ends at $8,500.00.</p>
             </div>
           </div>
         </div>
@@ -731,70 +732,61 @@ label.field input,label.field textarea,label.field select{font:inherit;font-weig
         <div class="sheet">
           <div>
             <h2>Close the year</h2>
-            <p class="lede">Calendar year 2025. Months show their lock state. The trial balance is in balance. Staged rows get a warning. Then you can lock. A fiscal-year start comes later.</p>
+            <p class="lede">Calendar year 2026. January is the only month with posted rows, and it is still open. The trial balance is in balance. Five sort-and-post rows are still waiting.</p>
           </div>
           <ul class="months">
-            <li><span>January</span><span>Locked</span></li>
-            <li><span>February</span><span>Locked</span></li>
-            <li><span>March</span><span>Locked</span></li>
-            <li><span>April</span><span>Locked</span></li>
-            <li><span>May</span><span>Locked</span></li>
-            <li><span>June</span><span>Locked</span></li>
-            <li><span>July</span><span>Locked</span></li>
-            <li><span>August</span><span>Locked</span></li>
-            <li><span>September</span><span>Locked</span></li>
-            <li><span>October</span><span>Locked</span></li>
-            <li><span>November</span><span>Locked</span></li>
-            <li class="open"><span>December</span><span>Open</span></li>
+            <li class="open"><span>January</span><span>Open</span></li>
+            <li class="later"><span>February</span><span>Not started</span></li>
+            <li class="later"><span>March</span><span>Not started</span></li>
+            <li class="later"><span>April</span><span>Not started</span></li>
+            <li class="later"><span>May</span><span>Not started</span></li>
+            <li class="later"><span>June</span><span>Not started</span></li>
+            <li class="later"><span>July</span><span>Not started</span></li>
+            <li class="later"><span>August</span><span>Not started</span></li>
+            <li class="later"><span>September</span><span>Not started</span></li>
+            <li class="later"><span>October</span><span>Not started</span></li>
+            <li class="later"><span>November</span><span>Not started</span></li>
+            <li class="later"><span>December</span><span>Not started</span></li>
           </ul>
-          <p class="flag-ok">Trial balance in balance. Debits 14,100.00 equal credits 14,100.00. Difference 0.00.</p>
+          <p class="flag-ok">Trial balance in balance. Debits $2,580.58 equal credits $2,580.58. Difference $0.00.</p>
           <div class="flag-warn">
             <div>
               <h3>Unposted staged rows</h3>
-              <p>2 staged rows are not posted. 2025-12-28 City Market 48.00, category lines short by 6.00. 2025-12-29 charge 24.16, card account not chosen.</p>
+              <p>5 rows are waiting, in date order: Jan 22 City Market $48.00, Jan 25 City Market $24.16, Nov 4 Pretend Plumbing $650.00, Nov 5 Flour supplier $212.40, Nov 7 customer deposit $480.00. They are not in the balances above.</p>
             </div>
           </div>
-          <p class="lede">You can lock with those rows still waiting. They stay unposted. After the lock, December is locked and post is refused.</p>
-          <p><button type="button" class="btn primary">Lock 2025</button></p>
+          <p class="lede">You can lock with those rows still waiting. They stay unposted. After the lock, January is locked and post is refused.</p>
+          <p><button type="button" class="btn primary">Lock 2026</button></p>
           <div class="block">
-            <h3>Reopen November 2025</h3>
-            <p class="lede">Reopen asks the owner to type UNLOCK plus the period name. For this month that is UNLOCK November 2025.</p>
-            <label class="field">Type UNLOCK November 2025 <input type="text" autocomplete="off" placeholder="UNLOCK November 2025"></label>
+            <h3>Reopen January 2026</h3>
+            <p class="lede">Reopen asks the owner to type UNLOCK plus the period name. For this month that is UNLOCK January 2026.</p>
+            <label class="field">Type UNLOCK January 2026 <input type="text" autocomplete="off" placeholder="UNLOCK January 2026"></label>
             <p><button type="button" class="btn" disabled>Reopen</button></p>
           </div>
         </div>
       </section>
 
-      <section class="view" id="v-ten">
-        <div class="sheet">
-          <div>
-            <h2>1099 summary</h2>
-            <p class="lede">Calendar year 2025. City Market was paid 1,100.00 in the posted books: 800.00 on 2025-09-12 and 300.00 on 2025-11-04. A 40.00 charge was reversed, so it is not in the total.</p>
+      
+        <section class="view" id="v-v1099">
+          <div class="sheet">
+            <div>
+              <h2>Vendors</h2>
+              <p class="lede">Contractors you may need to send a 1099. TrueBalance adds up what you paid each one this year from your posted books.</p>
+            </div>
+            <div class="tabs"><span>List</span><span class="on">1099 summary</span></div>
+            <table class="stack">
+              <thead><tr><th>Vendor</th><th>Tax ID</th><th class="num">Paid in 2026</th><th class="num">Paid by card</th><th>1099</th></tr></thead>
+              <tbody>
+                <tr><td>Pretend Plumbing</td><td class="code">EIN ••-•••4821</td><td class="num">$3,250.00</td><td class="num">$400.00</td><td><span class="pill warn">Needs a 1099</span></td></tr>
+                <tr><td>Sample Design Studio</td><td class="code">SSN •••-••-7710</td><td class="num">$2,000.00</td><td class="num">$0.00</td><td><span class="pill warn">Needs a 1099</span></td></tr>
+                <tr><td>Example Cleaning Co</td><td class="code">Missing</td><td class="num">$1,999.99</td><td class="num">$0.00</td><td><span class="pill">Under the limit</span></td></tr>
+                <tr class="dim"><td>Demo Window Washers</td><td class="code">EIN ••-•••0093</td><td class="num">$0.00</td><td class="num">$1,200.00</td><td><span class="pill">Card only</span></td></tr>
+              </tbody>
+            </table>
+            <p class="note">Card payments are shown but not counted: the card company reports those. A vendor at the limit or above needs a 1099. These contractor totals are not the Supplies, Meals, or Rent lines.</p>
           </div>
-          <h3>Before filing</h3>
-          <table class="stack">
-            <thead><tr><th>Payee</th><th class="num">Books</th><th>Status</th><th></th></tr></thead>
-            <tbody>
-              <tr>
-                <td data-label="Payee">City Market</td>
-                <td class="num" data-label="Books">1,100.00</td>
-                <td data-label="Status">Not filed</td>
-                <td data-label="Action"><button type="button" class="btn primary">Mark as filed</button></td>
-              </tr>
-            </tbody>
-          </table>
-          <h3>After a later change</h3>
-          <p class="flag-warn">Changed since filed. Difference 75.00.</p>
-          <table class="stack">
-            <thead><tr><th></th><th class="num">Amount</th><th>What happened</th></tr></thead>
-            <tbody>
-              <tr><td data-label="Item">Filed snapshot</td><td class="num" data-label="Amount">1,100.00</td><td data-label="What happened">Saved 2026-01-18. This snapshot does not change.</td></tr>
-              <tr><td data-label="Item">Books now</td><td class="num" data-label="Amount">1,175.00</td><td data-label="What happened">A later edit. Not in the 2025 statements above.</td></tr>
-              <tr class="total"><td data-label="Item">Difference</td><td class="num" data-label="Amount">75.00</td><td data-label="What happened">Books now minus the filed snapshot.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+        </section>
+
 
       <section class="view" id="v-basis">
         <div class="sheet">
@@ -819,8 +811,8 @@ label.field input,label.field textarea,label.field select{font:inherit;font-weig
           <div class="audit-filters">
             <fieldset>
               <legend>Date</legend>
-              <label><input type="radio" name="when" id="when-all" checked> All of 2025</label>
-              <label><input type="radio" name="when" id="when-dec"> December 2025</label>
+              <label><input type="radio" name="when" id="when-all" checked> All of 2026</label>
+              <label><input type="radio" name="when" id="when-jan"> January 2026</label>
             </fieldset>
             <fieldset>
               <legend>Action</legend>
@@ -834,20 +826,20 @@ label.field input,label.field textarea,label.field select{font:inherit;font-weig
           <table class="stack">
             <thead><tr><th>Date</th><th>Action</th><th>Masked details</th></tr></thead>
             <tbody>
-              <tr data-when="jan" data-action="post"><td data-label="Date">2025-01-15</td><td data-label="Action">Post</td><td data-label="Masked details">JE-188 posted · payee hidden · 500.00</td></tr>
-              <tr data-when="mar" data-action="post"><td data-label="Date">2025-03-12</td><td data-label="Action">Post</td><td data-label="Masked details">JE-201 posted · payee hidden · 1,500.00</td></tr>
-              <tr data-when="apr" data-action="post"><td data-label="Date">2025-04-02</td><td data-label="Action">Post</td><td data-label="Masked details">JE-214 posted · Owner · 1,200.00</td></tr>
-              <tr data-when="jul" data-action="lock"><td data-label="Date">2025-07-01</td><td data-label="Action">Lock</td><td data-label="Masked details">June 2025 locked</td></tr>
-              <tr data-when="dec" data-action="post"><td data-label="Date">2025-12-09</td><td data-label="Action">Post</td><td data-label="Masked details">JE-310 posted · Card A · 120.00</td></tr>
-              <tr data-when="dec" data-action="post"><td data-label="Date">2025-12-16</td><td data-label="Action">Post</td><td data-label="Masked details">JE-318 posted · Card B · 80.00</td></tr>
-              <tr data-when="dec" data-action="reverse"><td data-label="Date">2025-12-22</td><td data-label="Action">Reverse</td><td data-label="Masked details">JE-330R posted · reason saved · text hidden</td></tr>
-              <tr data-when="dec" data-action="lock"><td data-label="Date">2025-12-31</td><td data-label="Action">Lock</td><td data-label="Masked details">November 2025 locked</td></tr>
-              <tr data-when="dec" data-action="export"><td data-label="Date">2025-12-31</td><td data-label="Action">Export</td><td data-label="Masked details">Trial balance export · file name hidden</td></tr>
+              <tr data-when="open" data-action="post"><td>Dec 31</td><td>Post</td><td>JE-OB posted · opening balances · $11,270.00</td></tr>
+              <tr data-when="jan" data-action="post"><td>Jan 3</td><td>Post</td><td>JE-1001 posted · owner · $1,000.00</td></tr>
+              <tr data-when="jan" data-action="post"><td>Jan 6</td><td>Post</td><td>JE-1002 posted · payee hidden · $42.18</td></tr>
+              <tr data-when="jan" data-action="post"><td>Jan 8</td><td>Post</td><td>JE-1003 posted · payee hidden · $250.00</td></tr>
+              <tr data-when="jan" data-action="post"><td>Jan 10</td><td>Post</td><td>JE-1004 posted · transfer · $200.00</td></tr>
+              <tr data-when="jan" data-action="post"><td>Jan 12</td><td>Post</td><td>JE-1005 posted · rent · $800.00</td></tr>
+              <tr data-when="jan" data-action="reverse"><td>Jan 16</td><td>Reverse</td><td>JE-1006R posted · reason saved · text hidden</td></tr>
+              <tr data-when="jan" data-action="post"><td>Jan 18</td><td>Post</td><td>JE-1008 posted · payee hidden · $18.40</td></tr>
+              <tr data-when="jan" data-action="post"><td>Jan 20</td><td>Post</td><td>JE-1007 posted · Card A · $200.00</td></tr>
             </tbody>
           </table>
         </div>
       </section>
-    
+
       </main>
     </div>
   </div>
@@ -890,6 +882,18 @@ label.field input,label.field textarea,label.field select{font:inherit;font-weig
       document.querySelectorAll('[data-goto][data-group="'+group+'"]').forEach(function(peer){
         peer.setAttribute('aria-current', peer===b ? 'page' : 'false');
       });
+    });
+  });
+  
+  document.querySelectorAll('button.grp').forEach(function(g){
+    g.addEventListener('click', function(){
+      var open = g.getAttribute('aria-expanded') !== 'false';
+      g.setAttribute('aria-expanded', open ? 'false' : 'true');
+      var n = g.nextElementSibling;
+      while (n && !n.classList.contains('grp')) {
+        if (n.tagName === 'A') n.classList.toggle('folded', open);
+        n = n.nextElementSibling;
+      }
     });
   });
   var start=document.querySelector('.review-bar [data-v][aria-pressed="true"]');
