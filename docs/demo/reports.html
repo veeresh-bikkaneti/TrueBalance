@@ -284,8 +284,8 @@ tr.is-hidden{display:none}
 .flag-bad{background:var(--bad-soft)}
 .flag-warn{background:var(--warn-soft)}
 .callout{padding:12px 14px;border-radius:9px;background:var(--accent-soft);color:var(--ink)}
-.months{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;list-style:none;margin:0;padding:0}
-.months li{padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--ok-soft);display:flex;justify-content:space-between;gap:8px}
+.months{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;list-style:none;margin:0;padding:0}
+.months li{padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--ok-soft);display:flex;justify-content:space-between;gap:8px;align-items:center;white-space:nowrap}
 .months li.open{background:var(--warn-soft)}
 .choice{display:grid;gap:6px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
 .choice:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
@@ -324,6 +324,7 @@ button.btn:disabled,button.btn[disabled]{opacity:.55;cursor:not-allowed;backgrou
 button.btn.primary:disabled,button.btn.primary[disabled]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .sheet th.num,.sheet td.num,.grid th.num,.grid td.num{text-align:right;font-family:var(--mono);white-space:nowrap}
 .months li.later{background:var(--surface2)}
+.months li,.months li span{white-space:nowrap}
 </style>
 <div class="page">
   <div class="review-bar">
@@ -680,12 +681,12 @@ button.btn.primary:disabled,button.btn.primary[disabled]{background:var(--accent
               <p class="lede">Every posted row is here, in date order. Endings match the account list: Checking $8,500.00, Cash $620.00, Card A $500.58, Sales $250.00, Supplies $42.18, Meals $18.40, Rent $800.00.</p>
               <div class="block">
                 <h3>1000 Cash on hand · ending $620.00</h3>
-                <p class="lede">Opening balance $420.00 from Dec 31.</p>
+                <p class="lede">Opening balance $420.00 from Dec 31, 2025.</p>
                 <table class="stack"><thead><tr><th>Date</th><th>Reference</th><th>Memo</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead><tbody><tr><td data-label="Date">Jan 10</td><td class="code" data-label="Reference">JE-1004</td><td data-label="Memo">Transfer from Checking</td><td class="num" data-label="Debit">$200.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">$620.00</td></tr></tbody></table>
               </div>
               <div class="block">
                 <h3>1010 Checking · ending $8,500.00</h3>
-                <p class="lede">Opening balance $8,450.00 from Dec 31.</p>
+                <p class="lede">Opening balance $8,450.00 from Dec 31, 2025.</p>
                 <table class="stack"><thead><tr><th>Date</th><th>Reference</th><th>Memo</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead><tbody><tr><td data-label="Date">Jan 3</td><td class="code" data-label="Reference">JE-1001</td><td data-label="Memo">Owner contribution</td><td class="num" data-label="Debit">$1,000.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">$9,450.00</td></tr><tr><td data-label="Date">Jan 8</td><td class="code" data-label="Reference">JE-1003</td><td data-label="Memo">Sample Goods</td><td class="num" data-label="Debit">$250.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">$9,700.00</td></tr><tr><td data-label="Date">Jan 10</td><td class="code" data-label="Reference">JE-1004</td><td data-label="Memo">Transfer to Cash on hand</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">$200.00</td><td class="num" data-label="Balance">$9,500.00</td></tr><tr><td data-label="Date">Jan 12</td><td class="code" data-label="Reference">JE-1005</td><td data-label="Memo">Rent</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">$800.00</td><td class="num" data-label="Balance">$8,700.00</td></tr><tr><td data-label="Date">Jan 14</td><td class="code" data-label="Reference">JE-1006</td><td data-label="Memo">City Market · reversed by JE-1006R</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">$35.00</td><td class="num" data-label="Balance">$8,665.00</td></tr><tr><td data-label="Date">Jan 16</td><td class="code" data-label="Reference">JE-1006R</td><td data-label="Memo">Reversal of JE-1006</td><td class="num" data-label="Debit">$35.00</td><td class="num" data-label="Credit"></td><td class="num" data-label="Balance">$8,700.00</td></tr><tr><td data-label="Date">Jan 20</td><td class="code" data-label="Reference">JE-1007</td><td data-label="Memo">Payment to Card A</td><td class="num" data-label="Debit"></td><td class="num" data-label="Credit">$200.00</td><td class="num" data-label="Balance">$8,500.00</td></tr></tbody></table>
               </div>
               <div class="block">
@@ -748,7 +749,7 @@ button.btn.primary:disabled,button.btn.primary[disabled]{background:var(--accent
             <li class="later"><span>November</span><span>Not started</span></li>
             <li class="later"><span>December</span><span>Not started</span></li>
           </ul>
-          <p class="flag-ok">Trial balance in balance. Debits $2,580.58 equal credits $2,580.58. Difference $0.00.</p>
+          <p class="flag-ok">Trial balance in balance. January postings $2,580.58 equal $2,580.58. Ending trial balance $12,380.58 equals $12,380.58. Difference $0.00.</p>
           <div class="flag-warn">
             <div>
               <h3>Unposted staged rows</h3>
@@ -756,12 +757,12 @@ button.btn.primary:disabled,button.btn.primary[disabled]{background:var(--accent
             </div>
           </div>
           <p class="lede">You can lock with those rows still waiting. They stay unposted. After the lock, January is locked and post is refused.</p>
-          <p><button type="button" class="btn primary">Lock 2026</button></p>
+          <p><button type="button" class="btn primary">Lock January 2026</button></p>
           <div class="block">
             <h3>Reopen January 2026</h3>
             <p class="lede">Reopen asks the owner to type UNLOCK plus the period name. For this month that is UNLOCK January 2026.</p>
             <label class="field">Type UNLOCK January 2026 <input type="text" autocomplete="off" placeholder="UNLOCK January 2026"></label>
-            <p><button type="button" class="btn" disabled>Reopen</button></p>
+            <p><button type="button" class="btn primary" disabled>Reopen</button></p>
           </div>
         </div>
       </section>
@@ -826,12 +827,13 @@ button.btn.primary:disabled,button.btn.primary[disabled]{background:var(--accent
           <table class="stack">
             <thead><tr><th>Date</th><th>Action</th><th>Masked details</th></tr></thead>
             <tbody>
-              <tr data-when="open" data-action="post"><td>Dec 31</td><td>Post</td><td>JE-OB posted · opening balances · $11,270.00</td></tr>
+              <tr data-when="open" data-action="post"><td>Dec 31, 2025</td><td>Post</td><td>JE-OB posted · opening balances · $11,270.00</td></tr>
               <tr data-when="jan" data-action="post"><td>Jan 3</td><td>Post</td><td>JE-1001 posted · owner · $1,000.00</td></tr>
               <tr data-when="jan" data-action="post"><td>Jan 6</td><td>Post</td><td>JE-1002 posted · payee hidden · $42.18</td></tr>
               <tr data-when="jan" data-action="post"><td>Jan 8</td><td>Post</td><td>JE-1003 posted · payee hidden · $250.00</td></tr>
               <tr data-when="jan" data-action="post"><td>Jan 10</td><td>Post</td><td>JE-1004 posted · transfer · $200.00</td></tr>
               <tr data-when="jan" data-action="post"><td>Jan 12</td><td>Post</td><td>JE-1005 posted · rent · $800.00</td></tr>
+              <tr data-when="jan" data-action="post"><td>Jan 14</td><td>Post</td><td>JE-1006 posted · payee hidden · $35.00</td></tr>
               <tr data-when="jan" data-action="reverse"><td>Jan 16</td><td>Reverse</td><td>JE-1006R posted · reason saved · text hidden</td></tr>
               <tr data-when="jan" data-action="post"><td>Jan 18</td><td>Post</td><td>JE-1008 posted · payee hidden · $18.40</td></tr>
               <tr data-when="jan" data-action="post"><td>Jan 20</td><td>Post</td><td>JE-1007 posted · Card A · $200.00</td></tr>
