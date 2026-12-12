@@ -74,6 +74,8 @@ public class UseCaseMaskingTests
         builder.Services.AddScoped<PostEntry>();
         builder.Services.AddScoped<ReverseEntry>();
         builder.Services.AddScoped<LockPeriod>();
+        builder.Services.AddScoped<CloseYear>();
+        builder.Services.AddScoped<ReopenPeriod>();
         builder.Services.AddScoped<GetAccountBalances>();
         builder.Services.AddScoped<GetChartAccounts>();
         await using var app = builder.Build();
