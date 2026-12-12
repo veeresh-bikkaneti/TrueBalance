@@ -2,7 +2,6 @@ using Application.Imports;
 using Application.Interfaces;
 using Application.Ledger;
 using Application.Vendors;
-using Domain.Enums;
 using Domain.Ledger;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,7 +9,10 @@ namespace Backend.Endpoints;
 
 public sealed record ImportBatchRequest(Guid BankAccountId, string? BankName, ConfirmedLayout? Layout = null);
 
-public sealed record PostRowRequest(Guid CategoryAccountId, bool AllowDuplicate = false, bool Reviewed = false, Guid? VendorId = null);
+public sealed record PostRowRequest(Guid CategoryAccountId, bool AllowDuplicate = false, bool Reviewed = false,
+    Guid? VendorId = null, IReadOnlyList<SplitLine>? SplitLines = null);
+
+public sealed record UnmatchRequest(Guid OtherRowId);
 
 /// <summary>Thin import routes: bind, call one use case, map rule violations to 400 or 409.</summary>
 public static class ImportEndpoints
@@ -38,27 +40,52 @@ public static class ImportEndpoints
             (Guid batchId, DiscardStagedBatch useCase, IPiiMasker masker, CancellationToken ct)
                 => RunAsync(masker, async () => new { discarded = await useCase.HandleAsync(batchId, ct) }));
 
-        app.MapGet("/api/imports/{batchId:guid}/rows", async (Guid batchId, IImportStore store, CancellationToken ct,
-            bool includeDiscarded = false) =>
+        app.MapGet("/api/imports/{batchId:guid}/rows", async (Guid batchId, ImportReview review, SplitStagedRow split,
+            ImportReviewMemory memory, CancellationToken ct, bool includeDiscarded = false) =>
         {
             var result = new List<object>();
-            foreach (var row in await store.GetRowsAsync(batchId, ct, includeDiscarded))
+            foreach (var item in await review.ForBatchAsync(batchId, ct, includeDiscarded))
             {
-                Guid? suggested = row.Status == StagedRowStatus.Discarded
-                    ? null
-                    : await store.LastPostedCategoryAsync(row.MatchKey, ct);
-                result.Add(new { row, suggestedCategoryAccountId = suggested });
+                var lines = memory.SplitFor(item.Row.Id);
+                var gate = await split.ReviewAsync(item.Row.Id, lines, ct);
+                result.Add(new
+                {
+                    row = item.Row,
+                    suggestedCategoryAccountId = item.SuggestedCategoryAccountId,
+                    label = item.Label,
+                    splitLines = lines,
+                    canPost = gate.CanPost
+                });
             }
             return Results.Ok(result);
         });
 
         app.MapPost("/api/imports/rows/{rowId:guid}/post",
-            (Guid rowId, PostRowRequest request, PostStagedRow useCase, IPiiMasker masker, CancellationToken ct)
-                => RunAsync(masker, async () => new
+            (Guid rowId, PostRowRequest request, PostStagedRow single, SplitStagedRow split, ImportReviewMemory memory,
+                    IPiiMasker masker, CancellationToken ct)
+                => RunAsync(masker, async () =>
                 {
-                    id = await useCase.HandleAsync(new PostStagedRowCommand(
-                        rowId, request.CategoryAccountId, request.AllowDuplicate, request.Reviewed, "local", request.VendorId), ct)
+                    if (request.SplitLines is { Count: > 0 })
+                    {
+                        memory.RememberSplit(rowId, request.SplitLines);
+                        return new
+                        {
+                            id = await split.PostAsync(rowId, request.SplitLines, request.AllowDuplicate, request.Reviewed, "local", ct)
+                        };
+                    }
+                    return new
+                    {
+                        id = await single.HandleAsync(new PostStagedRowCommand(
+                            rowId, request.CategoryAccountId, request.AllowDuplicate, request.Reviewed, "local", request.VendorId), ct)
+                    };
                 }));
+
+        app.MapPost("/api/imports/rows/{rowId:guid}/unmatch",
+            (Guid rowId, UnmatchRequest request, ImportReview review) =>
+            {
+                review.Unmatch(rowId, request.OtherRowId);
+                return Results.Ok(new { unmatched = true });
+            });
 
         // The old CSV profile route is gone: saved paper templates replace it (see /api/templates).
     }

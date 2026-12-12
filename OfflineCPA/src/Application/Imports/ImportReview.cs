@@ -90,18 +90,54 @@ public sealed class SplitStagedRow(IImportStore store, ILedgerStore ledger, IClo
 public sealed record ImportReviewRow(StagedRow Row, Guid? SuggestedCategoryAccountId, string? Label);
 
 /// <summary>
+/// Unmatch flags and remembered split lines. One instance is shared by every request.
+/// shortcut: this is process memory, not a table, until a column can be added without a migration.
+/// </summary>
+public sealed class ImportReviewMemory
+{
+    private readonly object _gate = new();
+    private readonly HashSet<(Guid Left, Guid Right)> _unmatched = new();
+    private readonly Dictionary<Guid, IReadOnlyList<SplitLine>> _splits = new();
+
+    public void Unmatch(Guid rowId, Guid otherRowId)
+    {
+        if (rowId == otherRowId) return;
+        lock (_gate) _unmatched.Add(Key(rowId, otherRowId));
+    }
+
+    public bool IsUnmatched(Guid rowId, Guid otherRowId)
+    {
+        lock (_gate) return _unmatched.Contains(Key(rowId, otherRowId));
+    }
+
+    public void RememberSplit(Guid rowId, IReadOnlyList<SplitLine> lines)
+    {
+        lock (_gate) _splits[rowId] = lines.ToArray();
+    }
+
+    public IReadOnlyList<SplitLine> SplitFor(Guid rowId)
+    {
+        lock (_gate) return _splits.TryGetValue(rowId, out var lines) ? lines : Array.Empty<SplitLine>();
+    }
+
+    private static (Guid Left, Guid Right) Key(Guid a, Guid b)
+        => a.CompareTo(b) <= 0 ? (a, b) : (b, a);
+}
+
+/// <summary>
 /// The import review list. Two staged rows on accounts the user owns, same amount, opposite sign,
 /// within <see cref="TransferWindowDays"/> days, are labeled a matched transfer.
 /// </summary>
-public sealed class ImportReview(IImportStore store, ILedgerStore ledger)
+public sealed class ImportReview(IImportStore store, ILedgerStore ledger, ImportReviewMemory? memory = null)
 {
     public const string MatchedTransferLabel = "Matched transfer";
     public const int TransferWindowDays = 5;
 
-    // shortcut: unmatched pairs stay on this object, not in the database, until a column can be added without a migration.
+    // Used only when the host did not hand in a shared memory.
     private readonly HashSet<(Guid Left, Guid Right)> _unmatched = new();
 
-    public async Task<IReadOnlyList<ImportReviewRow>> ForBatchAsync(Guid batchId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<ImportReviewRow>> ForBatchAsync(Guid batchId, CancellationToken ct = default,
+        bool includeDiscarded = false)
     {
         var owned = (await ledger.GetAccountsAsync(ct)).Select(a => a.Id).ToHashSet();
         var staged = new List<StagedRow>();
@@ -109,7 +145,7 @@ public sealed class ImportReview(IImportStore store, ILedgerStore ledger)
             staged.AddRange(await store.GetRowsAsync(batch.Id, ct));
         var labels = Labels(staged, owned);
 
-        var rows = await store.GetRowsAsync(batchId, ct);
+        var rows = await store.GetRowsAsync(batchId, ct, includeDiscarded);
         var result = new List<ImportReviewRow>(rows.Count);
         foreach (var row in rows)
         {
@@ -126,7 +162,8 @@ public sealed class ImportReview(IImportStore store, ILedgerStore ledger)
     public void Unmatch(Guid rowId, Guid otherRowId)
     {
         if (rowId == otherRowId) return;
-        _unmatched.Add(PairKey(rowId, otherRowId));
+        if (memory is not null) memory.Unmatch(rowId, otherRowId);
+        else _unmatched.Add(PairKey(rowId, otherRowId));
     }
 
     private Dictionary<Guid, string> Labels(IReadOnlyList<StagedRow> staged, HashSet<Guid> owned)
@@ -139,7 +176,7 @@ public sealed class ImportReview(IImportStore store, ILedgerStore ledger)
             {
                 var a = waiting[i];
                 var b = waiting[j];
-                if (!IsTransfer(a, b, owned) || _unmatched.Contains(PairKey(a.Id, b.Id))) continue;
+                if (!IsTransfer(a, b, owned) || IsUnmatched(a.Id, b.Id)) continue;
                 pairs.Add((Math.Abs(a.Date.DayNumber - b.Date.DayNumber), a.Id, b.Id));
             }
         }
@@ -163,6 +200,9 @@ public sealed class ImportReview(IImportStore store, ILedgerStore ledger)
         }
         return labels;
     }
+
+    private bool IsUnmatched(Guid rowId, Guid otherRowId)
+        => memory is not null ? memory.IsUnmatched(rowId, otherRowId) : _unmatched.Contains(PairKey(rowId, otherRowId));
 
     private static bool Waiting(StagedRow row)
         => row.Status is StagedRowStatus.Pending or StagedRowStatus.Duplicate;

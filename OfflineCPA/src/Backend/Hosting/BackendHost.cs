@@ -112,6 +112,9 @@ public static class BackendHost
         builder.Services.AddScoped<Application.Imports.PreviewCsvLayout>();
         builder.Services.AddScoped<Application.Ledger.DiscardStagedBatch>();
         builder.Services.AddScoped<PostStagedRow>();
+        builder.Services.AddSingleton<Application.Imports.ImportReviewMemory>();
+        builder.Services.AddScoped<Application.Imports.ImportReview>();
+        builder.Services.AddScoped<Application.Imports.SplitStagedRow>();
         builder.Services.Configure<UploadOptions>(builder.Configuration.GetSection(UploadOptions.SectionName));
         builder.Services.Configure<PiiOptions>(builder.Configuration.GetSection(PiiOptions.SectionName));
         if (mode == HostMode.Desktop)
