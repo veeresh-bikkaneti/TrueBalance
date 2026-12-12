@@ -15,7 +15,7 @@ checked:
   OfflineCPA/src/Infrastructure/Migrations/20261203175819_Release2.cs: 72d405f7f903a9cbd1bed424f3de7aabe4d26af8
   OfflineCPA/src/Application/Reports/BuildReport.cs: 71bc49daf04e3e343f400923d2b5c95b4dc02566
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: adf516bca41bf827166c84f254e6ead633655b52
-  OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs: 215b40c1c9090dfdb11e0f6e6fa64a428d07ee54
+  OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs: fae5f53e6e1616d7bfa9e9c77e67c528c086d626
 ---
 # Vendors
 
