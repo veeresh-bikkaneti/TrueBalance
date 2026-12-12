@@ -61,6 +61,31 @@ public static class LedgerEndpoints
         .WithName("LockLedgerPeriod")
         .WithOpenApi();
 
+        app.MapPost("/api/ledger/years/{year:int}/close", async (int year, CloseYear useCase, IPiiMasker masker, CancellationToken ct) =>
+        {
+            try
+            {
+                var result = await useCase.HandleAsync(new CloseYearCommand(year, LocalUserId), ct);
+                return Results.Ok(result);
+            }
+            catch (LedgerRuleException ex) { return Results.BadRequest(new { error = masker.Mask(ex.Message) }); }
+        })
+        .WithName("CloseLedgerYear")
+        .WithOpenApi();
+
+        app.MapPost("/api/ledger/periods/{id:guid}/reopen", async (Guid id, ReopenPeriodRequest request, ReopenPeriod useCase, IPiiMasker masker, CancellationToken ct) =>
+        {
+            try
+            {
+                await useCase.HandleAsync(new ReopenPeriodCommand(id, request.Confirmation ?? string.Empty, LocalUserId), ct);
+                return Results.Ok(new { id });
+            }
+            catch (PeriodReopenConflictException ex) { return Results.Conflict(new { error = masker.Mask(ex.Message) }); }
+            catch (LedgerRuleException ex) { return Results.BadRequest(new { error = masker.Mask(ex.Message) }); }
+        })
+        .WithName("ReopenLedgerPeriod")
+        .WithOpenApi();
+
         app.MapGet("/api/ledger/balances", async (GetAccountBalances useCase, IPiiMasker masker, CancellationToken ct) =>
         {
             try { return Results.Ok(await useCase.HandleAsync(ct)); }

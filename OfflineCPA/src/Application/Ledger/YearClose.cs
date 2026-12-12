@@ -1,0 +1,123 @@
+using System.Globalization;
+using Application.Interfaces;
+using Domain.Entities;
+using Domain.Enums;
+using Domain.Ledger;
+
+namespace Application.Ledger;
+
+public sealed record CloseYearCommand(int Year, string LocalUserId);
+
+public sealed record CloseYearResult(int Year, int PeriodsLocked, int UnpostedStagedRows);
+
+public sealed record ReopenPeriodCommand(Guid PeriodId, string Confirmation, string LocalUserId);
+
+/// <summary>Wrong reopen phrase. The period is left as it was. Mapped to HTTP 409.</summary>
+public sealed class PeriodReopenConflictException : Exception
+{
+    public PeriodReopenConflictException()
+        : base("Type UNLOCK and the period name to reopen this period.")
+    {
+    }
+}
+
+/// <summary>
+/// Locks each calendar month of one year that is not already locked.
+/// Refuses when posted debits and credits through 31 December do not match.
+/// Unposted staged rows are counted and never posted.
+/// </summary>
+public sealed class CloseYear
+{
+    private readonly ILedgerStore _store;
+    private readonly IImportStore _imports;
+    private readonly IClock _clock;
+    private readonly IDomainEventDispatcher _dispatcher;
+
+    public CloseYear(ILedgerStore store, IImportStore imports, IClock clock, IDomainEventDispatcher dispatcher)
+    {
+        _store = store;
+        _imports = imports;
+        _clock = clock;
+        _dispatcher = dispatcher;
+    }
+
+    public async Task<CloseYearResult> HandleAsync(CloseYearCommand command, CancellationToken ct = default)
+    {
+        if (command.Year is < 1 or > 9999)
+            throw new LedgerRuleException("The close year must be a calendar year.");
+
+        var periods = new List<Period>();
+        var seen = new HashSet<Guid>();
+        for (var month = 1; month <= 12; month++)
+        {
+            var probe = new DateOnly(command.Year, month, 1);
+            var period = await _store.FindPeriodForDateAsync(probe, ct)
+                ?? throw new LedgerRuleException(
+                    $"Calendar year {command.Year} has no period for {probe.ToString("MMMM", CultureInfo.InvariantCulture)}.");
+            if (seen.Add(period.Id))
+                periods.Add(period);
+        }
+
+        var lines = await _store.GetLedgerLinesAsync(DateOnly.MinValue, new DateOnly(command.Year, 12, 31), ct);
+        decimal debits = 0m, credits = 0m;
+        foreach (var line in lines)
+        {
+            if (line.Amount > 0m)
+                debits += line.Amount;
+            else if (line.Amount < 0m)
+                credits -= line.Amount;
+        }
+
+        if (debits != credits)
+            throw new LedgerRuleException(
+                $"The trial balance does not balance; debits {debits:0.00} do not equal credits {credits:0.00}.");
+
+        var unposted = await CountUnpostedAsync(ct);
+        var now = _clock.UtcNow;
+        var locked = 0;
+        foreach (var period in periods)
+        {
+            if (period.IsLocked)
+                continue;
+            period.Lock(now);
+            await _dispatcher.DispatchAsync(period.PullEvents(), command.LocalUserId, now, ct);
+            locked++;
+        }
+
+        await _store.SaveChangesAsync(ct);
+        return new CloseYearResult(command.Year, locked, unposted);
+    }
+
+    private async Task<int> CountUnpostedAsync(CancellationToken ct)
+    {
+        var count = 0;
+        foreach (var batch in await _imports.GetBatchesAsync(ct))
+        {
+            var rows = await _imports.GetRowsAsync(batch.Id, ct);
+            count += rows.Count(r => r.Status is StagedRowStatus.Pending or StagedRowStatus.Duplicate);
+        }
+
+        return count;
+    }
+}
+
+/// <summary>Reopens one locked period when the caller types UNLOCK plus that period's name.</summary>
+public sealed class ReopenPeriod
+{
+    private readonly ILedgerStore _store;
+
+    public ReopenPeriod(ILedgerStore store) => _store = store;
+
+    public static string PhraseFor(string periodName) => "UNLOCK " + periodName;
+
+    public async Task HandleAsync(ReopenPeriodCommand command, CancellationToken ct = default)
+    {
+        var period = await _store.FindPeriodAsync(command.PeriodId, ct)
+            ?? throw new LedgerRuleException($"Period {command.PeriodId} does not exist.");
+        if (!string.Equals(command.Confirmation, PhraseFor(period.Name), StringComparison.Ordinal))
+            throw new PeriodReopenConflictException();
+
+        period.Reopen();
+        await _store.SaveChangesAsync(ct);
+    }
+}

@@ -4,9 +4,10 @@ checked:
   OfflineCPA/src/Domain/Ledger/IDomainEvent.cs: ba907ed5f4659c16c52c0e6250a48cf89af5390b
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 665bd731432a20ced6b326b434a8c548e65b7d43
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 60a5b3d1e5b424ba8d60bd599e5a6072b3de7e87
-  OfflineCPA/src/Domain/Entities/Period.cs: 8fc4aa4ef88e8a3704f79f9eff1d8523f9745f9e
+  OfflineCPA/src/Domain/Entities/Period.cs: 3d0964695d0b9a2809ce5430c08e6ea48895d4c7
+  OfflineCPA/src/Application/Ledger/YearClose.cs: 798b3bc4420e8474f0b72e4247873fba47c033dd
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 54411f2b1364f9a97f32930825c7ce341e56d25d
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 647b278544122565482c1bc79c8e060a5fad23f2
   OfflineCPA/src/Application/Ledger/DomainEventDispatcher.cs: 6640b6e7da0cc94da495a04acc1ca2af7e26a78b
   OfflineCPA/src/Domain/Entities/LedgerAuditRecord.cs: a364845a8971c0d605ea46a778e09261d8f282a4
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 8caba5139d6a917a2b7e329906daccb6fc604132
@@ -22,7 +23,7 @@ Domain events stay in memory on the aggregate. There is no broker. ADR 0011 (acc
 
 ## Events
 
-`EntryDrafted`, `EntryPosted`, `EntryReversed`, and `PeriodLocked` are the four aggregate events. Their stored `EventType` strings come from the single event list: `LedgerAction` in `Domain/Enums` plus the `ToEventName()` mapping next to it; the old `LedgerEventType` class is deleted and existing audit rows keep reading the same strings (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L1-L30). Two more event types exist for the network gate; see [[network-gate]] and the last section. The aggregate adds the event only after the rule passes: draft at create, posted at post, reversed at reverse, and period locked at lock (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L67) (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L93) (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L130) (repo: OfflineCPA/src/Domain/Entities/Period.cs#L48). A reversing entry is born Posted and does not raise `EntryPosted`. The original raises one `EntryReversed` (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L115-L130).
+`EntryDrafted`, `EntryPosted`, `EntryReversed`, and `PeriodLocked` are the four aggregate events. Their stored `EventType` strings come from the single event list: `LedgerAction` in `Domain/Enums` plus the `ToEventName()` mapping next to it; the old `LedgerEventType` class is deleted and existing audit rows keep reading the same strings (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L1-L30). Two more event types exist for the network gate; see [[network-gate]] and the last section. The aggregate adds the event only after the rule passes: draft at create, posted at post, reversed at reverse, and period locked at lock (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L67) (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L93) (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L130) (repo: OfflineCPA/src/Domain/Entities/Period.cs#L52). Year close raises that same `PeriodLocked` event once per month it locks (repo: OfflineCPA/src/Application/Ledger/YearClose.cs#L78-L84). Reopen does not raise an event (repo: OfflineCPA/src/Domain/Entities/Period.cs#L57-L63). A reversing entry is born Posted and does not raise `EntryPosted`. The original raises one `EntryReversed` (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L115-L130).
 
 ## Dispatcher and table
 

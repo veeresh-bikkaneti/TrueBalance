@@ -1,9 +1,9 @@
 ---
 checked:
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 60a5b3d1e5b424ba8d60bd599e5a6072b3de7e87
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 43d8ef777126fa23ebe10c95be423e1de263b9d3
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 977f877a00faeb4836153d23d6d9716d5679bc4a
   OfflineCPA/src/Domain/Entities/Posting.cs: 53956565729f8b7d009c0bcc9997481f9ea6e4f5
-  OfflineCPA/src/Domain/Entities/Period.cs: 8fc4aa4ef88e8a3704f79f9eff1d8523f9745f9e
+  OfflineCPA/src/Domain/Entities/Period.cs: 3d0964695d0b9a2809ce5430c08e6ea48895d4c7
   OfflineCPA/src/Domain/Enums/JournalEntryStatus.cs: 8eb3b37ef9b17fad255980f39c475a6dfcde9fd3
   OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: 7b0f6b911b6bc99576adddfe7d2de5d0cff2885c
   OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 90661e1bfccee7d4b583080eadcd2d6832249825
@@ -11,6 +11,7 @@ checked:
   OfflineCPA/src/Application/Ledger/PostEntry.cs: 217aa96c2eb36a46c284a071ff1002b382aab670
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: 665601117957cf54098fa1a016081635d485de52
   OfflineCPA/src/Application/Ledger/LockPeriod.cs: 833e569f4f81c885c9e12ac0fba0a33822b74f06
+  OfflineCPA/src/Application/Ledger/YearClose.cs: 798b3bc4420e8474f0b72e4247873fba47c033dd
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 665bd731432a20ced6b326b434a8c548e65b7d43
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs: 2acbc125af3c0bb70537d24866961e3bf0b47815
@@ -19,7 +20,7 @@ checked:
 ---
 # Ledger
 
-The ledger is the double-entry book: draft an entry, post it, reverse it, lock a period, and read account balances (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L45-L131) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L72).
+The ledger is the double-entry book: draft an entry, post it, reverse it, lock a period, close a calendar year, reopen one period, and read account balances (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L45-L131) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L104).
 
 ## Types and files
 
@@ -29,18 +30,20 @@ The ledger is the double-entry book: draft an entry, post it, reverse it, lock a
 
 ## Entry points
 
-Use cases are `CreateDraftEntry`, `PostEntry`, `ReverseEntry`, `LockPeriod`, and `GetAccountBalances`. Create dispatches domain events and then calls `SaveChanges`. Post, reverse, and lock do the same (repo: OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs#L37-L39) (repo: OfflineCPA/src/Application/Ledger/PostEntry.cs#L29-L30) (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L36-L37) (repo: OfflineCPA/src/Application/Ledger/LockPeriod.cs#L27-L28).
+Use cases are `CreateDraftEntry`, `PostEntry`, `ReverseEntry`, `LockPeriod`, `CloseYear`, `ReopenPeriod`, and `GetAccountBalances`. Create dispatches domain events and then calls `SaveChanges`. Post, reverse, and lock do the same (repo: OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs#L37-L39) (repo: OfflineCPA/src/Application/Ledger/PostEntry.cs#L29-L30) (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L36-L37) (repo: OfflineCPA/src/Application/Ledger/LockPeriod.cs#L27-L28). `CloseYear` locks each calendar month of one year that is not already locked, after posted debits and credits through 31 December match, and it counts unposted staged rows without posting them (repo: OfflineCPA/src/Application/Ledger/YearClose.cs#L44-L88). `ReopenPeriod` opens one locked period only when the caller types `UNLOCK` plus that period's name (repo: OfflineCPA/src/Application/Ledger/YearClose.cs#L111-L121).
 
 `CreateDraftEntry` masks the entry memo and each line memo and `ReverseEntry` masks its memo, so no caller can store them raw; `PostStagedRow` skips a second pass because the importer already masked the description (repo: OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs#L30-L35) (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L30-L33).
 
-Release 2 made three cleanups: `LedgerAction` is the one event list and `ToEventName()` next to it derives every stored or shown string (`LedgerEventType` is deleted; stored audit strings are unchanged, and `VendorPaymentLinked=6`/`VendorPaymentUnlinked=7` cover payment links, see [[vendors]]) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L1-L30). The dispatcher is injected as `IDomainEventDispatcher` instead of `new` inside the four use cases (repo: OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs#L1-L8). `Period.LockedAtUtc` records when locking happened, set from `IClock` at lock time, never `DateTime.UtcNow`; periods locked before Release 2 keep null and read as "Lock time not recorded" (repo: OfflineCPA/src/Domain/Entities/Period.cs#L17-L51). The audit table and its append-only trigger are untouched.
+Release 2 made three cleanups: `LedgerAction` is the one event list and `ToEventName()` next to it derives every stored or shown string (`LedgerEventType` is deleted; stored audit strings are unchanged, and `VendorPaymentLinked=6`/`VendorPaymentUnlinked=7` cover payment links, see [[vendors]]) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L1-L30). The dispatcher is injected as `IDomainEventDispatcher` instead of `new` inside the four use cases (repo: OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs#L1-L8). `Period.LockedAtUtc` records when locking happened, set from `IClock` at lock time, never `DateTime.UtcNow`; periods locked before Release 2 keep null and read as "Lock time not recorded" (repo: OfflineCPA/src/Domain/Entities/Period.cs#L17-L51). Reopen clears that timestamp and does not change posted entries (repo: OfflineCPA/src/Domain/Entities/Period.cs#L55-L63). The audit table and its append-only trigger are untouched.
 
-Routes, all thin, map a rule failure to HTTP 400. Until a later prompt there is no auth, so the user id is the constant `local` (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L72):
+Routes stay thin. A ledger rule failure is HTTP 400. A wrong reopen phrase is HTTP 409 and the period stays locked. Until a later prompt there is no auth, so the user id is the constant `local` (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L104):
 
 - `POST /api/ledger/entries`
 - `POST /api/ledger/entries/{id}/post`
 - `POST /api/ledger/entries/{id}/reverse`
 - `POST /api/ledger/periods/{id}/lock`
+- `POST /api/ledger/years/{year}/close`
+- `POST /api/ledger/periods/{id}/reopen`
 - `GET /api/ledger/balances`
 
 ## Invariants and tests
