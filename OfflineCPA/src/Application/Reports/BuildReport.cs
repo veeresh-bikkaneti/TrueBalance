@@ -1,13 +1,16 @@
 using System.Globalization;
 using Application.Interfaces;
+using Application.Vendors;
 using Domain.Entities;
 using Domain.Enums;
 
 namespace Application.Reports;
 
 /// <summary>
-/// Builds one read-only report from posted ledger lines for a tax year. Reports
-/// never read raw imported files. Free text is always masked.
+/// Builds one read-only report from posted ledger lines. A year, month, quarter
+/// or custom range limits the activity. The balance sheet and trial balance still
+/// carry every posted entry from before the start date. Reports never read raw
+/// imported files and never post. Free text is always masked.
 /// </summary>
 public sealed class BuildReport(
     ILedgerStore ledger,
@@ -17,20 +20,24 @@ public sealed class BuildReport(
     IPiiMasker masker,
     IMileageLogStore mileage,
     IExpenseStore expenses,
-    Application.Vendors.Get1099Summary vendor1099)
+    Get1099Summary vendor1099)
 {
     public async Task<ReportResult> HandleAsync(ReportQuery query, CancellationToken ct = default)
     {
-        var from = new DateOnly(query.TaxYear, 1, 1);
-        var to = new DateOnly(query.TaxYear, 12, 31);
+        var range = query.Range;
         var accounts = await ledger.GetAccountsAsync(ct);
-        var lines = await ledger.GetLedgerLinesAsync(from, to, ct);
+        // One read through the end date. Activity reports use the range; the balance
+        // sheet and trial balance also keep everything dated before the start.
+        var throughEnd = await ledger.GetLedgerLinesAsync(DateOnly.MinValue, range.To, ct);
+        var lines = throughEnd.Where(l => l.Date >= range.From).ToList();
         var warnings = await BuildWarningsAsync(accounts, lines, ct);
+        var book = await settings.GetAsync(ct);
+        var carry = CarryBalances(accounts, throughEnd, range, book?.Chart);
         var report = query.Kind switch
         {
-            ReportKind.TrialBalance => TrialBalance(query, accounts, lines),
+            ReportKind.TrialBalance => TrialBalance(query, accounts, carry),
             ReportKind.ProfitAndLoss => ProfitAndLoss(query, accounts, lines),
-            ReportKind.BalanceSheet => BalanceSheet(query, accounts, lines),
+            ReportKind.BalanceSheet => BalanceSheet(query, accounts, carry),
             ReportKind.GeneralLedger => GeneralLedger(query, accounts, lines),
             ReportKind.TaxLineSummary => await TaxLineSummaryAsync(query, accounts, lines, ct),
             ReportKind.ReceiptsIndex => await ReceiptsIndexAsync(query, ct),
@@ -76,24 +83,37 @@ public sealed class BuildReport(
         return warnings;
     }
 
-    private ReportData TrialBalance(ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines)
+    private ReportData TrialBalance(ReportQuery query, IReadOnlyList<Account> accounts, Carry carry)
     {
-        var balances = SignedBalances(lines);
         var rows = new List<IReadOnlyList<string>>();
-        decimal totalDebit = 0m, totalCredit = 0m;
-        foreach (var account in accounts.Where(a => balances.ContainsKey(a.Id)).OrderBy(a => a.Code, StringComparer.Ordinal))
+        decimal totalDebit = 0m, totalCredit = 0m, totalOpen = 0m;
+        foreach (var account in accounts.Where(a => Live(carry, a.Id)).OrderBy(a => a.Code, StringComparer.Ordinal))
         {
-            // The debit/credit split follows the signed amount: positive is a debit, negative a credit.
-            var signed = balances[account.Id];
+            // Debit and credit are the balance at the end of the range. Opening is everything before the start.
+            var signed = Signed(carry.Ending, account.Id);
+            var debit = signed > 0m ? signed : 0m;
+            var credit = signed < 0m ? -signed : 0m;
+            var opening = Signed(carry.Opening, account.Id);
+            totalDebit += debit;
+            totalCredit += credit;
+            totalOpen += opening;
+            rows.Add(Row(account.Code, account.Name, account.Type.ToString(), Fmt(debit), Fmt(credit), Fmt(opening)));
+        }
+
+        if (carry.RollAccountId is null && (carry.PriorEndSigned != 0m || carry.PriorOpenSigned != 0m))
+        {
+            var signed = carry.PriorEndSigned;
             var debit = signed > 0m ? signed : 0m;
             var credit = signed < 0m ? -signed : 0m;
             totalDebit += debit;
             totalCredit += credit;
-            rows.Add(Row(account.Code, account.Name, account.Type.ToString(), Fmt(debit), Fmt(credit)));
+            totalOpen += carry.PriorOpenSigned;
+            rows.Add(Row(string.Empty, "Retained earnings", AccountType.Equity.ToString(), Fmt(debit), Fmt(credit), Fmt(carry.PriorOpenSigned)));
         }
-        rows.Add(Row(string.Empty, "Total", string.Empty, Fmt(totalDebit), Fmt(totalCredit)));
-        return new ReportData("trial-balance", "Trial balance", YearLabel(query.TaxYear),
-            Cols("Code", "Name", "Type", "Debit", "Credit"), rows);
+
+        rows.Add(Row(string.Empty, "Total", string.Empty, Fmt(totalDebit), Fmt(totalCredit), Fmt(totalOpen)));
+        return new ReportData("trial-balance", "Trial balance", PeriodLabel(query),
+            Cols("Code", "Name", "Type", "Debit", "Credit", "Opening"), rows);
     }
 
     private ReportData ProfitAndLoss(ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines)
@@ -120,44 +140,50 @@ public sealed class BuildReport(
         }
         rows.Add(Row("Expense", string.Empty, "Total expenses", Fmt(totalExpenses)));
         rows.Add(Row(string.Empty, string.Empty, "Net income", Fmt(totalRevenue - totalExpenses)));
-        return new ReportData("profit-and-loss", "Profit and loss", YearLabel(query.TaxYear),
+        return new ReportData("profit-and-loss", "Profit and loss", PeriodLabel(query),
             Cols("Section", "Code", "Name", "Amount"), rows);
     }
 
-    private ReportData BalanceSheet(ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines)
+    private ReportData BalanceSheet(ReportQuery query, IReadOnlyList<Account> accounts, Carry carry)
     {
-        var balances = SignedBalances(lines);
-        decimal SectionTotal(AccountType type) => accounts
-            .Where(a => a.Type == type && balances.ContainsKey(a.Id))
-            .Sum(a => DisplayBalance(a.Type, balances[a.Id]));
+        decimal End(Account account) => DisplayBalance(account.Type, Signed(carry.Ending, account.Id));
+        decimal Open(Account account) => DisplayBalance(account.Type, Signed(carry.Opening, account.Id));
+        decimal SectionEnd(AccountType type) => accounts.Where(a => a.Type == type).Sum(End);
+        decimal SectionOpen(AccountType type) => accounts.Where(a => a.Type == type).Sum(Open);
 
         var rows = new List<IReadOnlyList<string>>();
-        foreach (var account in accounts.Where(a => a.Type == AccountType.Asset && balances.ContainsKey(a.Id))
-                     .OrderBy(a => a.Code, StringComparer.Ordinal))
+        void AddAccounts(string section, AccountType type)
         {
-            rows.Add(Row("Assets", account.Code, account.Name, Fmt(DisplayBalance(account.Type, balances[account.Id]))));
+            foreach (var account in accounts.Where(a => a.Type == type && Live(carry, a.Id)).OrderBy(a => a.Code, StringComparer.Ordinal))
+            {
+                rows.Add(Row(section, account.Code, account.Name, Fmt(End(account)), Fmt(Open(account))));
+            }
         }
-        var totalAssets = SectionTotal(AccountType.Asset);
-        rows.Add(Row("Assets", string.Empty, "Total assets", Fmt(totalAssets)));
-        foreach (var account in accounts.Where(a => a.Type == AccountType.Liability && balances.ContainsKey(a.Id))
-                     .OrderBy(a => a.Code, StringComparer.Ordinal))
+
+        AddAccounts("Assets", AccountType.Asset);
+        var totalAssets = SectionEnd(AccountType.Asset);
+        var openAssets = SectionOpen(AccountType.Asset);
+        rows.Add(Row("Assets", string.Empty, "Total assets", Fmt(totalAssets), Fmt(openAssets)));
+        AddAccounts("Liabilities", AccountType.Liability);
+        var totalLiabilities = SectionEnd(AccountType.Liability);
+        var openLiabilities = SectionOpen(AccountType.Liability);
+        rows.Add(Row("Liabilities", string.Empty, "Total liabilities", Fmt(totalLiabilities), Fmt(openLiabilities)));
+        AddAccounts("Equity", AccountType.Equity);
+        decimal extraEnd = 0m, extraOpen = 0m;
+        if (carry.RollAccountId is null && (carry.PriorEndSigned != 0m || carry.PriorOpenSigned != 0m))
         {
-            rows.Add(Row("Liabilities", account.Code, account.Name, Fmt(DisplayBalance(account.Type, balances[account.Id]))));
+            extraEnd = DisplayBalance(AccountType.Equity, carry.PriorEndSigned);
+            extraOpen = DisplayBalance(AccountType.Equity, carry.PriorOpenSigned);
+            rows.Add(Row("Equity", string.Empty, "Retained earnings", Fmt(extraEnd), Fmt(extraOpen)));
         }
-        var totalLiabilities = SectionTotal(AccountType.Liability);
-        rows.Add(Row("Liabilities", string.Empty, "Total liabilities", Fmt(totalLiabilities)));
-        foreach (var account in accounts.Where(a => a.Type == AccountType.Equity && balances.ContainsKey(a.Id))
-                     .OrderBy(a => a.Code, StringComparer.Ordinal))
-        {
-            rows.Add(Row("Equity", account.Code, account.Name, Fmt(DisplayBalance(account.Type, balances[account.Id]))));
-        }
-        var netIncome = SectionTotal(AccountType.Revenue) - SectionTotal(AccountType.Expense);
-        rows.Add(Row("Equity", string.Empty, "Net income (current year)", Fmt(netIncome)));
-        var totalEquity = SectionTotal(AccountType.Equity) + netIncome;
-        rows.Add(Row("Equity", string.Empty, "Total equity", Fmt(totalEquity)));
-        rows.Add(Row(string.Empty, string.Empty, "Total liabilities and equity", Fmt(totalLiabilities + totalEquity)));
-        return new ReportData("balance-sheet", "Balance sheet", YearLabel(query.TaxYear),
-            Cols("Section", "Code", "Name", "Amount"), rows);
+
+        rows.Add(Row("Equity", string.Empty, "Net income (current year)", Fmt(carry.NetIncomeEnding), Fmt(carry.NetIncomeOpening)));
+        var totalEquity = SectionEnd(AccountType.Equity) + extraEnd + carry.NetIncomeEnding;
+        var openEquity = SectionOpen(AccountType.Equity) + extraOpen + carry.NetIncomeOpening;
+        rows.Add(Row("Equity", string.Empty, "Total equity", Fmt(totalEquity), Fmt(openEquity)));
+        rows.Add(Row(string.Empty, string.Empty, "Total liabilities and equity", Fmt(totalLiabilities + totalEquity), Fmt(openLiabilities + openEquity)));
+        return new ReportData("balance-sheet", "Balance sheet", PeriodLabel(query),
+            Cols("Section", "Code", "Name", "Amount", "Opening"), rows);
     }
 
     private ReportData GeneralLedger(ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines)
@@ -176,7 +202,7 @@ public sealed class BuildReport(
                 Fmt(line.Amount > 0m ? line.Amount : 0m),
                 Fmt(line.Amount < 0m ? -line.Amount : 0m)));
         }
-        return new ReportData("general-ledger", "General ledger detail", YearLabel(query.TaxYear),
+        return new ReportData("general-ledger", "General ledger detail", PeriodLabel(query),
             Cols("Date", "Entry", "Memo", "Account", "Account name", "Debit", "Credit"), rows);
     }
 
@@ -206,7 +232,7 @@ public sealed class BuildReport(
             rows.Add(Row(line.Key, masker.Mask(label), Fmt(line.Value)));
         }
         rows.Add(Row(string.Empty, "Total", Fmt(total)));
-        return new ReportData("tax-lines", "Tax-line summary", YearLabel(query.TaxYear),
+        return new ReportData("tax-lines", "Tax-line summary", PeriodLabel(query),
             Cols("Line", "Label", "Amount"), rows);
     }
 
@@ -215,6 +241,9 @@ public sealed class BuildReport(
         var rows = new List<IReadOnlyList<string>>();
         foreach (var batch in (await imports.GetBatchesAsync(ct)).OrderBy(b => b.CreatedAtUtc))
         {
+            var imported = DateOnly.FromDateTime(batch.CreatedAtUtc);
+            if (imported < query.Range.From || imported > query.Range.To)
+                continue;
             var staged = await imports.GetRowsAsync(batch.Id, ct);
             rows.Add(Row(
                 batch.DocumentId.ToString(),
@@ -224,15 +253,15 @@ public sealed class BuildReport(
                 staged.Count.ToString(CultureInfo.InvariantCulture),
                 staged.Count(r => r.Status == StagedRowStatus.Posted).ToString(CultureInfo.InvariantCulture)));
         }
-        return new ReportData("receipts-index", "Receipts and imported documents index", YearLabel(query.TaxYear),
+        return new ReportData("receipts-index", "Receipts and imported documents index", PeriodLabel(query),
             Cols("Document", "Type", "Batch status", "Imported at (UTC)", "Rows", "Posted rows"), rows);
     }
 
     /// <summary>Mileage log by date, with business miles by vehicle and in total, plus total miles for the year (personal trips included). The log is a record; no deduction or rate is computed.</summary>
     private async Task<ReportData> MileageLogAsync(ReportQuery query, CancellationToken ct)
     {
-        var from = new DateOnly(query.TaxYear, 1, 1);
-        var to = new DateOnly(query.TaxYear, 12, 31);
+        var from = query.Range.From;
+        var to = query.Range.To;
         var entries = (await mileage.ListAsync(ct)).Where(e => e.Date >= from && e.Date <= to).ToList();
         var rows = new List<IReadOnlyList<string>>();
         decimal total = 0m, totalAll = 0m;
@@ -256,16 +285,17 @@ public sealed class BuildReport(
         foreach (var v in byVehicle.OrderByDescending(kv => kv.Value))
             rows.Add(Row(string.Empty, $"Total — {masker.Mask(v.Key)}", string.Empty, v.Value.ToString("0.0", CultureInfo.InvariantCulture), string.Empty, string.Empty));
         rows.Add(Row(string.Empty, "Total business miles", string.Empty, total.ToString("0.0", CultureInfo.InvariantCulture), string.Empty, string.Empty));
-        rows.Add(Row(string.Empty, "Total miles for the year", string.Empty, totalAll.ToString("0.0", CultureInfo.InvariantCulture), string.Empty, string.Empty));
-        return new ReportData("mileage-log", "Mileage log", YearLabel(query.TaxYear),
+        var milesLabel = query.IsCalendarYear ? "Total miles for the year" : "Total miles in the range";
+        rows.Add(Row(string.Empty, milesLabel, string.Empty, totalAll.ToString("0.0", CultureInfo.InvariantCulture), string.Empty, string.Empty));
+        return new ReportData("mileage-log", "Mileage log", PeriodLabel(query),
             Cols("Date", "Destination", "Business purpose", "Miles", "Vehicle", "Source paper"), rows);
     }
 
     /// <summary>Expense list by category, with receipt kept yes or no. Free text is masked.</summary>
     private async Task<ReportData> ExpenseListAsync(ReportQuery query, IReadOnlyList<Account> accounts, CancellationToken ct)
     {
-        var from = new DateOnly(query.TaxYear, 1, 1);
-        var to = new DateOnly(query.TaxYear, 12, 31);
+        var from = query.Range.From;
+        var to = query.Range.To;
         var accountById = accounts.ToDictionary(a => a.Id);
         var rows = new List<IReadOnlyList<string>>();
         decimal total = 0m;
@@ -279,22 +309,170 @@ public sealed class BuildReport(
                 e.MatchedStagedRowId?.ToString() ?? e.MatchedEntryId?.ToString() ?? string.Empty));
         }
         rows.Add(Row(string.Empty, "Total", string.Empty, Fmt(total), string.Empty, string.Empty, string.Empty, string.Empty));
-        return new ReportData("expense-list", "Expense list", YearLabel(query.TaxYear),
+        return new ReportData("expense-list", "Expense list", PeriodLabel(query),
             Cols("Date", "Paid to", "Business purpose", "Amount", "Category", "Receipt kept", "Status", "Matched line"), rows);
     }
 
-    /// <summary>The 1099 vendor summary by tax year. Tax IDs are last four only; recordkeeping support only, not tax advice.</summary>
+    /// <summary>The 1099 vendor summary for the range. Tax IDs are last four only; recordkeeping support only, not tax advice.</summary>
     private async Task<ReportData> Vendor1099SummaryAsync(ReportQuery query, CancellationToken ct)
     {
-        var summary = await vendor1099.HandleAsync(query.TaxYear, ct);
-        var rows = new List<IReadOnlyList<string>>();
-        foreach (var vendor in summary.Vendors)
+        var range = query.Range;
+        var order = new List<Guid>();
+        var source = new Dictionary<Guid, Vendor1099Row>();
+        var paid = new Dictionary<Guid, decimal>();
+        var card = new Dictionary<Guid, decimal>();
+        var counted = new Dictionary<Guid, decimal>();
+        decimal? limit = null;
+        for (var year = range.From.Year; year <= range.To.Year; year++)
         {
-            rows.Add(Row(vendor.Name, vendor.TaxId, Fmt(vendor.PaidTotal), Fmt(vendor.CardTotal), vendor.Status ?? string.Empty));
+            var summary = await vendor1099.HandleAsync(year, ct);
+            if (summary.Limit is decimal yearLimit)
+                limit = yearLimit;
+            foreach (var vendor in summary.Vendors)
+            {
+                var picked = vendor.Payments.Where(p => p.Date >= range.From && p.Date <= range.To).ToList();
+                if (picked.Count == 0)
+                    continue;
+                if (source.TryAdd(vendor.VendorId, vendor))
+                    order.Add(vendor.VendorId);
+                foreach (var payment in picked)
+                {
+                    if (payment.Reversed)
+                        continue;
+                    paid[vendor.VendorId] = paid.GetValueOrDefault(vendor.VendorId) + payment.Amount;
+                    if (payment.PaidBy == PaidBy.Card)
+                        card[vendor.VendorId] = card.GetValueOrDefault(vendor.VendorId) + payment.Amount;
+                    else
+                        counted[vendor.VendorId] = counted.GetValueOrDefault(vendor.VendorId) + payment.Amount;
+                }
+            }
         }
 
-        return new ReportData("vendor-1099-summary", "1099 vendor summary", YearLabel(query.TaxYear),
-            Cols("Vendor", "Tax ID", $"Paid in {query.TaxYear}", "Paid by card", "1099"), rows);
+        var rows = new List<IReadOnlyList<string>>();
+        foreach (var id in order)
+        {
+            var vendor = source[id];
+            rows.Add(Row(vendor.Name, vendor.TaxId, Fmt(paid.GetValueOrDefault(id)), Fmt(card.GetValueOrDefault(id)),
+                Status1099(vendor.Issue1099, limit, counted.GetValueOrDefault(id), card.GetValueOrDefault(id)) ?? string.Empty));
+        }
+
+        var paidHeader = query.IsCalendarYear ? $"Paid in {query.TaxYear}" : "Paid";
+        return new ReportData("vendor-1099-summary", "1099 vendor summary", PeriodLabel(query),
+            Cols("Vendor", "Tax ID", paidHeader, "Paid by card", "1099"), rows);
+    }
+
+    private static string? Status1099(bool issue1099, decimal? limit, decimal counted, decimal card)
+    {
+        if (!issue1099)
+            return "Not marked for 1099";
+        if (limit is null)
+            return null;
+        if (counted >= limit)
+            return "Needs a 1099";
+        if (counted == 0m && card > 0m)
+            return "Card only";
+        return "Under the limit";
+    }
+
+    /// <summary>
+    /// Opening and ending signed balances. Income from calendar years before the
+    /// as-of date rolls into retained earnings (or the owner's equity account),
+    /// so a Jan 1 balance sheet already includes last year's net income.
+    /// </summary>
+    private sealed record Carry(
+        Dictionary<Guid, decimal> Opening,
+        Dictionary<Guid, decimal> Ending,
+        decimal NetIncomeOpening,
+        decimal NetIncomeEnding,
+        decimal PriorOpenSigned,
+        decimal PriorEndSigned,
+        Guid? RollAccountId);
+
+    private static Carry CarryBalances(
+        IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines, ReportRange range, string? chart)
+    {
+        var typeById = accounts.ToDictionary(a => a.Id, a => a.Type);
+        var roll = RollTarget(accounts, chart);
+        var openStart = new DateOnly(range.From.Year, 1, 1);
+        var endStart = new DateOnly(range.To.Year, 1, 1);
+        var opening = new Dictionary<Guid, decimal>();
+        var ending = new Dictionary<Guid, decimal>();
+        decimal priorOpen = 0m, priorEnd = 0m, niOpen = 0m, niEnd = 0m;
+
+        foreach (var line in lines)
+        {
+            if (!typeById.TryGetValue(line.AccountId, out var type))
+                continue;
+            var income = type is AccountType.Revenue or AccountType.Expense;
+            if (income)
+            {
+                if (line.Date < openStart)
+                    priorOpen += line.Amount;
+                else if (line.Date < range.From)
+                {
+                    niOpen += line.Amount;
+                    Add(opening, line.AccountId, line.Amount);
+                }
+
+                if (line.Date < endStart)
+                    priorEnd += line.Amount;
+                else if (line.Date <= range.To)
+                {
+                    niEnd += line.Amount;
+                    Add(ending, line.AccountId, line.Amount);
+                }
+            }
+            else
+            {
+                if (line.Date < range.From)
+                    Add(opening, line.AccountId, line.Amount);
+                if (line.Date <= range.To)
+                    Add(ending, line.AccountId, line.Amount);
+            }
+        }
+
+        if (roll is not null)
+        {
+            Add(opening, roll.Id, priorOpen);
+            Add(ending, roll.Id, priorEnd);
+            priorOpen = 0m;
+            priorEnd = 0m;
+        }
+
+        return new Carry(opening, ending, -niOpen, -niEnd, priorOpen, priorEnd, roll?.Id);
+    }
+
+    /// <summary>
+    /// Sole proprietor and household books roll into an equity account whose name
+    /// says owner, when the chart has one. Every other chart uses retained earnings.
+    /// </summary>
+    private static Account? RollTarget(IReadOnlyList<Account> accounts, string? chart)
+    {
+        var equity = accounts.Where(a => a.Type == AccountType.Equity).OrderBy(a => a.Code, StringComparer.Ordinal);
+        var ownerBooks = chart is not null &&
+            (chart.Equals("sole-proprietor", StringComparison.OrdinalIgnoreCase) ||
+             chart.Equals("household", StringComparison.OrdinalIgnoreCase));
+        if (ownerBooks)
+        {
+            var owner = equity.FirstOrDefault(a => a.Name.Contains("owner", StringComparison.OrdinalIgnoreCase));
+            if (owner is not null)
+                return owner;
+        }
+
+        return equity.FirstOrDefault(a => a.Name.Contains("retained earnings", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static bool Live(Carry carry, Guid accountId) =>
+        carry.Opening.ContainsKey(accountId) || carry.Ending.ContainsKey(accountId);
+
+    private static decimal Signed(Dictionary<Guid, decimal> balances, Guid accountId) =>
+        balances.TryGetValue(accountId, out var signed) ? signed : 0m;
+
+    private static void Add(Dictionary<Guid, decimal> balances, Guid accountId, decimal amount)
+    {
+        if (amount == 0m)
+            return;
+        balances[accountId] = balances.TryGetValue(accountId, out var sum) ? sum + amount : amount;
     }
 
     private static Dictionary<Guid, decimal> SignedBalances(IReadOnlyList<LedgerLine> lines) =>
@@ -304,7 +482,10 @@ public sealed class BuildReport(
     private static decimal DisplayBalance(AccountType type, decimal signed) =>
         type is AccountType.Liability or AccountType.Equity or AccountType.Revenue ? -signed : signed;
 
-    private static string YearLabel(int taxYear) => $"Tax year {taxYear} (recordkeeping support only; not tax or legal advice)";
+    private static string PeriodLabel(ReportQuery query) =>
+        query.IsCalendarYear
+            ? $"Tax year {query.TaxYear} (recordkeeping support only; not tax or legal advice)"
+            : $"{query.Range.From:yyyy-MM-dd} to {query.Range.To:yyyy-MM-dd} (recordkeeping support only; not tax or legal advice)";
 
     private static string Fmt(decimal value) => value.ToString("0.00", CultureInfo.InvariantCulture);
 

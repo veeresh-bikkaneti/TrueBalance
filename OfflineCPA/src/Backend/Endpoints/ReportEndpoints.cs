@@ -29,7 +29,7 @@ public sealed class ReportEndpoints : IEndpointModule
         // Read-only report downloads, built from posted ledger entries only.
         app.MapGet("/api/reports/{name}", async (string name, BuildReport buildReport, IReportExporter exporter,
             IBookSettingsStore settings, IPiiMasker masker, HttpContext http,
-            int? year, string? format, CancellationToken ct) =>
+            int? year, int? month, int? quarter, DateOnly? from, DateOnly? to, string? format, CancellationToken ct) =>
         {
             if (!TryParseKind(name, out var kind))
             {
@@ -43,7 +43,12 @@ public sealed class ReportEndpoints : IEndpointModule
 
             var book = await settings.GetAsync(ct);
             var taxYear = year ?? book?.TaxYear ?? DateTime.UtcNow.Year;
-            var result = await buildReport.HandleAsync(new ReportQuery(kind, taxYear), ct);
+            if (!TryBuildQuery(kind, taxYear, month, quarter, from, to, out var query, out var suffix, out var error))
+            {
+                return Results.BadRequest(new { error = masker.Mask(error!) });
+            }
+
+            var result = await buildReport.HandleAsync(query, ct);
             if (result.Warnings.Count > 0)
             {
                 http.Response.Headers["X-Report-Warnings"] = string.Join(" | ", result.Warnings.Select(masker.Mask));
@@ -56,7 +61,7 @@ public sealed class ReportEndpoints : IEndpointModule
             return Results.File(
                 bytes,
                 csv ? "text/csv" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                $"{result.Report.Name}-{taxYear}.{(csv ? "csv" : "xlsx")}");
+                $"{result.Report.Name}-{suffix}.{(csv ? "csv" : "xlsx")}");
         })
         .WithName("GetReport")
         .WithOpenApi();
@@ -68,6 +73,76 @@ public sealed class ReportEndpoints : IEndpointModule
         })
         .WithName("ExportCpaPacket")
         .WithOpenApi();
+    }
+
+    /// <summary>
+    /// Year alone stays Jan 1 through Dec 31. Month, quarter, or from and to narrow it.
+    /// A year-only download keeps the old file name.
+    /// </summary>
+    private static bool TryBuildQuery(ReportKind kind, int taxYear, int? month, int? quarter, DateOnly? from, DateOnly? to,
+        out ReportQuery query, out string suffix, out string? error)
+    {
+        query = new ReportQuery(kind, taxYear);
+        suffix = taxYear.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        error = null;
+
+        if (from is not null || to is not null)
+        {
+            if (month is not null || quarter is not null)
+            {
+                error = "Pass either a custom range or a month or quarter, not both.";
+                return false;
+            }
+
+            if (from is null || to is null)
+            {
+                error = "A custom range needs both from and to (yyyy-MM-dd).";
+                return false;
+            }
+
+            if (to < from)
+            {
+                error = "The to date is before the from date.";
+                return false;
+            }
+
+            query = new ReportQuery(kind, from.Value.Year, from, to);
+            suffix = $"{from:yyyy-MM-dd}-to-{to:yyyy-MM-dd}";
+            return true;
+        }
+
+        if (month is not null && quarter is not null)
+        {
+            error = "Pass a month or a quarter, not both.";
+            return false;
+        }
+
+        try
+        {
+            if (month is int m)
+            {
+                var range = ReportRange.ForMonth(taxYear, m);
+                query = new ReportQuery(kind, taxYear, range.From, range.To);
+                suffix = $"{taxYear.ToString(System.Globalization.CultureInfo.InvariantCulture)}-{m:00}";
+                return true;
+            }
+
+            if (quarter is int q)
+            {
+                var range = ReportRange.ForQuarter(taxYear, q);
+                query = new ReportQuery(kind, taxYear, range.From, range.To);
+                suffix = $"{taxYear.ToString(System.Globalization.CultureInfo.InvariantCulture)}-Q{q}";
+                return true;
+            }
+
+            _ = ReportRange.ForYear(taxYear);
+            return true;
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            error = "The year, month or quarter is not a real calendar period.";
+            return false;
+        }
     }
 
     private static bool TryParseKind(string name, out ReportKind kind)
