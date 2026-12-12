@@ -206,6 +206,13 @@ public static class BackendHost
             {
                 var db = scope.ServiceProvider.GetRequiredService<OfflineCPADbContext>();
                 db.Database.Migrate();
+                // Same catch-up as the SQLite open path. Skip when setup has not run.
+                var settings = db.BookSettings.SingleOrDefault();
+                if (settings is not null)
+                {
+                    var seeder = scope.ServiceProvider.GetRequiredService<IChartOfAccountsSeeder>();
+                    Task.Run(() => seeder.SeedAsync(settings.Chart, settings.TaxYear)).GetAwaiter().GetResult();
+                }
             }
         }
 

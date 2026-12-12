@@ -5,8 +5,8 @@ checked:
   OfflineCPA/src/Infrastructure/TaxMaps/TaxMapValidator.cs: 7450f184bae0286fba30d0860b155721c8875f4b
   OfflineCPA/src/Application/Charts/GetActiveTaxMap.cs: 30a4827bbe9cbbd4ca07f15b84e9ced489c34109
   OfflineCPA/src/Domain/Entities/MileageLogEntry.cs: fffe77b86e47d16209ff524b36adfb464fe63729
-  tax-maps/1120s-2026.json: cc1a37a7f8c2b194550780ee8ecf9e60421c1ae5
-  tax-maps/schedule-c-2026.json: 9f4269db303deaaf3b7bbc9c2515577730b3fbb1
+  tax-maps/1120s-2026.json: b1afe3d9464f83c980190219a819093a38a67938
+  tax-maps/schedule-c-2026.json: 6f1000feff93625f5f4b06d823d857ec13c20da4
   tax-maps/years/2026.json: d40653e44de6195f6189ef1d0ea496ab26c34e7b
   .github/workflows/ci.yml: 6ceea5d1e941ebc601960c8f289d463c4bfdcd85
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962

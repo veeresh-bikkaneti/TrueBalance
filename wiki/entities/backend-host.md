@@ -1,6 +1,6 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 54411f2b1364f9a97f32930825c7ce341e56d25d
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 4884d8083a9406129a116d40a4b474314388a6fc
   OfflineCPA/src/Backend/Configuration/DotEnv.cs: 7592be1aa2f9464e5fca5199c849a4b5f852aa25
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c
   OfflineCPA/src/Application/Networking/INetworkGate.cs: 77fab7a5d681fe7d25f236857a96c4ab8fe25914
@@ -16,7 +16,7 @@ checked:
 ---
 # Backend host
 
-`Program.cs` is the composition root. `DotEnv.Load()` runs first and sets variables from `.env` only when the process does not already have them (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L40) (repo: OfflineCPA/src/Backend/Configuration/DotEnv.cs#L3-L33). A set `ConnectionStrings:DefaultConnection` means Postgres, as before; with none, `ConfigureStore` registers the encrypted SQLite store, so Server mode and the Desktop app both start with no connection string (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L206-L224).
+`Program.cs` is the composition root. `DotEnv.Load()` runs first and sets variables from `.env` only when the process does not already have them (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L40) (repo: OfflineCPA/src/Backend/Configuration/DotEnv.cs#L3-L33). A set `ConnectionStrings:DefaultConnection` means Postgres, as before; with none, `ConfigureStore` registers the encrypted SQLite store, so Server mode and the Desktop app both start with no connection string (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L228-L243).
 
 ## Wiring
 
