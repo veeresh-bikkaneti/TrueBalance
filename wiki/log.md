@@ -37,7 +37,3 @@ Parse recent entries with: `grep "^## \[" wiki/log.md | tail -5`
 
 ## [2026-11-28] update | Self-registering endpoint modules (S0.1)
 - Route groups implement `IEndpointModule` and are found by the host; the books, transactions and export routes moved out of `Program.cs`, and `wiki_lint.py --refresh` rewrites stale `checked:` hashes.
-
-## [2026-12-12] update | Account register and entry search
-- `GET /api/ledger/accounts/{accountId}/register` returns a running balance that starts from posted lines before the range. A reversal row keeps `ReversesEntryId`.
-- `GET /api/ledger/entries/search` filters posted entries by date, amount, memo, and `JournalEntries.Reference`.
