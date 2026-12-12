@@ -324,6 +324,12 @@ button.btn:disabled,button.btn[disabled]{opacity:.55;cursor:not-allowed;backgrou
 button.btn.primary:disabled,button.btn.primary[disabled]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .sheet th.num,.sheet td.num,.grid th.num,.grid td.num{text-align:right;font-family:var(--mono);white-space:nowrap}
 .months li.later{background:var(--surface2)}
+#v-opening .cols{grid-template-columns:minmax(0,.8fr) minmax(22rem,1.4fr)}
+#v-opening .grid{overflow-x:hidden}
+#v-opening .grid table{width:100%;table-layout:fixed}
+#v-opening .cols > .grid:nth-child(2) th:first-child,
+#v-opening .cols > .grid:nth-child(2) td:first-child{width:54%}
+.panel .pb > button.btn{width:fit-content;justify-self:start}
 </style>
 <div class="page">
   <div class="review-bar">
@@ -413,7 +419,7 @@ button.btn.primary:disabled,button.btn.primary[disabled]{background:var(--accent
         </section>
 
         <section class="view" id="v-register">
-          <div class="ph"><div><h2>Register · Checking 1010</h2><p>Opening balance on Dec 31, from the opening entry, is $8,450.00. The running balance starts there. Use Reverse on a posted row. The new entry links back to that row.</p></div></div>
+          <div class="ph"><div><h2>Register · Checking 1010</h2><p>Opening balance on Dec 31, 2025, from the opening entry, is $8,450.00. The running balance starts there. Use Reverse on a posted row. The new entry links back to that row.</p></div></div>
           <p class="matchbanner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12l5 5L20 7"/></svg><span>Opening balance <b>$8,450.00</b></span></p>
           <div class="grid"><table>
             <thead><tr><th>Date</th><th>Reference</th><th>Payee or memo</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th><th></th></tr></thead>
@@ -525,7 +531,7 @@ button.btn.primary:disabled,button.btn.primary[disabled]{background:var(--accent
           <div class="ph"><div><h2>Opening balances</h2><p>Books start Jan 1. One journal entry is dated the day before, against Opening balance equity. Running it again reverses the earlier opening entry first.</p></div></div>
           <div class="opts">
             <label class="f">Start date<input type="text" value="Jan 1" readonly></label>
-            <label class="f">Entry date<input type="text" value="Dec 31" readonly></label>
+            <label class="f">Entry date<input type="text" value="Dec 31, 2025" readonly></label>
             <label class="f">Reference<input value="JE-OB" readonly></label>
           </div>
           <div class="cols">
@@ -557,7 +563,7 @@ button.btn.primary:disabled,button.btn.primary[disabled]{background:var(--accent
             </table></div>
           </div>
           <p class="matchbanner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12l5 5L20 7"/></svg><span>Debits $11,270.00 · Credits $11,270.00 · <b>Difference $0.00</b></span></p>
-          <p class="flag-warn">Run this again and TrueBalance reverses JE-OB, dated Dec 31, before it posts the new opening entry.</p>
+          <p class="flag-warn">Run this again and TrueBalance reverses JE-OB, dated Dec 31, 2025, before it posts the new opening entry.</p>
         </section>
 
         <section class="view" id="v-add">
@@ -598,7 +604,7 @@ button.btn.primary:disabled,button.btn.primary[disabled]{background:var(--accent
               </tbody>
             </table></div>
             <div class="pb" style="padding-top:0"><p class="note">One charge, several category lines. Row total $48.00. Lines $42.00. Difference $6.00. Post stays off until the lines equal $48.00. This row is not in the account balances.</p>
-              <button class="btn" type="button" disabled>Post split</button></div>
+              <button class="btn primary" type="button" disabled>Post split</button></div>
           </div>
 
           <div class="panel">
