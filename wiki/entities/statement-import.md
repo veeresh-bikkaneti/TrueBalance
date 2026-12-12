@@ -1,18 +1,18 @@
 ---
 checked:
-  OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 57546c1bf1bc6f85b08de4b221693a6d9130a86f
+  OfflineCPA/src/Application/Imports/ImportUseCases.cs: ebf042aa23c3d06c4bc0876ef6687a4ff6c544f5
+  OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
+  OfflineCPA/src/Domain/Entities/StagedRow.cs: ac9b99c78eb91a6da2ac50ca72891c2781ac0f51
+  OfflineCPA/src/Application/Imports/ImportReview.cs: bbb889d74b47d683d0be105e2dce2ac9ed50f65a
+  OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: a8f477c3eab773d6f9d8311f887bbaa84636579d
+  OfflineCPA/src/Domain/Ledger/RunningBalance.cs: 7a503963374e18376d00fbeebd049f72a72bd08c
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: 05d1968589c9e9fbbce4a99cc5316a406f19063e
-  OfflineCPA/src/Domain/Ledger/RunningBalance.cs: 7a503963374e18376d00fbeebd049f72a72bd08c
-  OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 9221a42ae7ce127a61f1fd2325f093beadf92845
-  OfflineCPA/src/Infrastructure/Services/CsvStatementImporter.cs: 694dde98371cc72074c90d97a415fe5f7d300d80
-  OfflineCPA/src/Application/Imports/ImportUseCases.cs: ebf042aa23c3d06c4bc0876ef6687a4ff6c544f5
   OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 144a3ed00d11a9877ac5f0390a309327e5da734c
-  OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
-  OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: 4720d2fa3f17408223e62a1b6ea8d2f28b790add
-  OfflineCPA/src/Domain/Entities/StagedRow.cs: ac9b99c78eb91a6da2ac50ca72891c2781ac0f51
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportFlowTests.cs: 8cb8c2d1c61d0424a664f17a6aedbb75630adc45
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
+  OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 57546c1bf1bc6f85b08de4b221693a6d9130a86f
+  OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 9221a42ae7ce127a61f1fd2325f093beadf92845
 ---
 # Statement import
 
@@ -25,6 +25,8 @@ A batch goes Queued, then Staged or Failed; a Failed batch can be tried again, a
 `QueueImport` records a stored document. `ImportStatement` parses it, masks each description, and stages rows without touching the ledger (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L9-L89). A parse failure marks the batch Failed with a reason that holds no file value (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L45-L63). A bank's CSV column mapping is saved by `SaveCsvProfile` (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L133-L200).
 
 All three importers share `IStatementImporter`; PDF results are marked experimental (repo: OfflineCPA/src/Application/Interfaces/IStatementImporter.cs#L10-L22). Row rules live on the entity (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L1-L81).
+
+`GET /api/imports/{batchId}/rows` adds a matched-transfer label when two staged rows are on accounts the user owns, for the same amount, with opposite signs, within five days. A split post stays off until the category lines equal the row total, and then it writes one balanced entry (repo: OfflineCPA/src/Application/Imports/ImportReview.cs#L131-L210) (repo: OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs#L43-L90). Unmatch is remembered only until the app restarts, because that flag is not a column (repo: OfflineCPA/src/Application/Imports/ImportReview.cs#L93-L110).
 
 ## Vault
 

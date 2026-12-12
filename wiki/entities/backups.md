@@ -16,7 +16,7 @@ checked:
   OfflineCPA/src/Application/Backups/OpenRestore.cs: b4fcee1f651622af78c11466ecf401555c12da7c
   OfflineCPA/src/Application/Backups/ConfirmRestore.cs: 04803a0dbd53047dd91fd1261ab840446aeb9852
   OfflineCPA/src/Infrastructure/Backups/DataFolderSwap.cs: 23d7795342740b4509f587086be8bfd4bfcabb39
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 4884d8083a9406129a116d40a4b474314388a6fc
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 3e5ac9763a18654e7ad57e6d491ac95a3fd71fba
   OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 2d2c75aa591dc109bda4e7f47f370f7bc4321bca
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 005eeeec0017c469a6c5fd67c62c60485db50d15
   OfflineCPA/src/Application/Interfaces/IPiiMasker.cs: cac5e10811120e7f056f265fd5a71028b64d6f20
