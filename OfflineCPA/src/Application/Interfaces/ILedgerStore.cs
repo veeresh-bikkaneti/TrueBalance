@@ -23,5 +23,5 @@ public interface ILedgerStore
 
 public sealed record AccountBalance(Guid AccountId, string Code, string Name, decimal Balance);
 
-/// <summary>One posted ledger line flattened for reports: the signed amount is positive for a debit, negative for a credit.</summary>
-public sealed record LedgerLine(DateOnly Date, Guid EntryId, string Memo, Guid AccountId, decimal Amount);
+/// <summary>One posted ledger line flattened for reports: the signed amount is positive for a debit, negative for a credit. Reference is the entry's source-document id when one was set.</summary>
+public sealed record LedgerLine(DateOnly Date, Guid EntryId, string Memo, Guid AccountId, decimal Amount, string? Reference = null);

@@ -167,9 +167,10 @@ public sealed class BuildReport(
         foreach (var line in lines)
         {
             var account = accountById.GetValueOrDefault(line.AccountId);
+            var reference = string.IsNullOrWhiteSpace(line.Reference) ? null : masker.Mask(line.Reference);
             rows.Add(Row(
                 line.Date.ToString("yyyy-MM-dd"),
-                line.EntryId.ToString(),
+                string.IsNullOrWhiteSpace(reference) ? line.EntryId.ToString() : reference,
                 masker.Mask(line.Memo),
                 account?.Code ?? line.AccountId.ToString(),
                 masker.Mask(account?.Name ?? string.Empty),

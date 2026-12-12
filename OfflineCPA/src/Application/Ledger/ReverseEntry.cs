@@ -23,6 +23,9 @@ public sealed class ReverseEntry
     /// <returns>The id of the new reversing entry.</returns>
     public async Task<Guid> HandleAsync(ReverseEntryCommand command, CancellationToken ct = default)
     {
+        if (string.IsNullOrWhiteSpace(command.Memo))
+            throw new LedgerRuleException("A reversal requires a reason.");
+
         var entry = await _store.FindEntryAsync(command.EntryId, ct)
             ?? throw new LedgerRuleException($"Entry {command.EntryId} does not exist.");
         var period = await _store.FindPeriodForDateAsync(command.ReversalDate, ct)

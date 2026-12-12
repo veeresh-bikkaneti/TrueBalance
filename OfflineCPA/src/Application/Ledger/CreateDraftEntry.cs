@@ -7,7 +7,8 @@ namespace Application.Ledger;
 public sealed record DraftPostingLine(Guid AccountId, decimal Amount, string? Memo);
 
 public sealed record CreateDraftEntryCommand(
-    DateOnly Date, string Memo, Guid PeriodId, IReadOnlyList<DraftPostingLine> Lines, string LocalUserId);
+    DateOnly Date, string Memo, Guid PeriodId, IReadOnlyList<DraftPostingLine> Lines, string LocalUserId,
+    string? Reference = null);
 
 public sealed class CreateDraftEntry
 {
@@ -34,7 +35,10 @@ public sealed class CreateDraftEntry
             .ToList();
         // A missing memo becomes empty so the entry raises its own "memo is required" rule.
         var memo = _masker.Mask(command.Memo ?? string.Empty);
-        var entry = JournalEntry.CreateDraft(command.Date, memo, period, postings, now);
+        var reference = string.IsNullOrWhiteSpace(command.Reference)
+            ? null
+            : _masker.Mask(command.Reference.Trim());
+        var entry = JournalEntry.CreateDraft(command.Date, memo, period, postings, now, reference);
 
         await _store.AddEntryAsync(entry, ct);
         await _dispatcher.DispatchAsync(entry.PullEvents(), command.LocalUserId, now, ct);

@@ -14,7 +14,7 @@ checked:
   OfflineCPA/src/Backend/Endpoints/ExpenseEndpoints.cs:c2e4a495e7528ba684b866f61f3ab002000dc0c7
   OfflineCPA/src/Infrastructure/Migrations/20261203110604_TripsAndExpenses.cs:f4bb2aed5ded2deb4157f8a62a4f4d93110dfc51
   OfflineCPA/frontend/src/features/papers/PapersScreen.tsx:d8bd9e88138df51a6f09a2f3ea3f51a24286f72c
-  OfflineCPA/src/Application/Reports/BuildReport.cs:87503471114a059828497e0127262a9cb7b1d33b
+  OfflineCPA/src/Application/Reports/BuildReport.cs:71bc49daf04e3e343f400923d2b5c95b4dc02566
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs:adf516bca41bf827166c84f254e6ead633655b52
 ---
 

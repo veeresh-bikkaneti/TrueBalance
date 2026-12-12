@@ -17,7 +17,7 @@ public static class LedgerEndpoints
             try
             {
                 var lines = request.Lines.Select(l => new DraftPostingLine(l.AccountId, l.Amount, l.Memo)).ToList();
-                var id = await useCase.HandleAsync(new CreateDraftEntryCommand(request.Date, request.Memo ?? string.Empty, request.PeriodId, lines, LocalUserId), ct);
+                var id = await useCase.HandleAsync(new CreateDraftEntryCommand(request.Date, request.Memo ?? string.Empty, request.PeriodId, lines, LocalUserId, request.Reference), ct);
                 return Results.Ok(new { id });
             }
             catch (LedgerRuleException ex) { return Results.BadRequest(new { error = masker.Mask(ex.Message) }); }

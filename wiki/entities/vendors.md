@@ -11,9 +11,9 @@ checked:
   OfflineCPA/src/Application/Vendors/VendorPayments.cs: 6d4225afe9a1bb93ff5918d3f8a2a6bcefda86b7
   OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 144a3ed00d11a9877ac5f0390a309327e5da734c
   OfflineCPA/src/Application/Expenses/Expenses.cs: c15976430733e0d06b05193cf947598efd268832
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 1e685b5a9118cb505c5ecc1fcbe097f3a39389c5
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: e0eb1073a6d67100c113d5056866af929a0e1198
   OfflineCPA/src/Infrastructure/Migrations/20261203175819_Release2.cs: 72d405f7f903a9cbd1bed424f3de7aabe4d26af8
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 87503471114a059828497e0127262a9cb7b1d33b
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 71bc49daf04e3e343f400923d2b5c95b4dc02566
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: adf516bca41bf827166c84f254e6ead633655b52
   OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs: 215b40c1c9090dfdb11e0f6e6fa64a428d07ee54
 ---

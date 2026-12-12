@@ -64,7 +64,7 @@ public sealed class InMemoryLedgerStore : ILedgerStore
         => Task.FromResult<IReadOnlyList<LedgerLine>>(_entries.Values
             .Where(e => e.IsInLedger && e.Date >= from && e.Date <= to)
             .OrderBy(e => e.Date).ThenBy(e => e.Id)
-            .SelectMany(e => e.Postings.Select(p => new LedgerLine(e.Date, e.Id, e.Memo, p.AccountId, p.Amount)))
+            .SelectMany(e => e.Postings.Select(p => new LedgerLine(e.Date, e.Id, e.Memo, p.AccountId, p.Amount, e.Reference)))
             .OrderBy(l => l.Date).ThenBy(l => l.EntryId).ThenBy(l => l.AccountId)
             .ToList());
 

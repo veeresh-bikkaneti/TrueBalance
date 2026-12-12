@@ -4,7 +4,8 @@ using Domain.Ledger;
 namespace Application.Ledger;
 
 public sealed record PostSimpleEntryCommand(
-    DateOnly Date, string Memo, Guid DebitAccountId, Guid CreditAccountId, decimal Amount, string? LineMemo, string LocalUserId);
+    DateOnly Date, string Memo, Guid DebitAccountId, Guid CreditAccountId, decimal Amount, string? LineMemo, string LocalUserId,
+    string? Reference = null);
 
 /// <summary>
 /// Posts one balanced two-line entry (debit +amount, credit -amount) in the period covering the date.
@@ -23,7 +24,7 @@ public sealed class PostSimpleEntry(ILedgerStore store, IClock clock, IPiiMasker
             {
                 new DraftPostingLine(command.DebitAccountId, command.Amount, command.LineMemo),
                 new DraftPostingLine(command.CreditAccountId, -command.Amount, command.LineMemo)
-            }, command.LocalUserId), ct);
+            }, command.LocalUserId, command.Reference), ct);
         await new PostEntry(store, clock, dispatcher).HandleAsync(new PostEntryCommand(entryId, command.LocalUserId), ct);
         return entryId;
     }

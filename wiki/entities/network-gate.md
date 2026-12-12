@@ -10,7 +10,7 @@ checked:
   OfflineCPA/src/Infrastructure/Networking/NetworkingModule.cs: 6b71a6d1751dd5e52d395f2e9084f4af2ad754bd
   OfflineCPA/src/Backend/Endpoints/NetworkEndpoints.cs: b772dfb75723e8370a98c3bee24412399615e83a
   OfflineCPA/src/Application/Networking/GetNetworkAttempts.cs: c090367160df62fe0795d8a48a812f2c24cafeac
-  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: 7b0f6b911b6bc99576adddfe7d2de5d0cff2885c
+  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: a970acde733eb14ed023faa8df6dac74894828c6
   OfflineCPA/src/Application/Ai/IAiAssist.cs: b32faecea493216c82c0db7e88de674f29554945
   OfflineCPA/src/Infrastructure/IAdapterModule.cs: d8fef4533ad154804d873af75694525f05154305
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c
