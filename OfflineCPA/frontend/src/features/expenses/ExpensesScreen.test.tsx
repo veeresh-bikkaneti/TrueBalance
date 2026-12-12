@@ -240,4 +240,26 @@ describe('ExpensesScreen', () => {
     await waitFor(() => expect(calls.some((c) => c.url === '/api/expenses/e6/post')).toBe(true));
     expect(calls.find((c) => c.url === '/api/expenses/e6/post')?.body).toEqual({ vendorId: null });
   });
+
+  it('keeps a typed purpose and saves that value', async () => {
+    const calls = install((call) => {
+      if (call.url === '/api/expenses' && call.method === 'GET') return json(rows);
+      if (call.url === '/api/expenses/e2' && call.method === 'PUT') return json({ ...rows[1], purpose: 'Client site visit' });
+      if (call.url === '/api/ledger/accounts') return json(accounts);
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ExpensesScreen />);
+    const input = await screen.findByLabelText('Purpose for Taxi');
+    fireEvent.change(input, { target: { value: 'Client site visit' } });
+    expect((input as HTMLInputElement).value).toBe('Client site visit');
+    fireEvent.blur(input);
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (c) => c.url === '/api/expenses/e2' && c.method === 'PUT' && (c.body as { purpose?: string }).purpose === 'Client site visit',
+        ),
+      ).toBe(true),
+    );
+  });
 });

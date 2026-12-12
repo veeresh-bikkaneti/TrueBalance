@@ -60,6 +60,7 @@ export function ExpensesScreen() {
   const [posting, setPosting] = useState<string | null>(null);
   const [vendors, setVendors] = useState<VendorRef[]>([]);
   const [vendorPick, setVendorPick] = useState<Record<string, string>>({});
+  const [purposeDraft, setPurposeDraft] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     try {
@@ -225,8 +226,9 @@ export function ExpensesScreen() {
               <td>
                 <input
                   aria-label={`Purpose for ${r.paidTo}`}
-                  value={r.purpose}
+                  value={purposeDraft[r.id] ?? r.purpose}
                   placeholder="Business purpose"
+                  onChange={(e) => setPurposeDraft((current) => ({ ...current, [r.id]: e.target.value }))}
                   onBlur={(e) => {
                     if (e.target.value !== r.purpose) void onPurpose(r.id, e.target.value);
                   }}
