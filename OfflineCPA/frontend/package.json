@@ -28,7 +28,7 @@
     "@typescript-eslint/parser": "8.73.0",
     "@vitejs/plugin-react": "^4.3.4",
     "cypress": "15.16.0",
-    "eslint": "^8.57.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^4.6.0",
     "eslint-plugin-react-refresh": "^0.4.5",
     "jsdom": "26.1.0",
