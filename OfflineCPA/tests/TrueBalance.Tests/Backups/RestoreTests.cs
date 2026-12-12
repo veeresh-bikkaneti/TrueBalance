@@ -12,6 +12,7 @@ using Xunit;
 namespace TrueBalance.Tests.Backups;
 
 /// <summary>Restore: open, compare, confirm with safety copy and roll back, lock, audit, schema handling.</summary>
+[Collection("BackupSwapSeams")] // shares the static swap seams; running beside the tests that set them fails confirm
 public class RestoreTests
 {
     [Fact]

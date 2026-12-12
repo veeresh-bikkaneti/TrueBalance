@@ -47,19 +47,21 @@ public sealed class EfBooksSummaryStore(OfflineCPADbContext liveDb, IBackupPaths
         return Task.CompletedTask;
     }
 
-    public Task<BackupBooksSummary> ReadStagedSummaryAsync(string stagedRoot, byte[] booksKey, CancellationToken ct = default)
+    public async Task<BackupBooksSummary> ReadStagedSummaryAsync(string stagedRoot, byte[] booksKey, CancellationToken ct = default)
     {
-        using var db = OpenStaged(stagedRoot, booksKey);
-        return ReadAsync(db, Path.Combine(stagedRoot, "user-assets"), ct);
+        // Await before dispose. Returning the task under using closes the file while the read is still running.
+        await using var db = OpenStaged(stagedRoot, booksKey);
+        return await ReadAsync(db, Path.Combine(stagedRoot, "user-assets"), ct);
     }
 
     public Task<BackupBooksSummary> ReadLiveSummaryAsync(CancellationToken ct = default) =>
         ReadAsync(liveDb, paths.UploadsFolder, ct);
 
-    public Task<BackupBooksSummary> ReadRestoredLiveAsync(byte[] booksKey, CancellationToken ct = default)
+    public async Task<BackupBooksSummary> ReadRestoredLiveAsync(byte[] booksKey, CancellationToken ct = default)
     {
-        using var db = OpenLiveWithKey(booksKey);
-        return ReadAsync(db, paths.UploadsFolder, ct);
+        // Await before dispose. Returning the task under using closes the file while the read is still running.
+        await using var db = OpenLiveWithKey(booksKey);
+        return await ReadAsync(db, paths.UploadsFolder, ct);
     }
 
     public async Task AppendAuditToRestoredAsync(byte[] booksKey, LedgerAuditRecord record, CancellationToken ct = default)
