@@ -8,7 +8,7 @@ checked:
   OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs: 64ea0d433d717f99fda6bfc21be80e8cb85dd809
   OfflineCPA/src/Backend/Endpoints/EndpointModuleRegistration.cs: 09be4350fefe20e05976b9d3535c01b3978e9306
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 005eeeec0017c469a6c5fd67c62c60485db50d15
-  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: b1ec72627a46ce2f81060c9eeede769ac75d5fa7
+  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: e6d3a9d2ddfaca4873284fff87b2fd7e04477c8e
   OfflineCPA/src/Infrastructure/Reporting/ReportFileExporter.cs: b5c2e54ffc3d5d6c708daea09c1a3456f179af05
   OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 2d2c75aa591dc109bda4e7f47f370f7bc4321bca
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
