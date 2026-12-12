@@ -13,7 +13,8 @@ public enum LedgerAction
     VendorPaymentChanged = 8,
     BackupMade = 9,
     BackupRestored = 10,
-    BackupOpenFailed = 11
+    BackupOpenFailed = 11,
+    PeriodReopened = 12
 }
 
 /// <summary>One event list: the enum value and its stored string name are the same list.</summary>
@@ -33,6 +34,7 @@ public static class LedgerActionNames
         LedgerAction.BackupMade => "BackupMade",
         LedgerAction.BackupRestored => "BackupRestored",
         LedgerAction.BackupOpenFailed => "BackupOpenFailed",
+        LedgerAction.PeriodReopened => "PeriodReopened",
         _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Unknown ledger action.")
     };
 }

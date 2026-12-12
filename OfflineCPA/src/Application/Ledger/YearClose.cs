@@ -105,8 +105,15 @@ public sealed class CloseYear
 public sealed class ReopenPeriod
 {
     private readonly ILedgerStore _store;
+    private readonly IClock _clock;
+    private readonly IDomainEventDispatcher _dispatcher;
 
-    public ReopenPeriod(ILedgerStore store) => _store = store;
+    public ReopenPeriod(ILedgerStore store, IClock clock, IDomainEventDispatcher dispatcher)
+    {
+        _store = store;
+        _clock = clock;
+        _dispatcher = dispatcher;
+    }
 
     public static string PhraseFor(string periodName) => "UNLOCK " + periodName;
 
@@ -118,6 +125,7 @@ public sealed class ReopenPeriod
             throw new PeriodReopenConflictException();
 
         period.Reopen();
+        await _dispatcher.DispatchAsync(period.PullEvents(), command.LocalUserId, _clock.UtcNow, ct);
         await _store.SaveChangesAsync(ct);
     }
 }

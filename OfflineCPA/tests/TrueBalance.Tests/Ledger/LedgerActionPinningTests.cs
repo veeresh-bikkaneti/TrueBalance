@@ -29,6 +29,7 @@ public class LedgerActionPinningTests
     [InlineData(LedgerAction.BackupMade, 9, "BackupMade")]
     [InlineData(LedgerAction.BackupRestored, 10, "BackupRestored")]
     [InlineData(LedgerAction.BackupOpenFailed, 11, "BackupOpenFailed")]
+    [InlineData(LedgerAction.PeriodReopened, 12, "PeriodReopened")]
     public void Every_action_value_and_event_name_is_pinned(LedgerAction action, int value, string eventName)
     {
         Assert.Equal(value, (int)action);
@@ -36,16 +37,17 @@ public class LedgerActionPinningTests
     }
 
     [Fact]
-    public void The_enum_has_exactly_these_twelve_values()
+    public void The_enum_has_exactly_these_thirteen_values()
     {
-        Assert.Equal(12, Enum.GetValues<LedgerAction>().Length);
+        Assert.Equal(13, Enum.GetValues<LedgerAction>().Length);
         Assert.Equal(
             new[]
             {
                 LedgerAction.DraftCreated, LedgerAction.Posted, LedgerAction.Reversed, LedgerAction.PeriodLocked,
                 LedgerAction.NetworkGateDenied, LedgerAction.NetworkGateGranted,
                 LedgerAction.VendorPaymentLinked, LedgerAction.VendorPaymentUnlinked, LedgerAction.VendorPaymentChanged,
-                LedgerAction.BackupMade, LedgerAction.BackupRestored, LedgerAction.BackupOpenFailed
+                LedgerAction.BackupMade, LedgerAction.BackupRestored, LedgerAction.BackupOpenFailed,
+                LedgerAction.PeriodReopened
             },
             Enum.GetValues<LedgerAction>());
     }
@@ -64,6 +66,7 @@ public class LedgerActionPinningTests
     [InlineData(LedgerAction.BackupMade, "BackupMade")]
     [InlineData(LedgerAction.BackupRestored, "BackupRestored")]
     [InlineData(LedgerAction.BackupOpenFailed, "BackupOpenFailed")]
+    [InlineData(LedgerAction.PeriodReopened, "PeriodReopened")]
     public void Audit_row_written_with_literal_strings_reads_the_same(LedgerAction action, string literalEventName)
     {
         var row = LedgerAuditRecord.For(action, literalEventName, "fake-user", Now, details: "seeded before the change");

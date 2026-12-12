@@ -22,8 +22,8 @@ checked:
   OfflineCPA/src/Application/Interfaces/IPiiMasker.cs: cac5e10811120e7f056f265fd5a71028b64d6f20
   OfflineCPA/src/Infrastructure/Pii/PiiMasker.cs: ceb5a27e21a6f8fa0920a4f5939bb03d2f0ad477
   OfflineCPA/src/Application/Backups/RemovedEntriesCsv.cs: 4582399938d3efedd5a26e9174ffe484ec6f0d88
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 665bd731432a20ced6b326b434a8c548e65b7d43
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerActionPinningTests.cs: 643ebbc55939cfcadd4663b8e4dea5aed15b8973
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: b564999653c3398d74a052b2ec47aeba638ea871
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerActionPinningTests.cs: 89ebb72f4831ecfd3d76c92ea2949dfb14bdf00f
   OfflineCPA/tests/TrueBalance.Tests/Backups/BackupBundleTests.cs: b7e6697cd122facc80f1880efd494b861b98d402
   OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs: d54d3ba185ad4a3eb2f49dd9a1d114821631a471
   OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreTests.cs: 4e808a5acbb506cb5d710d6ee31af94879d31aff

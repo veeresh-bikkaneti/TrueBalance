@@ -60,5 +60,6 @@ public class Period
             throw new LedgerRuleException($"Period '{Name}' is not locked.");
         IsLocked = false;
         LockedAtUtc = null;
+        _events.Add(new PeriodReopened(Id));
     }
 }

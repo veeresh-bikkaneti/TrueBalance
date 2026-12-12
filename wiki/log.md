@@ -37,8 +37,3 @@ Parse recent entries with: `grep "^## \[" wiki/log.md | tail -5`
 
 ## [2026-11-28] update | Self-registering endpoint modules (S0.1)
 - Route groups implement `IEndpointModule` and are found by the host; the books, transactions and export routes moved out of `Program.cs`, and `wiki_lint.py --refresh` rewrites stale `checked:` hashes.
-
-## [2026-12-12] update | Calendar year close
-- `CloseYear` locks each open month of a calendar year when posted debits equal credits, and reports unposted staged rows without posting them.
-- `ReopenPeriod` opens one locked period only for the exact text `UNLOCK` plus the period name. A wrong phrase is HTTP 409.
-- Refreshed checked hashes on the pages that cite the lock, the ledger routes, and the host.

@@ -199,6 +199,7 @@ public sealed class YearCloseTests : IDisposable
             Assert.Equal(JournalEntryStatus.Posted, entry.Status);
             Assert.Equal(new[] { -40m, 40m }, entry.Postings.Select(p => p.Amount).OrderBy(a => a).ToArray());
             Assert.Equal(11, await db.Periods.CountAsync(p => p.IsLocked));
+            Assert.Equal(1, await db.LedgerAuditRecords.CountAsync(r => r.Action == LedgerAction.PeriodReopened && r.PeriodId == juneId));
         }
     }
 
