@@ -11,6 +11,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "release.yml"
+PACKAGE = ROOT / "OfflineCPA" / "frontend" / "package.json"
+APP_VERSION = ROOT / "OfflineCPA" / "frontend" / "src" / "shared" / "version.ts"
 TAG_ITEM = re.compile(r"""(?m)^[ \t]*-[ \t]+(?:"v\*"|'v\*')[ \t]*$""")
 SHA_PIN = re.compile(r"@[0-9a-f]{40}$")
 OTHER_TRIGGERS = ("pull_request:", "workflow_dispatch:", "schedule:", "workflow_call:", "branches:")
@@ -72,6 +74,15 @@ def self_test(good: str) -> int:
     return 0
 
 
+def version_problem() -> str | None:
+    """The Settings screen and the release workflow must read the same string."""
+    package = re.search(r'"version"\s*:\s*"([^"]+)"', PACKAGE.read_text(encoding="utf-8"))
+    shown = re.search(r"APP_VERSION\s*=\s*['\"]([^'\"]+)['\"]", APP_VERSION.read_text(encoding="utf-8"))
+    if package is None or shown is None or package.group(1) != shown.group(1):
+        return "version"
+    return None
+
+
 def main() -> int:
     if not WORKFLOW.is_file():
         print("tag-filter")
@@ -81,6 +92,9 @@ def main() -> int:
     if len(sys.argv) > 1 and sys.argv[1] == "--self-test":
         return self_test(text)
     found = problems(text)
+    mismatch = version_problem()
+    if mismatch:
+        found.append(mismatch)
     if found:
         print("release workflow check failed:", ", ".join(found))
         return 1

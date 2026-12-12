@@ -41,6 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: python3 .agent/scripts/wiki_lint.py
+      - run: python3 .agent/scripts/check_release_workflow.py
 
   windows:
     runs-on: windows-latest

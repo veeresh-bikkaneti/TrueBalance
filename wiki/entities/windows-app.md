@@ -8,7 +8,7 @@ checked:
   OfflineCPA/src/Backend/Security/LaunchToken.cs: 4b321fb3e9fca2c1104820546941ed8d470b128e
   docs/trust.md: 6994d16825882585cbf7a5e1dafd5cd69aff2f0b
   .github/workflows/release.yml: 50aece5aa0986cbe20c1294d96ff846c6dfa79df
-  .agent/scripts/check_release_workflow.py: 2907f626fb7ea8ff8dae51e9555def0110cf7af2
+  .agent/scripts/check_release_workflow.py: a195dad7d37eb712ab3fdf76f076d68ea6cdc8a7
 ---
 # Windows app
 
