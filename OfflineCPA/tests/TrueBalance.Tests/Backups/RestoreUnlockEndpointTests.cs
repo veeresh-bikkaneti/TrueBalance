@@ -29,6 +29,7 @@ namespace TrueBalance.Tests.Backups;
 /// <summary>Fix round 2, through the HTTP endpoints: UNLOCK returns 409 until the exact period
 /// names are typed, and while a rollback-incomplete journal exists the vault status reports it and
 /// setup (vault and books) is refused. All data is fake.</summary>
+[Collection("BackupSwapSeams")] // confirm goes through the same static swap seams as the other restore tests
 public sealed class RestoreUnlockEndpointTests : IDisposable
 {
     private const string Passphrase = "fake passphrase for tests";
