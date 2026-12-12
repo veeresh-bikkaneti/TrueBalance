@@ -57,6 +57,11 @@ public sealed class DesktopStoreTests : IDisposable
     [Fact]
     public async Task A_postgres_connection_string_still_opens_the_encrypted_sqlite_store()
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            return; // Desktop mode's fingerprint key uses DPAPI. The Windows job runs this test.
+        }
+
         var data = Path.Combine(_root, "data");
         var screens = Path.Combine(_root, "screens");
         Directory.CreateDirectory(screens);
