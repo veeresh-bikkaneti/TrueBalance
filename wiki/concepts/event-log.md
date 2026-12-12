@@ -6,7 +6,7 @@ checked:
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: b22e076ae304800c3a021057a29752f9db8872b7
   OfflineCPA/src/Domain/Entities/Period.cs: 8fc4aa4ef88e8a3704f79f9eff1d8523f9745f9e
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 3e5ac9763a18654e7ad57e6d491ac95a3fd71fba
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 12c66e0e29672e09b7df251ef82e75b1663e5bdd
   OfflineCPA/src/Application/Ledger/DomainEventDispatcher.cs: 6640b6e7da0cc94da495a04acc1ca2af7e26a78b
   OfflineCPA/src/Domain/Entities/LedgerAuditRecord.cs: a364845a8971c0d605ea46a778e09261d8f282a4
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: ee70bae97edc36995c7c65f926921d23091064b8
