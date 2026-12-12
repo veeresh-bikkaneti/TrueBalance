@@ -71,7 +71,7 @@ button{font:inherit;color:inherit}
 .rail a svg{width:17px;height:17px;flex:none}
 .rail a[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
 .rail .badge{margin-left:auto;font-size:.7rem;font-weight:600;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:1px 7px}
-.rail .grp{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:14px 10px 4px}
+.rail .grp{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:8px 8px 1px}
 .canvas{padding:20px 22px 0;display:grid;grid-template-rows:auto auto 1fr auto;gap:16px;min-width:0}
 @media (max-width:520px){.canvas{padding:16px 12px 0}}
 
@@ -308,6 +308,22 @@ label.field input,label.field textarea,label.field select{font:inherit;font-weig
 .states{display:grid;gap:8px}
 .states h2{font-family:var(--display);font-size:1.25rem;font-weight:600;margin:0}
 
+
+.win{height:900px;min-height:0;grid-template-rows:auto minmax(0,1fr)}
+.body{min-height:0}
+.rail{padding:6px 8px;gap:0;overflow:auto}
+.rail a{gap:8px;padding:2px 8px;font-size:.8rem;line-height:1.3}
+.rail a svg{width:15px;height:15px}
+button.grp{display:flex;align-items:center;gap:6px;width:100%;padding:8px 8px 1px;margin:0;border:0;background:transparent;font:inherit;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);cursor:pointer;text-align:left}
+button.grp::before{content:"";width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--muted)}
+button.grp[aria-expanded="false"]::before{border:0;border-top:4px solid transparent;border-bottom:4px solid transparent;border-left:5px solid var(--muted)}
+.rail a.folded{display:none}
+label.tick{display:flex;flex-direction:row;align-items:center;gap:8px;width:max-content;margin:0;padding:0;border:0;background:transparent;font-weight:500;color:var(--ink);border-radius:0}
+label.tick input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+button.btn:disabled,button.btn[disabled]{opacity:.55;cursor:not-allowed;background:var(--surface);color:var(--ink);border:1px solid var(--line2);border-radius:9px;filter:none}
+button.btn.primary:disabled,button.btn.primary[disabled]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.sheet th.num,.sheet td.num,.grid th.num,.grid td.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+.months li.later{background:var(--surface2)}
 </style>
 <div class="page">
   <div class="review-bar">
@@ -329,23 +345,22 @@ label.field input,label.field textarea,label.field select{font:inherit;font-weig
       <nav class="rail" aria-label="Books">
         <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7v9H5z"/></svg>Home</a>
         <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></svg>Paper inbox</a>
-        <a href="#" data-nav="sort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h10M4 18h6"/></svg>Sort and post<span class="badge">3</span></a>
+        <a href="#" data-nav="sort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h10M4 18h6"/></svg>Sort and post<span class="badge">5</span></a>
         <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M3 17V9l3-4h8l4 4h3v8"/></svg>Mileage log</a>
         <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Expenses</a>
         <a href="#" data-nav="v1099"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11h5M18.5 8.5v5"/></svg>Vendors</a>
-        <span class="grp">Books</span>
+        <button type="button" class="grp" aria-expanded="true">Books</button>
         <a href="#" data-nav="accounts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 4v13"/></svg>Accounts</a>
         <a href="#" data-nav="register"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v14H4z"/><path d="M4 10h16M9 10v9"/></svg>Register</a>
         <a href="#" data-nav="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h11l5 5v11H4z"/><path d="M15 4v5h5M8 13h8M8 17h5"/></svg>Journal entry</a>
         <a href="#" data-nav="opening"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Opening balances</a>
         <a href="#" data-nav="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg>Add account</a>
-        <span class="grp">Reports</span>
+        <button type="button" class="grp" aria-expanded="true">Reports</button>
         <a href="#" data-nav="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</a>
         <a href="#" data-nav="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M9 15l2 2 4-4"/></svg>Close the year</a>
-        <a href="#" data-nav="ten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l5 5v13H6z"/><path d="M15 3v5h5M9 13h6M9 17h4"/></svg>1099 summary</a>
-        <a href="#" data-nav="basis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M8 15v-4M12 15V8M16 15v-6"/></svg>Accounting basis</a>
+        <a href="#" data-nav="basis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M8 21h8M4 8h16"/><path d="M7 8 4.5 14h5L7 8M17 8l-2.5 6h5L17 8"/></svg>Accounting basis</a>
         <a href="#" data-nav="audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Audit log</a>
-        <span class="grp">Setup</span>
+        <button type="button" class="grp" aria-expanded="true">Setup</button>
         <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M9 5v14"/></svg>Templates</a>
         <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>Lock and privacy</a>
         <a href="#" data-nav="net"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</a>
@@ -353,78 +368,78 @@ label.field input,label.field textarea,label.field select{font:inherit;font-weig
       <main class="canvas" style="grid-template-rows:auto 1fr">
 
         <section class="view on" id="v-accounts">
-          <div class="ph"><div><h2>Accounts</h2><p>Sample books opened 2026-01-01. Balances are positive in the normal direction for that type. Hidden accounts stay out until you ask for them.</p></div></div>
-          <label class="check"><input type="checkbox" id="show-hidden"> Show hidden accounts</label>
+          <div class="ph"><div><h2>Accounts</h2><p>Sample books opened Jan 1. Balances are positive in the normal direction for that type. Hidden accounts stay out until you ask for them. Card A includes Jan 6 supplies $42.18 (JE-1002) and Jan 18 meals $18.40 (JE-1008). Those rows are not on the Checking register.</p></div></div>
+          <label class="tick"><input type="checkbox" id="show-hidden"> Show hidden accounts</label>
           <div class="grid"><table>
             <thead><tr><th>Code</th><th>Name</th><th class="num">Balance</th><th>Notes</th></tr></thead>
             <tbody>
               <tr class="total"><td colspan="4">Asset</td></tr>
-              <tr><td class="mono">1000</td><td>Cash on hand <span class="pill info">Built in</span></td><td class="num">620.00</td><td>Cannot delete</td></tr>
-              <tr><td class="mono">1010</td><td>Checking <span class="pill info">Built in</span></td><td class="num">8,500.00</td><td>Cannot delete</td></tr>
-              <tr><td class="mono">1500</td><td>Equipment</td><td class="num">2,400.00</td><td></td></tr>
-              <tr><td class="mono">1510</td><td>Accumulated depreciation</td><td class="num">0.00</td><td>Contra asset</td></tr>
-              <tr class="is-hidden"><td class="mono">1999</td><td>Suspense <span class="pill">Hidden</span></td><td class="num">0.00</td><td>Hidden</td></tr>
-              <tr class="total"><td></td><td>Asset total</td><td class="num">11,520.00</td><td></td></tr>
+              <tr><td class="mono">1000</td><td>Cash on hand <span class="pill info">Built in</span></td><td class="num">$620.00</td><td>Cannot delete</td></tr>
+              <tr><td class="mono">1010</td><td>Checking <span class="pill info">Built in</span></td><td class="num">$8,500.00</td><td>Cannot delete</td></tr>
+              <tr><td class="mono">1500</td><td>Equipment</td><td class="num">$2,400.00</td><td></td></tr>
+              <tr><td class="mono">1510</td><td>Accumulated depreciation</td><td class="num">$0.00</td><td>Contra asset</td></tr>
+              <tr class="is-hidden"><td class="mono">1999</td><td>Suspense <span class="pill">Hidden</span></td><td class="num">$0.00</td><td>Hidden</td></tr>
+              <tr class="total"><td></td><td>Asset total</td><td class="num">$11,520.00</td><td></td></tr>
               <tr class="total"><td colspan="4">Liability</td></tr>
-              <tr><td class="mono">2000</td><td>Card A</td><td class="num">500.58</td><td></td></tr>
-              <tr><td class="mono">2010</td><td>Card B</td><td class="num">215.50</td><td></td></tr>
-              <tr><td class="mono">2100</td><td>Loan</td><td class="num">3,000.00</td><td></td></tr>
-              <tr><td class="mono">2300</td><td>Federal withholding</td><td class="num">0.00</td><td>Payroll draft not posted</td></tr>
-              <tr><td class="mono">2310</td><td>State withholding</td><td class="num">0.00</td><td>Payroll draft not posted</td></tr>
-              <tr><td class="mono">2320</td><td>Social security</td><td class="num">0.00</td><td>Payroll draft not posted</td></tr>
-              <tr><td class="mono">2330</td><td>Medicare</td><td class="num">0.00</td><td>Payroll draft not posted</td></tr>
-              <tr><td class="mono">2340</td><td>Unemployment</td><td class="num">0.00</td><td>Payroll draft not posted</td></tr>
-              <tr class="total"><td></td><td>Liability total</td><td class="num">3,716.08</td><td></td></tr>
+              <tr><td class="mono">2000</td><td>Card A</td><td class="num">$500.58</td><td></td></tr>
+              <tr><td class="mono">2010</td><td>Card B</td><td class="num">$215.50</td><td></td></tr>
+              <tr><td class="mono">2100</td><td>Loan</td><td class="num">$3,000.00</td><td></td></tr>
+              <tr><td class="mono">2300</td><td>Federal withholding</td><td class="num">$0.00</td><td>Payroll draft not posted</td></tr>
+              <tr><td class="mono">2310</td><td>State withholding</td><td class="num">$0.00</td><td>Payroll draft not posted</td></tr>
+              <tr><td class="mono">2320</td><td>Social security</td><td class="num">$0.00</td><td>Payroll draft not posted</td></tr>
+              <tr><td class="mono">2330</td><td>Medicare</td><td class="num">$0.00</td><td>Payroll draft not posted</td></tr>
+              <tr><td class="mono">2340</td><td>Unemployment</td><td class="num">$0.00</td><td>Payroll draft not posted</td></tr>
+              <tr class="total"><td></td><td>Liability total</td><td class="num">$3,716.08</td><td></td></tr>
               <tr class="total"><td colspan="4">Equity</td></tr>
-              <tr><td class="mono">3000</td><td>Opening balance equity <span class="pill info">Built in</span></td><td class="num">7,414.50</td><td>Cannot delete</td></tr>
-              <tr><td class="mono">3100</td><td>Owner's equity</td><td class="num">1,000.00</td><td></td></tr>
-              <tr><td class="mono">3200</td><td>Retained earnings <span class="pill info">Built in</span></td><td class="num">0.00</td><td>Cannot delete</td></tr>
-              <tr class="total"><td></td><td>Equity total</td><td class="num">8,414.50</td><td></td></tr>
+              <tr><td class="mono">3000</td><td>Opening balance equity <span class="pill info">Built in</span></td><td class="num">$7,414.50</td><td>Cannot delete</td></tr>
+              <tr><td class="mono">3100</td><td>Owner's equity</td><td class="num">$1,000.00</td><td></td></tr>
+              <tr><td class="mono">3200</td><td>Retained earnings <span class="pill info">Built in</span></td><td class="num">$0.00</td><td>Cannot delete</td></tr>
+              <tr class="total"><td></td><td>Equity total</td><td class="num">$8,414.50</td><td></td></tr>
               <tr class="total"><td colspan="4">Income</td></tr>
-              <tr><td class="mono">4000</td><td>Sales</td><td class="num">250.00</td><td></td></tr>
-              <tr class="total"><td></td><td>Income total</td><td class="num">250.00</td><td></td></tr>
+              <tr><td class="mono">4000</td><td>Sales</td><td class="num">$250.00</td><td></td></tr>
+              <tr class="total"><td></td><td>Income total</td><td class="num">$250.00</td><td></td></tr>
               <tr class="total"><td colspan="4">Expense</td></tr>
-              <tr><td class="mono">5000</td><td>Supplies</td><td class="num">42.18</td><td></td></tr>
-              <tr><td class="mono">5100</td><td>Meals</td><td class="num">18.40</td><td></td></tr>
-              <tr><td class="mono">5200</td><td>Rent</td><td class="num">800.00</td><td></td></tr>
-              <tr><td class="mono">5300</td><td>Wages</td><td class="num">0.00</td><td>Payroll draft not posted</td></tr>
-              <tr><td class="mono">5310</td><td>Employer payroll tax</td><td class="num">0.00</td><td>Payroll draft not posted</td></tr>
-              <tr><td class="mono">5400</td><td>Depreciation expense</td><td class="num">0.00</td><td></td></tr>
-              <tr class="is-hidden"><td class="mono">5999</td><td>Rounding <span class="pill">Hidden</span></td><td class="num">0.00</td><td>Hidden</td></tr>
-              <tr class="total"><td></td><td>Expense total</td><td class="num">860.58</td><td></td></tr>
+              <tr><td class="mono">5000</td><td>Supplies</td><td class="num">$42.18</td><td></td></tr>
+              <tr><td class="mono">5100</td><td>Meals</td><td class="num">$18.40</td><td></td></tr>
+              <tr><td class="mono">5200</td><td>Rent</td><td class="num">$800.00</td><td></td></tr>
+              <tr><td class="mono">5300</td><td>Wages</td><td class="num">$0.00</td><td>Payroll draft not posted</td></tr>
+              <tr><td class="mono">5310</td><td>Employer payroll tax</td><td class="num">$0.00</td><td>Payroll draft not posted</td></tr>
+              <tr><td class="mono">5400</td><td>Depreciation expense</td><td class="num">$0.00</td><td></td></tr>
+              <tr class="is-hidden"><td class="mono">5999</td><td>Rounding <span class="pill">Hidden</span></td><td class="num">$0.00</td><td>Hidden</td></tr>
+              <tr class="total"><td></td><td>Expense total</td><td class="num">$860.58</td><td></td></tr>
             </tbody>
           </table></div>
-          <p class="matchbanner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12l5 5L20 7"/></svg><span>Assets 11,520.00 minus liabilities 3,716.08 minus equity 8,414.50 minus income 250.00 plus expenses 860.58. <b>Difference 0.00</b></span></p>
+          <p class="matchbanner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12l5 5L20 7"/></svg><span>Assets $11,520.00 minus liabilities $3,716.08 minus equity $8,414.50 minus income $250.00 plus expenses $860.58. <b>Difference $0.00</b></span></p>
         </section>
 
         <section class="view" id="v-register">
-          <div class="ph"><div><h2>Register · Checking 1010</h2><p>Opening balance on 2025-12-31, from the opening entry, is 8,450.00. The running balance starts there. Use Reverse on a posted row. The new entry links back to that row.</p></div></div>
-          <p class="matchbanner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12l5 5L20 7"/></svg><span>Opening balance <b>8,450.00</b></span></p>
+          <div class="ph"><div><h2>Register · Checking 1010</h2><p>Opening balance on Dec 31, from the opening entry, is $8,450.00. The running balance starts there. Use Reverse on a posted row. The new entry links back to that row.</p></div></div>
+          <p class="matchbanner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12l5 5L20 7"/></svg><span>Opening balance <b>$8,450.00</b></span></p>
           <div class="grid"><table>
             <thead><tr><th>Date</th><th>Reference</th><th>Payee or memo</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th><th></th></tr></thead>
             <tbody>
-              <tr><td class="mono">2026-01-03</td><td class="mono">JE-1001</td><td>Owner · contribution</td><td class="num">1,000.00</td><td class="num"></td><td class="num">9,450.00</td><td></td></tr>
-              <tr><td class="mono">2026-01-08</td><td class="mono">JE-1003</td><td>Sample Goods · sale</td><td class="num">250.00</td><td class="num"></td><td class="num">9,700.00</td><td></td></tr>
-              <tr><td class="mono">2026-01-10</td><td class="mono">JE-1004</td><td><span class="pill ok">Matched transfer</span> to Cash on hand</td><td class="num"></td><td class="num">200.00</td><td class="num">9,500.00</td><td></td></tr>
-              <tr><td class="mono">2026-01-12</td><td class="mono">JE-1005</td><td>Rent</td><td class="num"></td><td class="num">800.00</td><td class="num">8,700.00</td><td><button class="btn sm" type="button">Reverse</button></td></tr>
-              <tr><td class="mono">2026-01-14</td><td class="mono">JE-1006</td><td>City Market · supplies · reversed by JE-1006R</td><td class="num"></td><td class="num">35.00</td><td class="num">8,665.00</td><td><span class="pill warn">Reversed</span></td></tr>
-              <tr><td class="mono">2026-01-16</td><td class="mono">JE-1006R</td><td>Reversal of JE-1006 · wrong account</td><td class="num">35.00</td><td class="num"></td><td class="num">8,700.00</td><td><span class="pill info">Links to JE-1006</span></td></tr>
-              <tr><td class="mono">2026-01-20</td><td class="mono">JE-1007</td><td>Payment to Card A</td><td class="num"></td><td class="num">200.00</td><td class="num">8,500.00</td><td><button class="btn sm" type="button">Reverse</button></td></tr>
+              <tr><td class="mono">Jan 3</td><td class="mono">JE-1001</td><td>Owner · contribution</td><td class="num">$1,000.00</td><td class="num"></td><td class="num">$9,450.00</td><td></td></tr>
+              <tr><td class="mono">Jan 8</td><td class="mono">JE-1003</td><td>Sample Goods · sale</td><td class="num">$250.00</td><td class="num"></td><td class="num">$9,700.00</td><td></td></tr>
+              <tr><td class="mono">Jan 10</td><td class="mono">JE-1004</td><td><span class="pill ok">Matched transfer</span> to Cash on hand</td><td class="num"></td><td class="num">$200.00</td><td class="num">$9,500.00</td><td></td></tr>
+              <tr><td class="mono">Jan 12</td><td class="mono">JE-1005</td><td>Rent</td><td class="num"></td><td class="num">$800.00</td><td class="num">$8,700.00</td><td><button class="btn sm" type="button">Reverse</button></td></tr>
+              <tr><td class="mono">Jan 14</td><td class="mono">JE-1006</td><td>City Market · supplies · reversed by JE-1006R</td><td class="num"></td><td class="num">$35.00</td><td class="num">$8,665.00</td><td><span class="pill warn">Reversed</span></td></tr>
+              <tr><td class="mono">Jan 16</td><td class="mono">JE-1006R</td><td>Reversal of JE-1006 · wrong account</td><td class="num">$35.00</td><td class="num"></td><td class="num">$8,700.00</td><td><span class="pill info">Links to JE-1006</span></td></tr>
+              <tr><td class="mono">Jan 20</td><td class="mono">JE-1007</td><td>Payment to Card A</td><td class="num"></td><td class="num">$200.00</td><td class="num">$8,500.00</td><td><button class="btn sm" type="button">Reverse</button></td></tr>
             </tbody>
           </table></div>
           <div class="panel" id="rev-box">
             <header><h3>Reverse JE-1005</h3><span class="pill warn">Reason required</span></header>
             <div class="pb">
-              <p class="note">Posted rent on 2026-01-12. 5200 Rent debit 800.00, 1010 Checking credit 800.00. Source: Rent notice. The original stays. The new entry links back to it.</p>
+              <p class="note">Posted rent on Jan 12. 5200 Rent debit $800.00, 1010 Checking credit $800.00. Source: Rent notice. The original stays. The new entry links back to it.</p>
               <label class="f">Reason<textarea placeholder="Why this entry should be reversed"></textarea></label>
               <div class="actionbar" style="position:static;border:0;padding:0"><span class="note">Type a reason. Reverse stays off until that box has text.</span><button class="btn primary" type="button" disabled>Reverse</button></div>
             </div>
           </div>
-          <p class="note">Ending balance 8,500.00 matches the Checking account. JE-1006R is already posted and stays linked to JE-1006.</p>
+          <p class="note">Ending balance $8,500.00 matches the Checking account. JE-1006R is already posted and stays linked to JE-1006.</p>
         </section>
 
         <section class="view" id="v-journal">
-          <div class="ph"><div><h2>Journal entry</h2><p>Pick a template. The difference has to reach 0.00 before Post turns on. The payroll draft is not in the register.</p></div>
+          <div class="ph"><div><h2>Journal entry</h2><p>Pick a template. The difference has to reach $0.00 before Post turns on. The payroll draft is not in the register.</p></div>
             <div class="switch" role="group" aria-label="Templates">
               <button type="button" data-goto="blank" data-group="tpl" aria-current="false">Blank</button>
               <button type="button" data-goto="payroll" data-group="tpl" aria-current="page">Payroll</button>
@@ -434,115 +449,115 @@ label.field input,label.field textarea,label.field select{font:inherit;font-weig
           </div>
           <div class="tpl" data-panel="tpl" data-id="blank">
             <div class="opts">
-              <label class="f">Date<input type="date" value="2026-01-28"></label>
+              <label class="f">Date<input type="text" value="Jan 28"></label>
               <label class="f">Reference<input value="JE-1011"></label>
               <label class="f">Source document<input value="" placeholder="None yet"></label>
             </div>
             <div class="grid"><table>
               <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr></thead>
               <tbody>
-                <tr><td>Not chosen</td><td class="num">25.00</td><td class="num"></td><td></td></tr>
+                <tr><td>Not chosen</td><td class="num">$25.00</td><td class="num"></td><td></td></tr>
                 <tr><td>Not chosen</td><td class="num"></td><td class="num"></td><td></td></tr>
               </tbody>
             </table></div>
-            <div class="actionbar" style="position:static"><span class="note">Debits 25.00 · Credits 0.00 · Difference 25.00. Post stays off until the difference is 0.00.</span><button class="btn primary" type="button" disabled>Post</button></div>
+            <div class="actionbar" style="position:static"><span class="note">Debits $25.00 · Credits $0.00 · Difference $25.00. Post stays off until the difference is $0.00.</span><button class="btn primary" type="button" disabled>Post</button></div>
           </div>
           <div class="tpl on" data-panel="tpl" data-id="payroll">
             <div class="opts">
-              <label class="f">Date<input type="date" value="2026-01-31"></label>
+              <label class="f">Date<input type="text" value="Jan 31"></label>
               <label class="f">Reference<input value="JE-1010"></label>
               <label class="f">Source document<input value="Pay stub, period 01"></label>
             </div>
             <div class="grid"><table>
               <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr></thead>
               <tbody>
-                <tr><td>5300 Wages</td><td class="num">1,200.00</td><td class="num"></td><td>Gross wages</td></tr>
-                <tr><td>2300 Federal withholding</td><td class="num"></td><td class="num">90.00</td><td>Federal withholding</td></tr>
-                <tr><td>2310 State withholding</td><td class="num"></td><td class="num">36.00</td><td>State withholding</td></tr>
-                <tr><td>2320 Social security</td><td class="num"></td><td class="num">74.40</td><td>Social security withholding</td></tr>
-                <tr><td>2330 Medicare</td><td class="num"></td><td class="num">17.40</td><td>Medicare withholding</td></tr>
-                <tr><td>1010 Checking</td><td class="num"></td><td class="num">982.20</td><td>Net pay</td></tr>
-                <tr><td>5310 Employer payroll tax</td><td class="num">74.40</td><td class="num"></td><td>Employer social security</td></tr>
-                <tr><td>2320 Social security</td><td class="num"></td><td class="num">74.40</td><td>Employer social security</td></tr>
-                <tr><td>5310 Employer payroll tax</td><td class="num">17.40</td><td class="num"></td><td>Employer Medicare</td></tr>
-                <tr><td>2330 Medicare</td><td class="num"></td><td class="num">17.40</td><td>Employer Medicare</td></tr>
-                <tr><td>5310 Employer payroll tax</td><td class="num">12.00</td><td class="num"></td><td>Employer unemployment</td></tr>
-                <tr><td>2340 Unemployment</td><td class="num"></td><td class="num">12.00</td><td>Employer unemployment</td></tr>
+                <tr><td>5300 Wages</td><td class="num">$1,200.00</td><td class="num"></td><td>Gross wages</td></tr>
+                <tr><td>2300 Federal withholding</td><td class="num"></td><td class="num">$90.00</td><td>Federal withholding</td></tr>
+                <tr><td>2310 State withholding</td><td class="num"></td><td class="num">$36.00</td><td>State withholding</td></tr>
+                <tr><td>2320 Social security</td><td class="num"></td><td class="num">$74.40</td><td>Social security withholding</td></tr>
+                <tr><td>2330 Medicare</td><td class="num"></td><td class="num">$17.40</td><td>Medicare withholding</td></tr>
+                <tr><td>1010 Checking</td><td class="num"></td><td class="num">$982.20</td><td>Net pay</td></tr>
+                <tr><td>5310 Employer payroll tax</td><td class="num">$74.40</td><td class="num"></td><td>Employer social security</td></tr>
+                <tr><td>2320 Social security</td><td class="num"></td><td class="num">$74.40</td><td>Employer social security</td></tr>
+                <tr><td>5310 Employer payroll tax</td><td class="num">$17.40</td><td class="num"></td><td>Employer Medicare</td></tr>
+                <tr><td>2330 Medicare</td><td class="num"></td><td class="num">$17.40</td><td>Employer Medicare</td></tr>
+                <tr><td>5310 Employer payroll tax</td><td class="num">$12.00</td><td class="num"></td><td>Employer unemployment</td></tr>
+                <tr><td>2340 Unemployment</td><td class="num"></td><td class="num">$12.00</td><td>Employer unemployment</td></tr>
               </tbody>
             </table></div>
             <p class="callout">TrueBalance records the amounts you enter. It does not compute withholding or file payroll forms.</p>
-            <div class="actionbar" style="position:static"><span class="note">Debits 1,303.80 · Credits 1,303.80 · Difference 0.00</span><button class="btn primary" type="button">Post</button></div>
+            <div class="actionbar" style="position:static"><span class="note">Debits $1,303.80 · Credits $1,303.80 · Difference $0.00</span><button class="btn primary" type="button">Post</button></div>
           </div>
           <div class="tpl" data-panel="tpl" data-id="owner">
             <div class="opts">
-              <label class="f">Date<input type="date" value="2026-01-31"></label>
+              <label class="f">Date<input type="text" value="Jan 31"></label>
               <label class="f">Reference<input value="JE-1012"></label>
               <label class="f">Source document<input value="Owner deposit slip"></label>
             </div>
             <div class="grid"><table>
               <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr></thead>
               <tbody>
-                <tr><td>1010 Checking</td><td class="num">500.00</td><td class="num"></td><td>Owner contribution</td></tr>
-                <tr><td>3100 Owner's equity</td><td class="num"></td><td class="num">500.00</td><td>Owner contribution</td></tr>
+                <tr><td>1010 Checking</td><td class="num">$500.00</td><td class="num"></td><td>Owner contribution</td></tr>
+                <tr><td>3100 Owner's equity</td><td class="num"></td><td class="num">$500.00</td><td>Owner contribution</td></tr>
               </tbody>
             </table></div>
-            <p class="note">Template only. The 1,000.00 already in the register is a different posted entry.</p>
-            <div class="actionbar" style="position:static"><span class="note">Debits 500.00 · Credits 500.00 · Difference 0.00</span><button class="btn primary" type="button">Post</button></div>
+            <p class="note">Template only. The $1,000.00 already in the register is a different posted entry.</p>
+            <div class="actionbar" style="position:static"><span class="note">Debits $500.00 · Credits $500.00 · Difference $0.00</span><button class="btn primary" type="button">Post</button></div>
           </div>
           <div class="tpl" data-panel="tpl" data-id="depreciation">
             <div class="opts">
-              <label class="f">Date<input type="date" value="2026-01-31"></label>
+              <label class="f">Date<input type="text" value="Jan 31"></label>
               <label class="f">Reference<input value="JE-1013"></label>
               <label class="f">Source document<input value="Depreciation schedule"></label>
             </div>
             <div class="grid"><table>
               <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr></thead>
               <tbody>
-                <tr><td>5400 Depreciation expense</td><td class="num">40.00</td><td class="num"></td><td>Monthly depreciation</td></tr>
-                <tr><td>1510 Accumulated depreciation</td><td class="num"></td><td class="num">40.00</td><td>Monthly depreciation</td></tr>
+                <tr><td>5400 Depreciation expense</td><td class="num">$40.00</td><td class="num"></td><td>Monthly depreciation</td></tr>
+                <tr><td>1510 Accumulated depreciation</td><td class="num"></td><td class="num">$40.00</td><td>Monthly depreciation</td></tr>
               </tbody>
             </table></div>
-            <div class="actionbar" style="position:static"><span class="note">Debits 40.00 · Credits 40.00 · Difference 0.00</span><button class="btn primary" type="button">Post</button></div>
+            <div class="actionbar" style="position:static"><span class="note">Debits $40.00 · Credits $40.00 · Difference $0.00</span><button class="btn primary" type="button">Post</button></div>
           </div>
         </section>
 
         <section class="view" id="v-opening">
-          <div class="ph"><div><h2>Opening balances</h2><p>Books start 2026-01-01. One journal entry is dated the day before, against Opening balance equity. Running it again reverses the earlier opening entry first.</p></div></div>
+          <div class="ph"><div><h2>Opening balances</h2><p>Books start Jan 1. One journal entry is dated the day before, against Opening balance equity. Running it again reverses the earlier opening entry first.</p></div></div>
           <div class="opts">
-            <label class="f">Start date<input type="date" value="2026-01-01" readonly></label>
-            <label class="f">Entry date<input type="date" value="2025-12-31" readonly></label>
+            <label class="f">Start date<input type="text" value="Jan 1" readonly></label>
+            <label class="f">Entry date<input type="text" value="Dec 31" readonly></label>
             <label class="f">Reference<input value="JE-OB" readonly></label>
           </div>
           <div class="cols">
             <div class="grid"><table>
               <thead><tr><th>Item</th><th class="num">Amount</th></tr></thead>
               <tbody>
-                <tr><td>Cash on hand</td><td class="num">420.00</td></tr>
-                <tr><td>Checking (cash)</td><td class="num">8,450.00</td></tr>
-                <tr class="total"><td>Cash total</td><td class="num">8,870.00</td></tr>
-                <tr><td>Card A</td><td class="num">640.00</td></tr>
-                <tr><td>Card B</td><td class="num">215.50</td></tr>
-                <tr><td>Loans</td><td class="num">3,000.00</td></tr>
-                <tr><td>Other assets · Equipment</td><td class="num">2,400.00</td></tr>
-                <tr><td>Other liabilities</td><td class="num">0.00</td></tr>
-                <tr class="total"><td>Equity · Opening balance equity</td><td class="num">7,414.50</td></tr>
+                <tr><td>Cash on hand</td><td class="num">$420.00</td></tr>
+                <tr><td>Checking (cash)</td><td class="num">$8,450.00</td></tr>
+                <tr class="total"><td>Cash total</td><td class="num">$8,870.00</td></tr>
+                <tr><td>Card A</td><td class="num">$640.00</td></tr>
+                <tr><td>Card B</td><td class="num">$215.50</td></tr>
+                <tr><td>Loans</td><td class="num">$3,000.00</td></tr>
+                <tr><td>Other assets · Equipment</td><td class="num">$2,400.00</td></tr>
+                <tr><td>Other liabilities</td><td class="num">$0.00</td></tr>
+                <tr class="total"><td>Equity · Opening balance equity</td><td class="num">$7,414.50</td></tr>
               </tbody>
             </table></div>
             <div class="grid"><table>
               <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead>
               <tbody>
-                <tr><td>1000 Cash on hand</td><td class="num">420.00</td><td class="num"></td></tr>
-                <tr><td>1010 Checking</td><td class="num">8,450.00</td><td class="num"></td></tr>
-                <tr><td>1500 Equipment</td><td class="num">2,400.00</td><td class="num"></td></tr>
-                <tr><td>2000 Card A</td><td class="num"></td><td class="num">640.00</td></tr>
-                <tr><td>2010 Card B</td><td class="num"></td><td class="num">215.50</td></tr>
-                <tr><td>2100 Loan</td><td class="num"></td><td class="num">3,000.00</td></tr>
-                <tr><td>3000 Opening balance equity</td><td class="num"></td><td class="num">7,414.50</td></tr>
+                <tr><td>1000 Cash on hand</td><td class="num">$420.00</td><td class="num"></td></tr>
+                <tr><td>1010 Checking</td><td class="num">$8,450.00</td><td class="num"></td></tr>
+                <tr><td>1500 Equipment</td><td class="num">$2,400.00</td><td class="num"></td></tr>
+                <tr><td>2000 Card A</td><td class="num"></td><td class="num">$640.00</td></tr>
+                <tr><td>2010 Card B</td><td class="num"></td><td class="num">$215.50</td></tr>
+                <tr><td>2100 Loan</td><td class="num"></td><td class="num">$3,000.00</td></tr>
+                <tr><td>3000 Opening balance equity</td><td class="num"></td><td class="num">$7,414.50</td></tr>
               </tbody>
             </table></div>
           </div>
-          <p class="matchbanner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12l5 5L20 7"/></svg><span>Debits 11,270.00 · Credits 11,270.00 · <b>Difference 0.00</b></span></p>
-          <p class="flag-warn">Run this again and TrueBalance reverses JE-OB, dated 2025-12-31, before it posts the new opening entry.</p>
+          <p class="matchbanner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12l5 5L20 7"/></svg><span>Debits $11,270.00 · Credits $11,270.00 · <b>Difference $0.00</b></span></p>
+          <p class="flag-warn">Run this again and TrueBalance reverses JE-OB, dated Dec 31, before it posts the new opening entry.</p>
         </section>
 
         <section class="view" id="v-add">
@@ -562,13 +577,12 @@ label.field input,label.field textarea,label.field select{font:inherit;font-weig
           <div class="ph"><div><h2>Sort and post</h2><p>Pick a category for each line. If a line paid a contractor, pick the vendor too, so the 1099 summary counts it. Some lines also need a split, a matched transfer, or a card account.</p></div></div>
           <div class="grid"><table>
             <thead><tr><th>Date</th><th>Description</th><th class="num">Amount</th><th>Category</th><th>Vendor (for 1099)</th></tr></thead>
-            <tbody>
+                        <tbody>
+              <tr><td class="mono">Jan 22</td><td>City Market</td><td class="num">−$48.00</td><td colspan="2"><span class="pill warn">Split this row</span> Lines are short by $6.00</td></tr>
+              <tr><td class="mono">Jan 25</td><td>City Market</td><td class="num">−$24.16</td><td colspan="2"><span class="pill warn">Business card</span> Which card account?</td></tr>
               <tr><td class="mono">Nov 4</td><td>PRETEND PLUMBING</td><td class="num">−$650.00</td><td><select aria-label="Category"><option>Repairs and maintenance</option></select></td><td><select aria-label="Vendor"><option>Pretend Plumbing</option><option>None</option></select></td></tr>
               <tr><td class="mono">Nov 5</td><td>FLOUR SUPPLIER</td><td class="num">−$212.40</td><td><select aria-label="Category"><option>Cost of goods sold</option></select></td><td><select aria-label="Vendor"><option>None</option></select></td></tr>
               <tr><td class="mono">Nov 7</td><td>CUSTOMER DEPOSIT</td><td class="num">$480.00</td><td><select aria-label="Category"><option>Sales</option></select></td><td class="note">Money in, no vendor</td></tr>
-              <tr><td class="mono">Jan 22</td><td>City Market</td><td class="num">−$48.00</td><td colspan="2"><span class="pill warn">Split this row</span> Lines are short by 6.00</td></tr>
-              <tr><td class="mono">Jan 10</td><td>Transfer to cash</td><td class="num">−$200.00</td><td colspan="2"><span class="pill ok">Matched transfer</span> Checking and Cash on hand</td></tr>
-              <tr><td class="mono">Jan 25</td><td>City Market</td><td class="num">−$24.16</td><td colspan="2"><span class="pill warn">Business card</span> Which card account?</td></tr>
             </tbody>
           </table></div>
           <p class="note">The vendor is suggested only when the payee matches a vendor's name; the person keeps or changes it. Money in never asks for a vendor.</p>
@@ -578,22 +592,22 @@ label.field input,label.field textarea,label.field select{font:inherit;font-weig
             <div class="grid" style="border:0;border-radius:0"><table>
               <thead><tr><th>Category</th><th class="num">Amount</th><th>Memo</th></tr></thead>
               <tbody>
-                <tr><td>5000 Supplies</td><td class="num">30.00</td><td>City Market</td></tr>
-                <tr><td>5100 Meals</td><td class="num">12.00</td><td>City Market</td></tr>
-                <tr class="total"><td>Lines</td><td class="num">42.00</td><td></td></tr>
+                <tr><td>5000 Supplies</td><td class="num">$30.00</td><td>City Market</td></tr>
+                <tr><td>5100 Meals</td><td class="num">$12.00</td><td>City Market</td></tr>
+                <tr class="total"><td>Lines</td><td class="num">$42.00</td><td></td></tr>
               </tbody>
             </table></div>
-            <div class="pb" style="padding-top:0"><p class="note">One charge, several category lines. Row total 48.00. Lines 42.00. Difference 6.00. Post stays off until the lines equal 48.00. This row is not in the account balances.</p>
+            <div class="pb" style="padding-top:0"><p class="note">One charge, several category lines. Row total $48.00. Lines $42.00. Difference $6.00. Post stays off until the lines equal $48.00. This row is not in the account balances.</p>
               <button class="btn" type="button" disabled>Post split</button></div>
           </div>
 
           <div class="panel">
             <header><h3>Matched transfer</h3><span class="pill ok">One entry</span></header>
             <div class="pb">
-              <p class="note">Two of your own accounts. Same amount, opposite sign, two days apart (within 5). Not posted twice.</p>
+              <p class="note">Two of your own accounts. Same amount, opposite sign, one entry on Jan 10. Not posted twice.</p>
               <div class="pair">
-                <div class="choice"><b>1010 Checking</b><span>2026-01-10 · JE-1004 · credit 200.00</span><span class="note">Transfer to Cash on hand</span></div>
-                <div class="choice"><b>1000 Cash on hand</b><span>2026-01-12 · JE-1004 · debit 200.00</span><span class="note">Transfer from Checking</span></div>
+                <div class="choice"><b>1010 Checking</b><span>Jan 10 · JE-1004 · credit $200.00</span><span class="note">Transfer to Cash on hand</span></div>
+                <div class="choice"><b>1000 Cash on hand</b><span>Jan 10 · JE-1004 · debit $200.00</span><span class="note">Transfer from Checking</span></div>
               </div>
               <button class="btn sm" type="button">Unmatch</button>
             </div>
@@ -602,14 +616,35 @@ label.field input,label.field textarea,label.field select{font:inherit;font-weig
           <div class="panel">
             <header><h3>Business card</h3><span class="pill warn">Choose a card</span></header>
             <div class="pb">
-              <p class="note">2026-01-25 · City Market · 24.16. Which card account should hold it? Card A and Card B stay apart. Nothing is posted until you choose.</p>
+              <p class="note">Jan 25 · City Market · $24.16. Which card account should hold it? Card A and Card B stay apart. Nothing is posted until you choose.</p>
               <div class="kinds">
                 <label class="kind"><input type="radio" name="which-card"><span><b>Card A</b><small>2000</small></span></label>
                 <label class="kind"><input type="radio" name="which-card"><span><b>Card B</b><small>2010</small></span></label>
               </div>
             </div>
           </div>
-          <div class="actionbar"><span class="note">3 lines ready. The split and the card charge wait.</span><div class="grow"><button class="btn primary" type="button">Post 3 lines</button></div></div>
+          <div class="actionbar"><span class="note">5 lines waiting. 3 are ready to post. The split and the card charge wait.</span><div class="grow"><button class="btn primary" type="button">Post 3 lines</button></div></div>
+        </section>
+
+
+        <section class="view" id="v-v1099">
+          <div class="sheet">
+            <div>
+              <h2>Vendors</h2>
+              <p class="lede">Contractors you may need to send a 1099. TrueBalance adds up what you paid each one this year from your posted books.</p>
+            </div>
+            <div class="tabs"><span>List</span><span class="on">1099 summary</span></div>
+            <table class="stack">
+              <thead><tr><th>Vendor</th><th>Tax ID</th><th class="num">Paid in 2026</th><th class="num">Paid by card</th><th>1099</th></tr></thead>
+              <tbody>
+                <tr><td>Pretend Plumbing</td><td class="code">EIN ••-•••4821</td><td class="num">$3,250.00</td><td class="num">$400.00</td><td><span class="pill warn">Needs a 1099</span></td></tr>
+                <tr><td>Sample Design Studio</td><td class="code">SSN •••-••-7710</td><td class="num">$2,000.00</td><td class="num">$0.00</td><td><span class="pill warn">Needs a 1099</span></td></tr>
+                <tr><td>Example Cleaning Co</td><td class="code">Missing</td><td class="num">$1,999.99</td><td class="num">$0.00</td><td><span class="pill">Under the limit</span></td></tr>
+                <tr class="dim"><td>Demo Window Washers</td><td class="code">EIN ••-•••0093</td><td class="num">$0.00</td><td class="num">$1,200.00</td><td><span class="pill">Card only</span></td></tr>
+              </tbody>
+            </table>
+            <p class="note">Card payments are shown but not counted: the card company reports those. A vendor at the limit or above needs a 1099. These contractor totals are not the Supplies, Meals, or Rent lines.</p>
+          </div>
         </section>
 
       </main>
@@ -655,6 +690,18 @@ label.field input,label.field textarea,label.field select{font:inherit;font-weig
       document.querySelectorAll('[data-goto][data-group="'+group+'"]').forEach(function(peer){
         peer.setAttribute('aria-current', peer===b ? 'page' : 'false');
       });
+    });
+  });
+  
+  document.querySelectorAll('button.grp').forEach(function(g){
+    g.addEventListener('click', function(){
+      var open = g.getAttribute('aria-expanded') !== 'false';
+      g.setAttribute('aria-expanded', open ? 'false' : 'true');
+      var n = g.nextElementSibling;
+      while (n && !n.classList.contains('grp')) {
+        if (n.tagName === 'A') n.classList.toggle('folded', open);
+        n = n.nextElementSibling;
+      }
     });
   });
   var start=document.querySelector('.review-bar [data-v][aria-pressed="true"]');
