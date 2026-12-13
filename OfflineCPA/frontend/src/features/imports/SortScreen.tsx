@@ -385,6 +385,10 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
                   <td>
                     {row.description}
                     {duplicate && <div className="imports-dup">Same as the row above?</div>}
+                    {item.label ? <div className="imports-dup">{item.label}</div> : null}
+                    {(item.splitLines?.length ?? 0) > 0 && item.canPost === false ? (
+                      <div className="imports-dup">Split this row</div>
+                    ) : null}
                   </td>
                   <td>
                     {posted ? (categoryName ?? 'Posted') : (

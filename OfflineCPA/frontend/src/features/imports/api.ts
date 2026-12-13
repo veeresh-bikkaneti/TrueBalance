@@ -32,9 +32,19 @@ export interface StagedRow {
   balanceCheckFailed: boolean;
 }
 
+export interface SplitLine {
+  categoryAccountId: string;
+  amount: number;
+  memo?: string | null;
+}
+
 export interface RowEnvelope {
   row: StagedRow;
   suggestedCategoryAccountId: string | null;
+  /** Set by the server when two of your accounts are one transfer. */
+  label?: string | null;
+  splitLines?: SplitLine[];
+  canPost?: boolean;
 }
 
 export interface ProfileColumns {

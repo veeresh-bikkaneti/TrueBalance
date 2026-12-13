@@ -1,0 +1,93 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LedgerScreen } from './LedgerScreen';
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+interface Call {
+  url: string;
+  method: string;
+}
+
+function install(handler: (call: Call) => Response | Promise<Response>) {
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    return handler({ url, method: init?.method ?? 'GET' });
+  }));
+}
+
+const books = {
+  kinds: [],
+  current: { kind: 'sole-proprietor', chartName: 'Books', accountCount: 1, taxYear: 2026, taxFormMap: null },
+};
+
+const checking = {
+  accountId: 'a1', code: '1010', name: 'Checking', type: 'Asset', isActive: true,
+};
+
+describe('LedgerScreen', () => {
+  it('shows a loading state until the books answer', () => {
+    install(() => new Promise(() => undefined));
+    render(<LedgerScreen />);
+    expect(screen.getByText('Loading the books.')).toBeTruthy();
+  });
+
+  it('says the books are empty when the chart has no accounts', async () => {
+    install((call) => {
+      if (call.url === '/api/ledger/accounts') return json([]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<LedgerScreen />);
+    expect(await screen.findByText('Empty books: no accounts yet. Nothing to post.')).toBeTruthy();
+  });
+
+  it('shows an error from the API', async () => {
+    install((call) => {
+      if (call.url.startsWith('/api/ledger/')) return json({ error: 'Could not read the books.' }, 400);
+      return json({ error: 'nope' }, 400);
+    });
+    render(<LedgerScreen />);
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Could not read the books.');
+    expect(alert.textContent).toContain('Error.');
+  });
+
+  it('keeps Post disabled while the journal difference is not $0.00', async () => {
+    install((call) => {
+      if (call.url === '/api/ledger/accounts') return json([checking]);
+      if (call.url === '/api/ledger/balances') return json([{ accountId: 'a1', code: '1010', name: 'Checking', balance: 0 }]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url.includes('/register')) return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Journal entry' }));
+    const post = screen.getByRole('button', { name: 'Post' }) as HTMLButtonElement;
+    expect(post.disabled).toBe(true);
+    expect(screen.getByText(/Difference \$25\.00/)).toBeTruthy();
+    expect(screen.getByText(/Post stays off until the difference is \$0\.00/)).toBeTruthy();
+  });
+
+  it('shows the year on an opening date before the book year', async () => {
+    install((call) => {
+      if (call.url === '/api/ledger/accounts') return json([]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Opening balances' }));
+    const entry = await screen.findByLabelText('Entry date') as HTMLInputElement;
+    expect(entry.type).toBe('text');
+    expect(entry.value).toBe('Dec 31, 2025');
+    expect(screen.getByText(/dated Dec 31, 2025/)).toBeTruthy();
+    expect(document.querySelector('input[type="date"]')).toBeNull();
+    expect(screen.queryByText('2025-12-31')).toBeNull();
+  });
+});
