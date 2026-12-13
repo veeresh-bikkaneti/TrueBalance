@@ -14,7 +14,7 @@ checked:
   OfflineCPA/frontend/package.json: e30a9a2dc93f83fd19b70844f99f7ca514a5c4db
   OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 6532c8db4733b6b26d6b2460cffdaa5c3e92db7b
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 77aa98e36140101cb010a2881cd6c37d6c4e5906
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 33e349fb1cbd96f500de55a0fb392b4f8ad32a71
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
 ---
 # Frontend shell

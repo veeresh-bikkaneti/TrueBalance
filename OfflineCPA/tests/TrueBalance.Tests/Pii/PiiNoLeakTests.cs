@@ -52,6 +52,8 @@ public class PiiNoLeakTests
         builder.Services.AddScoped<Application.Ledger.LockPeriod>();
         builder.Services.AddScoped<Application.Ledger.CloseYear>();
         builder.Services.AddScoped<Application.Ledger.ReopenPeriod>();
+        builder.Services.AddScoped<Application.Ledger.ListPeriods>();
+        builder.Services.AddScoped<Application.Ledger.GetAuditLog>();
         builder.Services.AddScoped<Application.Ledger.GetAccountBalances>();
         builder.Services.AddScoped<Application.Ledger.GetChartAccounts>();
 

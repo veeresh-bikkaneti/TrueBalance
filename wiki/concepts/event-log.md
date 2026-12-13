@@ -5,9 +5,9 @@ checked:
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: b564999653c3398d74a052b2ec47aeba638ea871
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 60a5b3d1e5b424ba8d60bd599e5a6072b3de7e87
   OfflineCPA/src/Domain/Entities/Period.cs: 16a4d8a22324b4810055652e4ca7d398e8c208e0
-  OfflineCPA/src/Application/Ledger/YearClose.cs: d175a8a56088910da08f50640ffd373409e35927
+  OfflineCPA/src/Application/Ledger/YearClose.cs: a83434ce3100357ed38a7b1fc2dcbc8fa1b2c585
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 647b278544122565482c1bc79c8e060a5fad23f2
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 4918792de27a5a97b7d90de8e51c82dcdfd35b34
   OfflineCPA/src/Application/Ledger/DomainEventDispatcher.cs: 4f1408224d3710b077716d95447a85ef3876c93f
   OfflineCPA/src/Domain/Entities/LedgerAuditRecord.cs: a364845a8971c0d605ea46a778e09261d8f282a4
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 8caba5139d6a917a2b7e329906daccb6fc604132
