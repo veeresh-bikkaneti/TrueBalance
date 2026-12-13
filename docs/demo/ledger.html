@@ -324,11 +324,9 @@ button.btn:disabled,button.btn[disabled]{opacity:.55;cursor:not-allowed;backgrou
 button.btn.primary:disabled,button.btn.primary[disabled]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .sheet th.num,.sheet td.num,.grid th.num,.grid td.num{text-align:right;font-family:var(--mono);white-space:nowrap}
 .months li.later{background:var(--surface2)}
-#v-opening .cols{grid-template-columns:minmax(0,.8fr) minmax(22rem,1.4fr)}
-#v-opening .grid{overflow-x:hidden}
-#v-opening .grid table{width:100%;table-layout:fixed}
-#v-opening .cols > .grid:nth-child(2) th:first-child,
-#v-opening .cols > .grid:nth-child(2) td:first-child{width:54%}
+#v-opening .cols{grid-template-columns:minmax(0,1fr)}
+#v-opening .grid table{width:100%}
+.canvas{min-height:0;overflow-x:clip;overflow-y:auto}
 .panel .pb > button.btn{width:fit-content;justify-self:start}
 </style>
 <div class="page">
