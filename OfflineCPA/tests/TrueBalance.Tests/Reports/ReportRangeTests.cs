@@ -117,6 +117,14 @@ public class ReportRangeTests
         Assert.Contains("Total expenses,100.00", customCsv, StringComparison.Ordinal);
         Assert.DoesNotContain("40.00", customCsv, StringComparison.Ordinal);
 
+        var json = await client.GetAsync("/api/reports/profit-and-loss?year=2026&format=json");
+        Assert.Equal(HttpStatusCode.OK, json.StatusCode);
+        Assert.Equal("application/json", json.Content.Headers.ContentType?.MediaType);
+        var jsonBody = await json.Content.ReadAsStringAsync();
+        Assert.Contains("\"columns\"", jsonBody, StringComparison.Ordinal);
+        Assert.Contains("Total expenses", jsonBody, StringComparison.Ordinal);
+        Assert.Contains("140.00", jsonBody, StringComparison.Ordinal);
+
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/reports/profit-and-loss?year=2026&month=13")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/reports/profit-and-loss?year=2026&quarter=5")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/reports/profit-and-loss?year=2026&month=1&quarter=1")).StatusCode);

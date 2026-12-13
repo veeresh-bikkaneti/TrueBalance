@@ -15,6 +15,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TrueBalance.Tests.Pii;
+using TrueBalance.Tests.Pii.Fixtures;
 using TrueBalance.Tests.Sqlite;
 
 namespace TrueBalance.Tests.Ledger;
@@ -201,6 +202,30 @@ public sealed class YearCloseTests : IDisposable
             Assert.Equal(11, await db.Periods.CountAsync(p => p.IsLocked));
             Assert.Equal(1, await db.LedgerAuditRecords.CountAsync(r => r.Action == LedgerAction.PeriodReopened && r.PeriodId == juneId));
         }
+    }
+
+    [Fact]
+    public async Task Periods_and_audit_reads_use_the_store_and_mask_details()
+    {
+        var app = await StartAsync(db =>
+        {
+            AddMonths(db, 2026);
+            db.LedgerAuditRecords.Add(LedgerAuditRecord.For(
+                LedgerAction.Posted, LedgerAction.Posted.ToEventName(), "local", CloseAt,
+                details: $"Payroll SSN {FakePii.SsnFormatted}"));
+            return Task.CompletedTask;
+        });
+
+        var client = app.GetTestClient();
+        var periods = await client.GetAsync("/api/ledger/periods");
+        Assert.Equal(HttpStatusCode.OK, periods.StatusCode);
+        Assert.Contains("January 2026", await periods.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+        var audit = await client.GetAsync("/api/ledger/audit");
+        Assert.Equal(HttpStatusCode.OK, audit.StatusCode);
+        var body = await audit.Content.ReadAsStringAsync();
+        Assert.Contains("Posted", body, StringComparison.Ordinal);
+        Assert.DoesNotContain(FakePii.SsnFormatted, body, StringComparison.Ordinal);
     }
 
     [Fact]

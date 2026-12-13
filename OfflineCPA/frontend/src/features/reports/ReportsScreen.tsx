@@ -1,0 +1,618 @@
+import { useCallback, useEffect, useState } from 'react';
+import { ApiError, api, apiFile } from '../../shared/api';
+import './reports.css';
+
+type Tab = 'reports' | 'close' | 'basis' | 'audit';
+type RangeId = 'year' | 'month' | 'quarter' | 'custom';
+type Basis = 'cash' | 'accrual';
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'reports', label: 'Reports' },
+  { id: 'close', label: 'Close the year' },
+  { id: 'basis', label: 'Accounting basis' },
+  { id: 'audit', label: 'Audit log' },
+];
+
+const RANGES: { id: RangeId; label: string }[] = [
+  { id: 'year', label: 'Year' },
+  { id: 'month', label: 'Month' },
+  { id: 'quarter', label: 'Quarter' },
+  { id: 'custom', label: 'Custom dates' },
+];
+
+const REPORTS: { id: string; label: string }[] = [
+  { id: 'profit-and-loss', label: 'Profit and loss' },
+  { id: 'balance-sheet', label: 'Balance sheet' },
+  { id: 'trial-balance', label: 'Trial balance' },
+  { id: 'general-ledger', label: 'General ledger' },
+];
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+const ACTION_LABEL: Record<string, string> = {
+  Posted: 'Post',
+  Reversed: 'Reverse',
+  PeriodLocked: 'Lock',
+  PeriodReopened: 'Reopen',
+};
+
+const ACTION_FILTERS = ['All', 'Post', 'Reverse', 'Lock', 'Export'];
+
+interface BooksSettings {
+  current: { taxYear: number } | null;
+}
+
+interface ReportData {
+  name: string;
+  title: string;
+  periodLabel: string;
+  columns: string[];
+  rows: string[][];
+}
+
+interface ReportResult {
+  report: ReportData;
+  warnings: string[];
+}
+
+interface PeriodRow {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  isLocked: boolean;
+}
+
+interface CloseResult {
+  year: number;
+  periodsLocked: number;
+  unpostedStagedRows: number;
+}
+
+interface AuditRow {
+  occurredAtUtc: string;
+  action: string;
+  details: string;
+}
+
+const errorText = (error: unknown) =>
+  error instanceof ApiError ? error.message : 'The report could not be built. Nothing was saved. Try again.';
+
+function monthIndex(name: string): number | null {
+  const lower = name.toLowerCase();
+  const full = MONTHS.findIndex((month) => month.toLowerCase() === lower);
+  if (full >= 0) return full + 1;
+  const short = MONTH_SHORT.findIndex((month) => month.toLowerCase() === lower);
+  return short >= 0 ? short + 1 : null;
+}
+
+/** Jan 3 in the tax year. Dec 31, 2025 when the year is different. */
+function formatBookDate(year: number, month: number, day: number, taxYear: number): string {
+  const text = `${MONTH_SHORT[month - 1]} ${day}`;
+  return year === taxYear ? text : `${text}, ${year}`;
+}
+
+function parseBookDate(text: string, taxYear: number): string | null {
+  const trimmed = text.trim();
+  const withYear = /^([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})$/.exec(trimmed);
+  const bare = /^([A-Za-z]+)\s+(\d{1,2})$/.exec(trimmed);
+  const match = withYear ?? bare;
+  if (!match) return null;
+  const month = monthIndex(match[1]);
+  if (!month) return null;
+  const day = Number(match[2]);
+  const year = withYear ? Number(withYear[3]) : taxYear;
+  const last = new Date(year, month, 0).getDate();
+  if (day < 1 || day > last) return null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${year}-${pad(month)}-${pad(day)}`;
+}
+
+function dateParts(iso: string): { year: number; month: number; day: number } | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!match) return null;
+  return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+}
+
+function actionLabel(action: string): string {
+  return ACTION_LABEL[action] ?? action;
+}
+
+function isMoneyColumn(name: string): boolean {
+  return /amount|debit|credit|opening|balance/i.test(name);
+}
+
+function isTotal(row: string[]): boolean {
+  return row.some((cell) => cell === 'Net income' || cell.startsWith('Total') || cell.includes('liabilities and equity'));
+}
+
+function netIncome(report: ReportData): string | null {
+  const row = report.rows.find((cells) => cells.includes('Net income'));
+  return row ? row[row.length - 1] : null;
+}
+
+function covers(period: PeriodRow, year: number, month: number): boolean {
+  const day = `${year}-${String(month).padStart(2, '0')}-01`;
+  return period.startDate <= day && day <= period.endDate;
+}
+
+function monthStatus(periods: PeriodRow[], year: number, month: number): 'Open' | 'Locked' | 'Not started' {
+  const hit = periods.find((period) => covers(period, year, month));
+  if (!hit) return 'Not started';
+  return hit.isLocked ? 'Locked' : 'Open';
+}
+
+function pickPeriod(periods: PeriodRow[], year: number): PeriodRow | null {
+  const byStart = (a: PeriodRow, b: PeriodRow) => a.startDate.localeCompare(b.startDate);
+  const inYear = periods.filter((period) => MONTHS.some((_, index) => covers(period, year, index + 1)));
+  const openInYear = inYear.filter((period) => !period.isLocked).sort(byStart);
+  if (openInYear[0]) return openInYear[0];
+  const open = periods.filter((period) => !period.isLocked).sort(byStart);
+  if (open[0]) return open[0];
+  const locked = periods.filter((period) => period.isLocked).sort(byStart);
+  return locked[locked.length - 1] ?? null;
+}
+
+function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Reports, year close, the cash or accrual label, and the read-only audit log. */
+export function ReportsScreen() {
+  const [tab, setTab] = useState<Tab>('reports');
+  const [year, setYear] = useState<number | null>(null);
+  const [basis, setBasis] = useState<Basis>('cash');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    api<BooksSettings>('/books/settings')
+      .then((data) => {
+        if (active) setYear(data.current?.taxYear ?? new Date().getFullYear());
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setYear(new Date().getFullYear());
+        setError(errorText(err));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
+    <div className="reports">
+      <div className="reports-tabs" role="tablist" aria-label="Reports">
+        {TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            id={`reports-tab-${item.id}`}
+            aria-selected={tab === item.id}
+            aria-controls={`reports-panel-${item.id}`}
+            className={tab === item.id ? 'reports-tab active' : 'reports-tab'}
+            onClick={() => {
+              setTab(item.id);
+              setError('');
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      {error && (
+        <p role="alert" className="reports-error">
+          {error}
+        </p>
+      )}
+      {tab === 'reports' && year !== null && (
+        <ReportsTab year={year} basis={basis} onError={setError} />
+      )}
+      {tab === 'close' && year !== null && <CloseTab year={year} onError={setError} />}
+      {tab === 'basis' && <BasisTab basis={basis} onChange={setBasis} />}
+      {tab === 'audit' && year !== null && <AuditTab year={year} onError={setError} />}
+    </div>
+  );
+}
+
+function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onError: (message: string) => void }) {
+  const [range, setRange] = useState<RangeId>('year');
+  const [month, setMonth] = useState(1);
+  const [quarter, setQuarter] = useState(1);
+  const [fromText, setFromText] = useState('Jan 1');
+  const [toText, setToText] = useState('Jan 31');
+  const [kind, setKind] = useState(REPORTS[0].id);
+  const [report, setReport] = useState<ReportResult | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const fromIso = range === 'custom' ? parseBookDate(fromText, year) : null;
+  const toIso = range === 'custom' ? parseBookDate(toText, year) : null;
+  const rangeReady = range !== 'custom' || (fromIso !== null && toIso !== null && fromIso <= toIso);
+
+  const query = (() => {
+    const params = new URLSearchParams({ year: String(year) });
+    if (range === 'month') params.set('month', String(month));
+    if (range === 'quarter') params.set('quarter', String(quarter));
+    if (range === 'custom' && fromIso && toIso) {
+      params.delete('year');
+      params.set('from', fromIso);
+      params.set('to', toIso);
+    }
+    return params.toString();
+  })();
+
+  useEffect(() => {
+    if (!rangeReady) return;
+    let active = true;
+    setLoading(true);
+    api<ReportResult>(`/reports/${kind}?${query}&format=json`)
+      .then((data) => {
+        if (!active) return;
+        setReport(data);
+        onError('');
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setReport(null);
+        onError(errorText(err));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [kind, query, rangeReady, onError]);
+
+  const download = async (format: 'csv' | 'xlsx') => {
+    try {
+      const blob = await apiFile(`/reports/${kind}?${query}&format=${format}`);
+      saveBlob(blob, `${kind}.${format}`);
+      onError('');
+    } catch (err) {
+      onError(errorText(err));
+    }
+  };
+
+  const packet = async () => {
+    try {
+      const blob = await apiFile('/exports/cpa-packet', { method: 'POST', body: { taxYear: year } });
+      saveBlob(blob, `TrueBalance_CPA_Packet_${year}.zip`);
+      onError('');
+    } catch (err) {
+      onError(errorText(err));
+    }
+  };
+
+  const income = report ? netIncome(report.report) : null;
+
+  return (
+    <div id="reports-panel-reports" role="tabpanel" aria-labelledby="reports-tab-reports" className="reports">
+      <div>
+        <h2>Reports</h2>
+        <p className="reports-lede">The figures are the posted account balances. A fiscal-year start comes later.</p>
+      </div>
+      <div className="reports-switch" role="group" aria-label="Date range">
+        {RANGES.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-current={range === item.id ? 'page' : 'false'}
+            onClick={() => setRange(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      {range === 'month' && (
+        <label className="reports-field">
+          Month
+          <select aria-label="Month" value={month} onChange={(event) => setMonth(Number(event.target.value))}>
+            {MONTHS.map((name, index) => (
+              <option key={name} value={index + 1}>{name}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      {range === 'quarter' && (
+        <label className="reports-field">
+          Quarter
+          <select aria-label="Quarter" value={quarter} onChange={(event) => setQuarter(Number(event.target.value))}>
+            {[1, 2, 3, 4].map((q) => (
+              <option key={q} value={q}>Q{q}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      {range === 'custom' && (
+        <div className="reports-pair">
+          <label className="reports-field">
+            From
+            <input value={fromText} autoComplete="off" placeholder="Jan 1" onChange={(event) => setFromText(event.target.value)} />
+          </label>
+          <label className="reports-field">
+            To
+            <input value={toText} autoComplete="off" placeholder="Jan 31" onChange={(event) => setToText(event.target.value)} />
+          </label>
+        </div>
+      )}
+      {range === 'custom' && !rangeReady && (
+        <p className="reports-note">Use Jan 3 inside this year, or Dec 31, 2025 outside it.</p>
+      )}
+      <div className="reports-actions">
+        <button type="button" className="btn btn-quiet" disabled={!rangeReady} onClick={() => void download('csv')}>Download CSV</button>
+        <button type="button" className="btn btn-quiet" disabled={!rangeReady} onClick={() => void download('xlsx')}>Download XLSX</button>
+        <button type="button" className="btn btn-primary" onClick={() => void packet()}>Build CPA packet</button>
+      </div>
+      <p className="reports-lede">Recordkeeping basis: {basis}. Build CPA packet saves a zip.</p>
+      <div className="reports-switch" role="group" aria-label="Report">
+        {REPORTS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-current={kind === item.id ? 'page' : 'false'}
+            onClick={() => setKind(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      {report && <p className="reports-note">{report.report.periodLabel}</p>}
+      {income && (
+        <div className="reports-hero">
+          <span>Net income</span>
+          <strong>{income}</strong>
+        </div>
+      )}
+      {report?.warnings.map((warning) => (
+        <p key={warning} className="reports-warn">{warning}</p>
+      ))}
+      {loading && <p className="reports-note">Building the report.</p>}
+      {!loading && report && report.report.rows.length === 0 && (
+        <p className="reports-empty">No rows in this range.</p>
+      )}
+      {!loading && report && report.report.rows.length > 0 && (
+        <div className="reports-table-wrap">
+          <table className="reports-table">
+            <thead>
+              <tr>
+                {report.report.columns.map((column, index) => (
+                  <th key={`${column}-${index}`} className={isMoneyColumn(column) ? 'num' : undefined}>{column}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {report.report.rows.map((row, rowIndex) => (
+                <tr key={rowIndex} className={isTotal(row) ? 'total' : undefined}>
+                  {report.report.columns.map((column, index) => (
+                    <td key={`${column}-${index}`} className={isMoneyColumn(column) ? 'num' : undefined}>{row[index] ?? ''}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CloseTab({ year, onError }: { year: number; onError: (message: string) => void }) {
+  const [periods, setPeriods] = useState<PeriodRow[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [note, setNote] = useState('');
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const refresh = useCallback(() => {
+    api<PeriodRow[]>('/ledger/periods')
+      .then((rows) => {
+        setPeriods(rows);
+        onError('');
+      })
+      .catch((err: unknown) => onError(errorText(err)))
+      .finally(() => setLoaded(true));
+  }, [onError]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const focus = pickPeriod(periods, year);
+  const phrase = focus ? `UNLOCK ${focus.name}` : '';
+  const reopenReady = focus !== null && typed.includes(phrase);
+
+  const lock = async () => {
+    if (!focus) return;
+    setBusy(true);
+    try {
+      const result = await api<CloseResult>(`/ledger/years/${focus.startDate.slice(0, 4)}/close`, { method: 'POST' });
+      setNote(`Locked ${result.periodsLocked} periods. ${result.unpostedStagedRows} rows are still waiting. They stay unposted.`);
+      setTyped('');
+      onError('');
+      refresh();
+    } catch (err) {
+      onError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const reopen = async () => {
+    if (!focus || !reopenReady) return;
+    setBusy(true);
+    try {
+      await api(`/ledger/periods/${focus.id}/reopen`, { method: 'POST', body: { confirmation: typed } });
+      setNote(`${focus.name} is open again.`);
+      setTyped('');
+      onError('');
+      refresh();
+    } catch (err) {
+      onError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div id="reports-panel-close" role="tabpanel" aria-labelledby="reports-tab-close" className="reports">
+      <div>
+        <h2>Close the year</h2>
+        <p className="reports-lede">Calendar year {year}. You can lock with rows still waiting. They stay unposted. After the lock, post into a locked month is refused.</p>
+      </div>
+      <ul className="reports-months">
+        {MONTHS.map((name, index) => {
+          const status = monthStatus(periods, year, index + 1);
+          const tone = status === 'Open' ? 'open' : status === 'Not started' ? 'later' : '';
+          return (
+            <li key={name} className={tone}>
+              <span>{name}</span>
+              <span>{status}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {note && <p className="reports-ok">{note}</p>}
+      {loaded && periods.length === 0 && <p className="reports-note">No periods are in these books yet.</p>}
+      <p>
+        <button type="button" className="btn btn-primary" disabled={!focus || focus.isLocked || busy} onClick={() => void lock()}>
+          {focus ? `Lock ${focus.name}` : 'Lock'}
+        </button>
+      </p>
+      {focus && (
+        <div className="reports-block">
+          <h3>Reopen {focus.name}</h3>
+          <p className="reports-lede">Reopen asks the owner to type UNLOCK plus the period name. For this month that is {phrase}.</p>
+          <label className="reports-field">
+            Type {phrase}
+            <input value={typed} autoComplete="off" placeholder={phrase} onChange={(event) => setTyped(event.target.value)} />
+          </label>
+          <p>
+            <button type="button" className="btn btn-primary" disabled={!reopenReady || busy} onClick={() => void reopen()}>
+              Reopen
+            </button>
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BasisTab({ basis, onChange }: { basis: Basis; onChange: (basis: Basis) => void }) {
+  return (
+    <div id="reports-panel-basis" role="tabpanel" aria-labelledby="reports-tab-basis" className="reports">
+      <div>
+        <h2>Accounting basis</h2>
+        <p className="reports-lede">This is a recordkeeping label for your reports. It does not file anything. Cash is the starting choice.</p>
+      </div>
+      <div className="reports-choices">
+        <label className="reports-choice">
+          <span><input type="radio" name="basis" checked={basis === 'cash'} onChange={() => onChange('cash')} /> Cash</span>
+          <span>Cash is a recordkeeping label. Income and expenses show when money moves.</span>
+        </label>
+        <label className="reports-choice">
+          <span><input type="radio" name="basis" checked={basis === 'accrual'} onChange={() => onChange('accrual')} /> Accrual</span>
+          <span>Accrual is a recordkeeping label. Income and expenses show when you earn or owe them.</span>
+        </label>
+      </div>
+      <p className="reports-lede">The words on the report follow the label you pick. This choice is not saved yet.</p>
+    </div>
+  );
+}
+
+function AuditTab({ year, onError }: { year: number; onError: (message: string) => void }) {
+  const [rows, setRows] = useState<AuditRow[]>([]);
+  const [when, setWhen] = useState<'all' | 'month'>('all');
+  const [month, setMonth] = useState(1);
+  const [action, setAction] = useState('All');
+
+  useEffect(() => {
+    let active = true;
+    api<AuditRow[]>('/ledger/audit')
+      .then((data) => {
+        if (active) {
+          setRows(data);
+          onError('');
+        }
+      })
+      .catch((err: unknown) => {
+        if (active) onError(errorText(err));
+      });
+    return () => {
+      active = false;
+    };
+  }, [onError]);
+
+  const shown = rows.filter((row) => {
+    if (action !== 'All' && actionLabel(row.action) !== action) return false;
+    if (when === 'all') return true;
+    const parts = dateParts(row.occurredAtUtc);
+    return parts !== null && parts.year === year && parts.month === month;
+  });
+
+  return (
+    <div id="reports-panel-audit" role="tabpanel" aria-labelledby="reports-tab-audit" className="reports">
+      <div>
+        <h2>Audit log</h2>
+        <p className="reports-lede">Read only. You can filter by date and action. You cannot edit or delete a row. Details are masked.</p>
+      </div>
+      <div className="reports-filters">
+        <fieldset>
+          <legend>Date</legend>
+          <label><input type="radio" name="when" checked={when === 'all'} onChange={() => setWhen('all')} /> All of {year}</label>
+          <label>
+            <input type="radio" name="when" checked={when === 'month'} onChange={() => setWhen('month')} /> {MONTHS[month - 1]} {year}
+          </label>
+          <label className="reports-field">
+            Month
+            <select aria-label="Audit month" value={month} onChange={(event) => { setMonth(Number(event.target.value)); setWhen('month'); }}>
+              {MONTHS.map((name, index) => (
+                <option key={name} value={index + 1}>{name}</option>
+              ))}
+            </select>
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend>Action</legend>
+          {ACTION_FILTERS.map((name) => (
+            <label key={name}>
+              <input type="radio" name="act" checked={action === name} onChange={() => setAction(name)} /> {name}
+            </label>
+          ))}
+        </fieldset>
+      </div>
+      <div className="reports-table-wrap">
+        <table className="reports-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Action</th>
+              <th>Masked details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((row, index) => {
+              const parts = dateParts(row.occurredAtUtc);
+              const date = parts ? formatBookDate(parts.year, parts.month, parts.day, year) : row.occurredAtUtc;
+              return (
+                <tr key={`${row.occurredAtUtc}-${index}`}>
+                  <td>{date}</td>
+                  <td>{actionLabel(row.action)}</td>
+                  <td>{row.details}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {shown.length === 0 && <p className="reports-empty">No audit rows for this filter.</p>}
+    </div>
+  );
+}

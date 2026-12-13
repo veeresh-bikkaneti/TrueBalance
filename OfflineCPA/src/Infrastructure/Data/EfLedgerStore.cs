@@ -23,6 +23,9 @@ public sealed class EfLedgerStore : ILedgerStore
     public Task<Period?> FindPeriodForDateAsync(DateOnly date, CancellationToken ct = default)
         => _db.Periods.FirstOrDefaultAsync(p => p.StartDate <= date && date <= p.EndDate, ct);
 
+    public async Task<IReadOnlyList<Period>> ListPeriodsAsync(CancellationToken ct = default)
+        => await _db.Periods.OrderBy(p => p.StartDate).ThenBy(p => p.Id).ToListAsync(ct);
+
     public async Task<IReadOnlyList<AccountBalance>> GetAccountBalancesAsync(CancellationToken ct = default)
     {
         // Posted and Reversed entries both count: a Reversed entry keeps its postings

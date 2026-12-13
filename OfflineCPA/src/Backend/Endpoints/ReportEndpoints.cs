@@ -49,6 +49,12 @@ public sealed class ReportEndpoints : IEndpointModule
             }
 
             var result = await buildReport.HandleAsync(query, ct);
+            // Same ReportResult the file export builds. csv and xlsx stay on the branch below.
+            if (string.Equals(format, "json", StringComparison.OrdinalIgnoreCase))
+            {
+                return Results.Ok(new ReportResult(result.Report, result.Warnings.Select(masker.Mask).ToArray()));
+            }
+
             if (result.Warnings.Count > 0)
             {
                 http.Response.Headers["X-Report-Warnings"] = string.Join(" | ", result.Warnings.Select(masker.Mask));

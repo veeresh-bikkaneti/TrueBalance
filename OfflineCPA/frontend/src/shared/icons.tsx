@@ -136,6 +136,16 @@ export function SettingsIcon(props: IconProps) {
   );
 }
 
+/** Reports: four bars on a baseline. */
+export function ReportsIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 19V11M9 19V5M14 19v-6M19 19V8" />
+      <path d="M3 19h18" />
+    </svg>
+  );
+}
+
 /** Expenses: a receipt. */
 export function ExpensesIcon(props: IconProps) {
   return (

@@ -1,5 +1,6 @@
 using Application.Interfaces;
 using Application.Ledger;
+using Domain.Enums;
 using Domain.Ledger;
 
 namespace Backend.Endpoints;
@@ -86,6 +87,23 @@ public static class LedgerEndpoints
         .WithName("ReopenLedgerPeriod")
         .WithOpenApi();
 
+        app.MapGet("/api/ledger/periods", async (ILedgerStore store, CancellationToken ct) =>
+        {
+            var periods = await store.ListPeriodsAsync(ct);
+            return Results.Ok(periods.Select(p => new PeriodView(p.Id, p.Name, p.StartDate, p.EndDate, p.IsLocked)));
+        })
+        .WithName("GetLedgerPeriods")
+        .WithOpenApi();
+
+        // shortcut: newest 500 rows, the screen filters this page by date and action.
+        app.MapGet("/api/ledger/audit", async (ILedgerStore store, IPiiMasker masker, CancellationToken ct) =>
+        {
+            var rows = await store.GetAuditRecordsAsync(Enum.GetValues<LedgerAction>(), 500, ct);
+            return Results.Ok(rows.Select(r => new AuditLogRow(r.OccurredAtUtc, r.Action.ToString(), masker.Mask(r.Details))));
+        })
+        .WithName("GetLedgerAudit")
+        .WithOpenApi();
+
         app.MapGet("/api/ledger/balances", async (GetAccountBalances useCase, IPiiMasker masker, CancellationToken ct) =>
         {
             try { return Results.Ok(await useCase.HandleAsync(ct)); }
@@ -103,3 +121,7 @@ public static class LedgerEndpoints
         .WithOpenApi();
     }
 }
+
+public sealed record PeriodView(Guid Id, string Name, DateOnly StartDate, DateOnly EndDate, bool IsLocked);
+
+public sealed record AuditLogRow(DateTime OccurredAtUtc, string Action, string Details);

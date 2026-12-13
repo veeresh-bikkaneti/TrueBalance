@@ -5,16 +5,16 @@ checked:
   AGENTS.md: d4872b7b8ff1b9704748aee4d5756e10b01624ae
   OfflineCPA/frontend/src/shared/route.ts: ba48b9129749341940f4626605722e3f5012d1a8
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
-  OfflineCPA/frontend/src/shell/Shell.tsx: 6577da62720c6a5a11085d251d6eb7bc031d4f24
-  OfflineCPA/frontend/src/shared/vaultStatus.ts: 18e29480c7e2595216b90264dea4330ff4c0a0c6
-  OfflineCPA/frontend/src/features/vault/route.tsx: e199c3d053b3e97642435d4561f95c43b7b49588
-  OfflineCPA/frontend/src/features/vendors/route.tsx: 121237b45404a19c5895cc559495682c15e287a0
   OfflineCPA/frontend/src/features/setup/route.tsx: 983b396b7c5cd9b6ef83ea77cd17623a23b2cc4b
+  OfflineCPA/frontend/src/shell/Shell.tsx: 6577da62720c6a5a11085d251d6eb7bc031d4f24
   OfflineCPA/frontend/src/shell/useHashPath.ts: 10cd8757d2da966c2282cc5f5398ee38a244e586
-  OfflineCPA/frontend/src/shared/api.ts: 69a8d45d86ff16b75213b9ccf29026ed94ec90a5
+  OfflineCPA/frontend/src/shared/api.ts: eee7f548a1d46fee90d6b0613dc12d78cb8f863c
   OfflineCPA/frontend/vite.config.ts: 951e75222113e0d31523c078e517ead190074877
   OfflineCPA/frontend/.eslintrc.cjs: ce2ca463a55b5470104563a55db8ef1b3e1fa13e
   OfflineCPA/frontend/package.json: e30a9a2dc93f83fd19b70844f99f7ca514a5c4db
+  OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
+  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 6532c8db4733b6b26d6b2460cffdaa5c3e92db7b
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 77aa98e36140101cb010a2881cd6c37d6c4e5906
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
 ---
 # Frontend shell
@@ -47,9 +47,13 @@ ESLint's `no-restricted-imports` keeps features apart: inside a feature, import 
 
 `npm test` runs Vitest with React Testing Library in jsdom (repo: OfflineCPA/frontend/package.json#L6-L11) (repo: OfflineCPA/frontend/vite.config.ts#L16-L19). CI runs it after lint.
 
+## Reports
+
+Reports is one main-menu screen at `/reports`, order 70. The footer note is "Not tax advice." (repo: OfflineCPA/frontend/src/features/reports/route.tsx#L5-L12). Four tabs use the mockup names: Reports, Close the year, Accounting basis, and Audit log. The 1099 summary stays on Vendors. `GET /api/reports/{name}?format=json` returns the report columns, rows, period label, and warnings. csv and xlsx stay file downloads (repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L51-L70). Close the year reads periods already in the store. The audit log reads those rows and masks the detail text (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L90-L105). Accounting basis is a label on the screen. It is not saved yet.
+
 ## Planned, not built
 
-ADR 0003 (accepted) names the target screens: setup wizard, transactions, reconcile, reports, and settings / network log (repo: docs/adr/0003-clean-architecture-ports-adapters.md#L15). The old one-screen dashboard is gone; its backend routes are untouched.
+ADR 0003 (accepted) names the target screens: setup wizard, transactions, reconcile, reports, and settings / network log (repo: docs/adr/0003-clean-architecture-ports-adapters.md#L15). Reports now has a screen (repo: OfflineCPA/frontend/src/features/reports/route.tsx#L5-L12). Reconcile does not. The old one-screen dashboard is gone; its backend routes are untouched.
 
 ## Change it safely
 

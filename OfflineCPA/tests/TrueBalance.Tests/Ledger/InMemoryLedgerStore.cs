@@ -40,6 +40,9 @@ public sealed class InMemoryLedgerStore : ILedgerStore
     public Task<Period?> FindPeriodForDateAsync(DateOnly date, CancellationToken ct = default)
         => Task.FromResult(_periods.FirstOrDefault(p => p.Contains(date)));
 
+    public Task<IReadOnlyList<Period>> ListPeriodsAsync(CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<Period>>(_periods.OrderBy(p => p.StartDate).ThenBy(p => p.Id).ToList());
+
     public Task<IReadOnlyList<AccountBalance>> GetAccountBalancesAsync(CancellationToken ct = default)
     {
         // Mirrors the ledger rule: entries that are Posted OR Reversed count.
