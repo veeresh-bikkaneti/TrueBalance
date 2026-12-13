@@ -2,7 +2,7 @@
 checked:
   OfflineCPA/frontend/src/main.tsx: 3d7150da80e43e3650342aa4758fa8b74e95d6d6
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
-  AGENTS.md: d4872b7b8ff1b9704748aee4d5756e10b01624ae
+  AGENTS.md: 563d6ae8364a4c13f5b2eedc3540e00847dd4c25
   OfflineCPA/frontend/src/shared/route.ts: ba48b9129749341940f4626605722e3f5012d1a8
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
   OfflineCPA/frontend/src/shell/Shell.tsx: 6577da62720c6a5a11085d251d6eb7bc031d4f24
@@ -25,7 +25,7 @@ The app is a small shell with a place for every screen. `main.tsx` mounts `App` 
 
 Make a folder. Shared files and the shell stay as they are. A folder with one screen exports `route`. A folder with two steps exports `routes`.
 
-1. Draw the mockup in `docs/mockups/` first (repo: AGENTS.md#L72).
+1. Draw the mockup in `docs/mockups/` first (repo: AGENTS.md#L70).
 2. Add `src/features/<name>/` with your component.
 3. Add `src/features/<name>/route.tsx` that exports `route`: `path`, `label`, `order` and `component`, and `section` ('main' or 'setup', which menu group it sits in), `icon` and an optional `badge` and `footer` (repo: OfflineCPA/frontend/src/shared/route.ts#L1-L25). Copy Home (repo: OfflineCPA/frontend/src/features/home/route.tsx#L1-L4). The setup screen is the example with a step (repo: OfflineCPA/frontend/src/features/setup/route.tsx#L1-L10).
 

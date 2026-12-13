@@ -9,9 +9,10 @@
 | `research/verified-facts.md` | Every external fact the plan relies on, with sources and confidence votes |
 | `research/r1-competitor-research.md` | Competitor research (R1): comparison matrix, ranked ideas to adopt, changes to plan, feeds into prompts 03-15 |
 | `research/r1-evidence.md` | Evidence pack for R1: raw findings with sources for all 11 topics across all studied tools |
-| `roadmap/build-map.html` | Visual dashboard: all 17 PRs in build order, parallel lanes, caps, decision points. Open in a browser |
-| `roadmap/roadmap.md` | Text roadmap: phases, lanes, "done when", decision points |
-| `roadmap/feature-board.md` | Superseded Dec 4 2026 by `backlog/backlog.md` (kept for history) |
+| `archive/prototype/` | November prototype notes (research, task list, old roadmap). Not the shipping app |
+| `archive/prototype/roadmap/build-map.html` | Old visual dashboard of the 17 build prompts. Open in a browser |
+| `archive/prototype/roadmap/roadmap.md` | Old text roadmap: phases, lanes, "done when", decision points |
+| `archive/prototype/roadmap/feature-board.md` | Superseded Dec 4 2026 by `backlog/backlog.md` (kept in the archive) |
 | `architecture/consistency-review.md` | Layer review against the ADRs, arena results, scale notes |
 | `specs/prompts/` | One self-contained agent spec per PR (`INDEX.md` lists order, branches, caps, dependencies) |
 | `adr/` | Architecture decision records (0001 to 0011) |

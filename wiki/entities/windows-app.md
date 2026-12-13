@@ -6,7 +6,7 @@ checked:
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
   OfflineCPA/src/Backend/Security/LaunchToken.cs: 4b321fb3e9fca2c1104820546941ed8d470b128e
-  docs/trust.md: 6994d16825882585cbf7a5e1dafd5cd69aff2f0b
+  docs/trust.md: f5b9a8fc35ca62f3393bc0020afe16b83c60c62d
   .github/workflows/release.yml: 50aece5aa0986cbe20c1294d96ff846c6dfa79df
   .agent/scripts/check_release_workflow.py: a195dad7d37eb712ab3fdf76f076d68ea6cdc8a7
 ---

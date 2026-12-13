@@ -210,6 +210,31 @@ public sealed class DesktopStoreTests : IDisposable
             .ToArray();
 
         Assert.Equal(new[] { "SelfTestRunner.cs" }, hits);
+
+        var mainForm = File.ReadAllText(Path.Combine(desktop, "MainForm.cs"));
+        foreach (var setting in new[]
+        {
+            "AreDevToolsEnabled",
+            "AreDefaultContextMenusEnabled",
+            "AreBrowserAcceleratorKeysEnabled",
+            "AreHostObjectsAllowed",
+            "IsZoomControlEnabled",
+            "IsPinchZoomEnabled",
+            "IsSwipeNavigationEnabled",
+            "IsStatusBarEnabled",
+            "IsPasswordAutosaveEnabled",
+            "IsGeneralAutofillEnabled",
+            "IsReputationCheckingRequired",
+        })
+        {
+            Assert.Contains($"settings.{setting} = false;", mainForm, StringComparison.Ordinal);
+        }
+
+        var repo = new DirectoryInfo(desktop).Parent?.Parent?.Parent
+            ?? throw new InvalidOperationException("The repo root was not found from the Desktop project.");
+        var workflow = File.ReadAllText(Path.Combine(repo.FullName, ".github", "workflows", "ci.yml"));
+        Assert.Contains("Get-FileHash", workflow, StringComparison.Ordinal);
+        Assert.Contains("TrueBalance.exe SHA-256:", workflow, StringComparison.Ordinal);
     }
 
     private static int ListeningPort(WebApplication app)

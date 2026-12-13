@@ -8,13 +8,10 @@ Read this file, `docs/README.md`, and `docs/specs/prompts/INDEX.md` first. Every
 - **Contributor warning**: Do not run real statements, tax forms, or receipts through any build before prompt `06` merges (see `docs/privacy/masking-coverage.md`); use the synthetic fixtures in `OfflineCPA/tests/TrueBalance.Tests/Pii/Fixtures/` only.
 - **Placeholders**: Never pre-fill real vendor or business names in templates or sample data; use generic placeholders.
 
-## 2. Repo State & Active Queue (as of 2026-11-25)
-- **Main**: `18db3df` (`feat: double-entry ledger core with locked posted entries (TB-03) (#28)`). Check runs on that commit: `backend` success, `frontend` success, `Dependabot` failure. [Tested] `gh api repos/veeresh-bikkaneti/TrueBalance/commits/18db3df/check-runs`
-- **Merged**: 00 baseline tests and CI (PR 13), 01 migrations and charts of accounts (PR 23), R1 competitor research (PR 27), ADR 0010 (PR 12), ADR 0011 (PR 14), agent refresh and wiki (PR 15), A1 architecture consistency review (PR 29), ledger core TB-03 (PR 28).
-- **Open**: PR 26 is a draft for 02 security (`backend` failure, `frontend` success, `GitGuardian Security Checks` failure). Seventeen Dependabot PRs are open: #1, #2, #3, #5, #6, #8, #9, #10, #16, #17, #18, #19, #20, #21, #22, #24, #25. [Tested] `gh pr list --json number,statusCheckRollup` on 2026-11-25: #25 fails `backend` and `frontend` (GitGuardian success); #24 fails `backend` (`frontend` and GitGuardian success); #9 and #16 through #22 pass `backend`, `frontend` and GitGuardian; #1, #2, #3, #5, #6, #8 and #10 report GitGuardian success only.
-- **Plan**: `docs/specs/prompts/` (`INDEX.md`), `docs/roadmap/roadmap.md`, `docs/roadmap/build-map.html`, `docs/roadmap/feature-board.md` (static view: `docs/roadmap/feature-board.html`), and `docs/backlog/product-backlog.md`. Architecture consistency review: `docs/architecture/consistency-review.md`.
-- **Active gate**: ADR 0010 accepted. Prompt `04b` (PII masking core) runs before `05`. Do not run real statements before `06` merges.
-- **Next step** (`INDEX.md` merge order): C1 is this sync (D2 plus the 02 security rebuild, one draft PR that replaces #26). After that PR is green, the owner closes #26, then D1 (grouped Dependabot), then 04 and 07 in parallel, then 04b, then 05.
+## 2. Repo State & Active Queue
+- **Board**: `docs/backlog/backlog.md` is the live board for features, bugs, and tech debt.
+- **Current state**: read `git log` and the open pull request list. Do not freeze SHAs or PR numbers in this file again.
+- **Plan**: `docs/specs/prompts/INDEX.md` and `docs/architecture/consistency-review.md`. November prototype notes live in `docs/archive/prototype/`.
 
 ## 3. Token Economy & Orchestration (First Priority)
 - **Pick Tier Up Front**: Classify each PR before starting:

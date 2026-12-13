@@ -42,6 +42,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: python3 .agent/scripts/wiki_lint.py
       - run: python3 .agent/scripts/check_release_workflow.py
+      - run: python3 .agent/scripts/check_trust_claims.py
 
   windows:
     runs-on: windows-latest
@@ -65,16 +66,17 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path OfflineCPA/src/Desktop/wwwroot | Out-Null
           Copy-Item -Recurse -Force OfflineCPA/frontend/dist/* OfflineCPA/src/Desktop/wwwroot/
-      # Expected total: 473 tests — the Linux backend job's total (472) plus
-      # this round's key-file race test. The Windows-only tests (the DPAPI
-      # re-wrap and lock tests in BooksKeyStoreTests, and the DPAPI-backed
-      # host tests in LockedBooksHttpTests) also run on Linux, where their
-      # platform guards early-return and count as passed, so the Windows
-      # total equals the Linux total instead of exceeding it.
+      # The Windows-only tests (the DPAPI re-wrap and lock tests in
+      # BooksKeyStoreTests, and the DPAPI-backed host tests in
+      # LockedBooksHttpTests) also run on Linux, where their platform guards
+      # early-return and count as passed, so the Windows total equals the
+      # Linux total instead of exceeding it. The floor is
+      # .github/windows-test-count.txt. A total of 0 fails. A total under
+      # that file fails unless the PR body line starts with
+      # "Windows test count:" and gives the reason.
       - name: Run the whole backend suite (the Windows-only tests run only here)
         shell: pwsh
         run: |
-          $expected = 473
           $output = dotnet test OfflineCPA/OfflineCPA.sln -c Release --logger "console;verbosity=normal" 2>&1
           $output
           $text = $output | Out-String
@@ -94,9 +96,12 @@ jobs:
           if ($failed -ne 0) {
             throw "The suite has $failed failing tests."
           }
-          if ($total -lt $expected) {
-            throw "Only $total tests ran; the suite must run at least $expected."
+          if (Get-Command python -ErrorAction SilentlyContinue) {
+            python .agent/scripts/check_windows_test_count.py --total $total
+          } else {
+            py -3 .agent/scripts/check_windows_test_count.py --total $total
           }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Publish the app
         run: dotnet publish OfflineCPA/src/Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
       - name: Self-test the published app
@@ -129,4 +134,12 @@ jobs:
           path: OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe
           retention-days: 14
           if-no-files-found: error
+
+  ai-trailer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - run: python3 .agent/scripts/check_ai_trailer.py
 

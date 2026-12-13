@@ -1,6 +1,6 @@
 # OfflineCPA roadmap: not built yet
 
-Claims cut from earlier versions of `../walkthrough.md`, `../task.md` and `../architecture_research.md` during the honesty pass (prompt 00). Nothing here is implemented. The ordered plan that delivers these is `../../docs/specs/prompts/INDEX.md`; decisions live in `../../docs/adr/`.
+Claims cut from earlier versions of `OfflineCPA/walkthrough.md`, `task.md` and `architecture_research.md` during the honesty pass (prompt 00). Nothing here is implemented. The ordered plan that delivers these is `../../specs/prompts/INDEX.md`; decisions live in `../../adr/`.
 
 - OCR for receipts and PDFs (Tesseract or another local engine) — prompt 14.
 - PII detection, masking and encryption (middleware, vault, no-leak tests) — prompts 04b and 06.
