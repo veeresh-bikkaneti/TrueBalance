@@ -56,6 +56,7 @@ Routes, all thin, map a rule failure to HTTP 400. Until a later prompt there is 
 - `POST /api/ledger/periods/{id}/lock`
 - `GET /api/ledger/balances`
 - `GET /api/ledger/accounts`
+- `POST /api/ledger/accounts` adds one account: a 3 to 6 digit code, a unique name, a type, and an optional tax line. Names and tax lines that start like a spreadsheet formula are refused, and text is masked before it is saved (repo: OfflineCPA/src/Application/Ledger/AddAccount.cs#L18-L48).
 - `GET /api/ledger/accounts/{accountId}/register?from=&to=`
 - `GET /api/ledger/entries/search?from=&to=&amount=&memo=&reference=&text=`
 - `GET /api/ledger/opening-balances`
