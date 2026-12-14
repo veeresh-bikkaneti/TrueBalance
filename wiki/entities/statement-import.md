@@ -2,7 +2,7 @@
 checked:
   OfflineCPA/src/Application/Imports/ImportUseCases.cs: ebf042aa23c3d06c4bc0876ef6687a4ff6c544f5
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
-  OfflineCPA/src/Domain/Entities/StagedRow.cs: ac9b99c78eb91a6da2ac50ca72891c2781ac0f51
+  OfflineCPA/src/Domain/Entities/StagedRow.cs: 91574c6e614ccd01d4f1652519029cbdd8999542
   OfflineCPA/src/Application/Imports/TransferGuard.cs: 65d4e5d235fb6684869f1065dac7320a6da6bc8d
   OfflineCPA/src/Application/Imports/ImportReview.cs: 8b84ca5d00ba5ba8fd5fd628e09499b4fa59fcce
   OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: 4cad5c0b21ddd77ab3e218d8fc89d76122fbd052
@@ -76,3 +76,5 @@ Mask any new text field before it is stored or logged ([[pii-masking]]). A new f
 
 ## A transfer reaches the books once
 The second side of a transfer is refused, and can be matched to the first entry without writing a new one. A side already filed somewhere else also blocks, until the user says these are two payments. Reversed entries don't count (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L24-L90).
+
+A released row loses its entry and category and is flagged as a duplicate again if an earlier batch holds the same date, amount and text (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L74-L82).

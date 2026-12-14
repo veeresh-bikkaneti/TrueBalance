@@ -35,3 +35,4 @@
 .imports-table td.num, .imports-table tfoot td { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .imports-dup { color: var(--warn); background: var(--warnSoft); border-radius: 4px; padding: 0 4px; font-size: 0.85rem; }
 .imports-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.imports-split-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }

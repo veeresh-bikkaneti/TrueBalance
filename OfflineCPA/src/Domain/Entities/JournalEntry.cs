@@ -112,6 +112,9 @@ public class JournalEntry
             throw new LedgerRuleException($"Only a Posted entry can be reversed; this entry is {Status}.");
         if (ReversedByEntryId is not null)
             throw new LedgerRuleException("This entry has already been reversed.");
+        // Undoing a reversal would bring the money back after its statement rows were released to post again.
+        if (ReversesEntryId is not null)
+            throw new LedgerRuleException("This entry is a reversal. To put the money back, enter it again.");
         ValidateMemo(memo);
         if (reversalPeriod.IsLocked)
             throw new LedgerRuleException($"Period '{reversalPeriod.Name}' is locked; a reversal cannot be posted into it.");

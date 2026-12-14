@@ -81,6 +81,36 @@ public sealed class TransferGuardTests
         await books.PostAsync(1, Checking);
     }
 
+    [Fact]
+    public async Task Reversing_an_entry_two_rows_share_unposts_both_rows()
+    {
+        await using var books = await Books.StartAsync((Checking, -200m), (Card, 200m));
+        var entryId = await books.PostAsync(0, Card);
+        var matched = await books.Client.PostAsJsonAsync($"/api/imports/rows/{books.Rows[1]}/match", new { entryId });
+        Assert.True(matched.IsSuccessStatusCode, await matched.Content.ReadAsStringAsync());
+
+        await books.ReverseAsync(entryId);
+
+        foreach (var index in new[] { 0, 1 })
+        {
+            var (status, entry) = await books.RowAsync(index);
+            Assert.Equal(StagedRowStatus.Pending, status);
+            Assert.Equal(Guid.Empty, entry);
+        }
+        await books.PostAsync(0, Card);
+    }
+
+    [Fact]
+    public async Task A_reversal_cannot_be_reversed_and_double_the_money_its_row_can_post_again()
+    {
+        await using var books = await Books.StartAsync((Checking, -200m));
+        var entryId = await books.PostAsync(0, Card);
+        await books.ReverseAsync(entryId);
+        var reversalId = await books.ReversalOfAsync(entryId);
+
+        await Assert.ThrowsAsync<Domain.Ledger.LedgerRuleException>(() => books.ReverseAsync(reversalId));
+    }
+
     private static Account Make(string code, string name, AccountType type) => new() { Code = code, Name = name, Type = type };
 
     private sealed class Books : IAsyncDisposable
@@ -108,6 +138,8 @@ public sealed class TransferGuardTests
             builder.Services.AddScoped<SplitStagedRow>();
             builder.Services.AddScoped<PostStagedRow>();
             builder.Services.AddScoped<MatchStagedRow>();
+            builder.Services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
+            builder.Services.AddScoped<ReverseEntry>();
             builder.Services.AddScoped<ImportStatement>();
             builder.Services.AddScoped<PreviewCsvLayout>();
             builder.Services.AddScoped<DiscardStagedBatch>();
@@ -156,11 +188,16 @@ public sealed class TransferGuardTests
         public async Task ReverseAsync(Guid entryId)
         {
             using var scope = _app.Services.CreateScope();
-            var store = scope.ServiceProvider.GetRequiredService<ILedgerStore>();
-            var entry = (await store.FindEntryAsync(entryId))!;
-            var period = (await store.FindPeriodForDateAsync(entry.Date))!;
-            await store.AddEntryAsync(entry.Reverse(period, entry.Date, "Fake reversal", Now));
-            await store.SaveChangesAsync();
+            var entry = (await scope.ServiceProvider.GetRequiredService<ILedgerStore>().FindEntryAsync(entryId))!;
+            await scope.ServiceProvider.GetRequiredService<ReverseEntry>()
+                .HandleAsync(new ReverseEntryCommand(entryId, entry.Date, "Fake reversal", "local"));
+        }
+
+        public async Task<Guid> ReversalOfAsync(Guid entryId)
+        {
+            using var scope = _app.Services.CreateScope();
+            return (await scope.ServiceProvider.GetRequiredService<OfflineCPADbContext>()
+                .JournalEntries.SingleAsync(e => e.ReversesEntryId == entryId)).Id;
         }
 
         public async Task<int> EntryCountAsync()

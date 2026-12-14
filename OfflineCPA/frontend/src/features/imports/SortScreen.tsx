@@ -9,6 +9,7 @@ import {
   listRows,
   matchRow,
   postRow,
+  unmatchRow,
   previewLayout,
   type AccountBalance,
   type ImportBatch,
@@ -20,6 +21,12 @@ import {
 import { listVendorRefs, vendorMatchesPayee, type VendorRef } from '../../shared/vendors';
 
 import './imports.css';
+
+/** One line of a split: the category and the amount as typed. */
+interface SplitDraft {
+  categoryAccountId: string;
+  amount: string;
+}
 
 type BatchState = 'queued' | 'staged' | 'failed';
 type RowState = 'pending' | 'duplicate' | 'posted' | 'discarded' | 'other';
@@ -44,6 +51,20 @@ function extLabel(extension: string): string {
 
 function isCsv(extension: string): boolean {
   return extension.toLowerCase() === '.csv' || extension.toLowerCase() === 'csv';
+}
+
+/** Dollars typed by a person, as whole cents. Null unless it is a plain amount with at most two decimals. */
+function parseCents(text: string): number | null {
+  const trimmed = text.trim();
+  return /^\d+(\.\d{1,2})?$/.test(trimmed) ? Math.round(Number(trimmed) * 100) : null;
+}
+
+function toCents(value: number): number {
+  return Math.round(value * 100);
+}
+
+function fromCents(cents: number): number {
+  return cents / 100;
 }
 
 function money(value: number): string {
@@ -75,6 +96,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   const [vendors, setVendors] = useState<VendorRef[]>([]);
   const [vendorPick, setVendorPick] = useState<Record<string, string>>({});
   const [rowError, setRowError] = useState<Record<string, string>>({});
+  const [splits, setSplits] = useState<Record<string, SplitDraft[]>>({});
   const [twice, setTwice] = useState<Record<string, boolean>>({});
   const [postedLocal, setPostedLocal] = useState<Record<string, boolean>>({});
   const [bankName, setBankName] = useState('');
@@ -207,7 +229,8 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   };
 
   const post = async (row: StagedRow) => {
-    const category = categories[row.id];
+    const lines = splits[row.id];
+    const category = lines ? lines[0]?.categoryAccountId : categories[row.id];
     if (!category) return;
     const duplicate = rowState(row.status) === 'duplicate';
     const needsReview = row.isExperimental || row.balanceCheckFailed;
@@ -217,9 +240,11 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
         allowDuplicate: duplicate && Boolean(anyway[row.id]),
         reviewed: needsReview && Boolean(reviewed[row.id]),
         vendorId: Number(row.amount) > 0 ? null : vendorPick[row.id] ?? suggestedVendorId(row),
+        ...(lines ? { splitLines: lines.map((line) => ({ categoryAccountId: line.categoryAccountId, amount: fromCents(parseCents(line.amount) ?? 0) })) } : {}),
         ...(twice[row.id] ? { allowSecondTransfer: true } : {}),
       });
       setPostedLocal((current) => ({ ...current, [row.id]: true }));
+      closeSplit(row.id);
       setRowError((current) => ({ ...current, [row.id]: '' }));
     } catch (error) {
       setRowError((current) => ({ ...current, [row.id]: errorText(error) }));
@@ -234,6 +259,42 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     } catch (error) {
       setRowError((current) => ({ ...current, [rowId]: errorText(error) }));
     }
+  };
+
+  const unmatch = async (rowId: string, otherRowId: string) => {
+    if (!openId) return;
+    try {
+      await unmatchRow(rowId, otherRowId);
+      await loadRows(openId);
+    } catch (error) {
+      setRowError((current) => ({ ...current, [rowId]: errorText(error) }));
+    }
+  };
+
+  const openSplit = (row: StagedRow) => {
+    setSplits((current) => ({
+      ...current,
+      [row.id]: [{ categoryAccountId: categories[row.id] ?? '', amount: Math.abs(Number(row.amount)).toFixed(2) }],
+    }));
+  };
+
+  const closeSplit = (rowId: string) => {
+    setSplits((current) => {
+      const next = { ...current };
+      delete next[rowId];
+      return next;
+    });
+  };
+
+  const editSplit = (rowId: string, index: number, patch: Partial<SplitDraft>) => {
+    setSplits((current) => ({
+      ...current,
+      [rowId]: (current[rowId] ?? []).map((line, lineIndex) => (lineIndex === index ? { ...line, ...patch } : line)),
+    }));
+  };
+
+  const addSplitLine = (rowId: string) => {
+    setSplits((current) => ({ ...current, [rowId]: [...(current[rowId] ?? []), { categoryAccountId: '', amount: '' }] }));
   };
 
   const discard = async () => {
@@ -390,7 +451,17 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
               const duplicate = state === 'duplicate';
               const needsReview = row.isExperimental || row.balanceCheckFailed;
               const category = categories[row.id] ?? '';
-              const blocked = !category || (duplicate && !anyway[row.id]) || (needsReview && !reviewed[row.id]);
+              const lines = splits[row.id];
+              const leftCents = lines
+                ? toCents(Math.abs(Number(row.amount))) - lines.reduce((sum, line) => sum + (parseCents(line.amount) ?? 0), 0)
+                : 0;
+              const splitReady = lines
+                ? leftCents === 0 && lines.every((line) => line.categoryAccountId !== '' && (parseCents(line.amount) ?? 0) > 0)
+                : false;
+              const other = item.pairRowId ? (rows ?? []).find((candidate) => candidate.row.id === item.pairRowId)?.row : undefined;
+              const blocked = lines
+                ? !splitReady || (duplicate && !anyway[row.id]) || (needsReview && !reviewed[row.id])
+                : !category || (duplicate && !anyway[row.id]) || (needsReview && !reviewed[row.id]);
               const categoryName = accounts.find((account) => account.accountId === category)?.name;
               return (
                 <tr key={row.id}>
@@ -404,7 +475,33 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
                     ) : null}
                   </td>
                   <td>
-                    {posted ? (categoryName ?? 'Posted') : (
+                    {lines ? (
+                      <div>
+                        {lines.map((line, index) => (
+                          <div key={index} className="imports-split-line">
+                            <select
+                              aria-label={`Split line ${index + 1} category for row ${row.rowNumber}`}
+                              value={line.categoryAccountId}
+                              onChange={(event) => editSplit(row.id, index, { categoryAccountId: event.target.value })}
+                            >
+                              <option value="">Choose a category</option>
+                              {accounts.map((account) => (
+                                <option key={account.accountId} value={account.accountId}>{account.code} {account.name}</option>
+                              ))}
+                            </select>
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              aria-label={`Split line ${index + 1} amount for row ${row.rowNumber}`}
+                              value={line.amount}
+                              onChange={(event) => editSplit(row.id, index, { amount: event.target.value })}
+                            />
+                          </div>
+                        ))}
+                        <button type="button" className="imports-quiet" onClick={() => addSplitLine(row.id)}>Add a split line</button>
+                        <p className="imports-note">Left to split: {money(fromCents(leftCents))}</p>
+                      </div>
+                    ) : posted ? (categoryName ?? '-') : (
                       <select
                         aria-label={`Category for row ${row.rowNumber}`}
                         value={category}
@@ -446,6 +543,14 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
                         </button>
                         {rowError[row.id] && <Problem message={rowError[row.id]} routes={routes} />}
                       </>
+                    ) : item.pairRowId ? (
+                      <>
+                        <div className="imports-dup">
+                          {other ? `Matched with row ${other.rowNumber}, ${other.description}` : 'Matched with a row in another batch'}
+                        </div>
+                        <button type="button" onClick={() => void unmatch(row.id, item.pairRowId as string)}>{`Unmatch row ${row.rowNumber}`}</button>
+                        {rowError[row.id] && <Problem message={rowError[row.id]} routes={routes} />}
+                      </>
                     ) : (
                       <>
                         {rowError[row.id]?.includes('already has a posted row') && (
@@ -479,6 +584,11 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
                             />
                             I reviewed this row
                           </label>
+                        )}
+                        {lines ? (
+                          <button type="button" className="imports-quiet" onClick={() => closeSplit(row.id)}>Cancel the split</button>
+                        ) : (
+                          <button type="button" className="imports-quiet" aria-label={`Split row ${row.rowNumber}`} onClick={() => openSplit(row)}>Split</button>
                         )}
                         <button type="button" aria-label={`Post row ${row.rowNumber}`} disabled={blocked} onClick={() => void post(row)}>
                           Post

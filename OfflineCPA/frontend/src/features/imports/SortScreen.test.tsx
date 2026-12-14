@@ -9,6 +9,26 @@ const routes: Route[] = [
 
 const account = { accountId: 'cccccccc-cccc-cccc-cccc-cccccccccccc', code: '5000', name: 'Rent', balance: 0 };
 const bank = { accountId: 'dddddddd-dddd-dddd-dddd-dddddddddddd', code: '1000', name: 'Checking', balance: 10 };
+const office = { accountId: 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', code: '6000', name: 'Supplies', balance: 0 };
+const savings = { accountId: 'ffffffff-ffff-ffff-ffff-ffffffffffff', code: '1100', name: 'Savings', balance: 0 };
+
+/** A staged row on the checking account, with a suggested category. Fake data only. */
+const stagedRow = (id: string, rowNumber: number, rowExtra: Record<string, unknown> = {}) => ({
+  row: {
+    id,
+    rowNumber,
+    date: '2026-01-05',
+    description: 'Coffee',
+    amount: -4.5,
+    balance: null,
+    status: 0,
+    isExperimental: false,
+    balanceCheckFailed: false,
+    bankAccountId: bank.accountId,
+    ...rowExtra,
+  },
+  suggestedCategoryAccountId: account.accountId,
+});
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -244,5 +264,94 @@ describe('SortScreen', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
     expect(await screen.findByText('Posted')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Discard this batch' })).toBeNull();
+  });
+
+  it('matches a row to the entry already in the books, then shows Posted', async () => {
+    const calls = install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 1 }]);
+      if (call.url === '/api/ledger/balances') return json([bank, account]);
+      if (call.url === '/api/imports/batch-1/rows') {
+        return json([{ ...stagedRow('row-1', 1, { amount: -50, description: 'Transfer out' }), suggestedCategoryAccountId: null, bookedEntryId: 'entry-7' }]);
+      }
+      if (call.url === '/api/imports/rows/row-1/match') return json({ matched: true });
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Match row 1' }));
+
+    await waitFor(() => expect(calls.some((call) => call.url === '/api/imports/rows/row-1/match')).toBe(true));
+    const match = calls.find((call) => call.url === '/api/imports/rows/row-1/match');
+    expect(match?.method).toBe('POST');
+    expect(match?.body).toEqual({ entryId: 'entry-7' });
+    expect(await screen.findByText('Posted')).toBeTruthy();
+  });
+
+  it('splits one row across categories and posts only when the lines add up to the row', async () => {
+    const calls = install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 1 }]);
+      if (call.url === '/api/ledger/balances') return json([bank, account, office]);
+      if (call.url === '/api/imports/batch-1/rows') {
+        return json([{ ...stagedRow('row-1', 1, { amount: -10, description: 'Hardware store' }), suggestedCategoryAccountId: null }]);
+      }
+      if (call.url === '/api/imports/rows/row-1/post') return json({ id: 'entry-1' });
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Split row 1' }));
+    fireEvent.change(screen.getByLabelText('Split line 1 category for row 1'), { target: { value: account.accountId } });
+    fireEvent.change(screen.getByLabelText('Split line 1 amount for row 1'), { target: { value: '4' } });
+    expect(screen.getByText('Left to split: 6.00')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Post row 1' }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add a split line' }));
+    fireEvent.change(screen.getByLabelText('Split line 2 category for row 1'), { target: { value: office.accountId } });
+    fireEvent.change(screen.getByLabelText('Split line 2 amount for row 1'), { target: { value: '6' } });
+    expect(screen.getByText('Left to split: 0.00')).toBeTruthy();
+    const post = screen.getByRole('button', { name: 'Post row 1' }) as HTMLButtonElement;
+    expect(post.disabled).toBe(false);
+    fireEvent.click(post);
+
+    await waitFor(() => expect(calls.some((call) => call.url === '/api/imports/rows/row-1/post')).toBe(true));
+    expect(calls.find((call) => call.url === '/api/imports/rows/row-1/post')?.body).toEqual({
+      categoryAccountId: account.accountId,
+      allowDuplicate: false,
+      reviewed: false,
+      vendorId: null,
+      splitLines: [
+        { categoryAccountId: account.accountId, amount: 4 },
+        { categoryAccountId: office.accountId, amount: 6 },
+      ],
+    });
+  });
+
+  it('unmatches a suggested transfer pair, then reloads the rows', async () => {
+    let rowLoads = 0;
+    const calls = install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 1 }]);
+      if (call.url === '/api/ledger/balances') return json([bank, savings]);
+      if (call.url === '/api/imports/batch-1/rows') {
+        rowLoads += 1;
+        return json([
+          { ...stagedRow('row-1', 1, { amount: -200, description: 'To savings' }), suggestedCategoryAccountId: null, pairRowId: 'row-2', pairAccountId: savings.accountId },
+          { ...stagedRow('row-2', 2, { amount: 200, description: 'From checking' }), suggestedCategoryAccountId: null, pairRowId: 'row-1', pairAccountId: bank.accountId },
+        ]);
+      }
+      if (call.url === '/api/imports/rows/row-1/unmatch') return json({ unmatched: true });
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+    expect(await screen.findByText(/Matched with row 2, From checking/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Unmatch row 1' }));
+
+    await waitFor(() => expect(rowLoads).toBe(2));
+    const unmatch = calls.find((call) => call.url === '/api/imports/rows/row-1/unmatch');
+    expect(unmatch?.method).toBe('POST');
+    expect(unmatch?.body).toEqual({ otherRowId: 'row-2' });
   });
 });

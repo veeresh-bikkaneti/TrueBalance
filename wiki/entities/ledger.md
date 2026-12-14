@@ -1,7 +1,7 @@
 ---
 checked:
   OfflineCPA/frontend/src/features/ledger/format.ts: e0ad9f3f0804a943191cdd125963a9e78e079571
-  OfflineCPA/src/Domain/Entities/JournalEntry.cs: b22e076ae304800c3a021057a29752f9db8872b7
+  OfflineCPA/src/Domain/Entities/JournalEntry.cs: 55d1f65aa1043ef8739653d958fa3cd0a875c299
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 629b0c43d4398f4b9395c4d4521a98351bb86f45
   OfflineCPA/src/Domain/Entities/Posting.cs: 53956565729f8b7d009c0bcc9997481f9ea6e4f5
   OfflineCPA/src/Domain/Entities/Period.cs: 8261452477d2f57857daaed57844c9ebcfa4bd21
@@ -10,7 +10,7 @@ checked:
   OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 319b6f581f46d8654895a1e7bb2aaddc1bef31de
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 232f2f6fae84496f2bbadfd75ca35309b5397b02
   OfflineCPA/src/Application/Ledger/PostEntry.cs: 217aa96c2eb36a46c284a071ff1002b382aab670
-  OfflineCPA/src/Application/Ledger/ReverseEntry.cs: b551220de393abd076ad272ba9e03a2399a77502
+  OfflineCPA/src/Application/Ledger/ReverseEntry.cs: 1953d828955b13dae0a285de27168cbbfae89ad4
   OfflineCPA/src/Application/Ledger/BookPeriods.cs: 7def1f2a130af186d8e9d4801bd6948f8f631ba3
   OfflineCPA/tests/TrueBalance.Tests/Sqlite/PostingOnNewBooksHttpTests.cs: 406371c7f4d74d450dd5740b702601471970ed38
   OfflineCPA/src/Application/Ledger/LockPeriod.cs: 833e569f4f81c885c9e12ac0fba0a33822b74f06
@@ -85,3 +85,5 @@ Put a new rule on the entity method, then on the use case that calls it, then on
 
 ## Search filters and reversal date
 Entry search also filters by account: any line on that account keeps the whole entry (repo: OfflineCPA/src/Application/Ledger/RegisterSearch.cs#L95-L115). A reversal takes the date the user picks and can't be dated before the entry it reverses (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L28-L42).
+
+Reversing an entry releases every statement row posted to it back to waiting, in the same save, and a reversal entry cannot itself be reversed (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L54-L73).

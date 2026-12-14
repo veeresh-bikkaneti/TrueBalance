@@ -47,10 +47,17 @@ export interface RowEnvelope {
   canPost?: boolean;
   /** Set when the other account's statement already put this money in the books. */
   bookedEntryId?: string | null;
+  /** Set when this row is one side of a transfer the user matched or the server suggested. */
+  pairRowId?: string | null;
+  pairAccountId?: string | null;
 }
 
 export function matchRow(rowId: string, entryId: string) {
   return api<{ matched: boolean }>(`/imports/rows/${rowId}/match`, { method: 'POST', body: { entryId } });
+}
+
+export function unmatchRow(rowId: string, otherRowId: string) {
+  return api<{ unmatched: boolean }>(`/imports/rows/${rowId}/unmatch`, { method: 'POST', body: { otherRowId } });
 }
 
 export interface ProfileColumns {
@@ -110,7 +117,7 @@ export function importBatch(batchId: string, body: { bankAccountId: string; bank
 /** Posts one staged row. `vendorId` links the posted entry to a vendor for the 1099 summary; null posts without a link. */
 export function postRow(
   rowId: string,
-  body: { categoryAccountId: string; allowDuplicate: boolean; reviewed: boolean; vendorId: string | null; allowSecondTransfer?: boolean },
+  body: { categoryAccountId: string; allowDuplicate: boolean; reviewed: boolean; vendorId: string | null; allowSecondTransfer?: boolean; splitLines?: SplitLine[] },
 ) {
   return api<{ id: string }>(`/imports/rows/${rowId}/post`, { method: 'POST', body });
 }
