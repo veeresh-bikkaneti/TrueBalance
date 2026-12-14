@@ -31,6 +31,6 @@
     { "code": "2250", "name": "Unemployment Tax Payable", "type": "Liability", "taxLineId": "SCHL-18", "description": "Unemployment tax owed and not yet paid" },
     { "code": "2400", "name": "Loans from Shareholders", "type": "Liability", "taxLineId": "SCHL-19" },
     { "code": "3300", "name": "Shareholder Distributions", "type": "Equity", "taxLineId": "SCHK-16D", "description": "Distributions to shareholders. Not a page 1 deduction." },
-    { "code": "5630", "name": "Employer Payroll Taxes", "type": "Expense", "taxLineId": "1120S-12", "description": "Employer share of Social Security, Medicare, and unemployment taxes" }
+    { "code": "5630", "name": "Employer Payroll Taxes", "type": "Expense", "taxLineId": "1120S-NONE", "description": "Employer share of Social Security, Medicare, and unemployment taxes" }
   ]
 }

@@ -1,5 +1,7 @@
 ---
 checked:
+  OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json: cf59b5e79900012e3fca2210170f67dd1ac382cf
+  OfflineCPA/frontend/src/features/ledger/format.ts: 388f4d51a0909cb647263a7c9b26132c37d19e54
   OfflineCPA/src/Infrastructure/Seed/household.json: 603fc448b8da598e21a8e99942e64fe4013f49e1
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: c69366b8fc91f6a62ecd2756661e13b9c9efa988
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: e0eb1073a6d67100c113d5056866af929a0e1198
@@ -39,5 +41,7 @@ Open question [Inferred]: the Household kind copy says "No tax-form map", but th
 `ChartSeedTests` checks that each seed file exists, codes are unique, types parse, and every account has a line ID (repo: OfflineCPA/tests/TrueBalance.Tests/ChartSeedTests.cs#L7-L58). `BookSettingsTests` covers the settings read before and after setup, a year with no map, the latest year by default, and a second year refused after setup (repo: OfflineCPA/tests/TrueBalance.Tests/Charts/BookSettingsTests.cs#L1-L86).
 
 ## Change it safely
+
+Sole proprietor and S corporation books both carry the payroll withholding accounts 2210 to 2250 (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L1-L42). The journal templates resolve codes per chart and are hidden where a chart has no right account, including all of them on household books (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L59-L106).
 
 Add an account in the JSON file and extend `ChartSeedTests` if the shape changes. Do not rename a code that may already be stored; the seeder will skip it and leave the old row. A new kind needs a file, a name in the `Kinds` array, and a test. `TaxLineId` and `IsMeals` are properties on `Account` (repo: OfflineCPA/src/Domain/Entities/Account.cs#L15-L18). An existing row is not rewritten: a sole-proprietor account stored without a line stays without one. A later open only adds codes that are missing. A customer refund posts to account 4900, Sales Returns and Allowances. See [[tax-maps]] and [[data-and-migrations]].

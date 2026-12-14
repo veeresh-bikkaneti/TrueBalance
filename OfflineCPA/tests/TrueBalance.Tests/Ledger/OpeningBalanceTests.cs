@@ -142,6 +142,36 @@ public sealed class OpeningBalanceTests : SqliteStoreTestBase
         Assert.DoesNotContain(entry.Postings, p => p.AccountId == stock.Id);
     }
 
+    [Fact]
+    public async Task Current_figures_are_the_live_entry_with_signs_kept_after_repeated_posts()
+    {
+        using var provider = Provider();
+        using var scope = new Scope(provider);
+        var books = await SeedHouseholdAsync(scope.Db);
+        var use = Use(scope.Db);
+        Assert.Empty(await use.CurrentAsync());
+
+        await use.HandleAsync(new PostOpeningBalancesCommand(Balanced(books, equityCredit: -84.50m), "local"));
+        await use.HandleAsync(new PostOpeningBalancesCommand(Balanced(books, equityCredit: -54.50m, checking: 70.00m), "local"));
+        // An overdrawn bank account is a credit, and a card paid past zero is a debit.
+        await use.HandleAsync(new PostOpeningBalancesCommand(new List<OpeningBalanceLine>
+        {
+            new(books.Checking.Id, -40.00m),
+            new(books.Card.Id, 10.00m),
+            new(books.Equity.Id, 30.00m)
+        }, "local"));
+
+        var current = (await use.CurrentAsync()).ToDictionary(l => l.AccountId, l => l.Amount);
+        Assert.Equal(3, current.Count);
+        Assert.Equal(-40.00m, current[books.Checking.Id]);
+        Assert.Equal(10.00m, current[books.Card.Id]);
+        Assert.Equal(30.00m, current[books.Equity.Id]);
+
+        var entries = await scope.Db.JournalEntries.ToListAsync();
+        Assert.Equal(2, entries.Count(e => e.Status == JournalEntryStatus.Reversed));
+        Assert.Equal(2, entries.Count(e => e.ReversesEntryId != null));
+    }
+
     private static List<OpeningBalanceLine> Balanced(Household books, decimal equityCredit, decimal checking = 100.00m, decimal equipment = 40.00m, decimal card = -25.50m, decimal loan = -30.00m)
         => new()
         {

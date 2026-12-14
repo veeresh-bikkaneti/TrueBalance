@@ -20,6 +20,11 @@ public sealed class OpeningBalanceEndpoints : IEndpointModule
     {
         const string LocalUserId = "local";
 
+        app.MapGet("/api/ledger/opening-balances", async (PostOpeningBalances useCase, CancellationToken ct) =>
+            Results.Ok(new { lines = await useCase.CurrentAsync(ct) }))
+        .WithName("CurrentOpeningBalances")
+        .WithOpenApi();
+
         app.MapPost("/api/ledger/opening-balances", async (
             PostOpeningBalancesRequest request, PostOpeningBalances useCase, IPiiMasker masker, CancellationToken ct) =>
         {

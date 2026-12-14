@@ -454,8 +454,8 @@ button.btn.primary:disabled,button.btn.primary[disabled]{background:var(--accent
           <div class="tpl" data-panel="tpl" data-id="blank">
             <div class="opts">
               <label class="f">Date<input type="text" value="Jan 28"></label>
-              <label class="f">Reference<input value="JE-1011"></label>
-              <label class="f">Source document<input value="" placeholder="None yet"></label>
+              <label class="f">Reference (source document)<input value="JE-1011"></label>
+              <label class="f">Memo<input value="" placeholder="What this entry is for"></label>
             </div>
             <div class="grid"><table>
               <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr></thead>
@@ -469,50 +469,51 @@ button.btn.primary:disabled,button.btn.primary[disabled]{background:var(--accent
           <div class="tpl on" data-panel="tpl" data-id="payroll">
             <div class="opts">
               <label class="f">Date<input type="text" value="Jan 31"></label>
-              <label class="f">Reference<input value="JE-1010"></label>
-              <label class="f">Source document<input value="Pay stub, period 01"></label>
+              <label class="f">Reference (source document)<input value="JE-1010"></label>
+              <label class="f">Memo<input value="Payroll"></label>
             </div>
             <div class="grid"><table>
               <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr></thead>
               <tbody>
-                <tr><td>5300 Wages</td><td class="num">$1,200.00</td><td class="num"></td><td>Gross wages</td></tr>
-                <tr><td>2300 Federal withholding</td><td class="num"></td><td class="num">$90.00</td><td>Federal withholding</td></tr>
-                <tr><td>2310 State withholding</td><td class="num"></td><td class="num">$36.00</td><td>State withholding</td></tr>
-                <tr><td>2320 Social security</td><td class="num"></td><td class="num">$74.40</td><td>Social security withholding</td></tr>
-                <tr><td>2330 Medicare</td><td class="num"></td><td class="num">$17.40</td><td>Medicare withholding</td></tr>
-                <tr><td>1010 Checking</td><td class="num"></td><td class="num">$982.20</td><td>Net pay</td></tr>
-                <tr><td>5310 Employer payroll tax</td><td class="num">$74.40</td><td class="num"></td><td>Employer social security</td></tr>
-                <tr><td>2320 Social security</td><td class="num"></td><td class="num">$74.40</td><td>Employer social security</td></tr>
-                <tr><td>5310 Employer payroll tax</td><td class="num">$17.40</td><td class="num"></td><td>Employer Medicare</td></tr>
-                <tr><td>2330 Medicare</td><td class="num"></td><td class="num">$17.40</td><td>Employer Medicare</td></tr>
-                <tr><td>5310 Employer payroll tax</td><td class="num">$12.00</td><td class="num"></td><td>Employer unemployment</td></tr>
-                <tr><td>2340 Unemployment</td><td class="num"></td><td class="num">$12.00</td><td>Employer unemployment</td></tr>
+                <tr><td>6410 Wages</td><td class="num">$1,200.00</td><td class="num"></td><td>Gross wages</td></tr>
+                <tr><td>2210 Federal withholding</td><td class="num"></td><td class="num">$90.00</td><td>Federal withholding</td></tr>
+                <tr><td>2220 State withholding</td><td class="num"></td><td class="num">$36.00</td><td>State withholding</td></tr>
+                <tr><td>2230 Social security</td><td class="num"></td><td class="num">$74.40</td><td>Social security withholding</td></tr>
+                <tr><td>2240 Medicare</td><td class="num"></td><td class="num">$17.40</td><td>Medicare withholding</td></tr>
+                <tr><td>1000 Checking</td><td class="num"></td><td class="num">$982.20</td><td>Net pay</td></tr>
+                <tr><td>6430 Employer payroll tax</td><td class="num">$74.40</td><td class="num"></td><td>Employer social security</td></tr>
+                <tr><td>2230 Social security</td><td class="num"></td><td class="num">$74.40</td><td>Employer social security</td></tr>
+                <tr><td>6430 Employer payroll tax</td><td class="num">$17.40</td><td class="num"></td><td>Employer Medicare</td></tr>
+                <tr><td>2240 Medicare</td><td class="num"></td><td class="num">$17.40</td><td>Employer Medicare</td></tr>
+                <tr><td>6430 Employer payroll tax</td><td class="num">$12.00</td><td class="num"></td><td>Employer unemployment</td></tr>
+                <tr><td>2250 Unemployment</td><td class="num"></td><td class="num">$12.00</td><td>Employer unemployment</td></tr>
               </tbody>
             </table></div>
+            <p class="callout">Sample figures. Replace every amount with your own before you post.</p>
             <p class="callout">TrueBalance records the amounts you enter. It does not compute withholding or file payroll forms.</p>
             <div class="actionbar" style="position:static"><span class="note">Debits $1,303.80 · Credits $1,303.80 · Difference $0.00</span><button class="btn primary" type="button">Post</button></div>
           </div>
           <div class="tpl" data-panel="tpl" data-id="owner">
             <div class="opts">
               <label class="f">Date<input type="text" value="Jan 31"></label>
-              <label class="f">Reference<input value="JE-1012"></label>
-              <label class="f">Source document<input value="Owner deposit slip"></label>
+              <label class="f">Reference (source document)<input value="JE-1012"></label>
+              <label class="f">Memo<input value="Owner contribution"></label>
             </div>
             <div class="grid"><table>
               <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr></thead>
               <tbody>
-                <tr><td>1010 Checking</td><td class="num">$500.00</td><td class="num"></td><td>Owner contribution</td></tr>
-                <tr><td>3100 Owner's equity</td><td class="num"></td><td class="num">$500.00</td><td>Owner contribution</td></tr>
+                <tr><td>1000 Checking</td><td class="num">$500.00</td><td class="num"></td><td>Owner contribution</td></tr>
+                <tr><td>3300 Owner contributions</td><td class="num"></td><td class="num">$500.00</td><td>Owner contribution</td></tr>
               </tbody>
             </table></div>
-            <p class="note">Template only. The $1,000.00 already in the register is a different posted entry.</p>
+            <p class="callout">Sample figures. Replace every amount with your own before you post.</p>
             <div class="actionbar" style="position:static"><span class="note">Debits $500.00 · Credits $500.00 · Difference $0.00</span><button class="btn primary" type="button">Post</button></div>
           </div>
           <div class="tpl" data-panel="tpl" data-id="depreciation">
             <div class="opts">
               <label class="f">Date<input type="text" value="Jan 31"></label>
-              <label class="f">Reference<input value="JE-1013"></label>
-              <label class="f">Source document<input value="Depreciation schedule"></label>
+              <label class="f">Reference (source document)<input value="JE-1013"></label>
+              <label class="f">Memo<input value="Depreciation"></label>
             </div>
             <div class="grid"><table>
               <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr></thead>
@@ -521,6 +522,7 @@ button.btn.primary:disabled,button.btn.primary[disabled]{background:var(--accent
                 <tr><td>1510 Accumulated depreciation</td><td class="num"></td><td class="num">$40.00</td><td>Monthly depreciation</td></tr>
               </tbody>
             </table></div>
+            <p class="callout">Sample figures. Replace every amount with your own before you post.</p>
             <div class="actionbar" style="position:static"><span class="note">Debits $40.00 · Credits $40.00 · Difference $0.00</span><button class="btn primary" type="button">Post</button></div>
           </div>
         </section>

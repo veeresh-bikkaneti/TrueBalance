@@ -22,6 +22,7 @@
     { "id": "1120S-18", "label": "Line 18: Employee benefit programs", "confidence": "[Moderate 1/1]" },
     { "id": "1120S-19", "label": "Line 19: Energy efficient commercial buildings deduction", "confidence": "[Moderate 1/1]" },
     { "id": "1120S-20", "label": "Line 20: Other deductions (travel and meals go here)", "confidence": "[Moderate 1/1]" },
+    { "id": "1120S-NONE", "label": "No Form 1120-S line chosen: needs source", "confidence": "Data not available." },
     { "id": "SCHL-1", "label": "Schedule L line 1: Cash", "confidence": "[Moderate 1/1]" },
     { "id": "SCHL-2A", "label": "Schedule L line 2a: Trade notes and accounts receivable", "confidence": "[Moderate 1/1]" },
     { "id": "SCHL-3", "label": "Schedule L line 3: Inventories", "confidence": "[Moderate 1/1]" },
@@ -73,6 +74,6 @@
     "2250": "SCHL-18",
     "2400": "SCHL-19",
     "3300": "SCHK-16D",
-    "5630": "1120S-12"
+    "5630": "1120S-NONE"
   }
 }

@@ -42,6 +42,7 @@ describe('LedgerScreen', () => {
       if (call.url === '/api/ledger/accounts') return json([]);
       if (call.url === '/api/ledger/balances') return json([]);
       if (call.url === '/api/books/settings') return json(books);
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
       return json({ error: 'unexpected' }, 500);
     });
     render(<LedgerScreen />);
@@ -65,6 +66,7 @@ describe('LedgerScreen', () => {
       if (call.url === '/api/ledger/balances') return json([{ accountId: 'a1', code: '1010', name: 'Checking', balance: 0 }]);
       if (call.url === '/api/books/settings') return json(books);
       if (call.url.includes('/register')) return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
       return json({ error: 'unexpected' }, 500);
     });
     render(<LedgerScreen />);
@@ -80,6 +82,7 @@ describe('LedgerScreen', () => {
       if (call.url === '/api/ledger/accounts') return json([]);
       if (call.url === '/api/ledger/balances') return json([]);
       if (call.url === '/api/books/settings') return json(books);
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
       return json({ error: 'unexpected' }, 500);
     });
     render(<LedgerScreen />);
@@ -105,6 +108,7 @@ describe('LedgerScreen', () => {
       if (call.url === '/api/ledger/balances') return json([]);
       if (call.url === '/api/books/settings') return json(books);
       if (call.url.includes('/register')) return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
       return json({ error: 'unexpected' }, 500);
     });
     render(<LedgerScreen />);
@@ -117,11 +121,32 @@ describe('LedgerScreen', () => {
     fireEvent.change(screen.getAllByLabelText('Debit')[1], { target: { value: '' } });
     fireEvent.change(screen.getAllByLabelText('Credit')[0], { target: { value: '' } });
     fireEvent.change(screen.getAllByLabelText('Credit')[1], { target: { value: '25.00' } });
+    fireEvent.change(screen.getByLabelText('Entry memo'), { target: { value: 'March sale' } });
+    fireEvent.change(screen.getByLabelText('Reference (source document)'), { target: { value: 'Receipt 7' } });
     fireEvent.click(screen.getByRole('button', { name: 'Post' }));
 
     await vi.waitFor(() => expect(sent).toHaveLength(1));
     const body = JSON.parse(sent[0]) as Record<string, unknown>;
     expect(body).not.toHaveProperty('periodId');
     expect(body.date).toBe('2026-03-05');
+    expect(body.memo).toBe('March sale');
+    expect(body.reference).toBe('Receipt 7');
+  });
+
+  it('loads the posted opening figures, signs as typed', async () => {
+    const card = { accountId: 'a2', code: '2300', name: 'Card', type: 'Liability', isActive: true };
+    install((call) => {
+      if (call.url === '/api/ledger/opening-balances') {
+        return json({ lines: [{ accountId: 'a1', amount: -40 }, { accountId: 'a2', amount: -25.5 }] });
+      }
+      if (call.url === '/api/ledger/accounts') return json([checking, card]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Opening balances' }));
+    expect((screen.getByLabelText('Amount for Checking') as HTMLInputElement).value).toBe('-40.00');
+    expect((screen.getByLabelText('Amount for Card') as HTMLInputElement).value).toBe('25.50');
   });
 });

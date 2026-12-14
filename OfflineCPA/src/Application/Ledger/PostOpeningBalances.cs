@@ -49,8 +49,8 @@ public sealed class PostOpeningBalances(
             ?? throw new LedgerRuleException($"Account {code} is not in this chart.");
 
         // Books start on January 1 of the saved tax year. The opening entry is the day before,
-        // so a period that already covers that date has to exist. This does not create one.
-        var entryDate = new DateOnly(books.TaxYear, 1, 1).AddDays(-1);
+        // and ForDateAsync creates that month's period if the books do not have it yet.
+        var entryDate = EntryDateFor(books.TaxYear);
         var period = await store.ForDateAsync(entryDate, ct);
         if (period.IsLocked)
             throw new LedgerRuleException($"Period '{period.Name}' is locked; opening balances cannot be posted into it.");
@@ -102,18 +102,40 @@ public sealed class PostOpeningBalances(
         return drafts;
     }
 
-    private async Task<Guid?> ReverseEarlierAsync(DateOnly entryDate, string reference, string localUserId, CancellationToken ct)
+    /// <summary>The figures on the live opening entry, so the screen can show them before posting again.</summary>
+    public async Task<IReadOnlyList<OpeningBalanceLine>> CurrentAsync(CancellationToken ct = default)
     {
+        var books = await settings.GetAsync(ct);
+        if (books is null)
+            return Array.Empty<OpeningBalanceLine>();
+
+        var live = await LiveEntriesAsync(EntryDateFor(books.TaxYear), masker.Mask(Reference), ct);
+        return live.SelectMany(e => e.Postings).Select(p => new OpeningBalanceLine(p.AccountId, p.Amount)).ToList();
+    }
+
+    private static DateOnly EntryDateFor(int taxYear) => new DateOnly(taxYear, 1, 1).AddDays(-1);
+
+    /// <summary>A replaced opening entry has status Reversed, and its reversal points back at it. Neither is live.</summary>
+    private async Task<List<JournalEntry>> LiveEntriesAsync(DateOnly entryDate, string reference, CancellationToken ct)
+    {
+        var live = new List<JournalEntry>();
         var onDay = await store.GetLedgerLinesAsync(entryDate, entryDate, ct);
-        Guid? reversedId = null;
-        var reverse = new ReverseEntry(store, clock, masker, dispatcher);
         foreach (var id in onDay.Select(l => l.EntryId).Distinct())
         {
             var entry = await store.FindEntryAsync(id, ct);
-            if (entry is not { Status: JournalEntryStatus.Posted, ReversesEntryId: null }
-                || entry.Reference != reference)
-                continue;
+            if (entry is { Status: JournalEntryStatus.Posted, ReversesEntryId: null } && entry.Reference == reference)
+                live.Add(entry);
+        }
 
+        return live;
+    }
+
+    private async Task<Guid?> ReverseEarlierAsync(DateOnly entryDate, string reference, string localUserId, CancellationToken ct)
+    {
+        Guid? reversedId = null;
+        var reverse = new ReverseEntry(store, clock, masker, dispatcher);
+        foreach (var entry in await LiveEntriesAsync(entryDate, reference, ct))
+        {
             await reverse.HandleAsync(new ReverseEntryCommand(entry.Id, entryDate, ReversalReason, localUserId), ct);
             reversedId = entry.Id;
         }

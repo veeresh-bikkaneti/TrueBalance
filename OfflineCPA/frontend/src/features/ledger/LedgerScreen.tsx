@@ -10,7 +10,10 @@ import {
   journalMath,
   linesFromTemplate,
   money,
+  openingAmountsFrom,
+  openingDraft,
   openingEntryIso,
+  TEMPLATE_NAMES,
   parseBookDate,
   parseMoney,
   round2,
@@ -18,6 +21,7 @@ import {
   type BalanceRow,
   type ChartAccount,
   type JournalLine,
+  type OpeningLine,
   type TemplateId,
   typeLabel,
 } from './format';
@@ -69,7 +73,7 @@ export function LedgerScreen() {
   const [template, setTemplate] = useState<TemplateId>('blank');
   const [entryDate, setEntryDate] = useState('');
   const [reference, setReference] = useState('');
-  const [source, setSource] = useState('');
+  const [memo, setMemo] = useState('');
   const [lines, setLines] = useState<JournalLine[]>(blankLines);
   const [openingAmounts, setOpeningAmounts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -80,11 +84,14 @@ export function LedgerScreen() {
       api<ChartAccount[]>('/ledger/accounts'),
       api<BalanceRow[]>('/ledger/balances'),
       api<BookSettings>('/books/settings').catch(() => null),
+      // No catch: with the posted figures missing, posting again would silently drop them.
+      api<{ lines: OpeningLine[] }>('/ledger/opening-balances'),
     ])
-      .then(([nextAccounts, nextBalances, books]) => {
+      .then(([nextAccounts, nextBalances, books, opening]) => {
         if (!active) return;
         setAccounts(nextAccounts);
         setBalances(nextBalances);
+        setOpeningAmounts(openingAmountsFrom(nextAccounts, opening.lines));
         setBookYear(books?.current?.taxYear ?? null);
         setKind(books?.current?.kind ?? null);
         const first = nextAccounts.find((account) => account.isActive) ?? nextAccounts[0];
@@ -153,7 +160,7 @@ export function LedgerScreen() {
         method: 'POST',
         body: {
           date: iso,
-          memo: source.trim() || 'Journal entry',
+          memo: memo.trim() || 'Journal entry',
           lines: bodyLines,
           reference: reference.trim() || null,
         },
@@ -162,7 +169,7 @@ export function LedgerScreen() {
       setLines(blankLines());
       setTemplate('blank');
       setReference('');
-      setSource('');
+      setMemo('');
       await reloadBalances();
     } catch (error) {
       setActionError(`${errorText(error)} Could not save the entry. Nothing was posted.`);
@@ -216,13 +223,13 @@ export function LedgerScreen() {
     setActionError('');
     if (id === 'blank') {
       setLines(blankLines());
-      setSource('');
+      setMemo('');
       return;
     }
-    setLines(linesFromTemplate(TEMPLATES[id], accounts));
-    if (id === 'payroll') setSource('Pay stub, period 01');
-    if (id === 'owner') setSource('Owner deposit slip');
-    if (id === 'depreciation') setSource('Depreciation schedule');
+    const spec = TEMPLATES[id][kind ?? ''];
+    if (!spec) return;
+    setLines(linesFromTemplate(spec, accounts));
+    setMemo(TEMPLATE_NAMES[id]);
   };
 
   const postOpening = async () => {
@@ -304,17 +311,18 @@ export function LedgerScreen() {
       {phase === 'ready' && tab === 'journal' && (
         <JournalTab
           accounts={accounts.filter((account) => account.isActive)}
+          kind={kind}
           template={template}
           entryDate={entryDate}
           reference={reference}
-          source={source}
+          memo={memo}
           lines={lines}
           math={math}
           busy={busy}
           onTemplate={applyTemplate}
           onDate={setEntryDate}
           onReference={setReference}
-          onSource={setSource}
+          onMemo={setMemo}
           onLines={setLines}
           onPost={() => void postJournal()}
           dateOk={parseBookDate(entryDate, bookYear) !== null}
@@ -639,10 +647,11 @@ function RegisterTab({
 
 function JournalTab({
   accounts,
+  kind,
   template,
   entryDate,
   reference,
-  source,
+  memo,
   lines,
   math,
   busy,
@@ -650,15 +659,16 @@ function JournalTab({
   onTemplate,
   onDate,
   onReference,
-  onSource,
+  onMemo,
   onLines,
   onPost,
 }: {
   accounts: ChartAccount[];
+  kind: string | null;
   template: TemplateId;
   entryDate: string;
   reference: string;
-  source: string;
+  memo: string;
   lines: JournalLine[];
   math: ReturnType<typeof journalMath>;
   busy: boolean;
@@ -666,7 +676,7 @@ function JournalTab({
   onTemplate: (id: TemplateId) => void;
   onDate: (value: string) => void;
   onReference: (value: string) => void;
-  onSource: (value: string) => void;
+  onMemo: (value: string) => void;
   onLines: (lines: JournalLine[]) => void;
   onPost: () => void;
 }) {
@@ -684,7 +694,7 @@ function JournalTab({
           <p className="ledger-lede">Pick a template. The difference has to reach $0.00 before Post turns on.</p>
         </div>
         <div className="ledger-switch" role="group" aria-label="Templates">
-          {(['blank', 'payroll', 'owner', 'depreciation'] as const).map((id) => (
+          {(['blank', 'payroll', 'owner', 'depreciation'] as const).filter((id) => id === 'blank' || TEMPLATES[id][kind ?? '']).map((id) => (
             <button
               key={id}
               type="button"
@@ -692,7 +702,7 @@ function JournalTab({
               aria-current={template === id ? 'page' : 'false'}
               onClick={() => onTemplate(id)}
             >
-              {id === 'blank' ? 'Blank' : id === 'payroll' ? 'Payroll' : id === 'owner' ? 'Owner contribution' : 'Depreciation'}
+              {id === 'blank' ? 'Blank' : TEMPLATE_NAMES[id]}
             </button>
           ))}
         </div>
@@ -703,12 +713,12 @@ function JournalTab({
           <input type="text" value={entryDate} onChange={(event) => onDate(event.target.value)} placeholder="Jan 3" />
         </label>
         <label className="ledger-field">
-          Reference
-          <input type="text" value={reference} onChange={(event) => onReference(event.target.value)} />
+          Reference (source document)
+          <input type="text" value={reference} onChange={(event) => onReference(event.target.value)} placeholder="Pay stub or receipt number" />
         </label>
         <label className="ledger-field">
-          Source document
-          <input type="text" value={source} onChange={(event) => onSource(event.target.value)} placeholder="None yet" />
+          Memo
+          <input type="text" aria-label="Entry memo" value={memo} onChange={(event) => onMemo(event.target.value)} placeholder="What this entry is for" />
         </label>
       </div>
       <div className="ledger-table-wrap">
@@ -755,11 +765,14 @@ function JournalTab({
       >
         Add a line
       </button>
-      {template === 'payroll' && (
-        <p className="ledger-callout">TrueBalance records the amounts you enter. It does not compute withholding or file payroll forms.</p>
+      {template !== 'blank' && (
+        <p className="ledger-callout">Sample figures. Replace every amount with your own before you post.</p>
       )}
-      {template === 'owner' && (
-        <p className="ledger-note">Template only. The $1,000.00 already in the register is a different posted entry.</p>
+      {template === 'payroll' && (
+        <p className="ledger-callout">
+          TrueBalance records the amounts you enter. It does not compute withholding or file payroll forms.
+          {kind === 's-corporation' && ' Officer pay goes to Compensation of Officers, not Salaries and Wages.'}
+        </p>
       )}
       <div className="ledger-bar">
         <span className="ledger-note">
@@ -777,38 +790,6 @@ function openingEquity(accounts: readonly ChartAccount[], kind: string | null): 
   const code = equityCodeFor(kind);
   if (code) return accounts.find((account) => account.code === code) ?? null;
   return accounts.find((account) => account.code === '3000') ?? accounts.find((account) => account.code === '3100') ?? null;
-}
-
-function openingDraft(
-  accounts: readonly ChartAccount[],
-  amounts: Record<string, string>,
-  equityId: string,
-): { ok: boolean; lines: { accountId: string; amount: number }[]; debits: number; credits: number } {
-  const lines: { accountId: string; amount: number }[] = [];
-  let sumCents = 0;
-  for (const account of accounts) {
-    if (account.accountId === equityId) continue;
-    if (account.type !== 'Asset' && account.type !== 'Liability') continue;
-    const parsed = amounts[account.accountId]?.trim() ? parseMoney(amounts[account.accountId]) : 0;
-    if (parsed === null || parsed === 0) continue;
-    const signed = account.type === 'Liability' ? -Math.abs(parsed) : Math.abs(parsed);
-    sumCents += Math.round(signed * 100);
-    lines.push({ accountId: account.accountId, amount: signed });
-  }
-  const equityAmount = round2(-sumCents / 100);
-  if (equityAmount !== 0) lines.push({ accountId: equityId, amount: equityAmount });
-  let debitCents = 0;
-  let creditCents = 0;
-  for (const line of lines) {
-    if (line.amount > 0) debitCents += Math.round(line.amount * 100);
-    else creditCents += Math.round(-line.amount * 100);
-  }
-  return {
-    ok: lines.length > 1 && debitCents === creditCents && debitCents > 0,
-    lines,
-    debits: debitCents / 100,
-    credits: creditCents / 100,
-  };
 }
 
 function OpeningTab({
@@ -881,7 +862,7 @@ function OpeningTab({
               ))}
               <tr className="total">
                 <td>{equity ? `Equity · ${equity.name}` : 'Opening balance equity'}</td>
-                <td className="num">{draft ? money(Math.abs(draft.lines.find((line) => line.accountId === equity?.accountId)?.amount ?? 0)) : money(0)}</td>
+                <td className="num">{money(displayBalance('Equity', draft?.lines.find((line) => line.accountId === equity?.accountId)?.amount ?? 0) || 0)}</td>
               </tr>
             </tbody>
           </table>

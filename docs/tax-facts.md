@@ -52,9 +52,10 @@ Checked 2026-12-12. Schedule C line numbers are from the 2026 form and its 2026 
 | Form 1120-S | 1120S-18 | Line 18: Employee benefit programs | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Form 1120-S | 1120S-19 | Line 19: Energy efficient commercial buildings deduction | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Form 1120-S | 1120S-20 | Line 20: Other deductions | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
+| Form 1120-S | 1120S-NONE | Needs source. Account 5630 (employer payroll taxes) has no line. The 2025 instructions for line 12 cover taxes paid or incurred in the trade or business but do not name Social Security, Medicare, or unemployment tax. A CPA picks the line. | https://www.irs.gov/pub/irs-pdf/i1120s.pdf | 2025 | needs source |
 | Form 1120-S | SCHL-1 | Schedule L line 1: Cash | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Form 1120-S | SCHL-2A | Schedule L line 2a: Trade notes and accounts receivable | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
-| Form 1120-S | SCHL-3 | Needs source. This map id was not on the 2026 draft pages checked here, so no line number is claimed. | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | needs source |
+| Form 1120-S | SCHL-3 | Schedule L line 3: Inventories | https://www.irs.gov/pub/irs-pdf/f1120s.pdf | 2025 | [Moderate 1/1] |
 | Form 1120-S | SCHL-6 | Schedule L line 6: Other current assets | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Form 1120-S | SCHL-7 | Schedule L line 7: Loans to shareholders | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Form 1120-S | SCHL-8 | Schedule L line 8: Mortgage and real estate loans | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
@@ -62,15 +63,15 @@ Checked 2026-12-12. Schedule C line numbers are from the 2026 form and its 2026 
 | Form 1120-S | SCHL-10A | Schedule L line 10a: Buildings and other depreciable assets | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Form 1120-S | SCHL-13A | Schedule L line 13a: Intangible assets (amortizable only) | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Form 1120-S | SCHL-14 | Schedule L line 14: Other assets | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
-| Form 1120-S | SCHL-16 | Schedule L line 16: Accounts payable | https://www.irs.gov/pub/irs-efile/ty26-f1120s-ats-scenario-6.pdf | 2026 | [Moderate 1/1] |
-| Form 1120-S | SCHL-17 | Schedule L line 17: Mortgages, notes, bonds payable in less than 1 year | https://www.irs.gov/pub/irs-efile/ty26-f1120s-ats-scenario-6.pdf | 2026 | [Moderate 1/1] |
-| Form 1120-S | SCHL-18 | Schedule L line 18: Other current liabilities (attach statement). The form does not name withholding. Payroll withholdings and unpaid payroll taxes are current liabilities that are not accounts payable, short-term notes, or loans from shareholders. | https://www.irs.gov/pub/irs-efile/ty26-f1120s-ats-scenario-6.pdf | 2026 | [Moderate 1/1] |
-| Form 1120-S | SCHL-19 | Schedule L line 19: Loans from shareholders | https://www.irs.gov/pub/irs-efile/ty26-f1120s-ats-scenario-6.pdf | 2026 | [Moderate 1/1] |
-| Form 1120-S | SCHL-20 | Schedule L line 20: Mortgages, notes, bonds payable in 1 year or more | https://www.irs.gov/pub/irs-efile/ty26-f1120s-ats-scenario-6.pdf | 2026 | [Moderate 1/1] |
-| Form 1120-S | SCHL-21 | Schedule L line 21: Other liabilities | https://www.irs.gov/pub/irs-efile/ty26-f1120s-ats-scenario-6.pdf | 2026 | [Moderate 1/1] |
-| Form 1120-S | SCHL-22 | Schedule L line 22: Capital stock | https://www.irs.gov/pub/irs-efile/ty26-f1120s-ats-scenario-6.pdf | 2026 | [Moderate 1/1] |
-| Form 1120-S | SCHL-23 | Schedule L line 23: Additional paid-in capital | https://www.irs.gov/pub/irs-efile/ty26-f1120s-ats-scenario-6.pdf | 2026 | [Moderate 1/1] |
-| Form 1120-S | SCHL-24 | Schedule L line 24: Retained earnings | https://www.irs.gov/pub/irs-efile/ty26-f1120s-ats-scenario-6.pdf | 2026 | [Moderate 1/1] |
+| Form 1120-S | SCHL-16 | Schedule L line 16: Accounts payable | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
+| Form 1120-S | SCHL-17 | Schedule L line 17: Mortgages, notes, bonds payable in less than 1 year | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
+| Form 1120-S | SCHL-18 | Schedule L line 18: Other current liabilities (attach statement). The form does not name withholding. Payroll withholdings and unpaid payroll taxes are current liabilities that are not accounts payable, short-term notes, or loans from shareholders, so putting accounts 2210 to 2250 here is our reading [Inferred]. | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
+| Form 1120-S | SCHL-19 | Schedule L line 19: Loans from shareholders | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
+| Form 1120-S | SCHL-20 | Schedule L line 20: Mortgages, notes, bonds payable in 1 year or more | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
+| Form 1120-S | SCHL-21 | Schedule L line 21: Other liabilities | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
+| Form 1120-S | SCHL-22 | Schedule L line 22: Capital stock | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
+| Form 1120-S | SCHL-23 | Schedule L line 23: Additional paid-in capital | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
+| Form 1120-S | SCHL-24 | Schedule L line 24: Retained earnings | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Form 1120-S | SCHK-16D | Schedule K line 16d: Distributions | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Household categories (not a tax form) | HH-BANK | Needs source. Not an IRS form line. | none | 2026 | needs source |
 | Household categories (not a tax form) | HH-LIAB | Needs source. Not an IRS form line. | none | 2026 | needs source |
