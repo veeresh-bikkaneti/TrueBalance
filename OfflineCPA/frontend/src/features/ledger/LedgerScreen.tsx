@@ -208,9 +208,8 @@ export function LedgerScreen() {
       return;
     }
     setActionError('');
-    const params = new URLSearchParams();
-    if (/\d/.test(text) && !text.includes(' ')) params.set('reference', text);
-    else params.set('memo', text);
+    // The box says memo or reference, so ask for both. References often have spaces.
+    const params = new URLSearchParams({ text });
     try {
       setHits(await api<SearchHit[]>(`/ledger/entries/search?${params.toString()}`));
     } catch (error) {

@@ -133,6 +133,25 @@ describe('LedgerScreen', () => {
     expect(body.reference).toBe('Receipt 7');
   });
 
+  it('searches memo and reference together, spaces included', async () => {
+    const urls: string[] = [];
+    install((call) => {
+      urls.push(call.url);
+      if (call.url === '/api/ledger/accounts') return json([checking]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      if (call.url.startsWith('/api/ledger/entries/search')) return json([]);
+      return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Register' }));
+    const box = screen.getByPlaceholderText('Payee, memo, or reference');
+    fireEvent.change(box, { target: { value: 'Pay stub 01' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Find' }));
+    await vi.waitFor(() => expect(urls).toContain('/api/ledger/entries/search?text=Pay+stub+01'));
+  });
+
   it('loads the posted opening figures, signs as typed', async () => {
     const card = { accountId: 'a2', code: '2300', name: 'Card', type: 'Liability', isActive: true };
     install((call) => {

@@ -14,7 +14,7 @@ public sealed record RegisterLine(
 
 public sealed record AccountRegister(Guid AccountId, decimal OpeningBalance, IReadOnlyList<RegisterLine> Rows);
 
-public sealed record JournalSearch(DateOnly? From, DateOnly? To, decimal? Amount, string? Memo, string? Reference);
+public sealed record JournalSearch(DateOnly? From, DateOnly? To, decimal? Amount, string? Memo, string? Reference, string? Text = null);
 
 public sealed record EntrySearchLine(Guid AccountId, decimal? Debit, decimal? Credit);
 
@@ -96,6 +96,7 @@ public sealed class SearchJournalEntries
         var lines = await _store.GetLedgerLinesAsync(DateOnly.MinValue, DateOnly.MaxValue, ct);
         var memo = BlankToNull(query.Memo);
         var reference = BlankToNull(query.Reference);
+        var text = BlankToNull(query.Text);
 
         return lines
             .GroupBy(l => l.EntryId)
@@ -103,6 +104,8 @@ public sealed class SearchJournalEntries
             .Where(g => InRange(g[0].Date, query.From, query.To))
             .Where(g => memo is null || g[0].Memo.Contains(memo, StringComparison.OrdinalIgnoreCase))
             .Where(g => reference is null || (g[0].Reference?.Contains(reference, StringComparison.OrdinalIgnoreCase) ?? false))
+            .Where(g => text is null || g[0].Memo.Contains(text, StringComparison.OrdinalIgnoreCase)
+                || (g[0].Reference?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false))
             .Where(g => query.Amount is not decimal amount || g.Any(l => l.Amount == amount || l.Amount == -amount))
             .OrderBy(g => g[0].Date)
             .ThenBy(g => g[0].EntryId)

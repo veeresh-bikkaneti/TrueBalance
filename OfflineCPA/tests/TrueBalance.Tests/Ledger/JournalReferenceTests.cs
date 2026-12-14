@@ -153,9 +153,31 @@ public sealed class JournalReferenceTests : SqliteStoreTestBase
         var entryColumn = report.Report.Rows.Select(r => r[1]).ToList();
 
         Assert.Equal(4, entryColumn.Count);
-        Assert.Contains("CHK-1042", entryColumn);
-        Assert.Contains(bare.ToString(), entryColumn);
-        Assert.DoesNotContain(withReference.ToString(), entryColumn);
+        Assert.Equal(2, entryColumn.Count(id => id == withReference.ToString()));
+        Assert.Equal(2, entryColumn.Count(id => id == bare.ToString()));
+        Assert.Equal("Reference", report.Report.Columns[^1].ToString());
+        Assert.All(report.Report.Rows, r => Assert.Equal(r[1] == bare.ToString() ? "" : "CHK-1042", r[^1]));
+    }
+
+    [Fact]
+    public async Task Search_text_finds_a_reference_with_spaces_and_still_finds_the_memo()
+    {
+        using var provider = Provider();
+        using var scope = new Scope(provider);
+        var (period, expense, checking) = await SeedAsync(scope.Db);
+        var (create, post, _, _, store) = Uses(scope.Db);
+
+        var id = await create.HandleAsync(Balanced(period, expense, checking, "Pay stub period 01"));
+        await post.HandleAsync(new PostEntryCommand(id, "local"));
+        var search = new SearchJournalEntries(store);
+
+        foreach (var text in new[] { "pay stub period", "vendor 1 purchase" })
+        {
+            var hits = await search.HandleAsync(new JournalSearch(null, null, null, null, null, text));
+            Assert.Equal(id, Assert.Single(hits).EntryId);
+        }
+
+        Assert.Empty(await search.HandleAsync(new JournalSearch(null, null, null, null, null, "no such text")));
     }
 
     [Fact]

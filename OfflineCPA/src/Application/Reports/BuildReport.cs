@@ -170,15 +170,16 @@ public sealed class BuildReport(
             var reference = string.IsNullOrWhiteSpace(line.Reference) ? null : masker.Mask(line.Reference);
             rows.Add(Row(
                 line.Date.ToString("yyyy-MM-dd"),
-                string.IsNullOrWhiteSpace(reference) ? line.EntryId.ToString() : reference,
+                line.EntryId.ToString(),
                 masker.Mask(line.Memo),
                 account?.Code ?? line.AccountId.ToString(),
                 masker.Mask(account?.Name ?? string.Empty),
                 Fmt(line.Amount > 0m ? line.Amount : 0m),
-                Fmt(line.Amount < 0m ? -line.Amount : 0m)));
+                Fmt(line.Amount < 0m ? -line.Amount : 0m),
+                reference ?? string.Empty));
         }
         return new ReportData("general-ledger", "General ledger detail", YearLabel(query.TaxYear),
-            Cols("Date", "Entry", "Memo", "Account", "Account name", "Debit", "Credit"), rows);
+            Cols("Date", "Entry", "Memo", "Account", "Account name", "Debit", "Credit", "Reference"), rows);
     }
 
     private async Task<ReportData> TaxLineSummaryAsync(
