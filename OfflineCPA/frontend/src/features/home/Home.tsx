@@ -4,10 +4,32 @@ import type { Route } from '../../shared/route';
 
 import { backupStatus, snoozeBackupReminder, type BackupStatus } from '../../shared/backups';
 
+import { countWaiting, type Waiting } from './counts';
+
 import './home.css';
+
+const GO_TO = ['/ledger', '/expenses', '/mileage', '/vendors', '/reports', '/settings'];
 
 export function Home({ routes }: { routes: readonly Route[] }) {
   const [status, setStatus] = useState<BackupStatus | null>(null);
+  const [waiting, setWaiting] = useState<Waiting | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setFailed(false);
+    countWaiting()
+      .then((next) => {
+        if (active) setWaiting(next);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
 
   useEffect(() => {
     let active = true;
@@ -25,7 +47,6 @@ export function Home({ routes }: { routes: readonly Route[] }) {
 
   return (
     <>
-      <h2>TrueBalance</h2>
       {status?.reminderDue && (
         <p role="status" className="home-banner">
           No backup for {status.daysSinceBackup} days. A backup keeps your books safe if something goes wrong.
@@ -54,14 +75,86 @@ export function Home({ routes }: { routes: readonly Route[] }) {
           </a>
         </p>
       )}
-      <p>Your screens:</p>
-      <ul aria-label="Your screens">
-        {routes.map((route) => (
-          <li key={route.path}>
-            <a href={`#${route.path}`}>{route.label}</a>
+      {failed && (
+        <p role="alert" className="home-banner bad">
+          Could not count what is waiting. Your books are unchanged.
+          <button type="button" className="btn btn-quiet" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </button>
+        </p>
+      )}
+      {!failed && !waiting && <p>Counting what is waiting.</p>}
+      {!failed && waiting && <StartHere waiting={waiting} />}
+      {!failed && waiting && <NeedsYou waiting={waiting} />}
+      <section className="home-card">
+        <h2>Go to</h2>
+        <nav aria-label="Go to" className="home-goto">
+          {GO_TO.map((path) => routes.find((route) => route.path === path))
+            .filter((route): route is Route => route !== undefined)
+            .map((route) => (
+              <a key={route.path} className="btn btn-quiet" href={`#${route.path}`}>
+                {route.label}
+              </a>
+            ))}
+        </nav>
+      </section>
+    </>
+  );
+}
+
+/** The first-run list. Home only shows once books exist and are unlocked, so steps 1 and 2 are done. */
+function StartHere({ waiting }: { waiting: Waiting }) {
+  if (waiting.hasOpeningBalances && waiting.hasStatement) return null;
+  const steps = [
+    { done: true, text: 'Set up your books (business type and tax year)' },
+    { done: true, text: 'Set a passphrase so the books are locked when you are away' },
+    { done: waiting.hasOpeningBalances, text: 'Enter what each account held when your books start', href: '#/ledger', go: 'Opening balances' },
+    { done: waiting.hasStatement, text: 'Bring in your first bank statement', href: '#/papers', go: 'Add a statement' },
+  ];
+  return (
+    <section className="home-card">
+      <h2>Start here: 4 steps</h2>
+      <ol className="home-list">
+        {steps.map((step, index) => (
+          <li key={step.text}>
+            <b className={step.done ? 'home-count done' : 'home-count'} aria-label={step.done ? 'Done' : `Step ${index + 1}`}>
+              {step.done ? '✓' : index + 1}
+            </b>
+            <span>{step.text}</span>
+            {!step.done && step.href && (
+              <a className="btn btn-quiet" href={step.href}>
+                {step.go}
+              </a>
+            )}
+          </li>
+        ))}
+      </ol>
+      <p>You can skip a step and come back. Home keeps the list until all four are done.</p>
+    </section>
+  );
+}
+
+function NeedsYou({ waiting }: { waiting: Waiting }) {
+  const items = [
+    { count: waiting.lines, text: 'statement lines waiting to be posted', href: '#/imports', go: 'Sort and post' },
+    { count: waiting.expenses, text: 'expenses missing a purpose, a category or how they were paid', href: '#/expenses', go: 'Finish expenses' },
+    { count: waiting.papers, text: 'papers waiting for you to check', href: '#/papers', go: 'Open Paper inbox' },
+  ].filter((item) => item.count > 0);
+  return (
+    <section className="home-card">
+      <h2>Needs you</h2>
+      {items.length === 0 && <p>All caught up. Nothing is waiting.</p>}
+      <ul className="home-list">
+        {items.map((item) => (
+          <li key={item.href + item.go}>
+            <b className="home-count">{item.count}</b>
+            <span>{item.text}</span>
+            <a className="btn btn-quiet" href={item.href}>
+              {item.go}
+            </a>
           </li>
         ))}
       </ul>
-    </>
+    </section>
   );
 }
