@@ -27,8 +27,7 @@ public sealed class SplitStagedRow(IImportStore store, ILedgerStore ledger, IClo
         if (!await CategoriesOkAsync(row, lines, ct))
             throw new LedgerRuleException("Pick an existing category account other than the bank account.");
         row.EnsureCanPost(allowDuplicate, reviewed);
-        var period = await ledger.FindPeriodForDateAsync(row.Date, ct)
-            ?? throw new LedgerRuleException($"No period covers {row.Date:yyyy-MM-dd}.");
+        var period = await ledger.ForDateAsync(row.Date, ct);
 
         var keptTotal = row.Amount;
         var categorySign = row.Amount < 0m ? 1m : -1m;

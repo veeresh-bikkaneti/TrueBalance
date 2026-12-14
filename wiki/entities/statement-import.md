@@ -4,7 +4,7 @@ checked:
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Domain/Entities/StagedRow.cs: ac9b99c78eb91a6da2ac50ca72891c2781ac0f51
   OfflineCPA/src/Application/Imports/ImportReview.cs: ce8cae770ed5e7943cf7518d9f9052595a3bf6d8
-  OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: ec6cb4bcff2b432ee3130dc689a0513c98208d2c
+  OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: f5af963fb504746286fd496242a0c3ba612065eb
   OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: a8f477c3eab773d6f9d8311f887bbaa84636579d
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: 7a503963374e18376d00fbeebd049f72a72bd08c
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d

@@ -18,7 +18,7 @@ namespace TrueBalance.Tests.Sqlite;
 public sealed class PostingOnNewBooksHttpTests : SqliteStoreTestBase
 {
     [Fact]
-    public async Task A_manual_entry_and_an_imported_row_post_on_a_brand_new_database()
+    public async Task A_manual_entry_an_imported_row_and_a_split_row_post_on_a_brand_new_database()
     {
         var args = new[]
         {
@@ -59,7 +59,7 @@ public sealed class PostingOnNewBooksHttpTests : SqliteStoreTestBase
 
         // Imported row, dated in a month the manual entry did not touch.
         using var content = new MultipartFormDataContent();
-        var file = new ByteArrayContent(Encoding.UTF8.GetBytes("Date,Description,Amount\n2026-04-07,Sample Store,-12.50\n"));
+        var file = new ByteArrayContent(Encoding.UTF8.GetBytes("Date,Description,Amount\n2026-04-07,Sample Store,-12.50\n2026-05-09,Sample Store,-10.00\n"));
         file.Headers.ContentType = new MediaTypeHeaderValue("text/csv");
         content.Add(file, "file", "statement.csv");
         var batch = (await Read(await client.PostAsync("/api/upload", content), "/api/upload"))
@@ -69,14 +69,28 @@ public sealed class PostingOnNewBooksHttpTests : SqliteStoreTestBase
         await PostJson(client, $"/api/imports/{batch}/import",
             new { bankAccountId = bank, bankName = "Sample Bank", layout = preview.GetProperty("layout") });
         var rows = await client.GetFromJsonAsync<JsonElement>($"/api/imports/{batch}/rows");
-        var rowId = Assert.Single(rows.EnumerateArray()).GetProperty("row").GetProperty("id").GetGuid();
+        var ids = rows.EnumerateArray().Select(r => r.GetProperty("row"))
+            .OrderBy(r => r.GetProperty("date").GetString()).Select(r => r.GetProperty("id").GetGuid()).ToList();
+        var rowId = ids[0];
         await PostJson(client, $"/api/imports/rows/{rowId}/post", new { categoryAccountId = expense, reviewed = true });
 
-        // The register lists posted lines only, so two rows here means both posted.
+        // A split row, in a third month with no period yet.
+        await PostJson(client, $"/api/imports/rows/{ids[1]}/post", new
+        {
+            categoryAccountId = expense,
+            reviewed = true,
+            splitLines = new[]
+            {
+                new { categoryAccountId = expense, amount = 6.00m },
+                new { categoryAccountId = expense, amount = 4.00m },
+            },
+        });
+
+        // The register lists posted lines only, so three rows here means all posted.
         var register = await client.GetFromJsonAsync<JsonElement>($"/api/ledger/accounts/{bank}/register");
         var lines = register.GetProperty("rows").EnumerateArray().ToList();
-        Assert.Equal(2, lines.Count);
-        Assert.Equal(12.50m, lines[^1].GetProperty("balance").GetDecimal());
+        Assert.Equal(3, lines.Count);
+        Assert.Equal(2.50m, lines[^1].GetProperty("balance").GetDecimal());
     }
 
     private static async Task<JsonElement> PostJson(HttpClient client, string route, object body)
