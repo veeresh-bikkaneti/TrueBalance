@@ -236,3 +236,32 @@ describe('LedgerScreen', () => {
     expect((screen.getByLabelText('Amount for Card') as HTMLInputElement).value).toBe('25.50');
   });
 });
+
+describe('Add account', () => {
+  it('saves the account and says so, and warns when the code is taken', async () => {
+    let sent = '';
+    install((call) => {
+      if (call.url === '/api/ledger/accounts' && call.method === 'POST') {
+        sent = call.body ?? '';
+        return json({ ...checking, accountId: 'a2', code: '1020', name: 'Savings' });
+      }
+      if (call.url === '/api/ledger/accounts') return json([checking]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      return json({ accountId: 'a1', lines: [] });
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Add account' }));
+
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: '1010' } });
+    expect(screen.getByText('Code 1010 is already used by Checking. Pick another code.')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: '1020' } });
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Savings' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save account' }));
+
+    expect(await screen.findByText('Added 1020 Savings.')).toBeTruthy();
+    expect(JSON.parse(sent)).toEqual({ code: '1020', name: 'Savings', type: 'Asset', taxLineId: '' });
+  });
+});

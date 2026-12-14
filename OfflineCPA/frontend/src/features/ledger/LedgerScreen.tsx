@@ -370,7 +370,7 @@ export function LedgerScreen() {
           onPost={() => void postOpening()}
         />
       )}
-      {phase === 'ready' && tab === 'add' && <AddAccountTab />}
+      {phase === 'ready' && tab === 'add' && <AddAccountTab accounts={accounts} onSaved={reloadBalances} />}
     </div>
   );
 }
@@ -983,44 +983,80 @@ function OpeningTab({
   );
 }
 
-function AddAccountTab() {
+function AddAccountTab({ accounts, onSaved }: { accounts: readonly ChartAccount[]; onSaved: () => Promise<void> }) {
+  const [code, setCode] = useState('');
+  const [name, setName] = useState('');
+  const [type, setType] = useState('Asset');
+  const [taxLine, setTaxLine] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState('');
+  const holder = accounts.find((account) => account.code === code.trim());
+
+  const save = async () => {
+    setSaving(true);
+    setError('');
+    setSaved('');
+    try {
+      const added = await api<ChartAccount>('/ledger/accounts', {
+        method: 'POST',
+        body: { code, name, type, taxLineId: taxLine },
+      });
+      setCode('');
+      setName('');
+      setTaxLine('');
+      setSaved(`Added ${added.code} ${added.name}.`);
+      await onSaved();
+    } catch (failure) {
+      setError(errorText(failure));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <section>
       <h2>Add account</h2>
       <p className="ledger-lede">Codes are unique. Built-in accounts stay. They cannot be deleted.</p>
-      <p className="ledger-note">
-        There is no route that adds an account. Built-in accounts stay, so this form stays off.
-      </p>
       <div className="ledger-fields">
         <label className="ledger-field">
           Code
-          <input type="text" defaultValue="" disabled />
+          <input type="text" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} />
         </label>
         <label className="ledger-field">
           Name
-          <input type="text" defaultValue="" disabled />
+          <input type="text" maxLength={150} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="ledger-field">
           Type
-          <select disabled defaultValue="Asset">
+          <select value={type} onChange={(e) => setType(e.target.value)}>
             <option>Asset</option>
             <option>Liability</option>
             <option>Equity</option>
-            <option>Income</option>
+            <option value="Revenue">Income</option>
             <option>Expense</option>
           </select>
         </label>
         <label className="ledger-field">
           Tax line (optional)
-          <input type="text" placeholder="Optional tax line" disabled />
+          <input type="text" maxLength={20} placeholder="Optional tax line" value={taxLine} onChange={(e) => setTaxLine(e.target.value)} />
         </label>
       </div>
       <div className="ledger-bar">
-        <span className="ledger-note">Save stays off until an account can be added.</span>
-        <button type="button" className="btn btn-primary" disabled>
+        <span className="ledger-note">
+          {holder ? `Code ${holder.code} is already used by ${holder.name}. Pick another code.` : 'Use 3 to 6 digits for the code.'}
+        </span>
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={saving || Boolean(holder) || code.trim() === '' || name.trim() === ''}
+          onClick={() => void save()}
+        >
           Save account
         </button>
       </div>
+      {error && <p role="alert">{error}</p>}
+      {saved && <p role="status" className="ledger-note">{saved}</p>}
       <p className="ledger-flag warn">
         Cash on hand, Checking, Opening balance equity, and Retained earnings are built in. They cannot be deleted.
       </p>
