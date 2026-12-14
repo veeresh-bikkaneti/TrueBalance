@@ -5,7 +5,7 @@ checked:
   OfflineCPA/src/Domain/Ledger/Money.cs: a2a10d99251e73d37eedc059e1b804a57e1e3f36
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: e0eb1073a6d67100c113d5056866af929a0e1198
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 55d1f65aa1043ef8739653d958fa3cd0a875c299
-  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 319b6f581f46d8654895a1e7bb2aaddc1bef31de
+  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 38c050bd3b29d6517bdab434c5c7dc5ad70dc1a5
   OfflineCPA/src/Domain/Entities/Period.cs: 8261452477d2f57857daaed57844c9ebcfa4bd21
   OfflineCPA/src/Domain/Ledger/LedgerRuleException.cs: 92027b237a61fba254c7ea8da00f866c1ecf3788
   OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e

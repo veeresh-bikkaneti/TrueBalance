@@ -988,10 +988,18 @@ function AddAccountTab({ accounts, onSaved }: { accounts: readonly ChartAccount[
   const [name, setName] = useState('');
   const [type, setType] = useState('Asset');
   const [taxLine, setTaxLine] = useState('');
+  const [taxLines, setTaxLines] = useState<readonly { id: string; label: string }[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
   const holder = accounts.find((account) => account.code === code.trim());
+  const needsLine = (type === 'Revenue' || type === 'Expense') && taxLines.length > 0;
+
+  useEffect(() => {
+    api<{ id: string; label: string }[]>('/ledger/tax-lines')
+      .then(setTaxLines)
+      .catch((failure) => setError(errorText(failure)));
+  }, []);
 
   const save = async () => {
     setSaving(true);
@@ -1000,7 +1008,7 @@ function AddAccountTab({ accounts, onSaved }: { accounts: readonly ChartAccount[
     try {
       const added = await api<ChartAccount>('/ledger/accounts', {
         method: 'POST',
-        body: { code, name, type, taxLineId: taxLine },
+        body: { code, name, type, taxLineId: needsLine ? taxLine : '' },
       });
       setCode('');
       setName('');
@@ -1037,10 +1045,17 @@ function AddAccountTab({ accounts, onSaved }: { accounts: readonly ChartAccount[
             <option>Expense</option>
           </select>
         </label>
-        <label className="ledger-field">
-          Tax line (optional)
-          <input type="text" maxLength={20} placeholder="Optional tax line" value={taxLine} onChange={(e) => setTaxLine(e.target.value)} />
-        </label>
+        {needsLine && (
+          <label className="ledger-field">
+            Tax line
+            <select value={taxLine} onChange={(e) => setTaxLine(e.target.value)}>
+              <option value="">Pick a tax line</option>
+              {taxLines.map((line) => (
+                <option key={line.id} value={line.id}>{line.label}</option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       <div className="ledger-bar">
         <span className="ledger-note">
@@ -1049,7 +1064,7 @@ function AddAccountTab({ accounts, onSaved }: { accounts: readonly ChartAccount[
         <button
           type="button"
           className="btn btn-primary"
-          disabled={saving || Boolean(holder) || code.trim() === '' || name.trim() === ''}
+          disabled={saving || Boolean(holder) || code.trim() === '' || name.trim() === '' || (needsLine && taxLine === '')}
           onClick={() => void save()}
         >
           Save account

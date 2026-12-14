@@ -14,7 +14,7 @@ checked:
   OfflineCPA/frontend/.eslintrc.cjs: ce2ca463a55b5470104563a55db8ef1b3e1fa13e
   OfflineCPA/frontend/package.json: e30a9a2dc93f83fd19b70844f99f7ca514a5c4db
   OfflineCPA/frontend/src/features/ledger/route.tsx: b02d08dcd6385f335f8de74d6830374af05f5038
-  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 3c938609d6ca2ccbe39cb1fb328d6f78a8486cfb
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 2fa26e1720a4121243a8b3606bc3f547c3216db8
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
 ---
 # Frontend shell

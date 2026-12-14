@@ -1,3 +1,4 @@
+using Application.Charts;
 using Application.Interfaces;
 using Domain.Entities;
 using Domain.Enums;
@@ -11,7 +12,7 @@ public sealed record AddAccountCommand(string? Code, string? Name, string? Type,
 /// Adds one account. Codes and names are unique, and nothing that a spreadsheet would read as a
 /// formula gets in, because account names travel into the CSV exports.
 /// </summary>
-public sealed class AddAccount(IChartStore chart, IPiiMasker masker)
+public sealed class AddAccount(IChartStore chart, IPiiMasker masker, GetActiveTaxMap taxMap)
 {
     public async Task<ChartAccountDto> HandleAsync(AddAccountCommand command, CancellationToken ct = default)
     {
@@ -25,6 +26,15 @@ public sealed class AddAccount(IChartStore chart, IPiiMasker masker)
         var typeName = (command.Type ?? "").Trim();
         if (!Enum.GetNames<AccountType>().Contains(typeName))
             throw new LedgerRuleException("Pick an account type.");
+
+        // Income and expense with no line, or a mistyped one, would silently drop off the tax-line summary.
+        if (await taxMap.ExecuteAsync(ct) is { } map)
+        {
+            if (taxLine is null && typeName is nameof(AccountType.Revenue) or nameof(AccountType.Expense))
+                throw new LedgerRuleException("Pick a tax line for an income or expense account.");
+            if (taxLine is not null && !map.LineIds.Contains(taxLine))
+                throw new LedgerRuleException("That tax line is not on this year's form. Pick one from the list.");
+        }
 
         var accounts = await chart.ListAsync(ct);
         if (accounts.FirstOrDefault(a => a.Code == code) is { } sameCode)

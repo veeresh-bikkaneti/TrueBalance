@@ -9,6 +9,8 @@ public interface ILedgerStore
     Task AddEntryAsync(JournalEntry entry, CancellationToken ct = default);
     Task<Period?> FindPeriodAsync(Guid id, CancellationToken ct = default);
     Task<Period?> FindPeriodForDateAsync(DateOnly date, CancellationToken ct = default);
+    /// <summary>End date of the latest locked period, or null when nothing is locked.</summary>
+    Task<DateOnly?> FindLockedThroughAsync(CancellationToken ct = default);
     /// <summary>Stages a new period. It is stored by the next save, and the two lookups above already see it.</summary>
     Task AddPeriodAsync(Period period, CancellationToken ct = default);
     Task<IReadOnlyList<AccountBalance>> GetAccountBalancesAsync(CancellationToken ct = default);

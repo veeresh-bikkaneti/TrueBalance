@@ -25,6 +25,10 @@ public sealed class EfLedgerStore : ILedgerStore
         => _db.Periods.Local.FirstOrDefault(p => p.Contains(date))
            ?? await _db.Periods.FirstOrDefaultAsync(p => p.StartDate <= date && date <= p.EndDate, ct);
 
+    public async Task<DateOnly?> FindLockedThroughAsync(CancellationToken ct = default)
+        => await _db.Periods.Where(p => p.IsLocked).OrderByDescending(p => p.EndDate)
+            .Select(p => (DateOnly?)p.EndDate).FirstOrDefaultAsync(ct);
+
     public async Task AddPeriodAsync(Period period, CancellationToken ct = default)
         => await _db.Periods.AddAsync(period, ct);
 

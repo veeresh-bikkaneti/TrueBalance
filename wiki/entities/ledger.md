@@ -6,13 +6,14 @@ checked:
   OfflineCPA/src/Domain/Entities/Posting.cs: 53956565729f8b7d009c0bcc9997481f9ea6e4f5
   OfflineCPA/src/Domain/Entities/Period.cs: 8261452477d2f57857daaed57844c9ebcfa4bd21
   OfflineCPA/src/Domain/Enums/JournalEntryStatus.cs: 8eb3b37ef9b17fad255980f39c475a6dfcde9fd3
-  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: 14e11c5cc9c9a21619a8dffc485db67519b1f4f2
-  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 319b6f581f46d8654895a1e7bb2aaddc1bef31de
+  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: 62fb589d0280b54b188bc2abe906c236ed880049
+  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 38c050bd3b29d6517bdab434c5c7dc5ad70dc1a5
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 232f2f6fae84496f2bbadfd75ca35309b5397b02
-  OfflineCPA/src/Application/Ledger/AddAccount.cs: daecbe381992f44beec3e219581022f768dcafd6
+  OfflineCPA/src/Backend/Endpoints/AccountEndpoints.cs: e360b9777424f3dfa419115741eb0a926227ed6b
+  OfflineCPA/src/Application/Ledger/AddAccount.cs: 7866cd97b582c0971619fa25ae6aab6bb580d0ae
   OfflineCPA/src/Application/Ledger/PostEntry.cs: 217aa96c2eb36a46c284a071ff1002b382aab670
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: 1953d828955b13dae0a285de27168cbbfae89ad4
-  OfflineCPA/src/Application/Ledger/BookPeriods.cs: 7def1f2a130af186d8e9d4801bd6948f8f631ba3
+  OfflineCPA/src/Application/Ledger/BookPeriods.cs: a648cfadb80eea1cebf569b6daf37a753dbe9ddd
   OfflineCPA/tests/TrueBalance.Tests/Sqlite/PostingOnNewBooksHttpTests.cs: 406371c7f4d74d450dd5740b702601471970ed38
   OfflineCPA/src/Application/Ledger/LockPeriod.cs: 833e569f4f81c885c9e12ac0fba0a33822b74f06
   OfflineCPA/src/Application/Reports/BuildReport.cs: b086ea126d771df9cdf6f242f68e9e6d3802d0fa
@@ -57,7 +58,7 @@ Routes, all thin, map a rule failure to HTTP 400. Until a later prompt there is 
 - `POST /api/ledger/periods/{id}/lock`
 - `GET /api/ledger/balances`
 - `GET /api/ledger/accounts`
-- `POST /api/ledger/accounts` adds one account: a 3 to 6 digit code, a unique name, a type, and an optional tax line. Names and tax lines that start like a spreadsheet formula are refused, and text is masked before it is saved (repo: OfflineCPA/src/Application/Ledger/AddAccount.cs#L18-L48).
+- `POST /api/ledger/accounts` adds one account: a 3 to 6 digit code, a unique name, a type, and a tax line. When the books have a tax map, an income or expense account must have a line, and any line given must be on the map, so no amount drops off the tax-line summary. `GET /api/ledger/tax-lines` lists the choices (repo: OfflineCPA/src/Backend/Endpoints/AccountEndpoints.cs#L19-L27). Names and tax lines that start like a spreadsheet formula are refused, and text is masked before it is saved (repo: OfflineCPA/src/Application/Ledger/AddAccount.cs#L19-L59).
 - `GET /api/ledger/accounts/{accountId}/register?from=&to=`
 - `GET /api/ledger/entries/search?from=&to=&amount=&memo=&reference=&text=`
 - `GET /api/ledger/opening-balances`
@@ -73,7 +74,7 @@ Routes, all thin, map a rule failure to HTTP 400. Until a later prompt there is 
 
 ## Book periods
 
-Nothing sets periods up ahead of time. `BookPeriods.ForDateAsync` returns the stored period that covers a date, or stages the calendar month for it, and it is the only place that creates one (repo: OfflineCPA/src/Application/Ledger/BookPeriods.cs#L10-L21). A draft sent with no period id uses the same rule, which is what the journal screen does (repo: OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs#L28-L35). The month's id comes from its year and month, so two writers cannot store one month twice (repo: OfflineCPA/src/Domain/Entities/Period.cs#L39-L54). `PostingOnNewBooksHttpTests` posts a manual entry and an imported row on a brand-new database (repo: OfflineCPA/tests/TrueBalance.Tests/Sqlite/PostingOnNewBooksHttpTests.cs#L20-L77).
+Nothing sets periods up ahead of time. `BookPeriods.ForDateAsync` returns the stored period that covers a date, or stages the calendar month for it, and it is the only place that creates one. It refuses a new period dated on or before the end of the latest locked one, so nothing can be posted behind a lock (repo: OfflineCPA/src/Application/Ledger/BookPeriods.cs#L11-L25). A draft sent with no period id uses the same rule, which is what the journal screen does (repo: OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs#L28-L35). The month's id comes from its year and month, so two writers cannot store one month twice (repo: OfflineCPA/src/Domain/Entities/Period.cs#L39-L54). `PostingOnNewBooksHttpTests` posts a manual entry and an imported row on a brand-new database (repo: OfflineCPA/tests/TrueBalance.Tests/Sqlite/PostingOnNewBooksHttpTests.cs#L20-L77).
 
 ## Invariants and tests
 

@@ -246,6 +246,7 @@ describe('Add account', () => {
         return json({ ...checking, accountId: 'a2', code: '1020', name: 'Savings' });
       }
       if (call.url === '/api/ledger/accounts') return json([checking]);
+      if (call.url === '/api/ledger/tax-lines') return json([{ id: 'A-1', label: 'Office expense' }]);
       if (call.url === '/api/ledger/balances') return json([]);
       if (call.url === '/api/books/settings') return json(books);
       if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
@@ -263,5 +264,13 @@ describe('Add account', () => {
 
     expect(await screen.findByText('Added 1020 Savings.')).toBeTruthy();
     expect(JSON.parse(sent)).toEqual({ code: '1020', name: 'Savings', type: 'Asset', taxLineId: '' });
+
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'Expense' } });
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: '6000' } });
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Supplies' } });
+    const saveButton = screen.getByRole('button', { name: 'Save account' }) as HTMLButtonElement;
+    expect(saveButton.disabled).toBe(true);
+    fireEvent.change(await screen.findByLabelText('Tax line'), { target: { value: 'A-1' } });
+    expect(saveButton.disabled).toBe(false);
   });
 });

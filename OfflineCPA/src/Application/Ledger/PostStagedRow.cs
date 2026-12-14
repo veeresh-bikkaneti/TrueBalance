@@ -101,6 +101,9 @@ internal sealed class SingleSaveLedger(ILedgerStore inner) : ILedgerStore
     public Task<Period?> FindPeriodForDateAsync(DateOnly date, CancellationToken ct = default)
         => inner.FindPeriodForDateAsync(date, ct);
 
+    public Task<DateOnly?> FindLockedThroughAsync(CancellationToken ct = default)
+        => inner.FindLockedThroughAsync(ct);
+
     public Task AddPeriodAsync(Period period, CancellationToken ct = default)
         => inner.AddPeriodAsync(period, ct);
 
