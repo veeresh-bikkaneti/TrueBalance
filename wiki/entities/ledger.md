@@ -9,6 +9,7 @@ checked:
   OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: 14e11c5cc9c9a21619a8dffc485db67519b1f4f2
   OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 319b6f581f46d8654895a1e7bb2aaddc1bef31de
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 232f2f6fae84496f2bbadfd75ca35309b5397b02
+  OfflineCPA/src/Application/Ledger/AddAccount.cs: daecbe381992f44beec3e219581022f768dcafd6
   OfflineCPA/src/Application/Ledger/PostEntry.cs: 217aa96c2eb36a46c284a071ff1002b382aab670
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: 1953d828955b13dae0a285de27168cbbfae89ad4
   OfflineCPA/src/Application/Ledger/BookPeriods.cs: 7def1f2a130af186d8e9d4801bd6948f8f631ba3
