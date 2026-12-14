@@ -133,7 +133,7 @@ describe('SortScreen', () => {
 
     render(<SortScreen routes={routes} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
-    expect(await screen.findByText('Same as the row above?')).toBeTruthy();
+    expect(await screen.findByText('Looks like a line from an earlier import')).toBeTruthy();
     const post = screen.getByRole('button', { name: 'Post row 2' }) as HTMLButtonElement;
     expect(post.disabled).toBe(true);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Post anyway for row 2' }));
@@ -353,5 +353,27 @@ describe('SortScreen', () => {
     const unmatch = calls.find((call) => call.url === '/api/imports/rows/row-1/unmatch');
     expect(unmatch?.method).toBe('POST');
     expect(unmatch?.body).toEqual({ otherRowId: 'row-2' });
+  });
+});
+
+describe('Post all', () => {
+  it('posts only the plain lines, says what is left, and estimates from the register', async () => {
+    const calls = install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 1 }]);
+      if (call.url === '/api/ledger/balances') return json([bank, account]);
+      if (call.url === '/api/imports/batch-1/rows') return json([stagedRow('r1', 1), stagedRow('r2', 2, { status: 1 })]);
+      if (call.url === `/api/ledger/accounts/${bank.accountId}/register?from=2026-01-05`) return json({ openingBalance: 100, rows: [] });
+      if (call.method === 'POST') return json({ ok: true });
+      return json({ vendors: [] });
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+    // The duplicate adds no money: 100 - 4.50 on both lines.
+    await waitFor(() => expect(screen.getAllByText('95.50')).toHaveLength(2));
+    fireEvent.click(screen.getByRole('button', { name: 'Post all ready (1)' }));
+
+    expect(await screen.findByText('Posted 1. 1 still needs you.')).toBeTruthy();
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
   });
 });

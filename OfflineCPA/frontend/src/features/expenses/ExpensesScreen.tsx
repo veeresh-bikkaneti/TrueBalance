@@ -52,6 +52,12 @@ const creditAccountOptions = (r: ExpenseRow, accounts: Account[]): Account[] => 
 };
 
 /** The Expenses screen: filter the list, pick a category from the chart, say how it was paid, pick the account it came out of, post. */
+const accountName = (accounts: Account[], id: string | null) => {
+  if (!id) return '—';
+  const account = accounts.find((a) => a.accountId === id);
+  return account ? `${account.code} ${account.name}` : 'Not in your accounts';
+};
+
 export function ExpensesScreen() {
   const [rows, setRows] = useState<ExpenseRow[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -65,15 +71,19 @@ export function ExpensesScreen() {
 
   const load = useCallback(async () => {
     try {
+      let accountsFailed = false;
       const [list, accts, vendorList] = await Promise.all([
         listExpenses(),
-        listAccounts().catch(() => [] as Account[]),
+        listAccounts().catch(() => {
+          accountsFailed = true;
+          return [] as Account[];
+        }),
         listVendorRefs().catch(() => [] as VendorRef[]),
       ]);
       setRows(list);
       setAccounts(accts);
       setVendors(vendorList);
-      setError('');
+      setError(accountsFailed ? 'Could not load your accounts, so the account pickers are empty. Reload to try again.' : '');
     } catch (err) {
       setError(errorText(err));
     }
@@ -293,7 +303,7 @@ export function ExpensesScreen() {
                     ))}
                   </select>
                 ) : (
-                  <span className="muted">{r.creditAccountId ? 'picked' : '—'}</span>
+                  <span className="muted">{accountName(accounts, r.creditAccountId)}</span>
                 )}
               </td>
               <td>

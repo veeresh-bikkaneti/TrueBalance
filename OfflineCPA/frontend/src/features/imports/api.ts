@@ -11,6 +11,7 @@ export interface ImportBatch {
   extension: string;
   status: number | string;
   failureReason?: string | null;
+  createdAtUtc?: string;
 }
 
 export interface AccountBalance {
@@ -23,6 +24,7 @@ export interface AccountBalance {
 export interface StagedRow {
   id: string;
   rowNumber: number;
+  bankAccountId?: string;
   date: string;
   description: string;
   amount: number;
@@ -103,6 +105,11 @@ export function listBalances() {
 
 export function listRows(batchId: string) {
   return api<RowEnvelope[]>(`/imports/${batchId}/rows`);
+}
+
+/** The account's signed balance before `from`, taken from its register. */
+export async function startingBalance(accountId: string, from: string): Promise<number> {
+  return (await api<{ openingBalance: number }>(`/ledger/accounts/${accountId}/register?from=${from}`)).openingBalance;
 }
 
 /** Preview takes no bank name, so the name stays out of the URL. */
