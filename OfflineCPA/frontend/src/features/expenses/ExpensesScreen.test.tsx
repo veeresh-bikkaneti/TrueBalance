@@ -208,8 +208,8 @@ describe('ExpensesScreen', () => {
   });
   it('offers a vendor suggestion only on a name match and sends the picked vendorId with the post', async () => {
     const expenseRows = [
-      { id: 'e5', date: '2026-02-02', paidTo: 'ACME DESIGN LLC', amount: 1200, purpose: 'Design work', paidWith: 'BusinessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: null, matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: 'p5', status: 'ReadyToPost', postedEntryId: null },
-      { id: 'e6', date: '2026-02-03', paidTo: 'Coffee shop', amount: 9, purpose: 'Snack', paidWith: 'BusinessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: null, matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: 'p6', status: 'ReadyToPost', postedEntryId: null },
+      { id: 'e5', date: '2026-02-02', paidTo: 'ACME DESIGN LLC', amount: 1200, purpose: 'Design work', paidWith: 'BusinessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: 'a3', matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: 'p5', status: 'ReadyToPost', postedEntryId: null },
+      { id: 'e6', date: '2026-02-03', paidTo: 'Coffee shop', amount: 9, purpose: 'Snack', paidWith: 'BusinessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: 'a3', matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: 'p6', status: 'ReadyToPost', postedEntryId: null },
     ];
     const calls = install((call) => {
       if (call.url === '/api/expenses' && call.method === 'GET') return json(expenseRows);

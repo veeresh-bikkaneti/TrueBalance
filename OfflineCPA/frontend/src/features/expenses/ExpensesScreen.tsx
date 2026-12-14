@@ -40,9 +40,10 @@ const STATUS_LABEL: Record<ExpenseRow['status'], string> = {
   Posted: 'Posted',
 };
 
-/** The account the money came out of: cash from active asset accounts; a personal card from the type the person's choice implies. */
+/** The account the money came out of: cash from asset accounts; a business card from liability accounts; a personal card from the type the person's choice implies. */
 const creditAccountOptions = (r: ExpenseRow, accounts: Account[]): Account[] => {
   if (r.paidWith === 'Cash') return accounts.filter((a) => a.type === 'Asset' && a.isActive);
+  if (r.paidWith === 'BusinessCard') return accounts.filter((a) => a.type === 'Liability' && a.isActive);
   if (r.paidWith === 'PersonalCard') {
     if (r.personalCardChoice === 'PayMeBackLater') return accounts.filter((a) => a.type === 'Liability' && a.isActive);
     if (r.personalCardChoice === 'MoneyIPutIn') return accounts.filter((a) => a.type === 'Equity' && a.isActive);
@@ -154,7 +155,7 @@ export function ExpensesScreen() {
     !!r.categoryAccountId &&
     !!r.purpose &&
     r.paidWith !== 'NotKnown' &&
-    (r.paidWith === 'BusinessCard' || !!r.creditAccountId);
+    !!r.creditAccountId;
 
   const visible = rows.filter((r) => {
     switch (filter) {
@@ -272,7 +273,7 @@ export function ExpensesScreen() {
                 )}
               </td>
               <td>
-                {(r.paidWith === 'Cash' || r.paidWith === 'PersonalCard') && r.status !== 'Posted' && r.status !== 'Matched' ? (
+                {r.status !== 'Posted' && (r.paidWith === 'BusinessCard' || (r.paidWith !== 'NotKnown' && r.status !== 'Matched')) ? (
                   <select
                     aria-label={`Account for ${r.paidTo}`}
                     value={r.creditAccountId ?? ''}
@@ -281,7 +282,9 @@ export function ExpensesScreen() {
                     <option value="">
                       {r.paidWith === 'PersonalCard' && !r.personalCardChoice
                         ? 'Pick a choice first…'
-                        : 'Pick the account…'}
+                        : r.paidWith === 'BusinessCard'
+                          ? 'Which card account?'
+                          : 'Pick the account…'}
                     </option>
                     {creditAccountOptions(r, accounts).map((a) => (
                       <option key={a.accountId} value={a.accountId}>
