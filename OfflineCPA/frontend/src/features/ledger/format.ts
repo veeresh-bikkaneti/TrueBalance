@@ -241,18 +241,21 @@ export interface OpeningLine {
 /**
  * Turns the typed figures into signed postings. An asset is typed as what you have, a liability
  * as what you owe, so a minus sign flips the side: an overdrawn bank posts as a credit.
+ * Text that is not a number stops the whole post. Skipping it would drop a posted figure.
  */
 export function openingDraft(
   accounts: readonly ChartAccount[],
   amounts: Record<string, string>,
   equityId: string,
-): { ok: boolean; lines: OpeningLine[]; debits: number; credits: number } {
+): { ok: boolean; unreadable: string[]; lines: OpeningLine[]; debits: number; credits: number } {
   const lines: OpeningLine[] = [];
+  const unreadable: string[] = [];
   let sumCents = 0;
   for (const account of accounts) {
     if (account.accountId === equityId) continue;
     if (account.type !== 'Asset' && account.type !== 'Liability') continue;
     const parsed = amounts[account.accountId]?.trim() ? parseMoney(amounts[account.accountId]) : 0;
+    if (parsed === null) unreadable.push(account.accountId);
     if (parsed === null || parsed === 0) continue;
     const signed = account.type === 'Liability' ? -parsed : parsed;
     sumCents += Math.round(signed * 100);
@@ -267,7 +270,8 @@ export function openingDraft(
     else creditCents += Math.round(-line.amount * 100);
   }
   return {
-    ok: lines.length > 1 && debitCents === creditCents && debitCents > 0,
+    ok: unreadable.length === 0 && lines.length > 1 && debitCents === creditCents && debitCents > 0,
+    unreadable,
     lines,
     debits: debitCents / 100,
     credits: creditCents / 100,

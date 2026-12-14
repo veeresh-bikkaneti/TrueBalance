@@ -24,6 +24,15 @@ describe('opening balance signs', () => {
     expect(amountsOf({ card: '-25' })).toEqual({ card: 25, equity: -25 });
   });
 
+  it('refuses to post over text that is not a number, so no posted figure is dropped', () => {
+    for (const typo of ['5200.5O', '(40)']) {
+      const draft = openingDraft(chart, { bank: typo, card: '300' }, 'equity');
+      expect(draft.ok).toBe(false);
+      expect(draft.unreadable).toEqual(['bank']);
+    }
+    expect(openingDraft(chart, { bank: '', card: '300' }, 'equity').ok).toBe(true);
+  });
+
   it('shows posted figures back the way they were typed', () => {
     const typed = { bank: '-40.00', card: '-25.00' };
     expect(openingAmountsFrom(chart, openingDraft(chart, typed, 'equity').lines)).toEqual(typed);

@@ -854,6 +854,7 @@ function OpeningTab({
                     <input
                       type="text"
                       aria-label={`Amount for ${account.name}`}
+                      aria-invalid={draft?.unreadable.includes(account.accountId) ?? false}
                       value={amounts[account.accountId] ?? ''}
                       onChange={(event) => onAmount(account.accountId, event.target.value)}
                     />
@@ -891,6 +892,11 @@ function OpeningTab({
           </table>
         </div>
       </div>
+      {(draft?.unreadable.length ?? 0) > 0 && (
+        <p className="ledger-flag warn" role="alert">
+          Not a number: {draft?.unreadable.map((id) => byId.get(id)?.name).join(', ')}. Fix or clear it before you post.
+        </p>
+      )}
       <p className="ledger-banner">
         <span>
           Debits {money(draft?.debits ?? 0)} · Credits {money(draft?.credits ?? 0)} · <b>Difference {money(round2((draft?.debits ?? 0) - (draft?.credits ?? 0)))}</b>
