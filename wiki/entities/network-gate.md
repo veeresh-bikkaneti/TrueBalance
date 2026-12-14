@@ -14,7 +14,7 @@ checked:
   OfflineCPA/src/Application/Ai/IAiAssist.cs: b32faecea493216c82c0db7e88de674f29554945
   OfflineCPA/src/Infrastructure/IAdapterModule.cs: d8fef4533ad154804d873af75694525f05154305
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 12c66e0e29672e09b7df251ef82e75b1663e5bdd
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 2bd9a748743755fbfd354ce1bbc3a6aded3a27d4
   OfflineCPA/src/Infrastructure/Throttle/ThrottleModule.cs: c93d3bd375057cdb2533a14ce45e9e0de35c55ac
   OfflineCPA/src/Infrastructure/Vendors/VendorsModule.cs: bcf5892b14a4a33e139b83483f9745521bfc500d
   OfflineCPA/tests/TrueBalance.Tests/Networking/NetworkGateTests.cs: 9462be3d36fd4af7a920053bc0c86173e91c2ad1

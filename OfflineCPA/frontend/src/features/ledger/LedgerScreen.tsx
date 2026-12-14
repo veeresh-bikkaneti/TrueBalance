@@ -43,6 +43,15 @@ interface BookSettings {
   current: { kind: string; taxYear: number } | null;
 }
 
+interface SearchFilters {
+  from: string;
+  to: string;
+  amount: string;
+  accountId: string;
+}
+
+const NO_FILTERS: SearchFilters = { from: '', to: '', amount: '', accountId: '' };
+
 interface SearchHit {
   entryId: string;
   date: string;
@@ -68,6 +77,8 @@ export function LedgerScreen() {
   const [reversingId, setReversingId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const [query, setQuery] = useState('');
+  const [filters, setFilters] = useState<SearchFilters>(NO_FILTERS);
+  const [reversalDate, setReversalDate] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [actionError, setActionError] = useState('');
   const [template, setTemplate] = useState<TemplateId>('blank');
@@ -181,13 +192,14 @@ export function LedgerScreen() {
   const reverse = async () => {
     if (!reversingId || reason.trim() === '' || !register) return;
     const row = register.rows.find((item) => item.entryId === reversingId);
-    if (!row) return;
+    const date = parseBookDate(reversalDate, bookYear);
+    if (!row || !date || date < row.date) return;
     setBusy(true);
     setActionError('');
     try {
       await api(`/ledger/entries/${reversingId}/reverse`, {
         method: 'POST',
-        body: { reversalDate: row.date, memo: reason.trim() },
+        body: { reversalDate: date, memo: reason.trim() },
       });
       setReason('');
       setReversingId(null);
@@ -203,13 +215,27 @@ export function LedgerScreen() {
 
   const findEntries = async () => {
     const text = query.trim();
-    if (!text) {
+    const from = filters.from.trim() ? parseBookDate(filters.from, bookYear) : '';
+    const to = filters.to.trim() ? parseBookDate(filters.to, bookYear) : '';
+    const amount = filters.amount.trim() ? parseMoney(filters.amount) : '';
+    // A filter we can't read must stop the search: dropping it would show more than was asked for.
+    if (from === null || to === null || amount === null) {
       setHits(null);
+      setActionError('Type dates like Jan 3 and amounts like 25.00.');
       return;
     }
     setActionError('');
     // The box says memo or reference, so ask for both. References often have spaces.
-    const params = new URLSearchParams({ text });
+    const params = new URLSearchParams();
+    if (text) params.set('text', text);
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    if (amount !== '') params.set('amount', String(amount));
+    if (filters.accountId) params.set('accountId', filters.accountId);
+    if (!params.toString()) {
+      setHits(null);
+      return;
+    }
     try {
       setHits(await api<SearchHit[]>(`/ledger/entries/search?${params.toString()}`));
     } catch (error) {
@@ -295,8 +321,14 @@ export function LedgerScreen() {
           busy={busy}
           query={query}
           hits={hits}
+          filters={filters}
+          onFilters={setFilters}
+          reversalDate={reversalDate}
+          onReversalDate={setReversalDate}
           onAccount={setAccountId}
           onReverse={(id) => {
+            const target = register?.rows.find((item) => item.entryId === id);
+            setReversalDate(target ? formatBookDate(target.date, bookYear) : '');
             setReversingId(id);
             setReason('');
             setActionError('');
@@ -479,7 +511,15 @@ function RegisterTab({
   onConfirm,
   onQuery,
   onFind,
+  filters,
+  onFilters,
+  reversalDate,
+  onReversalDate,
 }: {
+  filters: SearchFilters;
+  onFilters: (value: SearchFilters) => void;
+  reversalDate: string;
+  onReversalDate: (value: string) => void;
   accounts: ChartAccount[];
   accountId: string;
   selected: ChartAccount | null;
@@ -510,6 +550,8 @@ function RegisterTab({
   const accountSigned = selected ? balanceById.get(selected.accountId) ?? 0 : 0;
   const matches = selected ? round2(displayBalance(selected.type, accountSigned)) === round2(ending) : false;
   const reversing = register?.rows.find((row) => row.entryId === reversingId) ?? null;
+  const reversalIso = parseBookDate(reversalDate, bookYear);
+  const dateOk = reversing !== null && reversalIso !== null && reversalIso >= reversing.date;
 
   return (
     <section>
@@ -531,6 +573,29 @@ function RegisterTab({
         <label className="ledger-field">
           Find
           <input type="text" value={query} onChange={(event) => onQuery(event.target.value)} placeholder="Payee, memo, or reference" />
+        </label>
+        <label className="ledger-field">
+          From date
+          <input type="text" value={filters.from} onChange={(event) => onFilters({ ...filters, from: event.target.value })} placeholder="Jan 3" />
+        </label>
+        <label className="ledger-field">
+          To date
+          <input type="text" value={filters.to} onChange={(event) => onFilters({ ...filters, to: event.target.value })} placeholder="Mar 31" />
+        </label>
+        <label className="ledger-field">
+          Exact amount
+          <input type="text" inputMode="decimal" value={filters.amount} onChange={(event) => onFilters({ ...filters, amount: event.target.value })} placeholder="25.00" />
+        </label>
+        <label className="ledger-field">
+          In account
+          <select value={filters.accountId} onChange={(event) => onFilters({ ...filters, accountId: event.target.value })}>
+            <option value="">Any account</option>
+            {accounts.map((account) => (
+              <option key={account.accountId} value={account.accountId}>
+                {account.code} {account.name}
+              </option>
+            ))}
+          </select>
         </label>
         <button type="button" className="btn btn-quiet" onClick={onFind}>Find</button>
       </div>
@@ -592,15 +657,20 @@ function RegisterTab({
           </header>
           <div className="ledger-pad">
             <p className="ledger-note">
-              The original stays. The new entry links back to it. Type a reason. Reverse stays off until that box has text.
+              The original stays. The new entry links back to it, on the date you pick.
             </p>
+            <label className="ledger-field">
+              Reversal date
+              <input type="text" value={reversalDate} onChange={(event) => onReversalDate(event.target.value)} />
+            </label>
+            {!dateOk && <p className="ledger-note">Type a date like Jan 3, on or after the original entry.</p>}
             <label className="ledger-field">
               Reason
               <textarea value={reason} onChange={(event) => onReason(event.target.value)} placeholder="Why this entry should be reversed" />
             </label>
             <div className="ledger-bar">
               <span className="ledger-note">Type a reason. Reverse stays off until that box has text.</span>
-              <button type="button" className="btn btn-primary" disabled={reason.trim() === '' || busy} onClick={onConfirm}>
+              <button type="button" className="btn btn-primary" disabled={reason.trim() === '' || !dateOk || busy} onClick={onConfirm}>
                 Reverse
               </button>
             </div>

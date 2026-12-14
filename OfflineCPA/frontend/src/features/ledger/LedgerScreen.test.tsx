@@ -152,6 +152,73 @@ describe('LedgerScreen', () => {
     await vi.waitFor(() => expect(urls).toContain('/api/ledger/entries/search?text=Pay+stub+01'));
   });
 
+  it('sends the date, amount and account filters with a search', async () => {
+    const urls: string[] = [];
+    install((call) => {
+      urls.push(call.url);
+      if (call.url === '/api/ledger/accounts') return json([checking]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      if (call.url.startsWith('/api/ledger/entries/search')) return json([]);
+      return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Register' }));
+    fireEvent.change(screen.getByLabelText('From date'), { target: { value: 'Mar 1' } });
+    fireEvent.change(screen.getByLabelText('To date'), { target: { value: 'Mar 31' } });
+    fireEvent.change(screen.getByLabelText('Exact amount'), { target: { value: '$1,200.50' } });
+    fireEvent.change(screen.getByLabelText('In account'), { target: { value: 'a1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Find' }));
+    await vi.waitFor(() => expect(urls).toContain(
+      '/api/ledger/entries/search?from=2026-03-01&to=2026-03-31&amount=1200.5&accountId=a1'));
+  });
+
+  it('refuses a filter it cannot read instead of searching without it', async () => {
+    const urls: string[] = [];
+    install((call) => {
+      urls.push(call.url);
+      if (call.url === '/api/ledger/accounts') return json([checking]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Register' }));
+    fireEvent.change(screen.getByLabelText('From date'), { target: { value: 'soon' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Find' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Type dates like Jan 3');
+    expect(urls.some((url) => url.includes('/search'))).toBe(false);
+  });
+
+  it('posts a reversal on the date the user types', async () => {
+    const sent: string[] = [];
+    const row = { date: '2026-03-05', reference: 'R-1', memo: 'Rent', debit: null, credit: 10, balance: -10, entryId: 'e9', reversesEntryId: null };
+    install((call) => {
+      if (call.url === '/api/ledger/entries/e9/reverse') {
+        sent.push(call.body ?? '');
+        return json({ id: 'r1' });
+      }
+      if (call.url === '/api/ledger/accounts') return json([checking]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      return json({ accountId: 'a1', openingBalance: 0, rows: [row] });
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Register' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Reverse' }));
+    const date = screen.getByLabelText('Reversal date') as HTMLInputElement;
+    expect(date.value).toBe('Mar 5');
+    fireEvent.change(date, { target: { value: 'Apr 1' } });
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Wrong month' } });
+    const buttons = screen.getAllByRole('button', { name: 'Reverse' });
+    fireEvent.click(buttons[buttons.length - 1]);
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(JSON.parse(sent[0])).toEqual({ reversalDate: '2026-04-01', memo: 'Wrong month' });
+  });
+
   it('loads the posted opening figures, signs as typed', async () => {
     const card = { accountId: 'a2', code: '2300', name: 'Card', type: 'Liability', isActive: true };
     install((call) => {

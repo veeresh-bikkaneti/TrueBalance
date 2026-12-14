@@ -7,6 +7,7 @@ import {
   listBalances,
   listBatches,
   listRows,
+  matchRow,
   postRow,
   previewLayout,
   type AccountBalance,
@@ -74,6 +75,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   const [vendors, setVendors] = useState<VendorRef[]>([]);
   const [vendorPick, setVendorPick] = useState<Record<string, string>>({});
   const [rowError, setRowError] = useState<Record<string, string>>({});
+  const [twice, setTwice] = useState<Record<string, boolean>>({});
   const [postedLocal, setPostedLocal] = useState<Record<string, boolean>>({});
   const [bankName, setBankName] = useState('');
   const [bankAccountId, setBankAccountId] = useState('');
@@ -215,11 +217,22 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
         allowDuplicate: duplicate && Boolean(anyway[row.id]),
         reviewed: needsReview && Boolean(reviewed[row.id]),
         vendorId: Number(row.amount) > 0 ? null : vendorPick[row.id] ?? suggestedVendorId(row),
+        ...(twice[row.id] ? { allowSecondTransfer: true } : {}),
       });
       setPostedLocal((current) => ({ ...current, [row.id]: true }));
       setRowError((current) => ({ ...current, [row.id]: '' }));
     } catch (error) {
       setRowError((current) => ({ ...current, [row.id]: errorText(error) }));
+    }
+  };
+
+  const match = async (rowId: string, entryId: string) => {
+    try {
+      await matchRow(rowId, entryId);
+      setPostedLocal((current) => ({ ...current, [rowId]: true }));
+      setRowError((current) => ({ ...current, [rowId]: '' }));
+    } catch (error) {
+      setRowError((current) => ({ ...current, [rowId]: errorText(error) }));
     }
   };
 
@@ -425,8 +438,26 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
                   <td className="num">{money(Number(row.amount))}</td>
                   <td className="num">{money(balance)}</td>
                   <td>
-                    {posted ? 'Posted' : (
+                    {posted ? 'Posted' : item.bookedEntryId ? (
                       <>
+                        <div className="imports-dup">Already in your books from the other account</div>
+                        <button type="button" aria-label={`Match row ${row.rowNumber}`} onClick={() => void match(row.id, item.bookedEntryId as string)}>
+                          Match to that entry
+                        </button>
+                        {rowError[row.id] && <Problem message={rowError[row.id]} routes={routes} />}
+                      </>
+                    ) : (
+                      <>
+                        {rowError[row.id]?.includes('already has a posted row') && (
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={Boolean(twice[row.id])}
+                              onChange={(event) => setTwice((current) => ({ ...current, [row.id]: event.target.checked }))}
+                            />
+                            These are two different payments
+                          </label>
+                        )}
                         {duplicate && (
                           <label>
                             <input

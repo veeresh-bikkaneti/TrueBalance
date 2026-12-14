@@ -2,7 +2,7 @@
 checked:
   OfflineCPA/frontend/src/features/ledger/format.ts: e0ad9f3f0804a943191cdd125963a9e78e079571
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: b22e076ae304800c3a021057a29752f9db8872b7
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: f02cb874f0cfffbdc0793c24205d2127abf71586
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 629b0c43d4398f4b9395c4d4521a98351bb86f45
   OfflineCPA/src/Domain/Entities/Posting.cs: 53956565729f8b7d009c0bcc9997481f9ea6e4f5
   OfflineCPA/src/Domain/Entities/Period.cs: 8261452477d2f57857daaed57844c9ebcfa4bd21
   OfflineCPA/src/Domain/Enums/JournalEntryStatus.cs: 8eb3b37ef9b17fad255980f39c475a6dfcde9fd3
@@ -10,7 +10,7 @@ checked:
   OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 319b6f581f46d8654895a1e7bb2aaddc1bef31de
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 232f2f6fae84496f2bbadfd75ca35309b5397b02
   OfflineCPA/src/Application/Ledger/PostEntry.cs: 217aa96c2eb36a46c284a071ff1002b382aab670
-  OfflineCPA/src/Application/Ledger/ReverseEntry.cs: f83fa3e52907271c4c0d65e9aef3297bca36771b
+  OfflineCPA/src/Application/Ledger/ReverseEntry.cs: b551220de393abd076ad272ba9e03a2399a77502
   OfflineCPA/src/Application/Ledger/BookPeriods.cs: 7def1f2a130af186d8e9d4801bd6948f8f631ba3
   OfflineCPA/tests/TrueBalance.Tests/Sqlite/PostingOnNewBooksHttpTests.cs: 406371c7f4d74d450dd5740b702601471970ed38
   OfflineCPA/src/Application/Ledger/LockPeriod.cs: 833e569f4f81c885c9e12ac0fba0a33822b74f06
@@ -20,11 +20,11 @@ checked:
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
   OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs: 5874047f07023aa648ea1aea74af3e62527a1ae8
   OfflineCPA/src/Backend/Endpoints/OpeningBalanceEndpoints.cs: 9ce869beb0856d63f7fb742ddaf33798997430c3
-  OfflineCPA/src/Application/Ledger/RegisterSearch.cs: 2c132a64e65b4a9f5836722e5525ad2335ef2834
+  OfflineCPA/src/Application/Ledger/RegisterSearch.cs: 84b6d48b23f65f220d43247dc4548901db6663f8
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs: 2acbc125af3c0bb70537d24866961e3bf0b47815
   OfflineCPA/tests/TrueBalance.Tests/Ledger/OpeningBalanceTests.cs: e5cdaf34b870944a3a6693d5527eb95bb0dcd398
   OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs: 711b8a0b3760ba6fe93e5b8ea17701da4bdb363f
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs: 9751f866ea1a07a27ab96b1ed9be46c59ee13130
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs: 1e02a325f2c1078414f2526a7f9716a035c063f0
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 225e9f7f80cfc2f35b9735d79cc82121acbfae04
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
 ---
@@ -82,3 +82,6 @@ Behavior tests live in `LedgerTests` (reject unbalanced posts, reversals, locked
 ## Change it safely
 
 Put a new rule on the entity method, then on the use case that calls it, then on `EfLedgerStore` if the query changes, and add a fact in `LedgerTests`. A new type that touches `JournalEntry`, `Posting`, `Period`, `LedgerAuditRecord`, or `IDomainEvent` must stay in a namespace from the module table (repo: docs/architecture/modules.md#L7-L19). Posted entries are not edited in place. `JournalEntry` has no public property setters (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs#L65-L73).
+
+## Search filters and reversal date
+Entry search also filters by account: any line on that account keeps the whole entry (repo: OfflineCPA/src/Application/Ledger/RegisterSearch.cs#L95-L115). A reversal takes the date the user picks and can't be dated before the entry it reverses (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L28-L42).

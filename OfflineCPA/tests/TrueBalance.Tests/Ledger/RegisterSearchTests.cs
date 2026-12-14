@@ -122,6 +122,11 @@ public sealed class RegisterSearchTests : SqliteStoreTestBase
             Assert.All(byReference, hit => Assert.Equal("CHK-1042", hit.Reference));
             Assert.Equal(seeded.PurchaseId, byReference[1].ReversesEntryId);
 
+            var onChecking = await search.HandleAsync(new JournalSearch(null, null, null, null, null, AccountId: seeded.Checking.Id));
+            Assert.Contains(onChecking, h => h.EntryId == seeded.PurchaseId);
+            Assert.All(onChecking, h => Assert.Contains(h.Lines, l => l.AccountId == seeded.Checking.Id));
+            Assert.Empty(await search.HandleAsync(new JournalSearch(null, null, null, null, null, AccountId: Guid.NewGuid())));
+
             var byMemo = await search.HandleAsync(new JournalSearch(null, null, null, "NOTE", null));
             var note = Assert.Single(byMemo);
             Assert.Equal(seeded.NoteId, note.EntryId);

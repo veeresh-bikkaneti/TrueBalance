@@ -10,7 +10,9 @@ namespace Backend.Endpoints;
 public sealed record ImportBatchRequest(Guid BankAccountId, string? BankName, ConfirmedLayout? Layout = null);
 
 public sealed record PostRowRequest(Guid CategoryAccountId, bool AllowDuplicate = false, bool Reviewed = false,
-    Guid? VendorId = null, IReadOnlyList<SplitLine>? SplitLines = null);
+    Guid? VendorId = null, IReadOnlyList<SplitLine>? SplitLines = null, bool AllowSecondTransfer = false);
+
+public sealed record MatchRequest(Guid EntryId);
 
 public sealed record UnmatchRequest(Guid OtherRowId);
 
@@ -53,6 +55,10 @@ public static class ImportEndpoints
                     row = item.Row,
                     suggestedCategoryAccountId = item.SuggestedCategoryAccountId,
                     label = item.Label,
+                    pairRowId = item.PairRowId,
+                    pairAccountId = item.PairAccountId,
+                    bookedEntryId = item.Booked?.EntryId,
+                    bookedAccountId = item.Booked?.OtherAccountId,
                     splitLines = lines,
                     canPost = gate.CanPost
                 });
@@ -70,14 +76,24 @@ public static class ImportEndpoints
                         memory.RememberSplit(rowId, request.SplitLines);
                         return new
                         {
-                            id = await split.PostAsync(rowId, request.SplitLines, request.AllowDuplicate, request.Reviewed, "local", ct)
+                            id = await split.PostAsync(rowId, request.SplitLines, request.AllowDuplicate, request.Reviewed, "local", ct,
+                                request.AllowSecondTransfer)
                         };
                     }
                     return new
                     {
                         id = await single.HandleAsync(new PostStagedRowCommand(
-                            rowId, request.CategoryAccountId, request.AllowDuplicate, request.Reviewed, "local", request.VendorId), ct)
+                            rowId, request.CategoryAccountId, request.AllowDuplicate, request.Reviewed, "local", request.VendorId,
+                            request.AllowSecondTransfer), ct)
                     };
+                }));
+
+        app.MapPost("/api/imports/rows/{rowId:guid}/match",
+            (Guid rowId, MatchRequest request, MatchStagedRow useCase, IPiiMasker masker, CancellationToken ct)
+                => RunAsync(masker, async () =>
+                {
+                    await useCase.HandleAsync(rowId, request.EntryId, ct);
+                    return new { matched = true };
                 }));
 
         app.MapPost("/api/imports/rows/{rowId:guid}/unmatch",

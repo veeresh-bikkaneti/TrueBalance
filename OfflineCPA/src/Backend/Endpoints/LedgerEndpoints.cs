@@ -89,10 +89,11 @@ public static class LedgerEndpoints
         .WithOpenApi();
 
         app.MapGet("/api/ledger/entries/search", async (
-            DateOnly? from, DateOnly? to, decimal? amount, string? memo, string? reference, string? text,
+            DateOnly? from, DateOnly? to, decimal? amount, string? memo, string? reference, string? text, Guid? accountId,
             ILedgerStore store, CancellationToken ct) =>
         {
-            var hits = await new SearchJournalEntries(store).HandleAsync(new JournalSearch(from, to, amount, memo, reference, text), ct);
+            var hits = await new SearchJournalEntries(store).HandleAsync(
+                new JournalSearch(from, to, amount, memo, reference, text, accountId), ct);
             return Results.Ok(hits);
         })
         .WithName("SearchLedgerEntries")

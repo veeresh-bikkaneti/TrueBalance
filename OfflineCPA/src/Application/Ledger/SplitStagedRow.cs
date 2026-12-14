@@ -17,7 +17,7 @@ public sealed class SplitStagedRow(IImportStore store, ILedgerStore ledger, IClo
     }
 
     public async Task<Guid> PostAsync(Guid rowId, IReadOnlyList<SplitLine> lines, bool allowDuplicate, bool reviewed,
-        string localUserId, CancellationToken ct = default)
+        string localUserId, CancellationToken ct = default, bool allowSecondTransfer = false)
     {
         var row = await store.FindRowAsync(rowId, ct)
             ?? throw new LedgerRuleException("The staged row does not exist.");
@@ -27,6 +27,11 @@ public sealed class SplitStagedRow(IImportStore store, ILedgerStore ledger, IClo
         if (!await CategoriesOkAsync(row, lines, ct))
             throw new LedgerRuleException("Pick an existing category account other than the bank account.");
         row.EnsureCanPost(allowDuplicate, reviewed);
+        if (!allowSecondTransfer)
+        {
+            var (rows, booked) = await TransferGuard.LoadAsync(store, ledger, ct);
+            TransferGuard.EnsureFirstSide(row, lines.Select(l => l.CategoryAccountId).ToHashSet(), rows, booked);
+        }
         var period = await ledger.ForDateAsync(row.Date, ct);
 
         var keptTotal = row.Amount;

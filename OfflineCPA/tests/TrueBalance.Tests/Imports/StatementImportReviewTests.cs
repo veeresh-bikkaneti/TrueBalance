@@ -157,6 +157,7 @@ public sealed class StatementImportReviewTests
         builder.Services.AddScoped<ImportReview>();
         builder.Services.AddScoped<SplitStagedRow>();
         builder.Services.AddScoped<PostStagedRow>();
+        builder.Services.AddScoped<MatchStagedRow>();
         builder.Services.AddScoped<ImportStatement>();
         builder.Services.AddScoped<PreviewCsvLayout>();
         builder.Services.AddScoped<DiscardStagedBatch>();

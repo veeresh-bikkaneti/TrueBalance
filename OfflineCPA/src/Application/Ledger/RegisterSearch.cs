@@ -14,7 +14,8 @@ public sealed record RegisterLine(
 
 public sealed record AccountRegister(Guid AccountId, decimal OpeningBalance, IReadOnlyList<RegisterLine> Rows);
 
-public sealed record JournalSearch(DateOnly? From, DateOnly? To, decimal? Amount, string? Memo, string? Reference, string? Text = null);
+public sealed record JournalSearch(DateOnly? From, DateOnly? To, decimal? Amount, string? Memo, string? Reference,
+    string? Text = null, Guid? AccountId = null);
 
 public sealed record EntrySearchLine(Guid AccountId, decimal? Debit, decimal? Credit);
 
@@ -84,7 +85,7 @@ public sealed class GetAccountRegister
         => store.GetLedgerLinesAsync(DateOnly.MinValue, DateOnly.MaxValue, ct);
 }
 
-/// <summary>Posted and reversed entries filtered by date, amount, memo, and JournalEntries.Reference.</summary>
+/// <summary>Posted and reversed entries filtered by date, amount, account, memo, and JournalEntries.Reference.</summary>
 public sealed class SearchJournalEntries
 {
     private readonly ILedgerStore _store;
@@ -107,6 +108,7 @@ public sealed class SearchJournalEntries
             .Where(g => text is null || g[0].Memo.Contains(text, StringComparison.OrdinalIgnoreCase)
                 || (g[0].Reference?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false))
             .Where(g => query.Amount is not decimal amount || g.Any(l => l.Amount == amount || l.Amount == -amount))
+            .Where(g => query.AccountId is not Guid account || g.Any(l => l.AccountId == account))
             .OrderBy(g => g[0].Date)
             .ThenBy(g => g[0].EntryId)
             .Select(ToHit)

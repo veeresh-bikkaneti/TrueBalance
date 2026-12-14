@@ -28,6 +28,8 @@ public sealed class ReverseEntry
 
         var entry = await _store.FindEntryAsync(command.EntryId, ct)
             ?? throw new LedgerRuleException($"Entry {command.EntryId} does not exist.");
+        if (command.ReversalDate < entry.Date)
+            throw new LedgerRuleException($"A reversal can't be dated before the entry it reverses ({entry.Date:yyyy-MM-dd}).");
         var period = await _store.ForDateAsync(command.ReversalDate, ct);
         var now = _clock.UtcNow;
 

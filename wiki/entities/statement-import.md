@@ -3,13 +3,13 @@ checked:
   OfflineCPA/src/Application/Imports/ImportUseCases.cs: ebf042aa23c3d06c4bc0876ef6687a4ff6c544f5
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Domain/Entities/StagedRow.cs: ac9b99c78eb91a6da2ac50ca72891c2781ac0f51
-  OfflineCPA/src/Application/Imports/ImportReview.cs: ce8cae770ed5e7943cf7518d9f9052595a3bf6d8
-  OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: f5af963fb504746286fd496242a0c3ba612065eb
-  OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: a8f477c3eab773d6f9d8311f887bbaa84636579d
+  OfflineCPA/src/Application/Imports/ImportReview.cs: 8b84ca5d00ba5ba8fd5fd628e09499b4fa59fcce
+  OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: 4cad5c0b21ddd77ab3e218d8fc89d76122fbd052
+  OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: 7aae563be6acb9cb4bc7c39264c1ffd7d1ba424e
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: 7a503963374e18376d00fbeebd049f72a72bd08c
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: 05d1968589c9e9fbbce4a99cc5316a406f19063e
-  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 8fe18ffa19400f3025f23decf4a1c322f521ce0c
+  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: d4f4e1faaaf3e46ededafc531e940a1dfd4fae0e
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportFlowTests.cs: 8cb8c2d1c61d0424a664f17a6aedbb75630adc45
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 57546c1bf1bc6f85b08de4b221693a6d9130a86f
@@ -72,3 +72,6 @@ Step 5 is "Sort and post". It lists the batches waiting in the books and opens o
 ## Change it safely
 
 Mask any new text field before it is stored or logged ([[pii-masking]]). A new format is one more `IStatementImporter` ([[uploads]]).
+
+## A transfer reaches the books once
+The second side of a transfer is refused, and can be matched to the first entry without writing a new one. A side already filed somewhere else also blocks, until the user says these are two payments. Reversed entries don't count (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L24-L90).

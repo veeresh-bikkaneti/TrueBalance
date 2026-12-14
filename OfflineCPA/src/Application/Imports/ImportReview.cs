@@ -11,7 +11,15 @@ public sealed record SplitLine(Guid CategoryAccountId, decimal Amount, string? M
 public sealed record SplitReview(decimal RowTotal, decimal LinesTotal, bool CanPost);
 
 /// <summary>One staged row on the import review, plus a label when it pairs with another owned account.</summary>
-public sealed record ImportReviewRow(StagedRow Row, Guid? SuggestedCategoryAccountId, string? Label);
+public sealed record ImportReviewRow(StagedRow Row, Guid? SuggestedCategoryAccountId, string? Label)
+{
+    /// <summary>The other side of a labeled transfer, so the screen can unmatch it or pick its account.</summary>
+    public Guid? PairRowId { get; init; }
+    public Guid? PairAccountId { get; init; }
+
+    /// <summary>Set when the other account's statement already put this money in the books.</summary>
+    public BookedEntry? Booked { get; init; }
+}
 
 /// <summary>
 /// Unmatch flags and remembered split lines. One instance is shared by every request.
@@ -64,10 +72,9 @@ public sealed class ImportReview(IImportStore store, ILedgerStore ledger, Import
         bool includeDiscarded = false)
     {
         var owned = (await ledger.GetAccountsAsync(ct)).Select(a => a.Id).ToHashSet();
-        var staged = new List<StagedRow>();
-        foreach (var batch in await store.GetBatchesAsync(ct))
-            staged.AddRange(await store.GetRowsAsync(batch.Id, ct));
-        var labels = Labels(staged, owned);
+        var (staged, lines) = await TransferGuard.LoadAsync(store, ledger, ct);
+        var pairs = Pairs(staged, owned);
+        var accountOf = staged.ToDictionary(r => r.Id, r => r.BankAccountId);
 
         var rows = await store.GetRowsAsync(batchId, ct, includeDiscarded);
         var result = new List<ImportReviewRow>(rows.Count);
@@ -76,8 +83,13 @@ public sealed class ImportReview(IImportStore store, ILedgerStore ledger, Import
             var suggested = row.Status == StagedRowStatus.Discarded
                 ? null
                 : await store.LastPostedCategoryAsync(row.MatchKey, ct);
-            labels.TryGetValue(row.Id, out var label);
-            result.Add(new ImportReviewRow(row, suggested, label));
+            Guid? pair = pairs.TryGetValue(row.Id, out var other) ? other : null;
+            result.Add(new ImportReviewRow(row, suggested, pair is null ? null : MatchedTransferLabel)
+            {
+                PairRowId = pair,
+                PairAccountId = pair is { } id ? accountOf[id] : null,
+                Booked = TransferGuard.FindBooked(row, staged, lines)
+            });
         }
         return result;
     }
@@ -90,7 +102,7 @@ public sealed class ImportReview(IImportStore store, ILedgerStore ledger, Import
         else _unmatched.Add(PairKey(rowId, otherRowId));
     }
 
-    private Dictionary<Guid, string> Labels(IReadOnlyList<StagedRow> staged, HashSet<Guid> owned)
+    private Dictionary<Guid, Guid> Pairs(IReadOnlyList<StagedRow> staged, HashSet<Guid> owned)
     {
         var waiting = staged.Where(Waiting).ToList();
         var pairs = new List<(int Days, Guid A, Guid B)>();
@@ -113,16 +125,16 @@ public sealed class ImportReview(IImportStore store, ILedgerStore ledger, Import
         });
 
         var used = new HashSet<Guid>();
-        var labels = new Dictionary<Guid, string>();
+        var matched = new Dictionary<Guid, Guid>();
         foreach (var pair in pairs)
         {
             if (used.Contains(pair.A) || used.Contains(pair.B)) continue;
             used.Add(pair.A);
             used.Add(pair.B);
-            labels[pair.A] = MatchedTransferLabel;
-            labels[pair.B] = MatchedTransferLabel;
+            matched[pair.A] = pair.B;
+            matched[pair.B] = pair.A;
         }
-        return labels;
+        return matched;
     }
 
     private bool IsUnmatched(Guid rowId, Guid otherRowId)

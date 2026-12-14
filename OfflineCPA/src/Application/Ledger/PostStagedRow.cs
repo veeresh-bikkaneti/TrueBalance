@@ -1,3 +1,4 @@
+using Application.Imports;
 using Application.Interfaces;
 using Application.Vendors;
 
@@ -9,7 +10,8 @@ using Domain.Pii;
 namespace Application.Ledger;
 
 public sealed record PostStagedRowCommand(
-    Guid RowId, Guid CategoryAccountId, bool AllowDuplicate, bool Reviewed, string LocalUserId, Guid? VendorId = null);
+    Guid RowId, Guid CategoryAccountId, bool AllowDuplicate, bool Reviewed, string LocalUserId, Guid? VendorId = null,
+    bool AllowSecondTransfer = false);
 
 /// <summary>Turns one staged row into one balanced entry: bank account against the chosen category.
 /// A money-out row with a vendor picked links the new entry to that vendor in the same unit of work.</summary>
@@ -28,6 +30,11 @@ public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, ICl
             throw new LedgerRuleException("Pick an existing category account other than the bank account.");
         if (row.Amount == 0m)
             throw new LedgerRuleException("A zero amount row cannot be posted.");
+        if (!command.AllowSecondTransfer)
+        {
+            var (rows, lines) = await TransferGuard.LoadAsync(imports, ledger, ct);
+            TransferGuard.EnsureFirstSide(row, new[] { command.CategoryAccountId }, rows, lines);
+        }
         var period = await ledger.ForDateAsync(row.Date, ct);
 
         // Positive amounts are debits: money in debits the bank account.
