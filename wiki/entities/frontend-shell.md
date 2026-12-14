@@ -1,6 +1,7 @@
 ---
 checked:
   OfflineCPA/frontend/src/main.tsx: 3d7150da80e43e3650342aa4758fa8b74e95d6d6
+  OfflineCPA/frontend/src/features/home/Home.tsx: 29cd3ee3d17424fe3ddbd90f33d34a030922ee10
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
   AGENTS.md: d4872b7b8ff1b9704748aee4d5756e10b01624ae
   OfflineCPA/frontend/src/shared/route.ts: ba48b9129749341940f4626605722e3f5012d1a8
@@ -18,7 +19,7 @@ checked:
 ---
 # Frontend shell
 
-The app is a small shell with a place for every screen. `main.tsx` mounts `App` (repo: OfflineCPA/frontend/src/main.tsx#L1-L10). `App` collects the screens and hands them to `Shell` (repo: OfflineCPA/frontend/src/App.tsx#L1-L10). The shell draws the six-step path, a header and one sheet. Home has no step, so it stays off the path. Step 1, set up books, is the setup screen. Steps 3 and 4 share one feature folder, so that folder exports `routes` and `App` reads the list.
+The app is a small shell with a place for every screen. `main.tsx` mounts `App` (repo: OfflineCPA/frontend/src/main.tsx#L1-L10). Home shows the backup reminders, a first-run list until opening balances and a statement are in, counts of what is waiting (statement lines, expenses, papers), and links to six screens (repo: OfflineCPA/frontend/src/features/home/Home.tsx#L1-L60). `App` collects the screens and hands them to `Shell` (repo: OfflineCPA/frontend/src/App.tsx#L1-L10). The shell draws the six-step path, a header and one sheet. Home has no step, so it stays off the path. Step 1, set up books, is the setup screen. Steps 3 and 4 share one feature folder, so that folder exports `routes` and `App` reads the list.
 
 ## Add a screen
 
