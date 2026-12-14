@@ -51,8 +51,7 @@ public sealed class PostOpeningBalances(
         // Books start on January 1 of the saved tax year. The opening entry is the day before,
         // so a period that already covers that date has to exist. This does not create one.
         var entryDate = new DateOnly(books.TaxYear, 1, 1).AddDays(-1);
-        var period = await store.FindPeriodForDateAsync(entryDate, ct)
-            ?? throw new LedgerRuleException($"No book period covers {entryDate:yyyy-MM-dd}.");
+        var period = await store.ForDateAsync(entryDate, ct);
         if (period.IsLocked)
             throw new LedgerRuleException($"Period '{period.Name}' is locked; opening balances cannot be posted into it.");
 

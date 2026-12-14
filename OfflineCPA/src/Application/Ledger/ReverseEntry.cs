@@ -28,8 +28,7 @@ public sealed class ReverseEntry
 
         var entry = await _store.FindEntryAsync(command.EntryId, ct)
             ?? throw new LedgerRuleException($"Entry {command.EntryId} does not exist.");
-        var period = await _store.FindPeriodForDateAsync(command.ReversalDate, ct)
-            ?? throw new LedgerRuleException($"No period covers reversal date {command.ReversalDate:yyyy-MM-dd}.");
+        var period = await _store.ForDateAsync(command.ReversalDate, ct);
         var now = _clock.UtcNow;
 
         // Line memos are copied from the original entry, which masked them when it was drafted.

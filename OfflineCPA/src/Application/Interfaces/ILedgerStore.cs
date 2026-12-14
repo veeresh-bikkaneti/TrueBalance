@@ -9,6 +9,8 @@ public interface ILedgerStore
     Task AddEntryAsync(JournalEntry entry, CancellationToken ct = default);
     Task<Period?> FindPeriodAsync(Guid id, CancellationToken ct = default);
     Task<Period?> FindPeriodForDateAsync(DateOnly date, CancellationToken ct = default);
+    /// <summary>Stages a new period. It is stored by the next save, and the two lookups above already see it.</summary>
+    Task AddPeriodAsync(Period period, CancellationToken ct = default);
     Task<IReadOnlyList<AccountBalance>> GetAccountBalancesAsync(CancellationToken ct = default);
     Task<IReadOnlyList<Account>> GetAccountsAsync(CancellationToken ct = default);
     /// <summary>Posted and reversed ledger lines in the date range, flattened for read-only reports. Reference is JournalEntries.Reference.</summary>

@@ -17,11 +17,16 @@ public sealed class EfLedgerStore : ILedgerStore
     public async Task AddEntryAsync(JournalEntry entry, CancellationToken ct = default)
         => await _db.JournalEntries.AddAsync(entry, ct);
 
-    public Task<Period?> FindPeriodAsync(Guid id, CancellationToken ct = default)
-        => _db.Periods.FirstOrDefaultAsync(p => p.Id == id, ct);
+    public async Task<Period?> FindPeriodAsync(Guid id, CancellationToken ct = default)
+        => _db.Periods.Local.FirstOrDefault(p => p.Id == id)
+           ?? await _db.Periods.FirstOrDefaultAsync(p => p.Id == id, ct);
 
-    public Task<Period?> FindPeriodForDateAsync(DateOnly date, CancellationToken ct = default)
-        => _db.Periods.FirstOrDefaultAsync(p => p.StartDate <= date && date <= p.EndDate, ct);
+    public async Task<Period?> FindPeriodForDateAsync(DateOnly date, CancellationToken ct = default)
+        => _db.Periods.Local.FirstOrDefault(p => p.Contains(date))
+           ?? await _db.Periods.FirstOrDefaultAsync(p => p.StartDate <= date && date <= p.EndDate, ct);
+
+    public async Task AddPeriodAsync(Period period, CancellationToken ct = default)
+        => await _db.Periods.AddAsync(period, ct);
 
     public async Task<IReadOnlyList<AccountBalance>> GetAccountBalancesAsync(CancellationToken ct = default)
     {

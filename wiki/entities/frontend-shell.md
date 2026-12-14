@@ -13,7 +13,7 @@ checked:
   OfflineCPA/frontend/.eslintrc.cjs: ce2ca463a55b5470104563a55db8ef1b3e1fa13e
   OfflineCPA/frontend/package.json: e30a9a2dc93f83fd19b70844f99f7ca514a5c4db
   OfflineCPA/frontend/src/features/ledger/route.tsx: b02d08dcd6385f335f8de74d6830374af05f5038
-  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 68edd33ac2413b5647f94ec2f37a12ddd3a75221
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 89a14f6f13d203fcdb85e4235a679c5c38eef7c9
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
 ---
 # Frontend shell
@@ -48,7 +48,7 @@ ESLint's `no-restricted-imports` keeps features apart: inside a feature, import 
 
 ## Ledger
 
-The Ledger screen is a main-menu route at `/ledger`, order 35, with its own chart icon and a footer that counts zero network calls (repo: OfflineCPA/frontend/src/features/ledger/route.tsx#L5-L13). One screen holds the tabs Accounts, Register, Journal entry, Opening balances, and Add account. It reads the chart, balances, and a register, searches entries, and posts, reverses, and saves opening balances on the ledger routes that already exist (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L80-L245). Add account stays disabled. Nothing in the API creates an account, so the form stays off and the built-in warning stays on it (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L937-L977).
+The Ledger screen is a main-menu route at `/ledger`, order 35, with its own chart icon and a footer that counts zero network calls (repo: OfflineCPA/frontend/src/features/ledger/route.tsx#L5-L13). One screen holds the tabs Accounts, Register, Journal entry, Opening balances, and Add account. It reads the chart, balances, and a register, searches entries, and posts, reverses, and saves opening balances on the ledger routes that already exist (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L74-L238). Add account stays disabled. Nothing in the API creates an account, so the form stays off and the built-in warning stays on it (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L930-L970).
 
 ## Planned, not built
 

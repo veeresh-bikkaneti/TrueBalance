@@ -49,12 +49,6 @@ interface SearchHit {
 const errorText = (error: unknown) =>
   error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
 
-/**
- * No route lists book periods. Create still requires a period id, so Post sends an empty id
- * and shows whatever the server answers. Do not invent a period.
- */
-const UNKNOWN_PERIOD = '00000000-0000-0000-0000-000000000000';
-
 export function LedgerScreen() {
   const [tab, setTab] = useState<Tab>('accounts');
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -160,7 +154,6 @@ export function LedgerScreen() {
         body: {
           date: iso,
           memo: source.trim() || 'Journal entry',
-          periodId: UNKNOWN_PERIOD,
           lines: bodyLines,
           reference: reference.trim() || null,
         },

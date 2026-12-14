@@ -3,19 +3,21 @@ checked:
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: b22e076ae304800c3a021057a29752f9db8872b7
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: efabe28b821c3ae67684ca46d3d6e1ea304feb5d
   OfflineCPA/src/Domain/Entities/Posting.cs: 53956565729f8b7d009c0bcc9997481f9ea6e4f5
-  OfflineCPA/src/Domain/Entities/Period.cs: 8fc4aa4ef88e8a3704f79f9eff1d8523f9745f9e
+  OfflineCPA/src/Domain/Entities/Period.cs: 8261452477d2f57857daaed57844c9ebcfa4bd21
   OfflineCPA/src/Domain/Enums/JournalEntryStatus.cs: 8eb3b37ef9b17fad255980f39c475a6dfcde9fd3
-  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: 3dd03996ee83ea6e5326b37ce3dba999f8af0f86
-  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 74f90a37eb9281760c38f0d6a1d9c23976660e22
-  OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: ee70bae97edc36995c7c65f926921d23091064b8
+  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: 14e11c5cc9c9a21619a8dffc485db67519b1f4f2
+  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 319b6f581f46d8654895a1e7bb2aaddc1bef31de
+  OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 232f2f6fae84496f2bbadfd75ca35309b5397b02
   OfflineCPA/src/Application/Ledger/PostEntry.cs: 217aa96c2eb36a46c284a071ff1002b382aab670
-  OfflineCPA/src/Application/Ledger/ReverseEntry.cs: 3df8c6d01fa9ddf191065fdc7583228ad1e039ac
+  OfflineCPA/src/Application/Ledger/ReverseEntry.cs: f83fa3e52907271c4c0d65e9aef3297bca36771b
+  OfflineCPA/src/Application/Ledger/BookPeriods.cs: 7def1f2a130af186d8e9d4801bd6948f8f631ba3
+  OfflineCPA/tests/TrueBalance.Tests/Sqlite/PostingOnNewBooksHttpTests.cs: d60ff88befe91f049ff8ff6f56c08bed57358abf
   OfflineCPA/src/Application/Ledger/LockPeriod.cs: 833e569f4f81c885c9e12ac0fba0a33822b74f06
   OfflineCPA/src/Application/Reports/BuildReport.cs: 71bc49daf04e3e343f400923d2b5c95b4dc02566
   OfflineCPA/src/Backend/LedgerRequests.cs: cd02a916185db8645f80fa8eb129a211e71c22e7
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 665bd731432a20ced6b326b434a8c548e65b7d43
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
-  OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs: a10bd3ffdde16c042ec887c71aaa32050e189dd3
+  OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs: 71a33ab62a3774a33b35c086d164df5195c85131
   OfflineCPA/src/Backend/Endpoints/OpeningBalanceEndpoints.cs: eb85f6a5e4eb844f67da2cf5e674410b1e4051e5
   OfflineCPA/src/Application/Ledger/RegisterSearch.cs: 8fe295afa46e4b6724762e99880c9aa9862f8af8
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs: 2acbc125af3c0bb70537d24866961e3bf0b47815
@@ -57,11 +59,15 @@ Routes, all thin, map a rule failure to HTTP 400. Until a later prompt there is 
 - `GET /api/ledger/entries/search?from=&to=&amount=&memo=&reference=`
 - `POST /api/ledger/opening-balances`
 
-`POST /api/ledger/opening-balances` posts one entry dated the day before the books start. Books start on January 1 of the saved tax year, and the day before has to already sit in an open period (repo: OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs#L51-L57). The lines are assets and liabilities plus the chart's seeded equity account: household and sole proprietor use code 3000, an S corporation uses 3100 (Retained Earnings, not 3000 Capital Stock) (repo: OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs#L33-L38). A missing code or an unbalanced set is refused before any row is written (repo: OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs#L48-L49) (repo: OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs#L99-L102). Running it again reverses the earlier opening entry first, which writes the usual reversal audit row, then posts the new one (repo: OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs#L106-L120) (repo: OfflineCPA/src/Backend/Endpoints/OpeningBalanceEndpoints.cs#L23-L37).
+`POST /api/ledger/opening-balances` posts one entry dated the day before the books start. Books start on January 1 of the saved tax year. The period for that date is created on first need, and a locked one refuses the entry (repo: OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs#L51-L57). The lines are assets and liabilities plus the chart's seeded equity account: household and sole proprietor use code 3000, an S corporation uses 3100 (Retained Earnings, not 3000 Capital Stock) (repo: OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs#L33-L38). A missing code or an unbalanced set is refused before any row is written (repo: OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs#L48-L49) (repo: OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs#L99-L102). Running it again reverses the earlier opening entry first, which writes the usual reversal audit row, then posts the new one (repo: OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs#L106-L120) (repo: OfflineCPA/src/Backend/Endpoints/OpeningBalanceEndpoints.cs#L23-L37).
 
 `GET /api/ledger/accounts/{accountId}/register` returns date, reference, memo, debit, credit, and a running balance for one account. The running balance starts at the signed sum of every posted or reversed line before `from` (the account balance at the start). With no `from`, that start is zero and every posted line is a row. A positive line is a debit; a negative line is a credit. A reversal row carries `reversesEntryId`, the original entry id. An unknown account is 404 (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L80-L89) (repo: OfflineCPA/src/Application/Ledger/RegisterSearch.cs#L46-L68).
 
 `GET /api/ledger/entries/search` returns posted and reversed entries. Date, amount, memo, and reference are optional and combined. Amount matches a line or its opposite sign. Memo is the entry memo. Reference is `JournalEntries.Reference`, not the memo and not the entry id (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L91-L99) (repo: OfflineCPA/src/Application/Ledger/RegisterSearch.cs#L100-L110) (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L59-L64). Drafts stay out of both reads.
+
+## Book periods
+
+Nothing sets periods up ahead of time. `BookPeriods.ForDateAsync` returns the stored period that covers a date, or stages the calendar month for it, and it is the only place that creates one (repo: OfflineCPA/src/Application/Ledger/BookPeriods.cs#L10-L21). A draft sent with no period id uses the same rule, which is what the journal screen does (repo: OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs#L28-L35). The month's id comes from its year and month, so two writers cannot store one month twice (repo: OfflineCPA/src/Domain/Entities/Period.cs#L39-L54). `PostingOnNewBooksHttpTests` posts a manual entry and an imported row on a brand-new database (repo: OfflineCPA/tests/TrueBalance.Tests/Sqlite/PostingOnNewBooksHttpTests.cs#L20-L77).
 
 ## Invariants and tests
 

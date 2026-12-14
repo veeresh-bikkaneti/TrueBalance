@@ -25,6 +25,12 @@ public sealed class InMemoryLedgerStore : ILedgerStore
     public void AddAccount(Account account) => _accounts[account.Id] = account;
     public void AddPeriod(Period period) => _periods.Add(period);
 
+    public Task AddPeriodAsync(Period period, CancellationToken ct = default)
+    {
+        _periods.Add(period);
+        return Task.CompletedTask;
+    }
+
     public Task<JournalEntry?> FindEntryAsync(Guid id, CancellationToken ct = default)
         => Task.FromResult(_entries.TryGetValue(id, out var e) ? e : null);
 

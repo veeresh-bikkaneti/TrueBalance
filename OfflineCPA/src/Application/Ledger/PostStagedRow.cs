@@ -28,8 +28,7 @@ public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, ICl
             throw new LedgerRuleException("Pick an existing category account other than the bank account.");
         if (row.Amount == 0m)
             throw new LedgerRuleException("A zero amount row cannot be posted.");
-        var period = await ledger.FindPeriodForDateAsync(row.Date, ct)
-            ?? throw new LedgerRuleException($"No period covers {row.Date:yyyy-MM-dd}.");
+        var period = await ledger.ForDateAsync(row.Date, ct);
 
         // Positive amounts are debits: money in debits the bank account.
         var memo = row.Description.Length == 0 ? "Imported statement row" : row.Description;
@@ -94,6 +93,9 @@ internal sealed class SingleSaveLedger(ILedgerStore inner) : ILedgerStore
 
     public Task<Period?> FindPeriodForDateAsync(DateOnly date, CancellationToken ct = default)
         => inner.FindPeriodForDateAsync(date, ct);
+
+    public Task AddPeriodAsync(Period period, CancellationToken ct = default)
+        => inner.AddPeriodAsync(period, ct);
 
     public Task<IReadOnlyList<AccountBalance>> GetAccountBalancesAsync(CancellationToken ct = default)
         => inner.GetAccountBalancesAsync(ct);

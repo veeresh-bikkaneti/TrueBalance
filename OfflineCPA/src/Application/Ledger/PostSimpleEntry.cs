@@ -15,8 +15,7 @@ public sealed class PostSimpleEntry(ILedgerStore store, IClock clock, IPiiMasker
 {
     public async Task<Guid> HandleAsync(PostSimpleEntryCommand command, CancellationToken ct = default)
     {
-        var period = await store.FindPeriodForDateAsync(command.Date, ct)
-            ?? throw new LedgerRuleException($"No book period covers {command.Date:yyyy-MM-dd}.");
+        var period = await store.ForDateAsync(command.Date, ct);
         var create = new CreateDraftEntry(store, clock, masker, dispatcher);
         var entryId = await create.HandleAsync(new CreateDraftEntryCommand(
             command.Date, command.Memo, period.Id,

@@ -27,8 +27,11 @@ public sealed class CreateDraftEntry
 
     public async Task<Guid> HandleAsync(CreateDraftEntryCommand command, CancellationToken ct = default)
     {
-        var period = await _store.FindPeriodAsync(command.PeriodId, ct)
-            ?? throw new LedgerRuleException($"Period {command.PeriodId} does not exist.");
+        // No period id means "the period that covers the date", which is what the screen sends.
+        var period = command.PeriodId == Guid.Empty
+            ? await _store.ForDateAsync(command.Date, ct)
+            : await _store.FindPeriodAsync(command.PeriodId, ct)
+              ?? throw new LedgerRuleException($"Period {command.PeriodId} does not exist.");
         var now = _clock.UtcNow;
         var postings = (command.Lines ?? Array.Empty<DraftPostingLine>())
             .Select(l => Posting.Create(l.AccountId, l.Amount, l.Memo is null ? null : _masker.Mask(l.Memo)))

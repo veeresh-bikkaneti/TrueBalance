@@ -12,11 +12,12 @@ afterEach(() => {
 interface Call {
   url: string;
   method: string;
+  body?: string;
 }
 
 function install(handler: (call: Call) => Response | Promise<Response>) {
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
-    return handler({ url, method: init?.method ?? 'GET' });
+    return handler({ url, method: init?.method ?? 'GET', body: init?.body as string | undefined });
   }));
 }
 
@@ -89,5 +90,38 @@ describe('LedgerScreen', () => {
     expect(screen.getByText(/dated Dec 31, 2025/)).toBeTruthy();
     expect(document.querySelector('input[type="date"]')).toBeNull();
     expect(screen.queryByText('2025-12-31')).toBeNull();
+  });
+
+  it('posts a manual entry without a period id, so the server picks the period', async () => {
+    const sent: string[] = [];
+    const sales = { accountId: 'a2', code: '4000', name: 'Sales', type: 'Revenue', isActive: true };
+    install((call) => {
+      if (call.url === '/api/ledger/entries' && call.method === 'POST') {
+        sent.push(call.body ?? '');
+        return json({ id: 'e1' });
+      }
+      if (call.url === '/api/ledger/entries/e1/post') return json({ id: 'e1' });
+      if (call.url === '/api/ledger/accounts') return json([checking, sales]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url.includes('/register')) return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Journal entry' }));
+    fireEvent.change(screen.getByPlaceholderText('Jan 3'), { target: { value: 'Mar 5' } });
+    const accounts = screen.getAllByLabelText('Account');
+    fireEvent.change(accounts[0], { target: { value: 'a1' } });
+    fireEvent.change(accounts[1], { target: { value: 'a2' } });
+    fireEvent.change(screen.getAllByLabelText('Debit')[0], { target: { value: '25.00' } });
+    fireEvent.change(screen.getAllByLabelText('Debit')[1], { target: { value: '' } });
+    fireEvent.change(screen.getAllByLabelText('Credit')[0], { target: { value: '' } });
+    fireEvent.change(screen.getAllByLabelText('Credit')[1], { target: { value: '25.00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }));
+
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    const body = JSON.parse(sent[0]) as Record<string, unknown>;
+    expect(body).not.toHaveProperty('periodId');
+    expect(body.date).toBe('2026-03-05');
   });
 });
