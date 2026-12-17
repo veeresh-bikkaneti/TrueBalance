@@ -15,6 +15,7 @@ First Windows release. TrueBalance is recordkeeping support only, not tax or leg
 - Bank and card statement import, with a review step before anything is posted.
 - Paper inbox, trip logs, expense reports and receipts.
 - 1099 vendor summary.
+- Reports screen: trial balance, profit and loss, balance sheet, general ledger and more, with month, quarter and custom date ranges, a cash or accrual label, a Close the year tab, an audit log, and a button that builds the CPA packet.
 - Encrypted backup and restore.
 
 ### Security
