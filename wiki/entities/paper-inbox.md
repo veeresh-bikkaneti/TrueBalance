@@ -16,6 +16,7 @@ checked:
   OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: 8db701c70665c8355d6d57d15630f360699719fa
   OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: f61f86dd3bc43321f6f81de460803f3d0bcf661e
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 4b6f80f79496205dc44e505129a5676086f68a6e
 ---
 
 # Paper inbox
@@ -40,15 +41,15 @@ One `IPaperReader` per format, chosen by extension and checked against first byt
 
 ## Templates
 
-`PaperTemplate` (id, person-typed name, kind, format, SHA-256 layout fingerprint over format + column count + normalized headers, field map JSON, options JSON, times/last used, `LayoutConfirmed` set only by a person) replaces `CsvMappingProfile`; one migration per store copies every profile into a statement template and drops the old table (repo: OfflineCPA/src/Domain/Entities/PaperTemplate.cs) (repo: OfflineCPA/src/Application/Papers/PapersFingerprint.cs). The next paper with the same fingerprint skips the layout step. `MapGuesser` pre-selects columns by matching whole header words and phrases (never substrings); a guess is only a guess (repo: OfflineCPA/src/Application/Papers/MapGuesser.cs#L29-L80).
+`PaperTemplate` (id, person-typed name, kind, format, SHA-256 layout fingerprint over format + column count + normalized headers, field map JSON, options JSON, times/last used, `LayoutConfirmed` set only by a person) replaces `CsvMappingProfile`; one migration per store copies every profile into a statement template and drops the old table (repo: OfflineCPA/src/Domain/Entities/PaperTemplate.cs#L1-L27) (repo: OfflineCPA/src/Application/Papers/PapersFingerprint.cs#L1-L30). The next paper with the same fingerprint skips the layout step. `MapGuesser` pre-selects columns by matching whole header words and phrases (never substrings); a guess is only a guess (repo: OfflineCPA/src/Application/Papers/MapGuesser.cs#L29-L80).
 
 ## Destination and API
 
-Confirmed statement records become an import batch through the existing import store, so Sort and post works unchanged (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs#L12-L30). Routes (all behind the launch-token lock, masked text only, "Unlock the books first." while locked): `POST /api/papers`, `GET /api/papers`, `GET /api/papers/{id}/preview`, `POST /api/papers/{id}/kind`, `POST /api/papers/{id}/template`, `GET /api/papers/{id}/review`, `POST /api/papers/{id}/add`, and `GET/PUT/DELETE /api/templates` (repo: OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs#L20-L50) (repo: OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs). The old `PUT /api/imports/profiles` route is gone.
+Confirmed statement records become an import batch through the existing import store, so Sort and post works unchanged (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs#L12-L30). Routes (all behind the launch-token lock, masked text only, "Unlock the books first." while locked): `POST /api/papers`, `GET /api/papers`, `GET /api/papers/{id}/preview`, `POST /api/papers/{id}/kind`, `POST /api/papers/{id}/template`, `GET /api/papers/{id}/review`, `POST /api/papers/{id}/add`, and `GET/PUT/DELETE /api/templates` (repo: OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs#L20-L50) (repo: OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs#L1-L54). The old `PUT /api/imports/profiles` route is gone.
 
 ## Frontend
 
-The modern app window (left menu, title bar with offline and lock chips) is in [[frontend-shell]]; the look is `docs/design/app-theme.md`. The inbox, what-is-it, layout and check screens live in `OfflineCPA/frontend/src/features/papers/`, the Templates screen under Setup in `features/templates/` (repo: OfflineCPA/frontend/src/features/papers/route.tsx).
+The modern app window (left menu, title bar with offline and lock chips) is in [[frontend-shell]]; the look is `docs/design/app-theme.md`. The inbox, what-is-it, layout and check screens live in `OfflineCPA/frontend/src/features/papers/`, the Templates screen under Setup in `features/templates/` (repo: OfflineCPA/frontend/src/features/papers/route.tsx#L1-L15).
 
 ## Tests
 
@@ -57,3 +58,7 @@ The modern app window (left menu, title bar with offline and lock chips) is in [
 ## Change it safely
 
 New formats go in a new reader plus one `ReaderStatementImporter` registration; new kinds in a new folder under `Infrastructure/Papers/Kinds` with one line in `KindsModule`. Never store or echo unmasked text, and never let a file decide its own layout — `LayoutConfirmed` is set by a person only.
+
+## Readable stages
+
+Every stage of the bar carries its name as text, so the bar is not colour alone, and the amount layout picker shows words while the stored code name sent to the API is unchanged (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L293-L303).

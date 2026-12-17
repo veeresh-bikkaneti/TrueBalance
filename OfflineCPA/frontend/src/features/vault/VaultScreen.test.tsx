@@ -145,4 +145,18 @@ describe('VaultScreen', () => {
     expect(await screen.findByRole('link', { name: 'Next: choose a folder' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Next: choose a folder' }).getAttribute('href')).toBe('#/folder');
   });
+
+  it('counts its step from the route list instead of typed text', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (String(url).endsWith('/vault/status')) return json({ created: false, unlocked: false });
+      return json({});
+    }));
+    const routes: Route[] = [
+      { path: '/setup', label: 'Set up books', order: 100, section: 'setup' },
+      { path: '/vault', label: 'Lock and privacy', order: 200, section: 'setup' },
+    ] as Route[];
+
+    render(<VaultScreen routes={routes} />);
+    expect(await screen.findByText('Step 2 of 2')).toBeTruthy();
+  });
 });

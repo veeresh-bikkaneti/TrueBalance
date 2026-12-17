@@ -20,7 +20,7 @@ checked:
   OfflineCPA/src/Application/Ledger/AddAccount.cs: 7866cd97b582c0971619fa25ae6aab6bb580d0ae
   OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs: 5874047f07023aa648ea1aea74af3e62527a1ae8
   OfflineCPA/src/Backend/Endpoints/OpeningBalanceEndpoints.cs: 9ce869beb0856d63f7fb742ddaf33798997430c3
-  OfflineCPA/frontend/src/features/ledger/format.ts: e0ad9f3f0804a943191cdd125963a9e78e079571
+  OfflineCPA/frontend/src/features/ledger/format.ts: b176af38367316d2595e214647462c1938566df6
   OfflineCPA/src/Application/Ledger/RegisterSearch.cs: 84b6d48b23f65f220d43247dc4548901db6663f8
   OfflineCPA/src/Application/Ledger/BookPeriods.cs: a648cfadb80eea1cebf569b6daf37a753dbe9ddd
   OfflineCPA/tests/TrueBalance.Tests/Sqlite/PostingOnNewBooksHttpTests.cs: 406371c7f4d74d450dd5740b702601471970ed38

@@ -6,6 +6,10 @@ import type { Route } from '../../shared/route';
 
 import { getVaultStatus, loadVaultStatus, subscribeVaultStatus } from '../../shared/vaultStatus';
 
+import { useBookTaxYear } from '../../shared/useBookTaxYear';
+
+import { StepEyebrow } from '../../shared/StepEyebrow';
+
 import {
   addVendor,
   changePaymentPaidBy,
@@ -49,7 +53,7 @@ export function VendorsScreen({ routes }: { routes: readonly Route[] }) {
   if (!status.unlocked) {
     return <Locked routes={routes} />;
   }
-  return <Open />;
+  return <Open routes={routes} />;
 }
 
 function Locked({ routes }: { routes: readonly Route[] }) {
@@ -57,7 +61,7 @@ function Locked({ routes }: { routes: readonly Route[] }) {
   const href = step2 ? `#${step2.path}` : '#/vault';
   return (
     <section>
-      <p className="eyebrow">Step 6 of 6</p>
+      <StepEyebrow routes={routes} path="/vendors" />
       <h2>Open your books to save a tax ID</h2>
       <p>Tax IDs are locked with your passphrase, so they can only be saved while the books are open. Nothing was saved.</p>
       <p><a href={href}>Open my books</a></p>
@@ -65,12 +69,12 @@ function Locked({ routes }: { routes: readonly Route[] }) {
   );
 }
 
-function Open() {
+function Open({ routes }: { routes: readonly Route[] }) {
   const [tab, setTab] = useState<VendorTab>('list');
 
   return (
     <section className="vendor-open">
-      <p className="eyebrow">Step 6 of 6</p>
+      <StepEyebrow routes={routes} path="/vendors" />
       <h2>Vendors</h2>
       <p>Contractors you may need to send a 1099. TrueBalance adds up what you paid each one this year from your posted books.</p>
 
@@ -180,9 +184,12 @@ function statusPill(row: Vendor1099Row, limit: number | null) {
 }
 
 function SummaryTab() {
-  const thisYear = new Date().getFullYear();
+  // The books' tax year first, so the 1099 summary follows the books and not the computer clock.
+  const bookYear = useBookTaxYear();
+  const thisYear = bookYear ?? new Date().getFullYear();
   const years = [thisYear, thisYear - 1];
-  const [year, setYear] = useState(thisYear);
+  const [pickedYear, setPickedYear] = useState<number | null>(null);
+  const year = pickedYear ?? thisYear;
   const [data, setData] = useState<Vendor1099Summary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [linkFor, setLinkFor] = useState<Vendor1099Row | null>(null);
@@ -210,7 +217,7 @@ function SummaryTab() {
             type="button"
             className={y === year ? 'vendor-tab active' : 'vendor-tab'}
             aria-pressed={y === year}
-            onClick={() => setYear(y)}
+            onClick={() => setPickedYear(y)}
           >
             {y}
           </button>

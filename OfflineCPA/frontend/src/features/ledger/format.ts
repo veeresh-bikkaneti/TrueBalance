@@ -92,10 +92,18 @@ export const TEMPLATES: Record<Exclude<TemplateId, 'blank'>, Partial<Record<stri
       { code: '1000', debit: '500.00', credit: '', memo: 'Owner contribution' },
       { code: '3300', debit: '', credit: '500.00', memo: 'Owner contribution' },
     ],
+    's-corporation': [
+      { code: '1000', debit: '500.00', credit: '', memo: 'Owner contribution' },
+      { code: '3000', debit: '', credit: '500.00', memo: 'Owner contribution' },
+    ],
   },
   depreciation: {
     'sole-proprietor': [
       { code: '5400', debit: '40.00', credit: '', memo: 'Monthly depreciation' },
+      { code: '1510', debit: '', credit: '40.00', memo: 'Monthly depreciation' },
+    ],
+    's-corporation': [
+      { code: '5800', debit: '40.00', credit: '', memo: 'Monthly depreciation' },
       { code: '1510', debit: '', credit: '40.00', memo: 'Monthly depreciation' },
     ],
   },

@@ -16,6 +16,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 57546c1bf1bc6f85b08de4b221693a6d9130a86f
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 9221a42ae7ce127a61f1fd2325f093beadf92845
+  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: bfd6bafe64f123ef575e6ad4423ca46c455db7a0
 ---
 # Statement import
 
@@ -78,4 +79,8 @@ Mask any new text field before it is stored or logged ([[pii-masking]]). A new f
 ## A transfer reaches the books once
 The second side of a transfer is refused, and can be matched to the first entry without writing a new one. A side already filed somewhere else also blocks, until the user says these are two payments. Reversed entries don't count (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L24-L90).
 
-A released row loses its entry and category and is flagged as a duplicate again if an earlier batch holds the same date, amount and text (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L74-L82).
+A released row loses its entry and category and is flagged as a duplicate again if an earlier batch holds the same date, amount and text (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L74-L82).
+
+## Words on the screen
+
+The preview shows the direction as money in or money out, while the stored layout value stays the code name the parser uses (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L45-L60).

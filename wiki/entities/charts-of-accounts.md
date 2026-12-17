@@ -3,7 +3,7 @@ checked:
   OfflineCPA/src/Infrastructure/Seed/household.json: 603fc448b8da598e21a8e99942e64fe4013f49e1
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: 69269cacf929fa4f1bd5d22715738dcd55d2073f
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 0374905b0999ce9efbb3839ebdd8f9012a021b01
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c61efb620e2001b465fc51ef21fa4160cd12dd22
   OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs: e45c087ac019534dbcbb296dc9a2ac759f2c0513
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: e9b59631ad8008d4927c476303b8fb446fe80fcc
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 1b52f1a55cbe3490415cc8019973ae2b4cd74584
@@ -13,11 +13,12 @@ checked:
   OfflineCPA/src/Infrastructure/Data/EfChartAccountCounter.cs: f256cd2e5d686c64ef4f4b81ec06c9512c0ab02f
   OfflineCPA/src/Infrastructure/TaxMaps/JsonTaxMapCatalog.cs: ea03a70c1e7b9bdc0d4bb5769d09ba88c2c3d0ed
   OfflineCPA/tests/TrueBalance.Tests/TaxLineTests.cs: 2456449fa97e03033f218a6fc9da93306388957d
-  OfflineCPA/tests/TrueBalance.Tests/ChartSeedTests.cs: b7688286f2722f0bcad02c6a22c5e4ad1fc918af
+  OfflineCPA/tests/TrueBalance.Tests/ChartSeedTests.cs: f06ea15a8b2a75b8c225293500c74003d0b6bac8
   OfflineCPA/tests/TrueBalance.Tests/Charts/BookSettingsTests.cs: a90f2be4e91f78688bfb4ab1018727595d76ba75
   OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json: cf59b5e79900012e3fca2210170f67dd1ac382cf
-  OfflineCPA/frontend/src/features/ledger/format.ts: e0ad9f3f0804a943191cdd125963a9e78e079571
+  OfflineCPA/frontend/src/features/ledger/format.ts: b176af38367316d2595e214647462c1938566df6
   OfflineCPA/src/Domain/Entities/Account.cs: 5b21ac6013a9220715e09ff0d27c2f1d48372295
+  OfflineCPA/src/Infrastructure/Seed/s-corporation.json: 6913ae7c5284a7d347d1de2397378c05c7f684a8
 ---
 # Charts of accounts
 
@@ -46,3 +47,7 @@ Open question [Inferred]: the Household kind copy says "No tax-form map", but th
 Sole proprietor and S corporation books both carry the payroll withholding accounts 2210 to 2250 (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L1-L42). The journal templates resolve codes per chart and are hidden where a chart has no right account, including all of them on household books (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L59-L106).
 
 Add an account in the JSON file and extend `ChartSeedTests` if the shape changes. Do not rename a code that may already be stored; the seeder will skip it and leave the old row. A new kind needs a file, a name in the `Kinds` array, and a test. `TaxLineId` and `IsMeals` are properties on `Account` (repo: OfflineCPA/src/Domain/Entities/Account.cs#L15-L18). An existing row is not rewritten: a sole-proprietor account stored without a line stays without one. A later open only adds codes that are missing. A customer refund posts to account 4900, Sales Returns and Allowances. See [[tax-maps]] and [[data-and-migrations]].
+
+## S corporation fixed assets
+
+The s-corporation seed carries `1510 Accumulated Depreciation`, a contra asset, so the depreciation template has both accounts it needs (repo: OfflineCPA/src/Infrastructure/Seed/s-corporation.json#L1-L37). The owner contribution and depreciation templates now exist for the s-corporation chart as well as the sole-proprietor one (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L81-L111). Account 5630 still has no 1120-S line and stays mapped to none.

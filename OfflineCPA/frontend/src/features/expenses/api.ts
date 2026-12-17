@@ -1,4 +1,5 @@
 import { api } from '../../shared/api';
+import type { SplitLine } from '../../shared/splits';
 
 export type PaidWith = 'BusinessCard' | 'Cash' | 'PersonalCard' | 'NotKnown';
 
@@ -45,9 +46,10 @@ export const updateExpense = (
   },
 ) => api<ExpenseRow>(`/expenses/${id}`, { method: 'PUT', body });
 
-/** Posts the expense. `vendorId` links the posted entry (or the matched one) to a vendor for the 1099 summary. */
-export const postExpense = (id: string, vendorId: string | null) =>
+/** Posts the expense. `vendorId` links the posted entry (or the matched one) to a vendor for the 1099 summary.
+ * `splitLines` files the expense under several categories in one entry; the lines must add up to the amount. */
+export const postExpense = (id: string, vendorId: string | null, splitLines?: SplitLine[]) =>
   api<{ expenseId: string; posted: boolean; entryId: string | null; note: string }>(`/expenses/${id}/post`, {
     method: 'POST',
-    body: { vendorId },
+    body: splitLines ? { vendorId, splitLines } : { vendorId },
   });

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Route } from '../../shared/route';
 import { SortScreen } from './SortScreen';
@@ -448,5 +448,36 @@ describe('Post all', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('group', { name: 'Confirm post all' })).toBeNull();
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
+  });
+  it('shows the layout and the preview direction in words, never as raw code names', async () => {
+    install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 0 }]);
+      if (call.url === '/api/ledger/balances') return json([bank, account]);
+      if (call.url === '/api/imports/batch-1/layout-preview') {
+        return json({
+          layout: { amountLayout: 'SignedReversed', debitsCarryMinus: false },
+          balanceCheck: 'Passed',
+          balanceBacksIt: true,
+          rows: [{ date: '2026-01-05', description: 'Coffee', direction: 'MoneyOut', amount: 4.5 }],
+          balanceMeaning: 'Available',
+        });
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+    fireEvent.change(screen.getByLabelText('Bank name'), { target: { value: 'Sample Bank' } });
+    fireEvent.change(screen.getByLabelText('Bank account'), { target: { value: bank.accountId } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview the layout' }));
+
+    const preview = await screen.findByRole('list', { name: 'Layout preview' });
+    expect(within(preview).getByText(/2026-01-05 Coffee money out 4.50/)).toBeTruthy();
+
+    // No code name reaches a person: not the layout, not the direction, not a trip log tag.
+    const shown = document.body.textContent ?? '';
+    for (const token of ['SignedReversed', 'DebitCredit', 'trip-log', 'MoneyOut', 'MoneyIn', 'Signed']) {
+      expect(shown).not.toContain(token);
+    }
   });
 });

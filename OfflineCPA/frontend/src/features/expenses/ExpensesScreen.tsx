@@ -13,6 +13,15 @@ import {
 } from './api';
 
 import { listVendorRefs, vendorMatchesPayee, type VendorRef } from '../../shared/vendors';
+import {
+  fromCents,
+  leftToSplitCents,
+  money,
+  splitsAddUp,
+  toCents,
+  toSplitLines,
+  type SplitDraft,
+} from '../../shared/splits';
 
 import './expenses.css';
 
@@ -68,6 +77,7 @@ export function ExpensesScreen() {
   const [vendors, setVendors] = useState<VendorRef[]>([]);
   const [vendorPick, setVendorPick] = useState<Record<string, string>>({});
   const [purposeDraft, setPurposeDraft] = useState<Record<string, string>>({});
+  const [splits, setSplits] = useState<Record<string, SplitDraft[]>>({});
 
   const load = useCallback(async () => {
     try {
@@ -142,13 +152,46 @@ export function ExpensesScreen() {
   const suggestedVendorId = (r: ExpenseRow): string | null =>
     vendors.find((vendor) => vendorMatchesPayee(vendor.name, r.paidTo))?.id ?? null;
 
+  /** Opens the split editor with one line holding the whole amount, on the category already picked. */
+  const openSplit = (r: ExpenseRow) => {
+    setSplits((current) => ({
+      ...current,
+      [r.id]: [{ categoryAccountId: r.categoryAccountId ?? '', amount: r.amount.toFixed(2) }],
+    }));
+  };
+
+  const closeSplit = (id: string) => {
+    setSplits((current) => {
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+  };
+
+  const editSplit = (id: string, index: number, patch: Partial<SplitDraft>) => {
+    setSplits((current) => ({
+      ...current,
+      [id]: (current[id] ?? []).map((line, lineIndex) => (lineIndex === index ? { ...line, ...patch } : line)),
+    }));
+  };
+
+  const addSplitLine = (id: string) => {
+    setSplits((current) => ({ ...current, [id]: [...(current[id] ?? []), { categoryAccountId: '', amount: '' }] }));
+  };
+
   const onPost = async (id: string) => {
     setPosting(id);
     setDone('');
     try {
       const row = rows.find((r) => r.id === id);
-      const result = await postExpense(id, row ? vendorPick[id] ?? suggestedVendorId(row) ?? null : null);
+      const lines = splits[id];
+      const result = await postExpense(
+        id,
+        row ? vendorPick[id] ?? suggestedVendorId(row) ?? null : null,
+        lines ? toSplitLines(lines) : undefined,
+      );
       setDone(result.posted ? 'Posted as a balanced entry.' : result.note);
+      closeSplit(id);
       await load();
     } catch (err) {
       setError(errorText(err));
@@ -159,13 +202,19 @@ export function ExpensesScreen() {
 
   const needsPaidWith = (r: ExpenseRow) => r.status === 'NeedsPaidWith';
   const needsCategory = (r: ExpenseRow) => r.status !== 'Posted' && !r.categoryAccountId && r.status !== 'Matched';
-  const canPost = (r: ExpenseRow) =>
-    r.status !== 'Posted' &&
-    r.status !== 'Matched' &&
-    !!r.categoryAccountId &&
-    !!r.purpose &&
-    r.paidWith !== 'NotKnown' &&
-    !!r.creditAccountId;
+
+  /** Post stays off until the plain details are there and either one category is picked or the split lines add up. */
+  const canPost = (r: ExpenseRow) => {
+    const ready =
+      r.status !== 'Posted' &&
+      r.status !== 'Matched' &&
+      !!r.purpose &&
+      r.paidWith !== 'NotKnown' &&
+      !!r.creditAccountId;
+    if (!ready) return false;
+    const lines = splits[r.id];
+    return lines ? splitsAddUp(toCents(r.amount), lines) : !!r.categoryAccountId;
+  };
 
   const visible = rows.filter((r) => {
     switch (filter) {
@@ -225,11 +274,17 @@ export function ExpensesScreen() {
             <th>Category</th>
             <th>Vendor (for 1099)</th>
             <th>Status</th>
-            <th />
+            <th scope="col"><span className="vh">Actions</span></th>
           </tr>
         </thead>
         <tbody>
-          {visible.map((r) => (
+          {visible.map((r) => {
+            const lines = splits[r.id];
+            const leftCents = lines ? leftToSplitCents(toCents(r.amount), lines) : 0;
+            const categoryOptions = accounts.filter(
+              (a) => (a.type === 'Expense' && a.isActive) || a.accountId === r.categoryAccountId,
+            );
+            return (
             <tr key={r.id}>
               <td className="mono">{r.date}</td>
               <td>{r.paidTo}</td>
@@ -310,7 +365,37 @@ export function ExpensesScreen() {
                 <span className={`status-pill ${r.receiptKept ? 'ok' : 'warn'}`}>{r.receiptKept ? 'kept' : 'no'}</span>
               </td>
               <td>
-                {r.status === 'Matched' ? (
+                {lines ? (
+                  <div>
+                    {lines.map((line, index) => (
+                      <div key={index} className="choice-row">
+                        <select
+                          aria-label={`Split line ${index + 1} category for ${r.paidTo}`}
+                          value={line.categoryAccountId}
+                          onChange={(e) => editSplit(r.id, index, { categoryAccountId: e.target.value })}
+                        >
+                          <option value="">Pick a category…</option>
+                          {categoryOptions.map((a) => (
+                            <option key={a.accountId} value={a.accountId}>
+                              {a.code} {a.name}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          aria-label={`Split line ${index + 1} amount for ${r.paidTo}`}
+                          value={line.amount}
+                          onChange={(e) => editSplit(r.id, index, { amount: e.target.value })}
+                        />
+                      </div>
+                    ))}
+                    <button type="button" className="btn btn-quiet btn-sm" onClick={() => addSplitLine(r.id)}>
+                      Add a split line
+                    </button>
+                    <p className="muted">Left to split: {money(fromCents(leftCents))}</p>
+                  </div>
+                ) : r.status === 'Matched' ? (
                   <span className="muted">attaches to the card line</span>
                 ) : (
                   <select
@@ -320,7 +405,7 @@ export function ExpensesScreen() {
                     onChange={(e) => void onCategory(r.id, e.target.value)}
                   >
                     <option value="">Pick a category…</option>
-                    {accounts.filter((a) => (a.type === 'Expense' && a.isActive) || a.accountId === r.categoryAccountId).map((a) => (
+                    {categoryOptions.map((a) => (
                       <option key={a.accountId} value={a.accountId}>
                         {a.code} {a.name}
                       </option>
@@ -357,18 +442,35 @@ export function ExpensesScreen() {
               </td>
               <td>
                 {r.status !== 'Posted' && r.status !== 'Matched' && (
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    disabled={posting === r.id || !canPost(r)}
-                    onClick={() => void onPost(r.id)}
-                  >
-                    Post
-                  </button>
+                  <div className="choice-row">
+                    {lines ? (
+                      <button type="button" className="btn btn-quiet btn-sm" onClick={() => closeSplit(r.id)}>
+                        Cancel the split
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-quiet btn-sm"
+                        aria-label={`Split ${r.paidTo}`}
+                        onClick={() => openSplit(r)}
+                      >
+                        Split
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      disabled={posting === r.id || !canPost(r)}
+                      onClick={() => void onPost(r.id)}
+                    >
+                      Post
+                    </button>
+                  </div>
                 )}
               </td>
             </tr>
-          ))}
+            );
+          })}
           {visible.length === 0 && (
             <tr><td colSpan={11} className="muted">No expenses here. Drop an expense report or a receipt into the Paper inbox.</td></tr>
           )}

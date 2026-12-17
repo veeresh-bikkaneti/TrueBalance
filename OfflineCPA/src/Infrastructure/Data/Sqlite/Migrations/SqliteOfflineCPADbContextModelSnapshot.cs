@@ -476,6 +476,50 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.ToTable("PaperTemplates");
                 });
 
+            modelBuilder.Entity("Domain.Entities.PayrollRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Gross")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Net")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("NetAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("PeriodEnd")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("PeriodStart")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("PostedEntryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("PostedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("WageAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PeriodEnd");
+
+                    b.HasIndex("PeriodStart");
+
+                    b.HasIndex("PostedEntryId");
+
+                    b.ToTable("PayrollRecords");
+                });
+
             modelBuilder.Entity("Domain.Entities.Period", b =>
                 {
                     b.Property<Guid>("Id")
@@ -697,6 +741,41 @@ namespace Infrastructure.Data.Sqlite.Migrations
                         .HasForeignKey("PeriodId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Entities.PayrollRecord", b =>
+                {
+                    b.OwnsMany("Domain.Entities.PayrollWithholdingLine", "Withholdings", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("AccountId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("Amount")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Label")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("PayrollRecordId")
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("PayrollRecordId");
+
+                            b1.ToTable("PayrollWithholdingLines", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("PayrollRecordId");
+                        });
+
+                    b.Navigation("Withholdings");
                 });
 
             modelBuilder.Entity("Domain.Entities.Posting", b =>

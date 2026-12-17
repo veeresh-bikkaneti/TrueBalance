@@ -10,12 +10,13 @@ checked:
   OfflineCPA/src/Domain/Entities/VendorPayment.cs: 89b23be59b4cb031df1d2d0156b08ce6b83ce458
   OfflineCPA/src/Application/Vendors/VendorPayments.cs: eb61296f76068f02781e99b4128d935795d98f47
   OfflineCPA/src/Application/Ledger/PostStagedRow.cs: b4e94212f3ea5146867097a5fa3f06677bdc4807
-  OfflineCPA/src/Application/Expenses/Expenses.cs: 6831d02882d29b28aeec9219f70c8177dda614cf
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 0374905b0999ce9efbb3839ebdd8f9012a021b01
+  OfflineCPA/src/Application/Expenses/Expenses.cs: 5670dec2a988e6043c26617cd662bfdb2e257dbc
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c61efb620e2001b465fc51ef21fa4160cd12dd22
   OfflineCPA/src/Infrastructure/Migrations/20261203175819_Release2.cs: 72d405f7f903a9cbd1bed424f3de7aabe4d26af8
   OfflineCPA/src/Application/Reports/BuildReport.cs: aab0c939e788d61222a0b7d2bd10ba79b44850f2
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 4d9a74a8ce2bfc1e421da4823703cb2666373b77
   OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs: fae5f53e6e1616d7bfa9e9c77e67c528c086d626
+  OfflineCPA/frontend/src/shared/useBookTaxYear.ts: bf54e4a648a43aaf31a68bc7a8cbbc953c8112bb
 ---
 # Vendors
 
@@ -40,3 +41,7 @@ The screen is step 6, `#/vendors`. While the books are locked it saves nothing a
 ## A filed year and the 1099 status (Release 2)
 
 A vendor link that sits in a locked period is refused, because the year may already be filed: the message is "That payment is in a locked period. Reopen the period before changing its vendor link." (repo: OfflineCPA/src/Application/Vendors/VendorPayments.cs#L68-L71). The 1099 summary ignores a reversal dated in a later year when it judges a filed year, and stamps the date it was generated on the report label (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L439-L445). The status column is filled only for a calendar-year range, because a 1099 is filed for one year against that year's limit; any other range leaves it blank rather than judging one month against a yearly limit (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L430-L445).
+
+## The year the summary shows
+
+The 1099 summary year comes from the open book's tax year first, then a year the person picks, then the computer year (repo: OfflineCPA/frontend/src/shared/useBookTaxYear.ts, repo: OfflineCPA/frontend/src/features/vendors/VendorsScreen.tsx).

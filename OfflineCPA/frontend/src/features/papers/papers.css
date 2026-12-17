@@ -17,8 +17,9 @@
 .paper-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .paper-row{display:grid;grid-template-columns:auto 1fr auto auto auto;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:var(--r-btn);background:var(--surface);padding:10px 12px;cursor:pointer;font:inherit;color:var(--ink)}
 .paper-row.needsyou{background:var(--accentSoft);border-color:var(--accent)}
-.ftag{font-family:var(--font-mono);font-size:.68rem;font-weight:600;padding:2px 7px;border-radius:6px;color:#fff}
-.ftag.pdf{background:#c8372a}.ftag.csv{background:#0b8a6a}.ftag.docx{background:var(--accent)}.ftag.html{background:#0e7c9a}.ftag.txt{background:#5b6b84}
+/* File tags keep their colour per file type, but read as tints so both themes stay legible. */
+.ftag{font-family:var(--font-mono);font-size:.68rem;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--surface2);color:var(--ink2)}
+.ftag.pdf{background:var(--badSoft);color:var(--bad)}.ftag.csv{background:var(--okSoft);color:var(--ok)}.ftag.docx{background:var(--accentSoft);color:var(--accent)}.ftag.html{color:var(--f5)}
 .pname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pmeta{grid-column:1/-1;font-size:.78rem;color:var(--muted)}
 .stagebar{display:inline-flex;gap:3px}
@@ -45,7 +46,8 @@
 .tax-row{border:1px dashed var(--line);border-radius:var(--r-btn);background:transparent;color:var(--muted);padding:9px 12px;cursor:not-allowed;font:inherit;text-align:left}
 
 .preview-pane{border:1px solid var(--line);border-radius:var(--r-panel);background:var(--surface);padding:12px;overflow:auto}
-.sheet{background:#fff}
+/* The preview sheet follows the theme, so preview lines stay readable in both schemes. */
+.sheet{background:var(--surface)}
 .pline{font-size:.75rem;margin:2px 0;color:var(--ink2);white-space:pre-wrap}
 .preview-table{border-collapse:collapse;font-size:.78rem;font-family:var(--font-mono)}
 .preview-table th{border-bottom:2px solid var(--lineStrong);padding:4px 8px;text-align:left}

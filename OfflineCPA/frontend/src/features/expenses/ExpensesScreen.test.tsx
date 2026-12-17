@@ -281,4 +281,75 @@ describe('ExpensesScreen', () => {
       ).toBe(true),
     );
   });
+
+  it('posts an expense split across three categories as one entry', async () => {
+    const splitAccounts = [
+      ...accounts,
+      { accountId: 'a4', code: '5100', name: 'Meals', type: 'Expense', isActive: true },
+      { accountId: 'a5', code: '5200', name: 'Parking', type: 'Expense', isActive: true },
+    ];
+    const taxi = { ...rows[1], creditAccountId: 'a1', status: 'ReadyToPost' };
+    const calls = install((call) => {
+      if (call.url === '/api/expenses' && call.method === 'GET') return json([rows[0], taxi, rows[2], rows[3]]);
+      if (call.url === '/api/ledger/accounts') return json(splitAccounts);
+      if (call.url === '/api/expenses/e2/post')
+        return json({ expenseId: 'e2', posted: true, entryId: 'j2', note: 'Posted as a balanced entry.' });
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ExpensesScreen />);
+    await waitFor(() => expect(screen.getByText('Taxi')).toBeTruthy());
+
+    // One line opens holding the whole amount; the person moves the rest onto two more lines.
+    fireEvent.click(screen.getByRole('button', { name: 'Split Taxi' }));
+    fireEvent.change(screen.getByLabelText('Split line 1 amount for Taxi'), { target: { value: '10.00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add a split line' }));
+    fireEvent.change(screen.getByLabelText('Split line 2 category for Taxi'), { target: { value: 'a4' } });
+    fireEvent.change(screen.getByLabelText('Split line 2 amount for Taxi'), { target: { value: '8.00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add a split line' }));
+    fireEvent.change(screen.getByLabelText('Split line 3 category for Taxi'), { target: { value: 'a5' } });
+    fireEvent.change(screen.getByLabelText('Split line 3 amount for Taxi'), { target: { value: '5.00' } });
+    expect(screen.getByText('Left to split: 0.00')).toBeTruthy();
+
+    const taxiRow = screen.getByText('Taxi').closest('tr') as HTMLElement;
+    fireEvent.click(within(taxiRow).getByRole('button', { name: 'Post' }));
+
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/expenses/e2/post')).toBe(true));
+    expect(calls.find((c) => c.url === '/api/expenses/e2/post')?.body).toEqual({
+      vendorId: null,
+      splitLines: [
+        { categoryAccountId: 'a2', amount: 10 },
+        { categoryAccountId: 'a4', amount: 8 },
+        { categoryAccountId: 'a5', amount: 5 },
+      ],
+    });
+  });
+
+  it('keeps post off while the split lines do not add up to the expense', async () => {
+    const splitAccounts = [
+      ...accounts,
+      { accountId: 'a4', code: '5100', name: 'Meals', type: 'Expense', isActive: true },
+    ];
+    const taxi = { ...rows[1], creditAccountId: 'a1', status: 'ReadyToPost' };
+    const calls = install((call) => {
+      if (call.url === '/api/expenses' && call.method === 'GET') return json([rows[0], taxi, rows[2], rows[3]]);
+      if (call.url === '/api/ledger/accounts') return json(splitAccounts);
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ExpensesScreen />);
+    await waitFor(() => expect(screen.getByText('Taxi')).toBeTruthy());
+
+    // 10.00 + 8.00 is 5.00 short of the 23.00 expense.
+    fireEvent.click(screen.getByRole('button', { name: 'Split Taxi' }));
+    fireEvent.change(screen.getByLabelText('Split line 1 amount for Taxi'), { target: { value: '10.00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add a split line' }));
+    fireEvent.change(screen.getByLabelText('Split line 2 category for Taxi'), { target: { value: 'a4' } });
+    fireEvent.change(screen.getByLabelText('Split line 2 amount for Taxi'), { target: { value: '8.00' } });
+
+    expect(screen.getByText('Left to split: 5.00')).toBeTruthy();
+    const taxiRow = screen.getByText('Taxi').closest('tr') as HTMLElement;
+    expect((within(taxiRow).getByRole('button', { name: 'Post' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(calls.some((c) => c.url === '/api/expenses/e2/post')).toBe(false);
+  });
 });

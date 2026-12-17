@@ -1,3 +1,4 @@
+using Application.Imports;
 using Application.Interfaces;
 using Application.Ledger;
 using Application.Vendors;
@@ -142,12 +143,15 @@ public sealed record PostExpenseResult(Guid ExpenseId, bool Posted, Guid? EntryI
 /// <summary>
 /// Posts one expense as a balanced ledger entry through the existing ledger use cases.
 /// A matched expense posts nothing new; a business-card expense with no match waits for the statement line.
+/// An expense filed under several categories posts as one entry: one debit line per category, one credit line for the whole amount.
 /// </summary>
 public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, IClock clock, IPiiMasker masker,
     IVendorPaymentStore vendorPayments, IDomainEventDispatcher dispatcher, IVendorStore vendors)
 {
-    public async Task<PostExpenseResult> HandleAsync(Guid id, CancellationToken ct = default, Guid? vendorId = null)
+    public async Task<PostExpenseResult> HandleAsync(Guid id, CancellationToken ct = default, Guid? vendorId = null,
+        IReadOnlyList<SplitLine>? splitLines = null)
     {
+        var split = splitLines is { Count: > 0 } ? splitLines : null;
         var expense = await expenses.FindAsync(id, ct)
             ?? throw new LedgerRuleException("That expense is not on file.");
         if (expense.Status == ExpenseStatus.Posted)
@@ -170,19 +174,27 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
         }
         if (expense.PaidWith == PaidWith.NotKnown)
             throw new LedgerRuleException("Pick how this was paid first.");
-        if (expense.CategoryAccountId is null)
+        if (split is null && expense.CategoryAccountId is null)
             throw new LedgerRuleException("Pick a category account first.");
         if (string.IsNullOrWhiteSpace(expense.Purpose))
             throw new LedgerRuleException("A business expense needs a business purpose first.");
+        if (split is not null)
+            await EnsureSplitLinesAsync(expense, split, ct);
 
         var creditAccountId = await CreditAccountForAsync(expense, ct);
-        var entryId = await new PostSimpleEntry(ledger, clock, masker, dispatcher).HandleAsync(
-            new PostSimpleEntryCommand(expense.Date, $"Expense: {expense.PaidTo}",
-                expense.CategoryAccountId.Value, creditAccountId, expense.Amount, expense.Purpose, "local"), ct);
+        var entryId = split is null
+            ? await new PostSimpleEntry(ledger, clock, masker, dispatcher).HandleAsync(
+                new PostSimpleEntryCommand(expense.Date, $"Expense: {expense.PaidTo}",
+                    expense.CategoryAccountId!.Value, creditAccountId, expense.Amount, expense.Purpose, "local"), ct)
+            : await PostSplitEntryAsync(expense, split, creditAccountId, ct);
 
         if (vendorId is { } linkedVendorId)
             await LinkAsync(linkedVendorId, entryId, PaidByFor(expense.PaidWith), ct);
 
+        // A split posts one debit per category; the row keeps the first, so the expense list and the
+        // CPA packet name a category instead of saying none was picked. The entry holds the full detail.
+        if (split is not null)
+            expense.SetCategory(split[0].CategoryAccountId);
         expense.MarkPosted(entryId);
         await ExpenseTripAudit.ExpensePostedAsync(ledger, clock, expense.Id, entryId, ct);
         await expenses.SaveChangesAsync(ct);
@@ -204,6 +216,41 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
             throw new VendorPaymentConflictException("That payment is already linked to a vendor.");
         await vendorPayments.AddAsync(VendorPayment.Create(vendorId, entryId, paidBy, clock.UtcNow), ct);
         await VendorPaymentAudit.AppendAsync(ledger, LedgerAction.VendorPaymentLinked, "local", clock.UtcNow, vendorId, entryId, ct);
+    }
+
+    /// <summary>
+    /// The split lines must add up to the expense amount and name active expense accounts, or nothing posts.
+    /// The same rule the imported statement rows use, so one split behaves the same on both screens.
+    /// </summary>
+    private async Task EnsureSplitLinesAsync(ExpenseRecord expense, IReadOnlyList<SplitLine> lines, CancellationToken ct)
+    {
+        if (!SplitStagedRow.LinesMatch(expense.Amount, lines))
+            throw new LedgerRuleException("Split lines must equal the expense amount before this expense can post.");
+        var accounts = await ledger.GetAccountsAsync(ct);
+        foreach (var line in lines)
+        {
+            var account = accounts.FirstOrDefault(a => a.Id == line.CategoryAccountId)
+                ?? throw new LedgerRuleException("That account is not in your chart.");
+            if (account.Type != AccountType.Expense)
+                throw new LedgerRuleException("An expense can only be filed under an expense account. Pick one from the expense list.");
+            if (!account.IsActive)
+                throw new LedgerRuleException("That account is not active, so the expense cannot post to it.");
+        }
+    }
+
+    /// <summary>
+    /// One balanced entry: one debit line per category, and one credit line for the whole expense.
+    /// The entry itself is built in the ledger namespace, so this feature never holds a period or a posting.
+    /// </summary>
+    private Task<Guid> PostSplitEntryAsync(ExpenseRecord expense, IReadOnlyList<SplitLine> lines,
+        Guid creditAccountId, CancellationToken ct)
+    {
+        var entryLines = new List<PostSplitEntryLine> { new(creditAccountId, -expense.Amount, expense.Purpose) };
+        foreach (var line in lines)
+            entryLines.Add(new PostSplitEntryLine(line.CategoryAccountId, line.Amount,
+                string.IsNullOrWhiteSpace(line.Memo) ? expense.Purpose : line.Memo));
+        return new PostSplitEntry(ledger, clock, masker, dispatcher).HandleAsync(
+            new PostSplitEntryCommand(expense.Date, $"Expense: {expense.PaidTo}", entryLines, "local"), ct);
     }
 
     /// <summary>

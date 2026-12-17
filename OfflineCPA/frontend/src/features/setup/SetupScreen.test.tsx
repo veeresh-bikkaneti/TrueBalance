@@ -1,6 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Route } from '../../shared/route';
 import { SetupScreen, type BookSettings } from './SetupScreen';
+
+// The shell hands every screen the sorted route list, so this stands in for the real one.
+const routes: Route[] = [
+  { path: '/setup', label: 'Books', order: 100, section: 'setup', icon: () => null, component: () => null },
+  { path: '/vault', label: 'Lock them', order: 200, section: 'setup', icon: () => null, component: () => null },
+];
 
 const kinds = [
   { kind: 'household', label: 'Household', description: 'Budget and spending. No tax-form map.', taxYears: [] },
@@ -18,7 +25,7 @@ describe('SetupScreen', () => {
     const fetchMock = vi.fn().mockResolvedValue(json({ kinds, current: null } satisfies BookSettings));
     vi.stubGlobal('fetch', fetchMock);
 
-    render(<SetupScreen />);
+    render(<SetupScreen routes={routes} />);
 
     expect(await screen.findByRole('heading', { name: 'Who are these books for?' })).toBeTruthy();
     expect(screen.getByLabelText(/Sole proprietor or single-member LLC/)).toBeTruthy();
@@ -34,7 +41,7 @@ describe('SetupScreen', () => {
     const current = { kind: 'sole-proprietor', chartName: 'Sole proprietor', accountCount: 42, taxYear: 2026, taxFormMap: 'Schedule C' };
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ kinds, current })));
 
-    render(<SetupScreen />);
+    render(<SetupScreen routes={routes} />);
 
     expect(await screen.findByRole('heading', { name: 'Your books are set up' })).toBeTruthy();
     expect(screen.getByText('Sole proprietor, 42 accounts')).toBeTruthy();
@@ -54,7 +61,7 @@ describe('SetupScreen', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    render(<SetupScreen />);
+    render(<SetupScreen routes={routes} />);
     fireEvent.click(await screen.findByLabelText(/Sole proprietor or single-member LLC/));
     fireEvent.change(screen.getByLabelText('Tax year'), { target: { value: '2025' } });
     fireEvent.click(screen.getByRole('button', { name: 'Set up books' }));

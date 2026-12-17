@@ -13,6 +13,7 @@ import {
   unlockVault,
   waitMessage,
 } from './api';
+import { StepEyebrow } from '../../shared/StepEyebrow';
 import './vault.css';
 
 const mismatch = 'Those two passphrases don\'t match.';
@@ -32,7 +33,7 @@ export function VaultScreen({ routes }: { routes: readonly Route[] }) {
   }, []);
 
   if (status.rollbackIncomplete) {
-    return <RollbackIncomplete />;
+    return <RollbackIncomplete routes={routes} />;
   }
   if (status.unlocked) {
     return <OpenBooks routes={routes} makeNewCode={makeNewCode} />;
@@ -40,6 +41,7 @@ export function VaultScreen({ routes }: { routes: readonly Route[] }) {
   if (recovering) {
     return (
       <Recover
+        routes={routes}
         onBack={() => setRecovering(false)}
         onReset={() => {
           setRecovering(false);
@@ -49,16 +51,16 @@ export function VaultScreen({ routes }: { routes: readonly Route[] }) {
     );
   }
   if (!status.created) {
-    return <FirstTime />;
+    return <FirstTime routes={routes} />;
   }
-  return <Locked onRecover={() => setRecovering(true)} />;
+  return <Locked routes={routes} onRecover={() => setRecovering(true)} />;
 }
 
 /** While an interrupted restore's roll back has not finished: no setup, no unlock, just the state. */
-function RollbackIncomplete() {
+function RollbackIncomplete({ routes }: { routes: readonly Route[] }) {
   return (
     <section>
-      <p className="eyebrow">Step 2 of 6</p>
+      <StepEyebrow routes={routes} path="/vault" />
       <h2>Almost done putting your books back</h2>
       <p role="alert">
         TrueBalance couldn&apos;t finish putting your books back after an interrupted restore. Nothing was deleted.
@@ -68,7 +70,7 @@ function RollbackIncomplete() {
   );
 }
 
-function FirstTime() {
+function FirstTime({ routes }: { routes: readonly Route[] }) {
   const [passphrase, setPassphrase] = useState('');
   const [again, setAgain] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -100,7 +102,7 @@ function FirstTime() {
 
   return (
     <section>
-      <p className="eyebrow">Step 2 of 6</p>
+      <StepEyebrow routes={routes} path="/vault" />
       <h2>Lock your books with a passphrase</h2>
       <p>Your books are kept encrypted on this PC. Only this passphrase opens them. Nobody else has a copy, us included.</p>
       <form className="vault-form" onSubmit={onSubmit}>
@@ -281,7 +283,7 @@ function NewComputerRestore({ onBack }: { onBack: () => void }) {
   );
 }
 
-function Locked({ onRecover }: { onRecover: () => void }) {
+function Locked({ routes, onRecover }: { routes: readonly Route[]; onRecover: () => void }) {
   const [passphrase, setPassphrase] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -325,7 +327,7 @@ function Locked({ onRecover }: { onRecover: () => void }) {
 
   return (
     <section>
-      <p className="eyebrow">Step 2 of 6</p>
+      <StepEyebrow routes={routes} path="/vault" />
       <h2>Your books are locked</h2>
       <p>Enter your passphrase to open them on this computer.</p>
       <form className="vault-form" onSubmit={onSubmit}>
@@ -354,7 +356,7 @@ function Locked({ onRecover }: { onRecover: () => void }) {
   );
 }
 
-function Recover({ onBack, onReset }: { onBack: () => void; onReset: () => void }) {
+function Recover({ routes, onBack, onReset }: { routes: readonly Route[]; onBack: () => void; onReset: () => void }) {
   const [code, setCode] = useState('');
   const [passphrase, setPassphrase] = useState('');
   const [again, setAgain] = useState('');
@@ -384,7 +386,7 @@ function Recover({ onBack, onReset }: { onBack: () => void; onReset: () => void 
 
   return (
     <section>
-      <p className="eyebrow">Step 2 of 6</p>
+      <StepEyebrow routes={routes} path="/vault" />
       <h2>Reset with your recovery code</h2>
       <p>Type the code you wrote down and choose a new passphrase. The code works once.</p>
       <form className="vault-form" onSubmit={onSubmit}>
@@ -491,7 +493,7 @@ function OpenBooks({ routes, makeNewCode }: { routes: readonly Route[]; makeNewC
 
   return (
     <section className="vault-open">
-      <p className="eyebrow">Step 2 of 6</p>
+      <StepEyebrow routes={routes} path="/vault" />
       <h2>Your books are open</h2>
       <p>They lock again when you close TrueBalance or press Lock now.</p>
       <form className="vault-box" onSubmit={onChange}>

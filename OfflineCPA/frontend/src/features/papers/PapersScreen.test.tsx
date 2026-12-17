@@ -257,4 +257,29 @@ describe('PapersScreen', () => {
     expect((await screen.findAllByText('Already in Expenses')).length).toBe(2);
     expect(await screen.findByRole('button', { name: 'Add 2 entries to the ledger' })).toBeTruthy();
   });
+
+  it('names every stage in words, so the bar is not colour alone', async () => {
+    install((call) => (call.url === '/api/papers' ? json([paperRow]) : json({ error: 'unexpected' }, 500)));
+    render(<PapersScreen />);
+    const bar = await screen.findByLabelText('Stages');
+    const segments = Array.from(bar.querySelectorAll('.seg'));
+    expect(segments.map((seg) => seg.textContent)).toEqual(['Read', 'Mask', 'Identify', 'Layout', 'Ready']);
+  });
+
+  it('shows the amount layout in words, never as the stored code name', async () => {
+    install((call) => {
+      if (call.url === '/api/papers') return json([paperRow]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/kind') return json({ id: 'p1', kindId: 'statement', layoutStage: 'needsYou', readyStage: 'notReached', templateId: null });
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+    fireEvent.click(await screen.findByRole('button', { name: /Confirm: Bank or card statement/ }));
+    const select = await screen.findByLabelText('Amount layout');
+    const words = Array.from(select.querySelectorAll('option')).map((option) => option.textContent);
+    expect(words).not.toContain('SignedReversed');
+    expect(words).not.toContain('DebitCredit');
+    expect(words).toContain('One signed amount, signs swapped');
+  });
 });

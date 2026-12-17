@@ -62,7 +62,7 @@
 .backups-dl div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:4px}
 .backups-dl dt{color:var(--muted);font-size:.8rem}
 .backups-dl dd{margin:0;font-family:var(--font-mono);font-size:.85rem}
-.btn-danger{background:var(--bad);color:#fff}
+.btn-danger{background:var(--bad);color:var(--badInk)}
 @media (max-width: 860px) {
   .backups-main{grid-template-columns:minmax(0,1fr)}
 }

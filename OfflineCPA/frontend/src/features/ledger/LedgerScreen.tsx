@@ -617,7 +617,7 @@ function RegisterTab({
                 <th className="num">Debit</th>
                 <th className="num">Credit</th>
                 <th className="num">Balance</th>
-                <th />
+                <th scope="col"><span className="vh">Actions</span></th>
               </tr>
             </thead>
             <tbody>
