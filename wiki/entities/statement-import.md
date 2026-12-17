@@ -10,7 +10,8 @@ checked:
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: 7a503963374e18376d00fbeebd049f72a72bd08c
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: 05d1968589c9e9fbbce4a99cc5316a406f19063e
-  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: fae5d774b91023999cca3a3a0443e589cfc65069
+  OfflineCPA/src/Infrastructure/Services/CsvStatementImporter.cs: 694dde98371cc72074c90d97a415fe5f7d300d80
+  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: b4e94212f3ea5146867097a5fa3f06677bdc4807
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportFlowTests.cs: 8cb8c2d1c61d0424a664f17a6aedbb75630adc45
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 57546c1bf1bc6f85b08de4b221693a6d9130a86f

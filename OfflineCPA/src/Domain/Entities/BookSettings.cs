@@ -9,6 +9,9 @@ public class BookSettings
     public string Chart { get; set; } = string.Empty;
     public int TaxYear { get; set; }
 
+    /// <summary>"cash" or "accrual". A recordkeeping label stated on reports and the CPA packet; it does not change any number.</summary>
+    public string AccountingBasis { get; set; } = "cash";
+
     /// <summary>The folder backups are written to. Empty until the owner picks one.</summary>
     public string BackupFolder { get; set; } = string.Empty;
 

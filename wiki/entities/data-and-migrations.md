@@ -1,12 +1,12 @@
 ---
 checked:
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: e0eb1073a6d67100c113d5056866af929a0e1198
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 0374905b0999ce9efbb3839ebdd8f9012a021b01
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs: eb9d9a85324ec58feec91a70cb926d375c48342b
   OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs: e9a88657b2bea914a76921239982eba4df689c19
   OfflineCPA/src/Infrastructure/Migrations/20261127135749_CardBalanceAndDiscard.cs: f722d2f1aa50070d35441554477d14bcda624505
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 225e9f7f80cfc2f35b9735d79cc82121acbfae04
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 62a000e295980794e07c656af416cca579079f69
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: e9b59631ad8008d4927c476303b8fb446fe80fcc
   OfflineCPA/src/Infrastructure/Migrations/20261127054233_StatementImport.cs: b1a5dc047d31c5c85b864e2fddc5f23f3cf8d2c4
   OfflineCPA/src/Infrastructure/Data/ImportConfigurations.cs: dcab12a9e4ec604cd77ac8fa57b7892344848e0d
   OfflineCPA/src/Infrastructure/Migrations/20261203023143_PaperTemplates.cs: 90f27f8d1d235e945f7215cc4a6d67c95d147e80
@@ -15,9 +15,11 @@ checked:
   OfflineCPA/src/Infrastructure/Migrations/20261203175819_Release2.cs: 72d405f7f903a9cbd1bed424f3de7aabe4d26af8
   OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261203175831_Release2.cs: 85296f733f2be8d5070a2f733f1b1003d4c46f9f
   OfflineCPA/src/Infrastructure/Migrations/20261127185050_TaxLineIds.cs: 02788d132741c47b24d2ac28336dfd1dfb4ff246
+  OfflineCPA/src/Domain/Entities/BookSettings.cs: a79a2d6f09451f6ab2c32ce14b8a6c64bf29dbfd
+  OfflineCPA/src/Infrastructure/Data/EfBookSettingsStore.cs: a411f3430bcc6128d6816cef4acfa067294a8036
   OfflineCPA/src/Infrastructure/Migrations/20261203190359_BackupSettings.cs: 3b4235d2e2a4d096407ce4459992ad2d92ca5f87
   OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261203190404_BackupSettings.cs: 3a72271cad1f717bc8d4c306738bb24016d79068
-  docs/ledger.md: 2eba6c35c8c780c81a1572e5362ff66584445921
+  docs/ledger.md: 51282d21d02c112e038c86c4ca368e27d437e53e
 ---
 # Data and migrations
 
@@ -52,3 +54,7 @@ The migration keeps the meals flag: old value 21 sets `IsMeals`, and `Down` brin
 ## Change it safely
 
 Change the entity and `OnModelCreating` together, add a migration, and keep the snapshot green. Do not edit a migration that has already shipped; add another. Trigger text lives in `LedgerCore` and is not checked by CI against Postgres (repo: docs/ledger.md#L110-L116). See [[ledger]] and [[charts-of-accounts]].
+
+## Accounting basis (Release 2)
+
+`BookSettings.AccountingBasis` is a text column defaulting to `cash`, so the basis picked on the reports screen survives a restart (repo: OfflineCPA/src/Domain/Entities/BookSettings.cs#L13-L13).

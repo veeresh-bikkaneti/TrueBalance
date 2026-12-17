@@ -49,7 +49,7 @@ public sealed class ExpenseCategoryTypeTests
         var store = new FakeExpenseStore();
         var expense = ExpenseRecord.Stage(new DateOnly(2026, 1, 9), "Taxi", 23m, "Note", PaidWith.Cash, false, null, Now);
         await store.AddAsync(expense);
-        return (new UpdateExpense(store, ledger, new FakeImportStore(), new KeepText()), expense, store);
+        return (new UpdateExpense(store, ledger, new FakeImportStore(), new KeepText(), new FakeClock()), expense, store);
     }
 
     private sealed class KeepText : IPiiMasker

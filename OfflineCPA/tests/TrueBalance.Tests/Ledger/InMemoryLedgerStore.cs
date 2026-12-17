@@ -46,6 +46,9 @@ public sealed class InMemoryLedgerStore : ILedgerStore
     public Task<Period?> FindPeriodForDateAsync(DateOnly date, CancellationToken ct = default)
         => Task.FromResult(_periods.FirstOrDefault(p => p.Contains(date)));
 
+    public Task<IReadOnlyList<Period>> ListPeriodsAsync(CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<Period>>(_periods.OrderBy(p => p.StartDate).ThenBy(p => p.Id).ToList());
+
     public Task<DateOnly?> FindLockedThroughAsync(CancellationToken ct = default)
         => Task.FromResult(_periods.Where(p => p.IsLocked).Max(p => (DateOnly?)p.EndDate));
 
@@ -73,7 +76,7 @@ public sealed class InMemoryLedgerStore : ILedgerStore
         => Task.FromResult<IReadOnlyList<LedgerLine>>(_entries.Values
             .Where(e => e.IsInLedger && e.Date >= from && e.Date <= to)
             .OrderBy(e => e.Date).ThenBy(e => e.Id)
-            .SelectMany(e => e.Postings.Select(p => new LedgerLine(e.Date, e.Id, e.Memo, p.AccountId, p.Amount, e.Reference, e.ReversesEntryId)))
+            .SelectMany(e => e.Postings.Select(p => new LedgerLine(e.Date, e.Id, e.Memo, p.AccountId, p.Amount, e.Reference, e.ReversesEntryId, e.Status)))
             .OrderBy(l => l.Date).ThenBy(l => l.EntryId).ThenBy(l => l.AccountId)
             .ToList());
 

@@ -238,6 +238,57 @@ public sealed class VendorPaymentTests
     }
 
     [Fact]
+    public async Task A_reversal_dated_in_a_later_year_does_not_change_the_year_already_filed()
+    {
+        var rig = Rig.Create();
+        var entry = await rig.PostAsync(500m);
+        await rig.Link.HandleAsync(new LinkPaymentsCommand(rig.Vendor.Id,
+            new[] { new PaymentLinkInput(entry.Id, PaidBy.BankOrCash) }, "local"));
+        var next = Period.Create("Fake Period 2027", new DateOnly(Year + 1, 1, 1), new DateOnly(Year + 1, 12, 31));
+        rig.Ledger.AddPeriod(next);
+        await rig.Ledger.AddEntryAsync(entry.Reverse(next, new DateOnly(Year + 1, 2, 1), "Fake reversal", Now));
+
+        var row = Assert.Single((await rig.Summary.HandleAsync(Year)).Vendors);
+
+        Assert.Equal(500m, row.PaidTotal);
+        Assert.Equal(500m, row.CountedTotal);
+        Assert.False(row.HasReversed);
+        Assert.False(Assert.Single(row.Payments).Reversed);
+    }
+
+    [Fact]
+    public async Task A_vendor_link_in_a_locked_period_cannot_be_added_removed_or_changed()
+    {
+        var rig = Rig.Create();
+        var linked = await rig.PostAsync(500m);
+        await rig.Link.HandleAsync(new LinkPaymentsCommand(rig.Vendor.Id,
+            new[] { new PaymentLinkInput(linked.Id, PaidBy.BankOrCash) }, "local"));
+        var open = await rig.PostAsync(300m);
+        rig.Period.Lock(Now);
+
+        var add = await Assert.ThrowsAsync<VendorPaymentConflictException>(() => rig.Link.HandleAsync(
+            new LinkPaymentsCommand(rig.Vendor.Id, new[] { new PaymentLinkInput(open.Id, PaidBy.BankOrCash) }, "local")));
+        var remove = await Assert.ThrowsAsync<VendorPaymentConflictException>(
+            () => rig.Unlink.HandleAsync(rig.Vendor.Id, linked.Id, "local"));
+        var change = await Assert.ThrowsAsync<VendorPaymentConflictException>(() => new ChangePaymentPaidBy(
+            rig.Vendors, rig.Ledger, rig.Payments, new FakeClock()).HandleAsync(
+            new ChangePaymentPaidByCommand(rig.Vendor.Id, linked.Id, PaidBy.Card, "local")));
+
+        Assert.All(new[] { add, remove, change }, e => Assert.Equal(PaymentLockRule.RefusalMessage, e.Message));
+        Assert.Single((await rig.Summary.HandleAsync(Year)).Vendors.Single().Payments);
+    }
+
+    [Fact]
+    public async Task The_summary_carries_the_date_it_was_generated()
+    {
+        var rig = Rig.Create();
+        var clock = new FakeClock();
+        var summary = new Get1099Summary(rig.Vendors, rig.Ledger, rig.Payments, RealTaxMaps(), clock);
+
+        Assert.Equal(DateOnly.FromDateTime(clock.UtcNow), (await summary.HandleAsync(Year)).GeneratedOn);
+    }
+
+    [Fact]
     public async Task Card_payments_are_shown_but_not_counted_toward_the_limit()
     {
         var rig = Rig.Create();

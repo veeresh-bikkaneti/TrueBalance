@@ -63,8 +63,8 @@ same filter.
 ## Period lock
 
 Every entry belongs to one period (`Periods`: name, start date, end date, locked
-flag). Locking a period is permanent in the domain: `Lock` on a locked period
-throws, and no unlock operation exists.
+flag). Locking again throws. Reopen is separate: type UNLOCK plus the period
+name, or the period stays locked.
 
 - A draft cannot be created in a locked period.
 - A draft in a period that was locked afterwards cannot be posted.

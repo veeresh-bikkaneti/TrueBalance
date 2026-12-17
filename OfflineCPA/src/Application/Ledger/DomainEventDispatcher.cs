@@ -23,6 +23,7 @@ public sealed class DomainEventDispatcher(ILedgerStore store) : IDomainEventDisp
         EntryPosted e => Row(LedgerAction.Posted, localUserId, e.OccurredAtUtc, e.EntryId, e.PeriodId, "entry posted"),
         EntryReversed e => Row(LedgerAction.Reversed, localUserId, e.OccurredAtUtc, e.ReversalEntryId, e.PeriodId, "entry reversed"),
         PeriodLocked e => Row(LedgerAction.PeriodLocked, localUserId, occurredAtUtc, null, e.PeriodId, "period locked"),
+        PeriodReopened e => Row(LedgerAction.PeriodReopened, localUserId, occurredAtUtc, null, e.PeriodId, "period reopened"),
         _ => throw new LedgerRuleException($"Unknown ledger event {domainEvent.GetType().Name}.")
     };
 

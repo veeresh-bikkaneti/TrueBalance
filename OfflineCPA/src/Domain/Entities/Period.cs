@@ -56,7 +56,7 @@ public class Period
     /// <summary>True when the date falls within the period, bounds inclusive.</summary>
     public bool Contains(DateOnly date) => date >= StartDate && date <= EndDate;
 
-    /// <summary>Locks the period and records when. Invariant: a period can be locked only once; there is no unlock.</summary>
+    /// <summary>Locks the period and records when. Locking again throws. Reopen is a separate step.</summary>
     /// <exception cref="LedgerRuleException">The period is already locked.</exception>
     public void Lock(DateTime lockedAtUtc)
     {
@@ -65,5 +65,16 @@ public class Period
         IsLocked = true;
         LockedAtUtc = lockedAtUtc;
         _events.Add(new PeriodLocked(Id));
+    }
+
+    /// <summary>Opens a locked period again. Posted entries are left as they are.</summary>
+    /// <exception cref="LedgerRuleException">The period is not locked.</exception>
+    public void Reopen()
+    {
+        if (!IsLocked)
+            throw new LedgerRuleException($"Period '{Name}' is not locked.");
+        IsLocked = false;
+        LockedAtUtc = null;
+        _events.Add(new PeriodReopened(Id));
     }
 }

@@ -62,6 +62,13 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.Property<int>("Id")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("AccountingBasis")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("cash");
+
                     b.Property<string>("BackupFolder")
                         .IsRequired()
                         .HasMaxLength(1000)

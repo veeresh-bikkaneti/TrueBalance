@@ -9,6 +9,8 @@ public interface ILedgerStore
     Task AddEntryAsync(JournalEntry entry, CancellationToken ct = default);
     Task<Period?> FindPeriodAsync(Guid id, CancellationToken ct = default);
     Task<Period?> FindPeriodForDateAsync(DateOnly date, CancellationToken ct = default);
+    /// <summary>Every period already stored, earliest start first. Reads the existing table.</summary>
+    Task<IReadOnlyList<Period>> ListPeriodsAsync(CancellationToken ct = default);
     /// <summary>End date of the latest locked period, or null when nothing is locked.</summary>
     Task<DateOnly?> FindLockedThroughAsync(CancellationToken ct = default);
     /// <summary>Stages a new period. It is stored by the next save, and the two lookups above already see it.</summary>
@@ -28,4 +30,4 @@ public interface ILedgerStore
 public sealed record AccountBalance(Guid AccountId, string Code, string Name, decimal Balance);
 
 /// <summary>One posted ledger line flattened for reports: the signed amount is positive for a debit, negative for a credit. Reference is JournalEntries.Reference when one was set. ReversesEntryId is set only on a reversal.</summary>
-public sealed record LedgerLine(DateOnly Date, Guid EntryId, string Memo, Guid AccountId, decimal Amount, string? Reference = null, Guid? ReversesEntryId = null);
+public sealed record LedgerLine(DateOnly Date, Guid EntryId, string Memo, Guid AccountId, decimal Amount, string? Reference = null, Guid? ReversesEntryId = null, JournalEntryStatus Status = JournalEntryStatus.Posted);

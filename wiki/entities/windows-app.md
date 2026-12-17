@@ -1,12 +1,12 @@
 ---
 checked:
   OfflineCPA/src/Backend/Security/LaunchPage.cs: 6fa27a0f8a10eedb62c148690f1a5d44442a6732
-  OfflineCPA/frontend/src/shared/api.ts: 69a8d45d86ff16b75213b9ccf29026ed94ec90a5
+  OfflineCPA/frontend/src/shared/api.ts: eee7f548a1d46fee90d6b0613dc12d78cb8f863c
   OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs: 69a9a580a08baf7aec2591a4022c2edc420f1c46
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   OfflineCPA/src/Desktop/Core/AppArgs.cs: 4a9e760f08cc09f4f4baff6e684d015158ad4113
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
-  docs/trust.md: fe9ca155cb5a20dfd9a68d9f9f7c324545136ad5
+  docs/trust.md: 58f85d439132e90aa30e44019aefed905b98e45f
   OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
   OfflineCPA/src/Desktop/SelfTestRunner.cs: 86acdc371fdc7ff4f7f5285b94352f3d50dd02aa
   OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: a108251ef27a672e8d1a37b240027dcd3a884d8b

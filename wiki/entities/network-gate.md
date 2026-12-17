@@ -4,17 +4,17 @@ checked:
   OfflineCPA/src/Infrastructure/Networking/LocalNetworkGate.cs: 9b776c957e947fa9159fe6cc21371dfa74ae1058
   OfflineCPA/src/Infrastructure/Networking/DisabledIntegrationSettings.cs: bcfebc42ced358fbc1f2fd78bc986a04e2812e0e
   OfflineCPA/src/Application/Ledger/LedgerNetworkAttemptLog.cs: 97acf66ec4e0ad83f2dffc3397c4a2bf57d5d27a
-  OfflineCPA/src/Domain/Ledger/LedgerEvents.cs: 0f2353cb70b036d5ee51ecaab0ff79afe6a6b5f7
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 665bd731432a20ced6b326b434a8c548e65b7d43
+  OfflineCPA/src/Domain/Ledger/LedgerEvents.cs: 1afb619ed82bfeb56570e247b7a2e26a5ab0a4eb
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 3f5dad34c94b192dbe392a206cc00c155e7ff8cf
   OfflineCPA/src/Infrastructure/Networking/ScopedNetworkAttemptLog.cs: 89c699f17af6648406dd0896dc1907cf71a05b0d
   OfflineCPA/src/Infrastructure/Networking/NetworkingModule.cs: 6b71a6d1751dd5e52d395f2e9084f4af2ad754bd
   OfflineCPA/src/Backend/Endpoints/NetworkEndpoints.cs: b772dfb75723e8370a98c3bee24412399615e83a
   OfflineCPA/src/Application/Networking/GetNetworkAttempts.cs: c090367160df62fe0795d8a48a812f2c24cafeac
-  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: 62fb589d0280b54b188bc2abe906c236ed880049
+  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: 2a284eb3abe502cc132a9d59b76eaf98745ec26c
   OfflineCPA/src/Application/Ai/IAiAssist.cs: b32faecea493216c82c0db7e88de674f29554945
   OfflineCPA/src/Infrastructure/IAdapterModule.cs: d8fef4533ad154804d873af75694525f05154305
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 62a000e295980794e07c656af416cca579079f69
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: e9b59631ad8008d4927c476303b8fb446fe80fcc
   OfflineCPA/src/Infrastructure/Throttle/ThrottleModule.cs: c93d3bd375057cdb2533a14ce45e9e0de35c55ac
   OfflineCPA/src/Infrastructure/Vendors/VendorsModule.cs: bcf5892b14a4a33e139b83483f9745521bfc500d
   OfflineCPA/tests/TrueBalance.Tests/Networking/NetworkGateTests.cs: 9462be3d36fd4af7a920053bc0c86173e91c2ad1

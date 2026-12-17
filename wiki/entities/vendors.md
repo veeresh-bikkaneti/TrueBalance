@@ -8,13 +8,13 @@ checked:
   OfflineCPA/src/Backend/Endpoints/VendorEndpoints.cs: a912fe28256eec4b12dcfa94daf1d49c7f6fa3aa
   OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs: c450984054e681bdd8bc27c348be7cd0d5ac91e8
   OfflineCPA/src/Domain/Entities/VendorPayment.cs: 89b23be59b4cb031df1d2d0156b08ce6b83ce458
-  OfflineCPA/src/Application/Vendors/VendorPayments.cs: 6d4225afe9a1bb93ff5918d3f8a2a6bcefda86b7
-  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: fae5d774b91023999cca3a3a0443e589cfc65069
-  OfflineCPA/src/Application/Expenses/Expenses.cs: b95eab4e264cabe5ca92d7408d410439ba2ca325
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: e0eb1073a6d67100c113d5056866af929a0e1198
+  OfflineCPA/src/Application/Vendors/VendorPayments.cs: eb61296f76068f02781e99b4128d935795d98f47
+  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: b4e94212f3ea5146867097a5fa3f06677bdc4807
+  OfflineCPA/src/Application/Expenses/Expenses.cs: 6831d02882d29b28aeec9219f70c8177dda614cf
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 0374905b0999ce9efbb3839ebdd8f9012a021b01
   OfflineCPA/src/Infrastructure/Migrations/20261203175819_Release2.cs: 72d405f7f903a9cbd1bed424f3de7aabe4d26af8
-  OfflineCPA/src/Application/Reports/BuildReport.cs: b086ea126d771df9cdf6f242f68e9e6d3802d0fa
-  OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: adf516bca41bf827166c84f254e6ead633655b52
+  OfflineCPA/src/Application/Reports/BuildReport.cs: aab0c939e788d61222a0b7d2bd10ba79b44850f2
+  OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 4d9a74a8ce2bfc1e421da4823703cb2666373b77
   OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs: fae5f53e6e1616d7bfa9e9c77e67c528c086d626
 ---
 # Vendors
@@ -36,3 +36,7 @@ Routes: `GET /api/vendors/1099?year=` returns, per vendor with a linked payment 
 The "1099 vendor summary" report (by year, tax IDs as last four only) is in the report list, the CSV/XLSX exports (formula-safe cells), and the CPA packet (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L287-L314) (repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L25-L25). Recordkeeping support only, not tax advice; the full tax ID is never shown and `EncryptedTaxId` is never opened for display.
 
 The screen is step 6, `#/vendors`. While the books are locked it saves nothing and links to step 2. See [[uploads]] for the passphrase that holds the key. `VendorTests` reads the raw table and the route log and asserts the full number is absent (repo: OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs#L35-L117).
+
+## A filed year and the 1099 status (Release 2)
+
+A vendor link that sits in a locked period is refused, because the year may already be filed: the message is "That payment is in a locked period. Reopen the period before changing its vendor link." (repo: OfflineCPA/src/Application/Vendors/VendorPayments.cs#L68-L71). The 1099 summary ignores a reversal dated in a later year when it judges a filed year, and stamps the date it was generated on the report label (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L439-L445). The status column is filled only for a calendar-year range, because a 1099 is filed for one year against that year's limit; any other range leaves it blank rather than judging one month against a yearly limit (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L430-L445).

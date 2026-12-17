@@ -224,6 +224,11 @@ public sealed class RegisterSearchTests : SqliteStoreTestBase
         builder.Services.AddScoped<PostEntry>();
         builder.Services.AddScoped<ReverseEntry>();
         builder.Services.AddScoped<LockPeriod>();
+        builder.Services.AddScoped<CloseYear>();
+        builder.Services.AddScoped<ReopenPeriod>();
+        builder.Services.AddScoped<ListPeriods>();
+        builder.Services.AddScoped<GetAuditLog>();
+        builder.Services.AddScoped<IImportStore, EfImportStore>();
         builder.Services.AddScoped<GetAccountBalances>();
         builder.Services.AddScoped<GetChartAccounts>();
         var app = builder.Build();

@@ -77,6 +77,8 @@ public class ReportTests
         var useCase = UseCase(store);
 
         var tb = await useCase.HandleAsync(new ReportQuery(ReportKind.TrialBalance, Year));
+        Assert.EndsWith(", cash basis", tb.Report.PeriodLabel);
+        Assert.Equal("cash", tb.Basis);
         var totalRow = tb.Report.Rows[^1];
         Assert.Equal("650.00", totalRow[3]);
         Assert.Equal("650.00", totalRow[4]);
@@ -107,9 +109,12 @@ public class ReportTests
         var tax = await useCase.HandleAsync(new ReportQuery(ReportKind.TaxLineSummary, Year));
         var pl = await useCase.HandleAsync(new ReportQuery(ReportKind.ProfitAndLoss, Year));
 
-        var taxTotal = tax.Report.Rows[^1][2];
+        var taxTotal = Assert.Single(tax.Report.Rows, r => r[1] == "Total expenses (tax lines only, deductible share)")[2];
         var expenseTotal = Assert.Single(pl.Report.Rows, r => r[2] == "Total expenses")[3];
         Assert.Equal(expenseTotal, taxTotal);
+        // A revenue account with no tax line is named apart, so the tax-line totals never pass for the profit and loss.
+        Assert.Equal("0.00", Assert.Single(tax.Report.Rows, r => r[1] == "Total income (tax lines only)")[2]);
+        Assert.Equal("500.00", Assert.Single(tax.Report.Rows, r => r[1] == "Income not on a tax line")[2]);
         Assert.Contains(tax.Report.Rows, r => r[0] == "1120S-20" && r[1].Contains("Line 20"));
     }
 
@@ -141,7 +146,7 @@ public class ReportTests
 
         var csv = Encoding.UTF8.GetString(await exporter.ExportCsvAsync(report));
 
-        Assert.Contains("\"Demo, title\"", csv);
+        Assert.Equal("A,B", CsvLines(csv)[0]);
         Assert.Contains("\"say \"\"hi\"\", ok\"", csv);
     }
 
@@ -248,6 +253,31 @@ public class ReportTests
         }
     }
 
+    [Fact]
+    public async Task The_general_ledger_keeps_the_reference_column_and_fills_it_from_the_entry()
+    {
+        var period = YearPeriod();
+        var cash = Asset("1000", "Fake Cash");
+        var income = RevenueAcct("4000", "Fake Revenue");
+        var store = StoreWith(period, new[] { cash, income });
+        var withRef = JournalEntry.CreateDraft(new DateOnly(Year, 3, 1), "Sale", period,
+            new[] { Posting.Create(cash.Id, 10m, "Sale"), Posting.Create(income.Id, -10m, "Sale") }, Now, "INV-0042");
+        withRef.Post(period, Now);
+        var noRef = JournalEntry.CreateDraft(new DateOnly(Year, 3, 2), "Cash sale", period,
+            new[] { Posting.Create(cash.Id, 5m, "Cash sale"), Posting.Create(income.Id, -5m, "Cash sale") }, Now);
+        noRef.Post(period, Now);
+        await store.AddEntryAsync(withRef);
+        await store.AddEntryAsync(noRef);
+
+        var result = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.GeneralLedger, Year));
+
+        var last = result.Report.Columns.ToList().IndexOf("Reference");
+        Assert.Equal(7, last);
+        var refs = result.Report.Rows.Select(r => r[last]).ToList();
+        Assert.Equal(2, refs.Count(r => r == "INV-0042"));
+        Assert.Equal(2, refs.Count(r => r.Length == 0));
+    }
+
     private static readonly string PiiMemo =
         $"Fake Vendor invoice, SSN {FakePii.SsnFormatted}, account {FakePii.AccountNumberA}";
 
@@ -328,7 +358,7 @@ public class ReportTests
     }
 
     [Fact]
-    public async Task The_cpa_packet_lists_nine_reports_including_the_1099_summary_and_no_raw_pii()
+    public async Task The_cpa_packet_lists_ten_reports_including_the_1099_summary_and_no_raw_pii()
     {
         await using var app = await ReportHostAsync(PiiMemo);
 
@@ -342,7 +372,7 @@ public class ReportTests
         var expected = new[]
             {
                 "trial-balance", "profit-and-loss", "balance-sheet", "general-ledger", "tax-lines", "receipts-index",
-                "mileage-log", "expense-list", "vendor-1099-summary"
+                "mileage-log", "expense-list", "vendor-1099-summary", "event-log"
             }
             .SelectMany(n => new[] { $"{n}.csv", $"{n}.xlsx" })
             .Append("README.txt")
@@ -359,7 +389,8 @@ public class ReportTests
         using var readme = new StreamReader(archive.GetEntry("README.txt")!.Open());
         var readmeText = await readme.ReadToEndAsync();
         Assert.Contains("masked", readmeText);
-        Assert.Contains("Recordkeeping support only; not tax or legal advice.", readmeText, StringComparison.Ordinal);
+        Assert.Contains("Recordkeeping basis: cash.", readmeText);
+        Assert.Contains("Recordkeeping support only. This is not a tax return and not tax advice or legal advice.", readmeText, StringComparison.Ordinal);
         Assert.DoesNotContain("opts in", readmeText);
     }
 

@@ -32,6 +32,9 @@ public sealed class EfLedgerStore : ILedgerStore
     public async Task AddPeriodAsync(Period period, CancellationToken ct = default)
         => await _db.Periods.AddAsync(period, ct);
 
+    public async Task<IReadOnlyList<Period>> ListPeriodsAsync(CancellationToken ct = default)
+        => await _db.Periods.OrderBy(p => p.StartDate).ThenBy(p => p.Id).ToListAsync(ct);
+
     public async Task<IReadOnlyList<AccountBalance>> GetAccountBalancesAsync(CancellationToken ct = default)
     {
         // Posted and Reversed entries both count: a Reversed entry keeps its postings
@@ -65,12 +68,12 @@ public sealed class EfLedgerStore : ILedgerStore
             .Join(_db.Postings,
                 e => e.Id,
                 p => p.JournalEntryId,
-                (e, p) => new { e.Date, e.Id, e.Memo, e.Reference, e.ReversesEntryId, p.AccountId, p.Amount })
+                (e, p) => new { e.Date, e.Id, e.Memo, e.Reference, e.ReversesEntryId, e.Status, p.AccountId, p.Amount })
             .OrderBy(r => r.Date).ThenBy(r => r.Id).ThenBy(r => r.AccountId)
             .ToListAsync(ct);
 
         // Reference is the JournalEntries.Reference column, not the memo and not the entry id.
-        return rows.Select(r => new LedgerLine(r.Date, r.Id, r.Memo, r.AccountId, r.Amount, r.Reference, r.ReversesEntryId)).ToList();
+        return rows.Select(r => new LedgerLine(r.Date, r.Id, r.Memo, r.AccountId, r.Amount, r.Reference, r.ReversesEntryId, r.Status)).ToList();
     }
 
     public async Task AppendAuditAsync(LedgerAuditRecord record, CancellationToken ct = default)

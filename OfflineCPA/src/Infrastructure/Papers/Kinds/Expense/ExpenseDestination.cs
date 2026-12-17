@@ -1,4 +1,5 @@
 using Application.Expenses;
+using Application.Ledger;
 using Application.Interfaces;
 using Application.Papers;
 using Application.Papers.Ports;
@@ -61,6 +62,8 @@ public sealed class ExpenseDestination(IExpenseStore expenses, IImportStore impo
                 if (line is not null) expense.AttachToEntry(line.EntryId);
             }
 
+            // The audit row joins the store's one save, so the expense and its row land together.
+            await ExpenseTripAudit.ExpenseCreatedAsync(ledger, clock, expense, ct);
             await expenses.AddAsync(expense, ct);
             added++;
         }
