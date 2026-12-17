@@ -13,6 +13,14 @@
     <!-- The WebView2 loader is a native DLL; single-file publish needs this to embed it. -->
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <ApplicationIcon>App.ico</ApplicationIcon>
+    <!-- The app ships as one self-contained win-x64 exe. These live here, not on the publish
+         command line, so every restore sees the same packages and the lock file matches. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- Backend is a web project that no longer gets the RID from the command line. The app uses
+         its code as a library, so the self-contained check on that reference is turned off. -->
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
   </PropertyGroup>
 
   <ItemGroup>
@@ -27,6 +35,14 @@
 
   <ItemGroup>
     <EmbeddedResource Include="App.ico" LogicalName="TrueBalance.App.ico" />
+  </ItemGroup>
+
+  <!-- The seed charts and tax maps are compiled in the same way; the app unpacks them under its data folder. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\Infrastructure\Seed\*.json"
+                      LogicalName="content/Seed/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\..\tax-maps\**\*.json"
+                      LogicalName="content/tax-maps/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!-- Screens are compiled into the assembly. CI copies frontend/dist to wwwroot

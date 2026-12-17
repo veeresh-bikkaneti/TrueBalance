@@ -123,33 +123,48 @@ public sealed class DesktopLaunchScope : IDisposable
 }
 
 /// <summary>
-/// The built screens live inside the assembly (logical names starting with
-/// "screens/"). They are written under the data folder, never beside the exe.
+/// The built screens ("screens/...") and the seed charts and tax maps ("content/...")
+/// live inside the assembly. They are written under the data folder, never beside the exe.
 /// </summary>
 public static class EmbeddedScreens
 {
     public const string Prefix = "screens/";
 
     public static string Materialize(Assembly assembly, string destinationFolder) =>
-        Materialize(
-            assembly.GetManifestResourceNames().Select(name =>
-                (name, (Func<Stream>)(() => assembly.GetManifestResourceStream(name)!))),
-            destinationFolder);
+        Materialize(Resources(assembly), destinationFolder);
 
-    public static string Materialize(IEnumerable<(string Name, Func<Stream> Open)> resources, string destinationFolder)
+    /// <summary>Unpacks the seed charts and tax maps ("content/..."); returns the folder that holds them.</summary>
+    public static string MaterializeContent(Assembly assembly, string destinationFolder) =>
+        MaterializeContentFrom(Resources(assembly), destinationFolder);
+
+    public static string MaterializeContentFrom(IEnumerable<(string Name, Func<Stream> Open)> resources, string destinationFolder) =>
+        Extract(resources, destinationFolder, "content", requiredFile: "household.json",
+            missing: "The app's chart and tax files are not inside the program.");
+
+    public static string Materialize(IEnumerable<(string Name, Func<Stream> Open)> resources, string destinationFolder) =>
+        Extract(resources, destinationFolder, "screens", requiredFile: "index.html",
+            missing: "The app's screens are not inside the program.");
+
+    private static IEnumerable<(string Name, Func<Stream> Open)> Resources(Assembly assembly) =>
+        assembly.GetManifestResourceNames().Select(name =>
+            (name, (Func<Stream>)(() => assembly.GetManifestResourceStream(name)!)));
+
+    private static string Extract(
+        IEnumerable<(string Name, Func<Stream> Open)> resources, string destinationFolder,
+        string area, string requiredFile, string missing)
     {
-        var matches = resources.Where(resource => IsScreen(resource.Name)).ToArray();
+        var matches = resources.Where(resource => IsIn(resource.Name, area)).ToArray();
         if (!matches.Any(resource =>
-                Relative(resource.Name).EndsWith("index.html", StringComparison.OrdinalIgnoreCase)))
+                Relative(resource.Name, area).EndsWith(requiredFile, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new InvalidOperationException("The app's screens are not inside the program.");
+            throw new InvalidOperationException(missing);
         }
 
         var root = Path.GetFullPath(destinationFolder);
         Directory.CreateDirectory(root);
         foreach (var (name, open) in matches)
         {
-            var path = Path.GetFullPath(Path.Combine(root, Relative(name)));
+            var path = Path.GetFullPath(Path.Combine(root, Relative(name, area)));
             if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
                 && !path.Equals(root, StringComparison.OrdinalIgnoreCase))
             {
@@ -170,13 +185,13 @@ public static class EmbeddedScreens
         return root;
     }
 
-    private static bool IsScreen(string name) =>
-        name.StartsWith(Prefix, StringComparison.Ordinal)
-        || name.StartsWith("screens\\", StringComparison.Ordinal);
+    private static bool IsIn(string name, string area) =>
+        name.StartsWith(area + "/", StringComparison.Ordinal)
+        || name.StartsWith(area + "\\", StringComparison.Ordinal);
 
-    private static string Relative(string name)
+    private static string Relative(string name, string area)
     {
-        var rest = name["screens".Length..].TrimStart('/', '\\');
+        var rest = name[area.Length..].TrimStart('/', '\\');
         return rest.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
     }
 }
