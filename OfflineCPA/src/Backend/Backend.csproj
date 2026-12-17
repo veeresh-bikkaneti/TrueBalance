@@ -11,8 +11,8 @@
     <!-- Swagger is a developer tool: Debug builds only. Release keeps the same package in
          the restore graph (so the lock file is one file for both) but takes no assets from
          it, so no Swashbuckle dll is built into or shipped with a Release app. -->
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.4.0" Condition="'$(Configuration)' == 'Debug'" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.4.0" ExcludeAssets="all" Condition="'$(Configuration)' != 'Debug'" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" Condition="'$(Configuration)' == 'Debug'" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" ExcludeAssets="all" Condition="'$(Configuration)' != 'Debug'" />
   </ItemGroup>
 
   <ItemGroup>
