@@ -5,12 +5,12 @@ checked:
   OfflineCPA/src/Infrastructure/Networking/DisabledIntegrationSettings.cs: bcfebc42ced358fbc1f2fd78bc986a04e2812e0e
   OfflineCPA/src/Application/Ledger/LedgerNetworkAttemptLog.cs: 97acf66ec4e0ad83f2dffc3397c4a2bf57d5d27a
   OfflineCPA/src/Domain/Ledger/LedgerEvents.cs: 1afb619ed82bfeb56570e247b7a2e26a5ab0a4eb
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: b564999653c3398d74a052b2ec47aeba638ea871
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 3f5dad34c94b192dbe392a206cc00c155e7ff8cf
   OfflineCPA/src/Infrastructure/Networking/ScopedNetworkAttemptLog.cs: 89c699f17af6648406dd0896dc1907cf71a05b0d
   OfflineCPA/src/Infrastructure/Networking/NetworkingModule.cs: 6b71a6d1751dd5e52d395f2e9084f4af2ad754bd
   OfflineCPA/src/Backend/Endpoints/NetworkEndpoints.cs: b772dfb75723e8370a98c3bee24412399615e83a
   OfflineCPA/src/Application/Networking/GetNetworkAttempts.cs: c090367160df62fe0795d8a48a812f2c24cafeac
-  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: 1f01edfe2090b12b269cd7d2978d9d445f7ebfe1
+  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: 2a284eb3abe502cc132a9d59b76eaf98745ec26c
   OfflineCPA/src/Application/Ai/IAiAssist.cs: b32faecea493216c82c0db7e88de674f29554945
   OfflineCPA/src/Infrastructure/IAdapterModule.cs: d8fef4533ad154804d873af75694525f05154305
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c

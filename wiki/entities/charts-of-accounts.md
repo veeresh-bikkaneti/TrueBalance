@@ -3,12 +3,12 @@ checked:
   OfflineCPA/src/Infrastructure/Seed/household.json: 603fc448b8da598e21a8e99942e64fe4013f49e1
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: 69269cacf929fa4f1bd5d22715738dcd55d2073f
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: e0eb1073a6d67100c113d5056866af929a0e1198
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 0374905b0999ce9efbb3839ebdd8f9012a021b01
   OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs: e45c087ac019534dbcbb296dc9a2ac759f2c0513
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: e9b59631ad8008d4927c476303b8fb446fe80fcc
-  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 005eeeec0017c469a6c5fd67c62c60485db50d15
+  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 1b52f1a55cbe3490415cc8019973ae2b4cd74584
   OfflineCPA/src/Infrastructure/Services/ServicesModule.cs: 410217432b6871b0d41edb2b43e9a2b63aa5d98f
-  OfflineCPA/src/Application/Charts/GetBookSettings.cs: f027f03b526adffd323bf2ba4574be70d02e97f5
+  OfflineCPA/src/Application/Charts/GetBookSettings.cs: 6f2f98cd70d4c59369543d703dd1691eccaa4547
   OfflineCPA/src/Application/Charts/BookKinds.cs: bcc3b91c94fc1b327712832abe151d0d6fac275d
   OfflineCPA/src/Infrastructure/Data/EfChartAccountCounter.cs: f256cd2e5d686c64ef4f4b81ec06c9512c0ab02f
   OfflineCPA/src/Infrastructure/TaxMaps/JsonTaxMapCatalog.cs: ea03a70c1e7b9bdc0d4bb5769d09ba88c2c3d0ed

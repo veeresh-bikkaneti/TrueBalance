@@ -5,31 +5,32 @@ checked:
   OfflineCPA/src/Domain/Entities/Posting.cs: 53956565729f8b7d009c0bcc9997481f9ea6e4f5
   OfflineCPA/src/Domain/Entities/Period.cs: b1f38f82f6668a4eba80b9e8d8f9487d3eb3c4d5
   OfflineCPA/src/Domain/Enums/JournalEntryStatus.cs: 8eb3b37ef9b17fad255980f39c475a6dfcde9fd3
-  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: 1f01edfe2090b12b269cd7d2978d9d445f7ebfe1
-  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 385f09349036df99be7853dcad3a5785ce3d53fd
+  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: 2a284eb3abe502cc132a9d59b76eaf98745ec26c
+  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: b8ff98354722844dcacd50fc2c3dfd65d010e9b0
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 232f2f6fae84496f2bbadfd75ca35309b5397b02
-  OfflineCPA/frontend/src/features/ledger/format.ts: e0ad9f3f0804a943191cdd125963a9e78e079571
-  OfflineCPA/src/Backend/Endpoints/AccountEndpoints.cs: e360b9777424f3dfa419115741eb0a926227ed6b
-  OfflineCPA/src/Application/Ledger/AddAccount.cs: 7866cd97b582c0971619fa25ae6aab6bb580d0ae
   OfflineCPA/src/Application/Ledger/PostEntry.cs: 217aa96c2eb36a46c284a071ff1002b382aab670
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: 1953d828955b13dae0a285de27168cbbfae89ad4
-  OfflineCPA/src/Application/Ledger/BookPeriods.cs: a648cfadb80eea1cebf569b6daf37a753dbe9ddd
-  OfflineCPA/tests/TrueBalance.Tests/Sqlite/PostingOnNewBooksHttpTests.cs: 406371c7f4d74d450dd5740b702601471970ed38
   OfflineCPA/src/Application/Ledger/LockPeriod.cs: 833e569f4f81c885c9e12ac0fba0a33822b74f06
-  OfflineCPA/src/Application/Ledger/YearClose.cs: e54cdd51ee30a15824238ca21ccd4356047fb4bf
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: b564999653c3398d74a052b2ec47aeba638ea871
-  OfflineCPA/src/Application/Reports/BuildReport.cs: f4ba5be60eaa4a844c2b163ef6d40e3fa942a7a1
+  OfflineCPA/src/Application/Ledger/YearClose.cs: ab355812be7cd0a7c7477124b952f948573171fe
+  OfflineCPA/src/Application/Reports/BuildReport.cs: aab0c939e788d61222a0b7d2bd10ba79b44850f2
   OfflineCPA/src/Backend/LedgerRequests.cs: 89e3545bc804085340417d2fc274670e7031da6e
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 3f5dad34c94b192dbe392a206cc00c155e7ff8cf
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
+  OfflineCPA/src/Backend/Endpoints/AccountEndpoints.cs: e360b9777424f3dfa419115741eb0a926227ed6b
+  OfflineCPA/src/Application/Ledger/AddAccount.cs: 7866cd97b582c0971619fa25ae6aab6bb580d0ae
   OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs: 5874047f07023aa648ea1aea74af3e62527a1ae8
   OfflineCPA/src/Backend/Endpoints/OpeningBalanceEndpoints.cs: 9ce869beb0856d63f7fb742ddaf33798997430c3
+  OfflineCPA/frontend/src/features/ledger/format.ts: e0ad9f3f0804a943191cdd125963a9e78e079571
   OfflineCPA/src/Application/Ledger/RegisterSearch.cs: 84b6d48b23f65f220d43247dc4548901db6663f8
+  OfflineCPA/src/Application/Ledger/BookPeriods.cs: a648cfadb80eea1cebf569b6daf37a753dbe9ddd
+  OfflineCPA/tests/TrueBalance.Tests/Sqlite/PostingOnNewBooksHttpTests.cs: 406371c7f4d74d450dd5740b702601471970ed38
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs: 2acbc125af3c0bb70537d24866961e3bf0b47815
   OfflineCPA/tests/TrueBalance.Tests/Ledger/OpeningBalanceTests.cs: e5cdaf34b870944a3a6693d5527eb95bb0dcd398
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs: 711b8a0b3760ba6fe93e5b8ea17701da4bdb363f
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs: 1e02a325f2c1078414f2526a7f9716a035c063f0
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs: b062ac73f52683703c9a559cd950824da163294a
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs: ecd3506024d4c8c9c4f62f4745807de6e335dcb5
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 225e9f7f80cfc2f35b9735d79cc82121acbfae04
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
+  OfflineCPA/src/Application/Ledger/LedgerReads.cs: 8f9df19a604f5fe49a1ae586e7e4558f63baeb7d
 ---
 # Ledger
 
@@ -93,3 +94,7 @@ Put a new rule on the entity method, then on the use case that calls it, then on
 Entry search also filters by account: any line on that account keeps the whole entry (repo: OfflineCPA/src/Application/Ledger/RegisterSearch.cs#L95-L115). A reversal takes the date the user picks and can't be dated before the entry it reverses (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L28-L42).
 
 Reversing an entry releases every statement row posted to it back to waiting, in the same save, and a reversal entry cannot itself be reversed (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L54-L73).
+
+## Reads that reports and packets use (Release 2)
+
+Reports and the CPA packet read the ledger through `LedgerReads`, the `AuditRowsAsync` and `PeriodViewsAsync` extensions over `ILedgerStore`, so the reports layer never touches the journal, the period or the event log directly and the architecture test holds (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L10-L22).

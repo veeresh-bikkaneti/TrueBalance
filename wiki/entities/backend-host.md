@@ -8,12 +8,13 @@ checked:
   OfflineCPA/src/Backend/Backend.csproj: 9f226b909dc2abd86fc156988ec0f401c9737257
   OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs: 64ea0d433d717f99fda6bfc21be80e8cb85dd809
   OfflineCPA/src/Backend/Endpoints/EndpointModuleRegistration.cs: 09be4350fefe20e05976b9d3535c01b3978e9306
-  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 005eeeec0017c469a6c5fd67c62c60485db50d15
-  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 6532c8db4733b6b26d6b2460cffdaa5c3e92db7b
-  OfflineCPA/src/Infrastructure/Reporting/ReportFileExporter.cs: 7add32311aa7d711b8e719e49d4530103857ea40
+  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 1b52f1a55cbe3490415cc8019973ae2b4cd74584
+  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 693d43ca41e8efd659c5651bf0f54e64d706fffb
+  OfflineCPA/src/Infrastructure/Reporting/ReportFileExporter.cs: 3291554599adb1ed5e74f5f4ab82d6a87d02f14c
   OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 2d2c75aa591dc109bda4e7f47f370f7bc4321bca
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   OfflineCPA/docker-compose.dev.yml: 85710bca8c67616598ad95d352f47c551a33d1e1
+  OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 4d9a74a8ce2bfc1e421da4823703cb2666373b77
 ---
 # Backend host
 
@@ -36,3 +37,7 @@ The default compose file builds the backend connection string with `Host=databas
 ## Change it safely
 
 A new adapter gets its own folder and module class. A new route gets its own endpoint module. Neither needs a `Program.cs` edit. Do not resolve `HttpClient` outside `INetworkGate`. Do not register a logger provider that skips [[pii-masking]]. Do not put a password literal in `Program.cs` or in compose. Keep the database off the default compose ports. See [[ledger]], [[uploads]], and [[data-and-migrations]].
+
+## Recordkeeping basis (Release 2)
+
+`PUT /api/books/basis` saves the accounting basis, cash or accrual, in book settings (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L25-L35). The label is stated on the report header, in each .xlsx, and in the CPA packet README; each .csv stays a plain table (repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L64-L64).

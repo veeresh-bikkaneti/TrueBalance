@@ -1,21 +1,17 @@
 ---
 checked:
-  OfflineCPA/src/Infrastructure/Papers/Kinds/KindsModule.cs:9141a9f124843da35deb33b263970372db0873c2
-  OfflineCPA/src/Application/Papers/PaperUseCases.cs:b96a6c801b5a7c17e71a98fc89a445cf8ad4bc85
-  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs:ffbc93116d1e5256279fe3b19d1056ea6b2a7270
-  OfflineCPA/src/Domain/Entities/MileageLogEntry.cs:fffe77b86e47d16209ff524b36adfb464fe63729
-  OfflineCPA/src/Infrastructure/Papers/Kinds/Trip/TripLogKind.cs:1e25890cbd0e360e0ca50445cc8ba6dd2da69aec
-  OfflineCPA/src/Infrastructure/Papers/Kinds/Expense/ExpenseReportKind.cs:04ed3025a4c9f23206f23dbaa104d38564b0bae6
-  OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs:3b71661d9c8665bbb9b00966cbc60d4b48c20fb6
-  OfflineCPA/src/Application/Expenses/Expenses.cs:b95eab4e264cabe5ca92d7408d410439ba2ca325
-  OfflineCPA/src/Infrastructure/Papers/Kinds/Receipt/ReceiptDestination.cs:abb98c53f9046aed46d59241b6d904ff16a060de
-  OfflineCPA/src/Domain/Entities/ExpenseRecord.cs:fd6f483eb5d410cdaa8bba30ca04bea631c10e4f
-  OfflineCPA/src/Backend/Endpoints/MileageEndpoints.cs:96ba6b32efa57877fa6e1e3c2b5544d6a82f1356
-  OfflineCPA/src/Backend/Endpoints/ExpenseEndpoints.cs:c2e4a495e7528ba684b866f61f3ab002000dc0c7
-  OfflineCPA/src/Infrastructure/Migrations/20261203110604_TripsAndExpenses.cs:f4bb2aed5ded2deb4157f8a62a4f4d93110dfc51
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx:11f4ca53da8d5a677d10510af948697c0831f567
-  OfflineCPA/src/Application/Reports/BuildReport.cs:f4ba5be60eaa4a844c2b163ef6d40e3fa942a7a1
-  OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs:179f6d6c8325a3d10200db0c7d20d3c5721de5d6
+  OfflineCPA/src/Infrastructure/Papers/Kinds/KindsModule.cs: 9141a9f124843da35deb33b263970372db0873c2
+  OfflineCPA/src/Application/Papers/PaperUseCases.cs: b96a6c801b5a7c17e71a98fc89a445cf8ad4bc85
+  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: ffbc93116d1e5256279fe3b19d1056ea6b2a7270
+  OfflineCPA/src/Domain/Entities/MileageLogEntry.cs: fffe77b86e47d16209ff524b36adfb464fe63729
+  OfflineCPA/src/Infrastructure/Papers/Kinds/Expense/ExpenseReportKind.cs: 04ed3025a4c9f23206f23dbaa104d38564b0bae6
+  OfflineCPA/src/Application/Expenses/Expenses.cs: 6831d02882d29b28aeec9219f70c8177dda614cf
+  OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 3b71661d9c8665bbb9b00966cbc60d4b48c20fb6
+  OfflineCPA/src/Domain/Entities/ExpenseRecord.cs: fd6f483eb5d410cdaa8bba30ca04bea631c10e4f
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 11f4ca53da8d5a677d10510af948697c0831f567
+  OfflineCPA/src/Application/Reports/BuildReport.cs: aab0c939e788d61222a0b7d2bd10ba79b44850f2
+  OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 4d9a74a8ce2bfc1e421da4823703cb2666373b77
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 3f5dad34c94b192dbe392a206cc00c155e7ff8cf
 ---
 
 # Trips and expenses (slice M6)
@@ -48,3 +44,7 @@ Trip logs, expense reports and receipts enter through the M5 paper inbox pipelin
 ## Change it safely
 
 A fourth kind is a new folder under `Infrastructure/Papers/Kinds/` plus one line in `KindsModule`; if it needs a new destination, give it a `KindId` and register it. Never let a paper pick its own category, and never compute a mileage rate or deduction — the log is the record.
+
+## Audit rows (Release 2)
+
+Creating an expense writes `ExpenseCreated` (13), editing one writes `ExpenseChanged` (14), posting one writes `ExpensePosted` (15), and adding a trip writes `TripCreated` (16); the reports screen labels each of them in the event log (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L18-L21).

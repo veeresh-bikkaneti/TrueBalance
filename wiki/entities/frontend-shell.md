@@ -14,11 +14,13 @@ checked:
   OfflineCPA/frontend/.eslintrc.cjs: ce2ca463a55b5470104563a55db8ef1b3e1fa13e
   OfflineCPA/frontend/package.json: cec546ae8dc4f9ab521ce9c4fce9d4969ca307e1
   OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
-  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 6532c8db4733b6b26d6b2460cffdaa5c3e92db7b
+  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 693d43ca41e8efd659c5651bf0f54e64d706fffb
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 64601a9b74058f0cd8fbc77d463b429ceae39daf
   OfflineCPA/frontend/src/features/ledger/route.tsx: b02d08dcd6385f335f8de74d6830374af05f5038
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 2fa26e1720a4121243a8b3606bc3f547c3216db8
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
+  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 553a527da14b731b547fff88b898cb414a469f1b
+  OfflineCPA/src/Application/Reports/BuildReport.cs: aab0c939e788d61222a0b7d2bd10ba79b44850f2
 ---
 # Frontend shell
 
@@ -65,3 +67,7 @@ ADR 0003 (accepted) names the target screens: setup wizard, transactions, reconc
 ## Change it safely
 
 Do not add a CDN, a web font, or telemetry. See [[backend-host]] and [[uploads]].
+
+## The close-year tab (Release 2)
+
+The close-year tab locks the calendar year on screen and picks its reopen target from the locked periods inside that year only, so a locked month of another year can never be reopened from here by accident (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L150-L158) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L495-L505). The tax-line summary names its totals "tax lines only" and lists "Income not on a tax line" and "Expenses not on a tax line" apart, so those totals never pass for the profit and loss (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L282-L290).
