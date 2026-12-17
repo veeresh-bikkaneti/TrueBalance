@@ -3,7 +3,7 @@ checked:
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 64601a9b74058f0cd8fbc77d463b429ceae39daf
   OfflineCPA/src/Domain/Entities/Posting.cs: 53956565729f8b7d009c0bcc9997481f9ea6e4f5
   OfflineCPA/src/Domain/Ledger/Money.cs: a2a10d99251e73d37eedc059e1b804a57e1e3f36
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 0374905b0999ce9efbb3839ebdd8f9012a021b01
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c61efb620e2001b465fc51ef21fa4160cd12dd22
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 55d1f65aa1043ef8739653d958fa3cd0a875c299
   OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: b8ff98354722844dcacd50fc2c3dfd65d010e9b0
   OfflineCPA/src/Domain/Entities/Period.cs: b1f38f82f6668a4eba80b9e8d8f9487d3eb3c4d5

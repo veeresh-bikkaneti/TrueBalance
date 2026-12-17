@@ -31,13 +31,13 @@ and `:root[data-theme="dark"]` always wins).
 | `--lineStrong` | `#c9d1dd` | `#2e3f5a` |
 | `--ink` | `#0f1b2b` | `#e7edf6` |
 | `--ink2` | `#41506a` | `#b4c0d3` |
-| `--muted` | `#6b7a90` | `#8392a9` |
-| `--accent` / `--accentInk` / `--accentSoft` | `#1d5cff` / `#ffffff` / `#e6edff` | `#6f97ff` / `#06122e` / `#18264a` |
-| `--ok` / `--okSoft` | `#0b8a6a` / `#e1f4ee` | `#3fcf9f` / `#0f2b23` |
-| `--warn` / `--warnSoft` | `#b66a00` / `#fdf0db` | `#f0b04a` / `#2f2410` |
-| `--bad` / `--badSoft` | `#c8372a` / `#fbe6e3` | `#ff7d6e` / `#331816` |
+| `--muted` | `#5b687a` | `#8392a9` |
+| `--accent` / `--accentInk` / `--accentSoft` | `#1858ff` / `#ffffff` / `#e6edff` | `#6f97ff` / `#06122e` / `#18264a` |
+| `--ok` / `--okSoft` | `#0a7a5e` / `#e1f4ee` | `#3fcf9f` / `#0f2b23` |
+| `--warn` / `--warnSoft` | `#9f5d00` / `#fdf0db` | `#f0b04a` / `#2f2410` |
+| `--bad` / `--badSoft` / `--badInk` | `#c13529` / `#fbe6e3` / `#ffffff` | `#ff7d6e` / `#331816` / `#2b0b08` |
 | `--masked` / `--maskedSoft` | `#b4235a` / `#fbe4ee` | `#ff7fab` / `#33162a` |
-| `--f1`…`--f7` (field colors) | `#1d5cff #0b8a6a #c77d00 #c8372a #0e7c9a #5b6b84 #8a5a00` | `#6f97ff #3fcf9f #f0b04a #ff7d6e #4fc6e6 #9aa9c2 #d9a54a` |
+| `--f1`…`--f7` (field colors) | `#1d5cff #0b8a6a #c77d00 #c8372a #0d7794 #5b6b84 #8a5a00` | `#6f97ff #3fcf9f #f0b04a #ff7d6e #4fc6e6 #9aa9c2 #d9a54a` |
 
 The body background is `--bg` plus two soft radial washes at ~10% strength: accent at the top
 right, ok at the bottom left.

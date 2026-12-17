@@ -4,6 +4,8 @@ import { ApiError } from '../../shared/api';
 
 import { addTrip, getMileage, type MileageYear } from './api';
 
+import { useBookTaxYear } from '../../shared/useBookTaxYear';
+
 import './mileage.css';
 
 const errorText = (error: unknown) =>
@@ -14,7 +16,10 @@ const emptyForm = { date: '', purpose: '', miles: '', startOdometer: '', endOdom
 /** The Mileage log: trips by month for a picked year, totals in total and by vehicle, and a manual "Add a trip" form. */
 export function MileageScreen() {
   const [data, setData] = useState<MileageYear | null>(null);
-  const [year, setYear] = useState<number>(new Date().getFullYear());
+  // The books' tax year first, then a year this reader picks, then the computer's year while no books exist.
+  const bookYear = useBookTaxYear();
+  const [pickedYear, setPickedYear] = useState<number | null>(null);
+  const year = pickedYear ?? bookYear ?? new Date().getFullYear();
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
   const [form, setForm] = useState(emptyForm);
@@ -76,7 +81,7 @@ export function MileageScreen() {
             aria-label="Year"
             type="number"
             value={year}
-            onChange={(e) => setYear(Number(e.target.value))}
+            onChange={(e) => setPickedYear(Number(e.target.value))}
           />
         </label>
         <p className="muted">

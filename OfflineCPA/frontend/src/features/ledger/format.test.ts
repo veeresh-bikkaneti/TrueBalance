@@ -61,6 +61,13 @@ describe('journal templates', () => {
     expect(names('depreciation', 'sole-proprietor')).toEqual(['Depreciation', 'Accumulated Depreciation']);
   });
 
+  it('offers the owner and depreciation templates on S corporation books too', () => {
+    expect(TEMPLATES.owner['s-corporation']).toBeDefined();
+    expect(TEMPLATES.depreciation['s-corporation']).toBeDefined();
+    expect(names('owner', 's-corporation')).toEqual(['Cash', 'Capital Stock']);
+    expect(names('depreciation', 's-corporation')).toEqual(['Depreciation', 'Accumulated Depreciation']);
+  });
+
   it('offers nothing a chart cannot resolve, and nothing on household books', () => {
     for (const [id, byKind] of Object.entries(TEMPLATES)) {
       expect(byKind.household).toBeUndefined();

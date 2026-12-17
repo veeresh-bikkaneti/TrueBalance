@@ -10,6 +10,8 @@ import { getVaultStatus, loadVaultStatus, subscribeVaultStatus } from '../shared
 
 import { NotFound } from './NotFound';
 
+import { flowOf } from '../shared/steps';
+
 import { useHashPath } from './useHashPath';
 
 interface BooksSettings {
@@ -45,6 +47,13 @@ const LEDE: Record<RouteSection, string> = {
   setup: 'Set up and lock your books before you start.',
 };
 
+/** True when the key went into a field a person is typing in, so the screen must stay put. */
+function isTyping(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  return target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT';
+}
+
 /** Layout, title bar, left menu and work canvas. It knows nothing about any particular screen. */
 export function Shell({ routes }: { routes: readonly Route[] }) {
   const path = useHashPath();
@@ -74,7 +83,7 @@ export function Shell({ routes }: { routes: readonly Route[] }) {
   }, [books, booksRoute, lockRoute, current]);
 
   // The steps of the flow the current screen belongs to: every route in its section.
-  const flow = current ? sorted.filter((route) => route.section === current.section) : [];
+  const flow = current ? flowOf(routes, current.section) : [];
   const flowIndex = flow.findIndex((route) => route.path === path);
   const next = flowIndex >= 0 ? flow[flowIndex + 1] : undefined;
   const back = flowIndex > 0 ? flow[flowIndex - 1] : sorted[0]?.path === path ? undefined : sorted[0];
@@ -82,7 +91,9 @@ export function Shell({ routes }: { routes: readonly Route[] }) {
   useEffect(() => {
     if (!back) return undefined;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') window.location.hash = back.path;
+      // Escape backs out of a screen, but never out of a field someone is typing in.
+      if (event.key !== 'Escape' || isTyping(event.target)) return;
+      window.location.hash = back.path;
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

@@ -55,6 +55,16 @@ public class ChartSeedTests
     }
 
     [Fact]
+    public async Task S_corporation_seed_has_an_accumulated_depreciation_account()
+    {
+        var seed = await JsonChartOfAccountsSeeder.LoadFileAsync(SeedPath("s-corporation"));
+
+        var account = Assert.Single(seed.Accounts, a => a.Name == "Accumulated Depreciation");
+        Assert.Equal("1510", account.Code);
+        Assert.Equal("Asset", account.Type);
+    }
+
+    [Fact]
     public void Supported_kinds_are_the_three_charts()
     {
         Assert.Equal(Kinds.OrderBy(k => k), new JsonChartOfAccountsSeeder(null!, null!).SupportedKinds.OrderBy(k => k));

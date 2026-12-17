@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Route } from '../../shared/route';
+import { StepEyebrow } from '../../shared/StepEyebrow';
 import { errorText, fetchPrivacy, type PrivacyCheckSummary, type PrivacyCounts, type PrivacyPreviewItem } from './api';
 import { rememberedUploads } from './handoff';
 import './intake.css';
@@ -134,10 +135,10 @@ export function PrivacyScreen({ routes }: { routes: readonly Route[] }) {
   if (ids.length === 0) {
     return (
       <section className="intake" aria-labelledby="privacy-heading">
-        <p className="eyebrow">Step 4 of 6</p>
+        <StepEyebrow routes={routes} path="/privacy" />
         <h2 id="privacy-heading">Privacy check</h2>
         <p>Choose a folder first. Nothing is checked until you bring files in.</p>
-        <a href={`#${step3?.path ?? '/intake'}`}>Go to step 3</a>
+        <a href={`#${step3?.path ?? '/intake'}`}>Go to {step3?.label ?? 'the folder step'}</a>
       </section>
     );
   }
@@ -151,7 +152,7 @@ export function PrivacyScreen({ routes }: { routes: readonly Route[] }) {
 
   return (
     <section className="intake" aria-labelledby="privacy-heading">
-      <p className="eyebrow">Step 4 of 6</p>
+      <StepEyebrow routes={routes} path="/privacy" />
       <h2 id="privacy-heading">Privacy check</h2>
       <p>
         Before anything is saved, TrueBalance looks for tax IDs, account numbers, addresses, phone numbers and emails,
@@ -172,7 +173,7 @@ export function PrivacyScreen({ routes }: { routes: readonly Route[] }) {
         <p role="alert" className="intake-error">
           {error}{' '}
           {error.includes('Unlock the books first.') && (
-            step2 ? <a href={`#${step2.path}`}>Go to step 2</a> : 'Use step 2 on the path above.'
+            step2 ? <a href={`#${step2.path}`}>Go to {step2.label}</a> : 'Use the next screen on the path above.'
           )}
         </p>
       )}

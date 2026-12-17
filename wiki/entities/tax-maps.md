@@ -1,6 +1,6 @@
 ---
 checked:
-  tax-maps/1120s-2026.json: 8a8855d172d9e4d1fd2254417d7200cc035a3ac8
+  tax-maps/1120s-2026.json: 8020eac2064e540bafba0bcf0b7c25692086a84e
   tax-maps/schedule-c-2026.json: d8389472b97aa71e5e2abd685a09db9745feb0a2
   tax-maps/years/2026.json: d40653e44de6195f6189ef1d0ea496ab26c34e7b
   docs/tax-facts.md: 26b04551bc7240ed01b0fa54cc4f9f063c9f170c
@@ -38,3 +38,7 @@ The catalog reads the maps from `tax-maps` under `ContentFolder.Root`, so the de
 ## Change it safely
 
 For a new year, add a map file per chart with the new `taxYear` and a file in `years/`. No code changes. Keep each account code in the seed and the map pointing at the same line. See [[charts-of-accounts]].
+
+## 1510 Accumulated Depreciation
+
+The 1120-S map gives 1510 the `1120S-NONE` line, so the chart test passes and the CPA packet shows no line for it until a source names one (repo: tax-maps/1120s-2026.json#L46-L48). Account 5630 stays unmapped for the same reason.

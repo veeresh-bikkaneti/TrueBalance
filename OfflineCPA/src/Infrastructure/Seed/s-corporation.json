@@ -4,6 +4,7 @@
   "accounts": [
     { "code": "1000", "name": "Cash", "type": "Asset", "taxLineId": "SCHL-1" },
     { "code": "1100", "name": "Accounts Receivable", "type": "Asset", "taxLineId": "SCHL-2A" },
+    { "code": "1510", "name": "Accumulated Depreciation", "type": "Asset", "taxLineId": "1120S-NONE", "description": "Contra-asset. A credit balance reduces fixed assets. Not a line on the return." },
     { "code": "2000", "name": "Accounts Payable", "type": "Liability", "taxLineId": "SCHL-16" },
     { "code": "2100", "name": "Notes Payable", "type": "Liability", "taxLineId": "SCHL-20" },
     { "code": "3000", "name": "Capital Stock", "type": "Equity", "taxLineId": "SCHL-22" },

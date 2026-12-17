@@ -17,6 +17,31 @@ afterEach(() => {
 });
 
 describe('FolderScreen', () => {
+  it('claims only the paper types this step truly reads, and no tax forms', () => {
+    vi.stubGlobal('showDirectoryPicker', () => new Promise(() => {}));
+
+    render(<FolderScreen routes={routes} />);
+
+    expect(screen.getByText('Choose the folder where your papers are')).toBeTruthy();
+    expect(screen.getByText(/Put your bank and card statements in one folder/)).toBeTruthy();
+    expect(screen.getByText('Reads CSV, OFX and QFX statements, and PDF statements.')).toBeTruthy();
+    // The Paper inbox turns tax forms away, so the folder step never promises them.
+    expect(document.body.textContent).not.toMatch(/W-2|W-9/);
+  });
+
+  it('takes its step number from the route list instead of typed text', () => {
+    const list: Route[] = [
+      { path: '/intake', label: 'Choose a folder', order: 10, section: 'main', icon: () => null, component: () => null },
+      { path: '/privacy', label: 'Privacy check', order: 20, section: 'main', icon: () => null, component: () => null },
+    ];
+
+    render(<FolderScreen routes={list} />);
+
+    expect(screen.getByText('Step 1 of 2')).toBeTruthy();
+    // Nothing is typed by hand, so the old "of 6" count cannot come back.
+    expect(screen.queryByText(/of 6$/)).toBeNull();
+  });
+
   it('uses the files state when there is no folder picker, skips types it cannot read, and still sends the rest', async () => {
     const fetchMock = vi.fn().mockResolvedValue(json({ id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' }));
     vi.stubGlobal('fetch', fetchMock);
@@ -60,7 +85,7 @@ describe('FolderScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Run the privacy check on 2 files' }));
 
     expect(await screen.findByText(/Unlock the books first\./)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Go to step 2' }).getAttribute('href')).toBe('#/vault');
+    expect(screen.getByRole('link', { name: 'Go to Lock them' }).getAttribute('href')).toBe('#/vault');
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(window.location.hash).not.toBe('#/privacy');
     expect(rememberedUploads()).toEqual(['bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb']);

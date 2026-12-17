@@ -1,0 +1,26 @@
+using Application.Interfaces;
+using Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Infrastructure.Data;
+
+public sealed class EfPayrollStore(OfflineCPADbContext db) : IPayrollStore
+{
+    public async Task AddAsync(PayrollRecord record, CancellationToken ct = default)
+    {
+        await db.PayrollRecords.AddAsync(record, ct);
+        await db.SaveChangesAsync(ct);
+    }
+
+    public Task<PayrollRecord?> FindAsync(Guid id, CancellationToken ct = default)
+        => db.PayrollRecords.FirstOrDefaultAsync(r => r.Id == id, ct);
+
+    public async Task<IReadOnlyList<PayrollRecord>> ListAsync(CancellationToken ct = default)
+    {
+        // SQLite stores decimals as TEXT, so ordering happens in memory, not in SQL.
+        var rows = await db.PayrollRecords.ToListAsync(ct);
+        return rows.OrderBy(r => r.PeriodStart).ToList();
+    }
+
+    public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
+}

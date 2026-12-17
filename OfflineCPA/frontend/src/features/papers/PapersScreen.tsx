@@ -25,6 +25,13 @@ const FILTERS: Filter[] = ['all', 'Needs you', 'Ready', "Can't read"];
 const FORMATS = ['.pdf', '.docx', '.html', '.txt', '.csv', '.ofx', '.qfx'];
 const DATE_STYLES = ['Auto', 'yyyy-MM-dd', 'MM/dd/yyyy', 'dd/MM/yyyy'];
 const AMOUNT_LAYOUTS = ['Signed', 'SignedReversed', 'DebitCredit', 'Indicator'];
+/** What a person reads for each stored layout value. The value sent to the API stays the code name. */
+const LAYOUT_LABELS: Record<string, string> = {
+  Signed: 'One signed amount',
+  SignedReversed: 'One signed amount, signs swapped',
+  DebitCredit: 'Separate debit and credit columns',
+  Indicator: 'Amount plus a plus or minus sign',
+};
 
 const errorText = (error: unknown) =>
   error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
@@ -289,7 +296,9 @@ export function PapersScreen() {
                     </span>
                     <span className="stagebar" aria-label="Stages">
                       {STAGES.map((s, i) => (
-                        <span key={s} className={stageClass(p[s])} title={STAGE_LABELS[i]} />
+                        <span key={s} className={stageClass(p[s])} title={STAGE_LABELS[i]}>
+                          <span className="vh">{STAGE_LABELS[i]}</span>
+                        </span>
                       ))}
                     </span>
                     <span className={`status-pill ${p.status === 'Ready' ? 'ok' : p.status === "Can't read" ? 'bad' : 'warn'}`}>
@@ -512,7 +521,7 @@ export function PapersScreen() {
                   onChange={(e) => setOptions({ ...options, amountLayout: e.target.value })}
                 >
                   {AMOUNT_LAYOUTS.map((a) => (
-                    <option key={a}>{a}</option>
+                    <option key={a}>{LAYOUT_LABELS[a] ?? a}</option>
                   ))}
                 </select>
               </label>

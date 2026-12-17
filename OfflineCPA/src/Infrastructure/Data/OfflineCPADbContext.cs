@@ -24,6 +24,7 @@ public class OfflineCPADbContext : DbContext
     public DbSet<VendorPayment> VendorPayments { get; set; } = null!;
     public DbSet<PaperTemplate> PaperTemplates { get; set; } = null!;
     public DbSet<PaperRecord> PaperRecords { get; set; } = null!;
+    public DbSet<PayrollRecord> PayrollRecords { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -33,6 +34,7 @@ public class OfflineCPADbContext : DbContext
         modelBuilder.ApplyConfiguration(new PaperTemplateConfiguration());
         modelBuilder.ApplyConfiguration(new PaperRecordConfiguration());
         modelBuilder.ApplyConfiguration(new ExpenseRecordConfiguration());
+        modelBuilder.ApplyConfiguration(new PayrollRecordConfiguration());
 
         modelBuilder.Entity<Account>(entity =>
         {

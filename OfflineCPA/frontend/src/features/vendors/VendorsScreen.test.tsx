@@ -185,6 +185,29 @@ describe('VendorsScreen 1099 summary tab', () => {
     expect(screen.queryByText('Needs a 1099')).toBeNull();
   });
 
+  it('takes the year from the books tax year, not the computer clock', async () => {
+    const booksYear = new Date().getFullYear() - 3;
+    const calls = installSummary((call) => {
+      if (call.url === '/api/books/settings') {
+        return json({ kinds: [], current: { kind: 'sole-proprietor', taxYear: booksYear } });
+      }
+      if (call.url === `/api/vendors/1099?year=${booksYear}`) {
+        return json({ year: booksYear, limit: 2000, limitSource: null, vendors: [] });
+      }
+      return null;
+    });
+
+    await openSummary();
+
+    // The year buttons and the table caption come from the books, not from the clock.
+    expect(await screen.findByRole('button', { name: String(booksYear) })).toBeTruthy();
+    expect(screen.getByRole('button', { name: String(booksYear - 1) })).toBeTruthy();
+    expect(
+      await screen.findByText(`What was paid each vendor in ${booksYear}, from posted books`),
+    ).toBeTruthy();
+    expect(calls.some((call) => call.url === `/api/vendors/1099?year=${booksYear}`)).toBe(true);
+  });
+
   it('lists suggestions for the selected vendor and posts the exact ticked count', async () => {
     const suggestions = {
       suggestions: [

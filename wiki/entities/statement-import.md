@@ -78,4 +78,8 @@ Mask any new text field before it is stored or logged ([[pii-masking]]). A new f
 ## A transfer reaches the books once
 The second side of a transfer is refused, and can be matched to the first entry without writing a new one. A side already filed somewhere else also blocks, until the user says these are two payments. Reversed entries don't count (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L24-L90).
 
-A released row loses its entry and category and is flagged as a duplicate again if an earlier batch holds the same date, amount and text (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L74-L82).
+A released row loses its entry and category and is flagged as a duplicate again if an earlier batch holds the same date, amount and text (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L74-L82).
+
+## Words on the screen
+
+The preview shows the direction as money in or money out, while the stored layout value stays the code name the parser uses (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L45-L60).

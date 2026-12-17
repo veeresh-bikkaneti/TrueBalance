@@ -48,6 +48,14 @@ function rowState(status: number | string): RowState {
 
 const BATCH_WORDS: Record<BatchState, string> = { queued: 'not read yet', staged: 'ready to sort', failed: 'could not be read' };
 
+/** The direction the server sends for a preview row, in words a person reads. */
+const DIRECTIONS: Record<string, string> = { MoneyIn: 'money in', MoneyOut: 'money out' };
+
+/** A preview row's direction as words. An unknown code adds no words rather than showing the code. */
+function directionWords(direction: string): string {
+  return DIRECTIONS[direction] ?? '';
+}
+
 function extLabel(extension: string): string {
   return extension.replace('.', '').toUpperCase() || 'FILE';
 }
@@ -80,7 +88,7 @@ function Problem({ message, routes }: { message: string; routes: readonly Route[
     <p role="alert" className="imports-error">
       {message}{' '}
       {message.includes('Unlock the books first.') && (
-        step2 ? <a href={`#${step2.path}`}>Go to step 2</a> : 'Use step 2 on the path above.'
+        step2 ? <a href={`#${step2.path}`}>Go to {step2.label}</a> : 'Use the next screen on the path above.'
       )}
     </p>
   );
@@ -515,7 +523,10 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
           {preview && (
             <ul className="imports-preview" aria-label="Layout preview">
               {preview.rows.map((row, index) => (
-                <li key={`${row.date}-${index}`}>{row.date} {row.description} {row.direction} {money(row.amount)}</li>
+                <li key={`${row.date}-${index}`}>
+                  {row.date} {row.description}
+                  {directionWords(row.direction) ? ` ${directionWords(row.direction)}` : ''} {money(row.amount)}
+                </li>
               ))}
               {preview.rows.length === 0 && <li>The preview came back with no rows to show.</li>}
             </ul>

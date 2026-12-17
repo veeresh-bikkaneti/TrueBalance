@@ -12,13 +12,14 @@
   color-scheme:light;
   --bg:#eef1f5; --bg2:#e3e8ef; --surface:#ffffff; --surface2:#f6f8fb;
   --line:#dfe4ec; --lineStrong:#c9d1dd;
-  --ink:#0f1b2b; --ink2:#41506a; --muted:#6b7a90;
-  --accent:#1d5cff; --accentInk:#ffffff; --accentSoft:#e6edff;
-  --ok:#0b8a6a; --okSoft:#e1f4ee;
-  --warn:#b66a00; --warnSoft:#fdf0db;
-  --bad:#c8372a; --badSoft:#fbe6e3;
+  /* Text tokens reach 4.5:1 on every background they sit on, in both schemes; contrast.test.ts holds them there. */
+  --ink:#0f1b2b; --ink2:#41506a; --muted:#5b687a;
+  --accent:#1858ff; --accentInk:#ffffff; --accentSoft:#e6edff;
+  --ok:#0a7a5e; --okSoft:#e1f4ee;
+  --warn:#9f5d00; --warnSoft:#fdf0db;
+  --bad:#c13529; --badInk:#ffffff; --badSoft:#fbe6e3;
   --masked:#b4235a; --maskedSoft:#fbe4ee;
-  --f1:#1d5cff; --f2:#0b8a6a; --f3:#c77d00; --f4:#c8372a; --f5:#0e7c9a; --f6:#5b6b84; --f7:#8a5a00;
+  --f1:#1d5cff; --f2:#0b8a6a; --f3:#c77d00; --f4:#c8372a; --f5:#0d7794; --f6:#5b6b84; --f7:#8a5a00;
   --r-panel:12px; --r-btn:9px; --r-pill:999px;
   --font-ui:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-mono:"Geist Mono",ui-monospace,"SF Mono",Consolas,monospace;
@@ -33,7 +34,7 @@
     --accent:#6f97ff; --accentInk:#06122e; --accentSoft:#18264a;
     --ok:#3fcf9f; --okSoft:#0f2b23;
     --warn:#f0b04a; --warnSoft:#2f2410;
-    --bad:#ff7d6e; --badSoft:#331816;
+    --bad:#ff7d6e; --badInk:#2b0b08; --badSoft:#331816;
     --masked:#ff7fab; --maskedSoft:#33162a;
     --f1:#6f97ff; --f2:#3fcf9f; --f3:#f0b04a; --f4:#ff7d6e; --f5:#4fc6e6; --f6:#9aa9c2; --f7:#d9a54a;
   }
@@ -46,7 +47,7 @@
   --accent:#6f97ff; --accentInk:#06122e; --accentSoft:#18264a;
   --ok:#3fcf9f; --okSoft:#0f2b23;
   --warn:#f0b04a; --warnSoft:#2f2410;
-  --bad:#ff7d6e; --badSoft:#331816;
+  --bad:#ff7d6e; --badInk:#2b0b08; --badSoft:#331816;
   --masked:#ff7fab; --maskedSoft:#33162a;
   --f1:#6f97ff; --f2:#3fcf9f; --f3:#f0b04a; --f4:#ff7d6e; --f5:#4fc6e6; --f6:#9aa9c2; --f7:#d9a54a;
 }
@@ -135,3 +136,6 @@ a{color:var(--accent)}
   .canvas > *:nth-child(5){animation-delay:.24s}
 }
 @keyframes rise{from{transform:translateY(6px);opacity:.25}to{transform:none;opacity:1}}
+
+/* Text a screen reader reads but the eye does not: labels for colour bars and action columns. */
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}

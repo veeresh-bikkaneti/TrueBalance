@@ -8,6 +8,8 @@ import { resetVaultStatusForTests } from '../shared/vaultStatus';
 
 import { Shell } from './Shell';
 
+import { StepEyebrow } from '../shared/StepEyebrow';
+
 const route = (
   path: string,
   label: string,
@@ -36,6 +38,43 @@ const routes: Route[] = [
   route('/lock', 'Lock and privacy', 200, 'setup', undefined, { lockScreen: true }),
   route('/books', 'Books', 100, 'setup'),
   route('/settings', 'Settings', 300, 'setup'),
+];
+
+// A screen with a form field, so the Escape key can be pressed while typing.
+const fieldRoutes: Route[] = [
+  route('/first', 'First', 10, 'main'),
+  {
+    ...route('/third', 'Third', 30, 'main'),
+    component: () => (
+      <div>
+        <h2>Third screen</h2>
+        <label>
+          Note
+          <input aria-label="Note" />
+        </label>
+      </div>
+    ),
+  },
+];
+
+// Two screens that take their step number from the route list the shell hands them.
+const stepRoutes: Route[] = [
+  {
+    path: '/one',
+    label: 'One',
+    order: 10,
+    section: 'main',
+    icon: () => null,
+    component: ({ routes: given }) => <StepEyebrow routes={given} path="/one" />,
+  },
+  {
+    path: '/two',
+    label: 'Two',
+    order: 20,
+    section: 'main',
+    icon: () => null,
+    component: ({ routes: given }) => <StepEyebrow routes={given} path="/two" />,
+  },
 ];
 
 const goTo = (hash: string) =>
@@ -184,6 +223,41 @@ describe('Shell status and first run', () => {
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
     expect(await screen.findByRole('heading', { name: 'Lock and privacy screen' })).toBeTruthy();
+  });
+
+  it('keeps a half-typed form when Escape is pressed inside the field', () => {
+    render(<Shell routes={fieldRoutes} />);
+    goTo('#/third');
+
+    const field = screen.getByLabelText('Note') as HTMLInputElement;
+    fireEvent.change(field, { target: { value: 'half typed' } });
+    fireEvent.keyDown(field, { key: 'Escape' });
+
+    // Escape inside a field never leaves the screen, so nothing typed is lost.
+    expect(window.location.hash).toBe('#/third');
+    expect((screen.getByLabelText('Note') as HTMLInputElement).value).toBe('half typed');
+  });
+
+  it('still goes back a screen on Escape when no field is focused', () => {
+    render(<Shell routes={routes} />);
+    goTo('#/third');
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+
+    expect(window.location.hash).toBe('#/first');
+  });
+
+  it('numbers a step screen from the same list the step pills count', () => {
+    render(<Shell routes={stepRoutes} />);
+    goTo('#/two');
+
+    const steps = screen.getByRole('list', { name: 'Steps in this section' });
+    const pills = within(steps).getAllByRole('listitem');
+    const currentIndex = pills.findIndex((pill) => pill.querySelector('[aria-current="step"]') !== null);
+
+    // The number on screen and the pill count come from one list, so they always agree.
+    expect(currentIndex).toBe(1);
+    expect(screen.getByText(/^Step \d+ of \d+$/).textContent).toBe(`Step ${currentIndex + 1} of ${pills.length}`);
   });
 
   it('lets the reader navigate once the books are unlocked', async () => {

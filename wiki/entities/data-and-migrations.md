@@ -1,6 +1,6 @@
 ---
 checked:
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 0374905b0999ce9efbb3839ebdd8f9012a021b01
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c61efb620e2001b465fc51ef21fa4160cd12dd22
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs: eb9d9a85324ec58feec91a70cb926d375c48342b
   OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs: e9a88657b2bea914a76921239982eba4df689c19
@@ -58,3 +58,7 @@ Change the entity and `OnModelCreating` together, add a migration, and keep the 
 ## Accounting basis (Release 2)
 
 `BookSettings.AccountingBasis` is a text column defaulting to `cash`, so the basis picked on the reports screen survives a restart (repo: OfflineCPA/src/Domain/Entities/BookSettings.cs#L13-L13).
+
+## Payroll records
+
+`PayrollRecords` and its owned `PayrollWithholdingLines` rows are added to both migration sets (repo: OfflineCPA/src/Infrastructure/Migrations, repo: OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations), and a test proves both sets carry the migration.

@@ -13,6 +13,7 @@ public sealed class DataModule : IAdapterModule
         services.AddScoped<IChartAccountCounter, EfChartAccountCounter>();
         services.AddScoped<IMileageLogStore, EfMileageLogStore>();
         services.AddScoped<IExpenseStore, EfExpenseStore>();
+        services.AddScoped<IPayrollStore, EfPayrollStore>();
         services.AddScoped<IChartStore, EfChartStore>();
     }
 }

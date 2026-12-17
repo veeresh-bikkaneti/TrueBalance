@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import type { Route } from '../../shared/route';
 import { api, ApiError } from '../../shared/api';
+import { StepEyebrow } from '../../shared/StepEyebrow';
 import './setup.css';
 
 /** One kind of books the server lists, with its plain-words label and the years its chart has a tax map for. */
@@ -27,7 +29,7 @@ export interface BookSettings {
 
 const errorText = (error: unknown) => (error instanceof ApiError ? error.message : 'Something went wrong. Try again.');
 
-export function SetupScreen() {
+export function SetupScreen({ routes }: { routes: readonly Route[] }) {
   const [settings, setSettings] = useState<BookSettings | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -48,7 +50,7 @@ export function SetupScreen() {
   if (loadError) {
     return (
       <section>
-        <p className="eyebrow">Step 1 of 6</p>
+        <StepEyebrow routes={routes} path="/setup" />
         <p role="alert" className="setup-error">{loadError}</p>
       </section>
     );
@@ -57,16 +59,16 @@ export function SetupScreen() {
     return <p>Loading your books…</p>;
   }
   if (settings.current) {
-    return <BooksSummary kinds={settings.kinds} current={settings.current} />;
+    return <BooksSummary routes={routes} kinds={settings.kinds} current={settings.current} />;
   }
-  return <SetupForm kinds={settings.kinds} onSetUp={setSettings} />;
+  return <SetupForm routes={routes} kinds={settings.kinds} onSetUp={setSettings} />;
 }
 
-function BooksSummary({ kinds, current }: { kinds: BookKind[]; current: CurrentBooks }) {
+function BooksSummary({ routes, kinds, current }: { routes: readonly Route[]; kinds: BookKind[]; current: CurrentBooks }) {
   const forLabel = kinds.find((k) => k.kind === current.kind)?.label ?? current.kind;
   return (
     <section className="setup-summary" aria-labelledby="setup-heading">
-      <p className="eyebrow">Step 1 of 6</p>
+      <StepEyebrow routes={routes} path="/setup" />
       <h2 id="setup-heading">Your books are set up</h2>
       <p>These stay fixed once entries are posted. To start over, make new books.</p>
       <dl>
@@ -85,7 +87,7 @@ function BooksSummary({ kinds, current }: { kinds: BookKind[]; current: CurrentB
   );
 }
 
-function SetupForm({ kinds, onSetUp }: { kinds: BookKind[]; onSetUp: (next: BookSettings) => void }) {
+function SetupForm({ routes, kinds, onSetUp }: { routes: readonly Route[]; kinds: BookKind[]; onSetUp: (next: BookSettings) => void }) {
   const [kind, setKind] = useState<string>(kinds[0]?.kind ?? '');
   const selected = kinds.find((k) => k.kind === kind);
   const years = selected?.taxYears ?? [];
@@ -116,7 +118,7 @@ function SetupForm({ kinds, onSetUp }: { kinds: BookKind[]; onSetUp: (next: Book
 
   return (
     <form className="setup-form" onSubmit={submit} aria-labelledby="setup-heading">
-      <p className="eyebrow">Step 1 of 6</p>
+      <StepEyebrow routes={routes} path="/setup" />
       <h2 id="setup-heading">Who are these books for?</h2>
       <p>This picks your starting accounts and the tax form your reports line up with. It's a starting point, not tax advice.</p>
 

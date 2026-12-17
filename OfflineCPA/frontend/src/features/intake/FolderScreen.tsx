@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Route } from '../../shared/route';
+import { StepEyebrow } from '../../shared/StepEyebrow';
 import { errorText, uploadFile } from './api';
 import { rememberUploads } from './handoff';
 import './intake.css';
@@ -71,7 +72,7 @@ function LockedHint({ message, routes }: { message: string; routes: readonly Rou
   return (
     <span role="alert">
       {message}{' '}
-      {step2 ? <a href={`#${step2.path}`}>Go to step 2</a> : 'Use step 2 on the path above.'}
+      {step2 ? <a href={`#${step2.path}`}>Go to {step2.label}</a> : 'Use the next screen on the path above.'}
     </span>
   );
 }
@@ -153,7 +154,7 @@ export function FolderScreen({ routes }: { routes: readonly Route[] }) {
 
   return (
     <section className="intake" aria-labelledby="intake-heading">
-      <p className="eyebrow">Step 3 of 6</p>
+      <StepEyebrow routes={routes} path="/intake" />
       {filesMode ? (
         <>
           <h2 id="intake-heading">Pick your files</h2>
@@ -168,7 +169,7 @@ export function FolderScreen({ routes }: { routes: readonly Route[] }) {
         <>
           <h2 id="intake-heading">Choose the folder where your papers are</h2>
           <p>
-            Put your statements, W-2s and W-9s in one folder. Windows will ask you to pick it. Nothing is uploaded
+            Put your bank and card statements in one folder. Windows will ask you to pick it. Nothing is uploaded
             anywhere: the files are read right here on your PC.
           </p>
         </>
@@ -205,7 +206,7 @@ export function FolderScreen({ routes }: { routes: readonly Route[] }) {
       </div>
 
       {!filesMode && !folderChosen && (
-        <p className="intake-note">Reads CSV, OFX and QFX statements, and PDF statements, W-2s and W-9s.</p>
+        <p className="intake-note">Reads CSV, OFX and QFX statements, and PDF statements.</p>
       )}
 
       {papers.length > 0 && (

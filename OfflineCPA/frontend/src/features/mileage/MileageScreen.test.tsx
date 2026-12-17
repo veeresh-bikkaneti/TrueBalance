@@ -77,6 +77,27 @@ describe('MileageScreen', () => {
     expect((post!.body as { purpose: string }).purpose).toBe('Client call');
   });
 
+  it('shows the books tax year, not the computer clock, in the year picker', async () => {
+    const booksYear = new Date().getFullYear() - 3;
+    const calls = install((call) => {
+      if (call.url === '/api/books/settings') {
+        return json({ kinds: [], current: { kind: 'sole-proprietor', taxYear: booksYear } });
+      }
+      if (call.url.startsWith('/api/mileage') && call.method === 'GET') {
+        return json({ ...year, year: booksYear, trips: [], byVehicle: [], totalBusinessMiles: 0, totalMiles: 0 });
+      }
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<MileageScreen />);
+
+    await waitFor(() =>
+      expect((screen.getByLabelText('Year') as HTMLInputElement).value).toBe(String(booksYear)),
+    );
+    // The log itself is read for the books' year too, not for the year on the clock.
+    expect(calls.some((call) => call.url === `/api/mileage?year=${booksYear}`)).toBe(true);
+  });
+
   it('shows the server error when adding a trip without a purpose', async () => {
     install((call) => {
       if (call.url.startsWith('/api/mileage') && call.method === 'GET') return json(year);

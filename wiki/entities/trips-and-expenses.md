@@ -5,13 +5,16 @@ checked:
   OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: ffbc93116d1e5256279fe3b19d1056ea6b2a7270
   OfflineCPA/src/Domain/Entities/MileageLogEntry.cs: fffe77b86e47d16209ff524b36adfb464fe63729
   OfflineCPA/src/Infrastructure/Papers/Kinds/Expense/ExpenseReportKind.cs: 04ed3025a4c9f23206f23dbaa104d38564b0bae6
-  OfflineCPA/src/Application/Expenses/Expenses.cs: 6831d02882d29b28aeec9219f70c8177dda614cf
+  OfflineCPA/src/Application/Expenses/Expenses.cs: 2238933598bf14358165c68e5a5cfe378419f261
   OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 3b71661d9c8665bbb9b00966cbc60d4b48c20fb6
   OfflineCPA/src/Domain/Entities/ExpenseRecord.cs: fd6f483eb5d410cdaa8bba30ca04bea631c10e4f
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 11f4ca53da8d5a677d10510af948697c0831f567
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 4b6f80f79496205dc44e505129a5676086f68a6e
   OfflineCPA/src/Application/Reports/BuildReport.cs: aab0c939e788d61222a0b7d2bd10ba79b44850f2
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 4d9a74a8ce2bfc1e421da4823703cb2666373b77
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 3f5dad34c94b192dbe392a206cc00c155e7ff8cf
+  OfflineCPA/src/Application/Ledger/PostSplitEntry.cs: a713fabe39546ec3a425c96fed6663f24ccf2d9a
+  OfflineCPA/frontend/src/shared/splits.ts: fa11841cde4477a291c3f958eaf7a9e7ef81f74c
+  OfflineCPA/frontend/src/features/expenses/ExpensesScreen.tsx: 0c20c5ae83fa334b4e07d7098932223723a63272
 ---
 
 # Trips and expenses (slice M6)
@@ -48,3 +51,9 @@ A fourth kind is a new folder under `Infrastructure/Papers/Kinds/` plus one line
 ## Audit rows (Release 2)
 
 Creating an expense writes `ExpenseCreated` (13), editing one writes `ExpenseChanged` (14), posting one writes `ExpensePosted` (15), and adding a trip writes `TripCreated` (16); the reports screen labels each of them in the event log (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L18-L21).
+
+## Splits
+
+An expense can be filed under more than one category. Each row carries a split editor and Post is offered only when the lines add up to the expense (repo: OfflineCPA/frontend/src/features/expenses/ExpensesScreen.tsx#L390-L410). The backend posts one entry: one debit line per category and one credit line for the whole amount (repo: OfflineCPA/src/Application/Expenses/Expenses.cs#L185-L209). The entry is built in the ledger namespace (repo: OfflineCPA/src/Application/Ledger/PostSplitEntry.cs#L1-L33), because only ledger namespaces may hold a period or a posting and `LedgerArchitectureTests` rejects the rest. The split maths is shared with the statement sorter (repo: OfflineCPA/frontend/src/shared/splits.ts#L1-L52).
+
+The posted entry keeps the full detail. The expense row keeps its first category only; persisting the per-line split needs a new table and is not built.
