@@ -10,7 +10,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="8.0.10" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="8.0.10" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="9.0.23" />
     <!-- .Core, not the full package: the full one bundles a PLAIN SQLite native that
          would beat the encrypted SQLite3 Multiple Ciphers native from Infrastructure
          (ADR 0006: the plain bundle is not used). -->
