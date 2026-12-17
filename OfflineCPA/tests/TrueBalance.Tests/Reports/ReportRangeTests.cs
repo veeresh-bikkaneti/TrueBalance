@@ -244,7 +244,7 @@ public class ReportRangeTests
             Assert.Equal(110m, ledgerDetail.Rows.Sum(r => decimal.Parse(r[6], CultureInfo.InvariantCulture)));
 
             var tax = (await build.HandleAsync(new ReportQuery(ReportKind.TaxLineSummary, 2026, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31)))).Report;
-            Assert.Equal(Cell(marchPl, "Total expenses"), Assert.Single(tax.Rows, r => r[1] == "Total expenses (deductible share)")[2]);
+            Assert.Equal(Cell(marchPl, "Total expenses"), Assert.Single(tax.Rows, r => r[1] == "Total expenses (tax lines only, deductible share)")[2]);
 
             var miles = (await build.HandleAsync(new ReportQuery(ReportKind.MileageLog, 2026, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31)))).Report;
             Assert.Equal("11.5", Named(miles, 1, "Total business miles")[3]);
@@ -265,13 +265,16 @@ public class ReportRangeTests
             var marchVendor = Assert.Single(form.Rows);
             Assert.Equal("Fake Vendor 1", marchVendor[0]);
             Assert.Equal("30.00", marchVendor[2]);
-            Assert.Equal("Needs a 1099", marchVendor[4]);
+            // A month is not a calendar year, so the 1099 status stays blank rather than judging one month against a yearly limit.
+            Assert.Equal(string.Empty, marchVendor[4]);
             var januaryForm = (await build.HandleAsync(new ReportQuery(ReportKind.Vendor1099Summary, 2026, new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31)))).Report;
             Assert.Equal("10.00", Assert.Single(januaryForm.Rows)[2]);
-            Assert.Equal("Under the limit", Assert.Single(januaryForm.Rows)[4]);
+            Assert.Equal(string.Empty, Assert.Single(januaryForm.Rows)[4]);
             var yearForm = (await build.HandleAsync(new ReportQuery(ReportKind.Vendor1099Summary, 2026))).Report;
             Assert.Equal("Paid in 2026", yearForm.Columns[2]);
             Assert.Equal("40.00", Assert.Single(yearForm.Rows)[2]);
+            // The calendar year judges the whole year at once, not the month picked on screen.
+            Assert.Equal("Needs a 1099", Assert.Single(yearForm.Rows)[4]);
         });
     }
 

@@ -251,14 +251,19 @@ public sealed class BuildReport(
 
         // Meals are recorded at 100% in the ledger; the deductible share is half (IRS Pub 463, Schedule C line 24b).
         var byLine = new Dictionary<string, (decimal Deductible, decimal MealsGross)>();
-        decimal totalIncome = 0m, totalExpenses = 0m;
+        decimal totalIncome = 0m, totalExpenses = 0m, unmappedIncome = 0m, unmappedExpenses = 0m;
         foreach (var account in accounts.Where(a =>
                      a.Type is AccountType.Revenue or AccountType.Expense && balances.ContainsKey(a.Id)))
         {
             var lineId = account.TaxLineId ?? (map is not null && map.AccountLines.TryGetValue(account.Code, out var mapped) ? mapped : null);
-            if (lineId is null) continue;
             var amount = DisplayBalance(account.Type, balances[account.Id]);
             var meals = account is { Type: AccountType.Expense, IsMeals: true };
+            if (lineId is null)
+            {
+                // Kept apart from the tax-line totals so the two numbers never look like the profit and loss.
+                if (account.Type == AccountType.Revenue) unmappedIncome += amount; else unmappedExpenses += amount;
+                continue;
+            }
             var deductible = meals ? Math.Round(amount * MealsDeductibleShare, 2, MidpointRounding.AwayFromZero) : amount;
             if (account.Type == AccountType.Revenue) totalIncome += deductible; else totalExpenses += deductible;
             var previous = byLine.GetValueOrDefault(lineId);
@@ -273,9 +278,13 @@ public sealed class BuildReport(
                 label += $" (meals recorded {Fmt(line.Value.MealsGross)}; only 50% is deductible, IRS Pub 463; preparer to confirm)";
             rows.Add(Row(line.Key, label, Fmt(line.Value.Deductible)));
         }
-        rows.Add(Row(string.Empty, "Total income", Fmt(totalIncome)));
-        rows.Add(Row(string.Empty, "Total expenses (deductible share)", Fmt(totalExpenses)));
-        rows.Add(Row(string.Empty, "Net income", Fmt(totalIncome - totalExpenses)));
+        rows.Add(Row(string.Empty, "Total income (tax lines only)", Fmt(totalIncome)));
+        rows.Add(Row(string.Empty, "Total expenses (tax lines only, deductible share)", Fmt(totalExpenses)));
+        if (unmappedIncome != 0m)
+            rows.Add(Row(string.Empty, "Income not on a tax line", Fmt(unmappedIncome)));
+        if (unmappedExpenses != 0m)
+            rows.Add(Row(string.Empty, "Expenses not on a tax line (not deductible until mapped)", Fmt(unmappedExpenses)));
+        rows.Add(Row(string.Empty, "Net income (tax lines only)", Fmt(totalIncome - totalExpenses)));
         return new ReportData("tax-lines", "Tax-line summary", PeriodLabel(query),
             Cols("Line", "Label", "Amount"), rows);
     }
@@ -426,8 +435,11 @@ public sealed class BuildReport(
         foreach (var id in order)
         {
             var vendor = source[id];
-            rows.Add(Row(vendor.Name, vendor.TaxId, Fmt(paid.GetValueOrDefault(id)), Fmt(card.GetValueOrDefault(id)),
-                Status1099(vendor.Issue1099, limit, counted.GetValueOrDefault(id), card.GetValueOrDefault(id)) ?? string.Empty));
+            // A 1099 is filed for one calendar year against that year's limit, so any other range leaves the status blank.
+            var status = query.IsCalendarYear
+                ? Status1099(vendor.Issue1099, limit, counted.GetValueOrDefault(id), card.GetValueOrDefault(id)) ?? string.Empty
+                : string.Empty;
+            rows.Add(Row(vendor.Name, vendor.TaxId, Fmt(paid.GetValueOrDefault(id)), Fmt(card.GetValueOrDefault(id)), status));
         }
 
         var paidHeader = query.IsCalendarYear ? $"Paid in {query.TaxYear}" : "Paid";

@@ -128,7 +128,7 @@ function isMoneyColumn(name: string): boolean {
 }
 
 function isTotal(row: string[]): boolean {
-  return row.some((cell) => cell === 'Net income' || cell.startsWith('Total') || cell.includes('liabilities and equity'));
+  return row.some((cell) => cell.startsWith('Net income') || cell.startsWith('Total') || cell.includes('liabilities and equity'));
 }
 
 function netIncome(report: ReportData): string | null {
@@ -147,14 +147,15 @@ function monthStatus(periods: PeriodRow[], year: number, month: number): 'Open' 
   return hit.isLocked ? 'Locked' : 'Open';
 }
 
-function pickPeriod(periods: PeriodRow[], year: number): PeriodRow | null {
-  const byStart = (a: PeriodRow, b: PeriodRow) => a.startDate.localeCompare(b.startDate);
-  const inYear = periods.filter((period) => MONTHS.some((_, index) => covers(period, year, index + 1)));
-  const openInYear = inYear.filter((period) => !period.isLocked).sort(byStart);
-  if (openInYear[0]) return openInYear[0];
-  const open = periods.filter((period) => !period.isLocked).sort(byStart);
-  if (open[0]) return open[0];
-  const locked = periods.filter((period) => period.isLocked).sort(byStart);
+function inYear(period: PeriodRow, year: number): boolean {
+  return MONTHS.some((_, index) => covers(period, year, index + 1));
+}
+
+/** The reopen target is the latest locked period inside the displayed year. */
+function pickReopenTarget(periods: PeriodRow[], year: number): PeriodRow | null {
+  const locked = periods
+    .filter((period) => period.isLocked && inYear(period, year))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
   return locked[locked.length - 1] ?? null;
 }
 
@@ -441,15 +442,14 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
     refresh();
   }, [refresh]);
 
-  const focus = pickPeriod(periods, year);
-  const phrase = focus ? `UNLOCK ${focus.name}` : '';
-  const reopenReady = focus !== null && typed.includes(phrase);
+  const reopenTarget = pickReopenTarget(periods, year);
+  const phrase = reopenTarget ? `UNLOCK ${reopenTarget.name}` : '';
+  const reopenReady = reopenTarget !== null && typed.includes(phrase);
 
   const lock = async () => {
-    if (!focus) return;
     setBusy(true);
     try {
-      const result = await api<CloseResult>(`/ledger/years/${focus.startDate.slice(0, 4)}/close`, { method: 'POST' });
+      const result = await api<CloseResult>(`/ledger/years/${year}/close`, { method: 'POST' });
       setNote(`Locked ${result.periodsLocked} periods. ${result.unpostedStagedRows} rows are still waiting. They stay unposted.`);
       setTyped('');
       onError('');
@@ -462,11 +462,11 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
   };
 
   const reopen = async () => {
-    if (!focus || !reopenReady) return;
+    if (!reopenTarget || !reopenReady) return;
     setBusy(true);
     try {
-      await api(`/ledger/periods/${focus.id}/reopen`, { method: 'POST', body: { confirmation: typed } });
-      setNote(`${focus.name} is open again.`);
+      await api(`/ledger/periods/${reopenTarget.id}/reopen`, { method: 'POST', body: { confirmation: typed } });
+      setNote(`${reopenTarget.name} is open again.`);
       setTyped('');
       onError('');
       refresh();
@@ -498,13 +498,13 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
       {note && <p className="reports-ok">{note}</p>}
       {loaded && periods.length === 0 && <p className="reports-note">No periods are in these books yet.</p>}
       <p>
-        <button type="button" className="btn btn-primary" disabled={!focus || focus.isLocked || busy} onClick={() => void lock()}>
-          {focus ? `Lock ${focus.name}` : 'Lock'}
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void lock()}>
+          Lock calendar year {year}
         </button>
       </p>
-      {focus && (
+      {reopenTarget && (
         <div className="reports-block">
-          <h3>Reopen {focus.name}</h3>
+          <h3>Reopen {reopenTarget.name}</h3>
           <p className="reports-lede">Reopen asks the owner to type UNLOCK plus the period name. For this month that is {phrase}.</p>
           <label className="reports-field">
             Type {phrase}

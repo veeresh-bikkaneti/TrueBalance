@@ -68,18 +68,16 @@ describe('ReportsScreen', () => {
     );
   });
 
-  it('names the open period on the lock button', async () => {
+  it('locks the displayed year and reopens only a locked period inside it', async () => {
     install((call) => {
       if (call.url.includes('/api/books/settings')) return settings();
       if (call.url.includes('format=json')) return emptyReport();
       if (call.url.includes('/api/ledger/periods')) {
-        return json([{
-          id: 'p1',
-          name: 'March 2027',
-          startDate: '2027-03-01',
-          endDate: '2027-03-31',
-          isLocked: false,
-        }]);
+        return json([
+          { id: 'p2025', name: 'December 2025', startDate: '2025-12-01', endDate: '2025-12-31', isLocked: true },
+          { id: 'p1', name: 'January 2026', startDate: '2026-01-01', endDate: '2026-01-31', isLocked: true },
+          { id: 'p2', name: 'February 2026', startDate: '2026-02-01', endDate: '2026-02-28', isLocked: false },
+        ]);
       }
       return json({ error: 'nope' }, 400);
     });
@@ -88,10 +86,11 @@ describe('ReportsScreen', () => {
     await screen.findByText('No rows in this range.');
     fireEvent.click(screen.getByRole('tab', { name: 'Close the year' }));
 
-    expect(await screen.findByRole('button', { name: 'Lock March 2027' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Lock calendar year 2026' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Reopen January 2026' })).toBeTruthy();
     const reopen = screen.getByRole('button', { name: 'Reopen' }) as HTMLButtonElement;
     expect(reopen.disabled).toBe(true);
-    fireEvent.change(screen.getByPlaceholderText('UNLOCK March 2027'), { target: { value: 'UNLOCK March 2027' } });
+    fireEvent.change(screen.getByPlaceholderText('UNLOCK January 2026'), { target: { value: 'UNLOCK January 2026' } });
     expect(reopen.disabled).toBe(false);
   });
 

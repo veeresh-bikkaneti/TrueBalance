@@ -31,10 +31,12 @@ public class CpaPacketReviewTests
         var revenue = new Account { Code = "4000", Name = "Fake Revenue", Type = AccountType.Revenue, TaxLineId = "SCHC-1" };
         var meals = new Account { Code = "6000", Name = "Fake Meals", Type = AccountType.Expense, TaxLineId = "SCHC-24B", IsMeals = true };
         var supplies = new Account { Code = "6100", Name = "Fake Supplies", Type = AccountType.Expense, TaxLineId = "SCHC-22" };
-        var store = StoreWith(period, new[] { checking, revenue, meals, supplies });
+        var unmapped = new Account { Code = "6200", Name = "Fake Other", Type = AccountType.Expense };
+        var store = StoreWith(period, new[] { checking, revenue, meals, supplies, unmapped });
         await PostAsync(store, period, (checking.Id, 1000m), (revenue.Id, -1000m));
         await PostAsync(store, period, (meals.Id, 101m), (checking.Id, -101m));
         await PostAsync(store, period, (supplies.Id, 40m), (checking.Id, -40m));
+        await PostAsync(store, period, (unmapped.Id, 15m), (checking.Id, -15m));
         var maps = new RecordingTaxMaps();
 
         var tax = (await UseCase(store, maps).HandleAsync(new ReportQuery(ReportKind.TaxLineSummary, Year))).Report;
@@ -44,9 +46,12 @@ public class CpaPacketReviewTests
         Assert.Contains("101.00", line[1]);
         Assert.Contains("50%", line[1]);
         Assert.Equal("40.00", Assert.Single(tax.Rows, r => r[0] == "SCHC-22")[2]);
-        Assert.Equal("1000.00", Assert.Single(tax.Rows, r => r[1] == "Total income")[2]);
-        Assert.Equal("90.50", Assert.Single(tax.Rows, r => r[1] == "Total expenses (deductible share)")[2]);
-        Assert.Equal("909.50", Assert.Single(tax.Rows, r => r[1] == "Net income")[2]);
+        Assert.Equal("1000.00", Assert.Single(tax.Rows, r => r[1] == "Total income (tax lines only)")[2]);
+        Assert.Equal("90.50", Assert.Single(tax.Rows, r => r[1] == "Total expenses (tax lines only, deductible share)")[2]);
+        Assert.Equal("909.50", Assert.Single(tax.Rows, r => r[1] == "Net income (tax lines only)")[2]);
+        // An account with no tax line is named apart, so the totals never pass for the profit and loss.
+        Assert.Equal("15.00", Assert.Single(tax.Rows, r => r[1] == "Expenses not on a tax line (not deductible until mapped)")[2]);
+        Assert.DoesNotContain(tax.Rows, r => r[1] == "Income not on a tax line");
         Assert.Equal(Year, maps.LastYear);
     }
 
@@ -97,6 +102,8 @@ public class CpaPacketReviewTests
         var log = await ReadAsync(archive, "event-log.csv");
 
         Assert.Contains("- Fake Period 2026: locked", readme);
+        // The label and the date range are on the .xlsx and the screen; the .csv stays a plain table.
+        Assert.Contains("Each .xlsx carries the title, the date range and the basis label; each .csv is the table only.", readme);
         Assert.Equal(1, readme.Split("not reconciled", StringSplitOptions.None).Length - 1);
         Assert.Contains("Date,Action,Details", log);
         Assert.Contains("PeriodLocked", log);

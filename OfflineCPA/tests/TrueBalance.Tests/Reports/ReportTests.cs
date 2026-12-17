@@ -109,9 +109,12 @@ public class ReportTests
         var tax = await useCase.HandleAsync(new ReportQuery(ReportKind.TaxLineSummary, Year));
         var pl = await useCase.HandleAsync(new ReportQuery(ReportKind.ProfitAndLoss, Year));
 
-        var taxTotal = Assert.Single(tax.Report.Rows, r => r[1] == "Total expenses (deductible share)")[2];
+        var taxTotal = Assert.Single(tax.Report.Rows, r => r[1] == "Total expenses (tax lines only, deductible share)")[2];
         var expenseTotal = Assert.Single(pl.Report.Rows, r => r[2] == "Total expenses")[3];
         Assert.Equal(expenseTotal, taxTotal);
+        // A revenue account with no tax line is named apart, so the tax-line totals never pass for the profit and loss.
+        Assert.Equal("0.00", Assert.Single(tax.Report.Rows, r => r[1] == "Total income (tax lines only)")[2]);
+        Assert.Equal("500.00", Assert.Single(tax.Report.Rows, r => r[1] == "Income not on a tax line")[2]);
         Assert.Contains(tax.Report.Rows, r => r[0] == "1120S-20" && r[1].Contains("Line 20"));
     }
 

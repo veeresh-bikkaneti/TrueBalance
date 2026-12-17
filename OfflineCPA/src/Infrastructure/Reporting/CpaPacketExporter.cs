@@ -61,7 +61,7 @@ public sealed class CpaPacketExporter(BuildReport buildReport, IReportExporter f
             }
 
             readme.AppendLine();
-            readme.AppendLine($"Recordkeeping basis: {basis ?? "cash"}. This label is stated on every report; it does not change any number.");
+            readme.AppendLine($"Recordkeeping basis: {basis ?? "cash"}. Each .xlsx carries the title, the date range and the basis label; each .csv is the table only. The label does not change any number.");
 
             if (warnings.Count > 0)
             {
