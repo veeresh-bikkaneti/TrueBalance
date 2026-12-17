@@ -38,6 +38,7 @@
     <Compile Include="..\..\src\Desktop\Core\AppFolders.cs" Link="Desktop\Core\AppFolders.cs" />
     <Compile Include="..\..\src\Desktop\Core\AppArgs.cs" Link="Desktop\Core\AppArgs.cs" />
     <Compile Include="..\..\src\Desktop\Core\SingleInstanceGate.cs" Link="Desktop\Core\SingleInstanceGate.cs" />
+    <Compile Include="..\..\src\Desktop\Core\SelfTestChecks.cs" Link="Desktop\Core\SelfTestChecks.cs" />
   </ItemGroup>
 
 

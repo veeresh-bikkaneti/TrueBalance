@@ -1,19 +1,16 @@
 using System.Net;
-using System.Text.RegularExpressions;
 using Backend.Security;
 
 namespace TrueBalance.Desktop;
 
 /// <summary>
 /// TrueBalance.exe --self-test: starts the local server with no window and a temporary
-/// data folder, checks the front door (the token meta and the security headers), calls
-/// the vault status with the token and without it, cleans up, and exits 0 or 1.
+/// data folder, checks that the screens come from inside the exe, calls the vault status
+/// with the token and without it, runs the setup-to-export flow on fake data, cleans up,
+/// and exits 0 or 1. The checks themselves are in SelfTestChecks.
 /// </summary>
-internal static partial class SelfTestRunner
+internal static class SelfTestRunner
 {
-    [GeneratedRegex("""<meta name="tb-token" content="(?<token>[^"]+)""")]
-    private static partial Regex TokenMeta();
-
     public static async Task<int> RunAsync()
     {
         var tempFolder = AppFolders.SelfTestFolder(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
@@ -31,23 +28,7 @@ internal static partial class SelfTestRunner
                 Timeout = TimeSpan.FromSeconds(30),
             };
 
-            using var page = await http.GetAsync("/");
-            page.EnsureSuccessStatusCode();
-
-            foreach (var header in new[] { "Content-Security-Policy", "X-Content-Type-Options", "Referrer-Policy" })
-            {
-                if (!page.Headers.Contains(header))
-                {
-                    throw new InvalidOperationException($"The page is missing the {header} header.");
-                }
-            }
-
-            var html = await page.Content.ReadAsStringAsync();
-            var token = TokenMeta().Match(html).Groups["token"].Value;
-            if (token.Length == 0)
-            {
-                throw new InvalidOperationException("The page does not carry the launch token.");
-            }
+            var token = await SelfTestChecks.CheckScreensAsync(http);
 
             using var withToken = await http.SendAsync(Get("/api/vault/status", token));
             if (withToken.StatusCode != HttpStatusCode.OK)
@@ -60,6 +41,8 @@ internal static partial class SelfTestRunner
             {
                 throw new InvalidOperationException($"The vault status without the token returned {withoutToken.StatusCode}.");
             }
+
+            await SelfTestChecks.RunFlowAsync(http, token, () => host.AddPeriodAsync(2026), Console.WriteLine);
 
             Console.WriteLine("Self-test passed.");
             return 0;

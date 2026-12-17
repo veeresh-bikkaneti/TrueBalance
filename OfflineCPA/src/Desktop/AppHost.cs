@@ -1,6 +1,8 @@
 using Application.Interfaces;
 using Backend.Hosting;
 using Backend.Security;
+using Domain.Entities;
+using Infrastructure.Data;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
@@ -45,6 +47,18 @@ public sealed class AppHost : IAsyncDisposable
         {
             return Task.FromResult(false);
         }
+    }
+
+    /// <summary>
+    /// For --self-test only: adds a calendar-year period, because no route creates one yet
+    /// (backlog TD-013). Needs the books unlocked.
+    /// </summary>
+    public async Task AddPeriodAsync(int year)
+    {
+        using var scope = _app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<OfflineCPADbContext>();
+        db.Periods.Add(Period.Create($"Self-test {year}", new DateOnly(year, 1, 1), new DateOnly(year, 12, 31)));
+        await db.SaveChangesAsync();
     }
 
     public static async Task<AppHost> StartAsync(
