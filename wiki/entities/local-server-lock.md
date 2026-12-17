@@ -1,6 +1,6 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: d90a23c85385506a0fa13fe887134d412a9858fd
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 62a000e295980794e07c656af416cca579079f69
   OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs: 69a9a580a08baf7aec2591a4022c2edc420f1c46
   OfflineCPA/src/Backend/Security/LaunchToken.cs: 4b321fb3e9fca2c1104820546941ed8d470b128e
   OfflineCPA/src/Backend/Security/LaunchPage.cs: 6fa27a0f8a10eedb62c148690f1a5d44442a6732

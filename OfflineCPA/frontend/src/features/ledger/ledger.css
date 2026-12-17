@@ -1,0 +1,128 @@
+/* Ledger screen. Colors come only from the theme tokens. */
+.ledger { display: grid; gap: 14px; }
+.ledger p { margin: 0; }
+.ledger-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.ledger-tab {
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink2);
+  cursor: pointer;
+}
+.ledger-tab[aria-selected="true"] {
+  background: var(--accentSoft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.ledger h2 { font-size: 1.45rem; }
+.ledger-lede { color: var(--ink2); max-width: 68ch; }
+.ledger-note { color: var(--muted); font-size: 0.85rem; }
+.ledger-tick { display: flex; align-items: center; gap: 8px; width: max-content; font-weight: 500; }
+.ledger-tick input { width: 16px; height: 16px; accent-color: var(--accent); }
+.ledger-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-panel); }
+.ledger-table { width: 100%; border-collapse: collapse; }
+.ledger-table th, .ledger-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.ledger-table th {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 500;
+}
+.ledger-table td.num, .ledger-table th.num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ledger-table tr.group td { font-weight: 600; background: var(--surface2); }
+.ledger-table tr.total td { font-weight: 600; }
+.ledger-banner {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: var(--r-btn);
+  background: var(--okSoft);
+  color: var(--ink);
+}
+.ledger-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface2);
+  color: var(--ink2);
+}
+.ledger-pill.info { background: var(--accentSoft); color: var(--accent); }
+.ledger-pill.ok { background: var(--okSoft); color: var(--ok); }
+.ledger-pill.warn { background: var(--warnSoft); color: var(--warn); }
+.ledger-fields { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.ledger-field { display: grid; gap: 4px; font-weight: 600; min-width: 10rem; }
+.ledger-field input, .ledger-field select, .ledger-field textarea, .ledger-table input, .ledger-table select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--lineStrong);
+  border-radius: var(--r-btn);
+  padding: 7px 10px;
+}
+.ledger-field textarea { min-height: 4.5rem; font-weight: 400; }
+.ledger-table input { width: 100%; min-width: 5.5rem; }
+.ledger-switch { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.ledger-switch button[aria-current="page"] { border-color: var(--accent); color: var(--accent); }
+.ledger-callout {
+  padding: 10px 12px;
+  border-radius: var(--r-btn);
+  background: var(--surface2);
+  border: 1px solid var(--line);
+}
+.ledger-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.ledger-flag {
+  padding: 10px 12px;
+  border-radius: var(--r-btn);
+}
+.ledger-flag.warn { background: var(--warnSoft); color: var(--warn); }
+.ledger-flag.bad { background: var(--badSoft); color: var(--bad); }
+.ledger [role="alert"] { color: var(--bad); }
+.btn-sm { padding: 6px 11px; font-size: 0.82rem; }
+/* Opening balances: the two tables stack, each full width, so every column stays visible. */
+.ledger-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.ledger-stack .ledger-table { width: 100%; }
+.ledger-box {
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  display: grid;
+  gap: 12px;
+}
+.ledger-box header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.ledger-box header h3 { font-size: 0.95rem; }
+.ledger-box .ledger-pad { padding: 14px; display: grid; gap: 12px; }

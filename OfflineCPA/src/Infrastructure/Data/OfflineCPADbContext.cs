@@ -84,6 +84,7 @@ public class OfflineCPADbContext : DbContext
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Memo).IsRequired().HasMaxLength(500);
+            entity.Property(e => e.Reference).HasMaxLength(100);
 
             entity.HasOne<Period>()
                 .WithMany()

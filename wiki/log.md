@@ -37,3 +37,6 @@ Parse recent entries with: `grep "^## \[" wiki/log.md | tail -5`
 
 ## [2026-11-28] update | Self-registering endpoint modules (S0.1)
 - Route groups implement `IEndpointModule` and are found by the host; the books, transactions and export routes moved out of `Program.cs`, and `wiki_lint.py --refresh` rewrites stale `checked:` hashes.
+
+## [2026-12-14] update | Opening balances, payroll template, tax lines (PR 89)
+- Opening balances keep the typed sign and load from the live entry; payroll resolves per chart; account 5630 has no 1120-S line until a source names one.

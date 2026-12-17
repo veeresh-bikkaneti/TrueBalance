@@ -17,7 +17,7 @@ public static class LedgerEndpoints
             try
             {
                 var lines = request.Lines.Select(l => new DraftPostingLine(l.AccountId, l.Amount, l.Memo)).ToList();
-                var id = await useCase.HandleAsync(new CreateDraftEntryCommand(request.Date, request.Memo ?? string.Empty, request.PeriodId, lines, LocalUserId), ct);
+                var id = await useCase.HandleAsync(new CreateDraftEntryCommand(request.Date, request.Memo ?? string.Empty, request.PeriodId, lines, LocalUserId, request.Reference), ct);
                 return Results.Ok(new { id });
             }
             catch (LedgerRuleException ex) { return Results.BadRequest(new { error = masker.Mask(ex.Message) }); }
@@ -75,6 +75,28 @@ public static class LedgerEndpoints
             catch (LedgerRuleException ex) { return Results.BadRequest(new { error = masker.Mask(ex.Message) }); }
         })
         .WithName("GetChartAccounts")
+        .WithOpenApi();
+
+        app.MapGet("/api/ledger/accounts/{accountId:guid}/register", async (
+            Guid accountId, DateOnly? from, DateOnly? to, ILedgerStore store, CancellationToken ct) =>
+        {
+            var register = await new GetAccountRegister(store).HandleAsync(accountId, from, to, ct);
+            return register is null
+                ? Results.NotFound(new { error = "That account is not in the chart." })
+                : Results.Ok(register);
+        })
+        .WithName("GetAccountRegister")
+        .WithOpenApi();
+
+        app.MapGet("/api/ledger/entries/search", async (
+            DateOnly? from, DateOnly? to, decimal? amount, string? memo, string? reference, string? text, Guid? accountId,
+            ILedgerStore store, CancellationToken ct) =>
+        {
+            var hits = await new SearchJournalEntries(store).HandleAsync(
+                new JournalSearch(from, to, amount, memo, reference, text, accountId), ct);
+            return Results.Ok(hits);
+        })
+        .WithName("SearchLedgerEntries")
         .WithOpenApi();
     }
 }

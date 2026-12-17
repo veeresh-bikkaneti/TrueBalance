@@ -243,6 +243,10 @@ namespace Infrastructure.Migrations
                     b.Property<DateTime?>("PostedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Reference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<Guid?>("ReversedByEntryId")
                         .HasColumnType("uuid");
 

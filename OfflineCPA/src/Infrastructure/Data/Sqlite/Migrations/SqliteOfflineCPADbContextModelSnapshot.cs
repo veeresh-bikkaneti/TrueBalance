@@ -238,6 +238,10 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.Property<DateTime?>("PostedAtUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Reference")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid?>("ReversedByEntryId")
                         .HasColumnType("TEXT");
 

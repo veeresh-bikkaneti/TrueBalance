@@ -44,8 +44,10 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
         if (command.CategoryAccountId is { } accountId)
         {
             var accounts = await ledger.GetAccountsAsync(ct);
-            if (!accounts.Any(a => a.Id == accountId))
-                throw new LedgerRuleException("That account is not in your chart.");
+            var category = accounts.FirstOrDefault(a => a.Id == accountId)
+                ?? throw new LedgerRuleException("That account is not in your chart.");
+            if (category.Type != Domain.Enums.AccountType.Expense)
+                throw new LedgerRuleException("An expense can only be filed under an expense account. Pick one from the expense list.");
             expense.SetCategory(accountId);
         }
         if (command.Purpose is not null)
@@ -71,6 +73,12 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
             if (account.Type != required)
                 throw new LedgerRuleException($"That account is not a {required.ToString().ToLowerInvariant()} account, which is what this expense needs.");
             expense.SetCreditAccount(creditAccountId);
+            if (expense.PaidWith == PaidWith.BusinessCard)
+            {
+                // The first match ran before the card was known; it may sit on the other card.
+                expense.DetachEntry();
+                if (expense.MatchedStagedRowId is null) await MatchCardLineAsync(expense, ct);
+            }
         }
 
         if (expense.Status == ExpenseStatus.ReadyToPost && expense.CategoryAccountId is null)
@@ -88,7 +96,7 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
             ? throw new LedgerRuleException("Choose how to record this personal-card expense first: pay me back later, or count it as money I put in.")
             : expense.PersonalCardChoice == PersonalCardChoice.PayMeBackLater ? AccountType.Liability : AccountType.Equity,
         PaidWith.NotKnown => throw new LedgerRuleException("Pick how this was paid first."),
-        _ => throw new LedgerRuleException("This was paid with the business card; it attaches to the statement line, so there is no account to pick.")
+        _ => AccountType.Liability
     };
 
     /// <summary>Picking business card runs the no-double-count match right then; a match attaches the expense to that line.</summary>
@@ -102,6 +110,11 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
         var others = (await expenses.ListAsync(ct)).Where(e => e.Id != expense.Id).ToList();
         var claimedRows = others.Where(e => e.MatchedStagedRowId is not null).Select(e => e.MatchedStagedRowId!.Value).ToHashSet();
         var claimedEntries = others.Where(e => e.MatchedEntryId is not null).Select(e => e.MatchedEntryId!.Value).ToHashSet();
+        if (expense.CreditAccountId is { } card)
+        {
+            var onCard = ledgerLines.Where(l => l.AccountId == card).Select(l => l.EntryId).ToHashSet();
+            ledgerLines = ledgerLines.Where(l => onCard.Contains(l.EntryId)).ToList();
+        }
 
         var row = ExpenseMatcher.MatchStagedRow(PaidWith.BusinessCard, expense.Amount, expense.Date, expense.PaidTo, stagedRows, claimedRows);
         if (row is not null) expense.AttachToStagedRow(row.Id);
@@ -185,7 +198,7 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
     /// The credit side of the entry is the account the person picked on the Expenses screen —
     /// never chosen by name, by order or by type alone. The picked account is looked up again at
     /// posting: it is refused if it is missing, inactive or not the type this expense needs.
-    /// A business-card expense has no credit account of its own: it waits for the statement line.
+    /// A business-card expense never posts from here: its card account only says which statement line it waits for.
     /// </summary>
     private async Task<Guid> CreditAccountForAsync(ExpenseRecord expense, CancellationToken ct)
     {

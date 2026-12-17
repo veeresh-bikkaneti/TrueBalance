@@ -38,6 +38,21 @@ public class Period
         return new Period { Name = name.Trim(), StartDate = startDate, EndDate = endDate };
     }
 
+    /// <summary>
+    /// The open calendar month that covers the date. The id comes from the year and month, so two
+    /// writers that create the same month collide on the key instead of storing it twice.
+    /// </summary>
+    public static Period ForMonth(DateOnly date)
+    {
+        var start = new DateOnly(date.Year, date.Month, 1);
+        var period = Create(
+            start.ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture),
+            start,
+            start.AddMonths(1).AddDays(-1));
+        period.Id = new Guid(date.Year, (short)date.Month, 0, 0x54, 0x42, 0x2d, 0x6d, 0x6f, 0x6e, 0x74, 0x68);
+        return period;
+    }
+
     /// <summary>True when the date falls within the period, bounds inclusive.</summary>
     public bool Contains(DateOnly date) => date >= StartDate && date <= EndDate;
 

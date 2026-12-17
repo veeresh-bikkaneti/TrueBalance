@@ -16,7 +16,7 @@ checked:
   OfflineCPA/src/Application/Backups/OpenRestore.cs: b4fcee1f651622af78c11466ecf401555c12da7c
   OfflineCPA/src/Application/Backups/ConfirmRestore.cs: 04803a0dbd53047dd91fd1261ab840446aeb9852
   OfflineCPA/src/Infrastructure/Backups/DataFolderSwap.cs: 23d7795342740b4509f587086be8bfd4bfcabb39
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 54411f2b1364f9a97f32930825c7ce341e56d25d
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 62a000e295980794e07c656af416cca579079f69
   OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 2d2c75aa591dc109bda4e7f47f370f7bc4321bca
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 005eeeec0017c469a6c5fd67c62c60485db50d15
   OfflineCPA/src/Application/Interfaces/IPiiMasker.cs: cac5e10811120e7f056f265fd5a71028b64d6f20
@@ -34,7 +34,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreFix2Tests.cs: f020cbbb2daf6a34ea74db4e5a6287cd2194108a
   OfflineCPA/frontend/src/features/settings/BackupsTab.tsx: 446f599e495306d40e1a06c14114091ec5fdae35
   OfflineCPA/frontend/src/features/settings/RestoreFlow.tsx: 8cddd87d66b4a14b9c4cc5981e23712dbe08ea69
-  OfflineCPA/frontend/src/features/home/Home.tsx: cad80cbc23f8bc591b35ca6015c77cad261fcf4d
+  OfflineCPA/frontend/src/features/home/Home.tsx: cbcb39aaf351a88743f9a877d5cc993a43b0d8c8
 ---
 # Backups
 

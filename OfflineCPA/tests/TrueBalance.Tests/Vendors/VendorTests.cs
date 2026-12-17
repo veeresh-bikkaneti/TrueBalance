@@ -128,7 +128,8 @@ public sealed class VendorTests : IDisposable
         var options = new DbContextOptionsBuilder<SqliteOfflineCPADbContext>().UseSqlite($"Data Source={DbPath}").Options;
         var db = new SqliteOfflineCPADbContext(options);
         var migrations = db.Database.GetMigrations().ToList();
-        Assert.Contains("BackupSettings", migrations[^1], StringComparison.Ordinal);
+        // Later migrations sit after the backup one. The chain still has to include it.
+        Assert.Contains(migrations, id => id.Contains("BackupSettings", StringComparison.Ordinal));
         await db.Database.MigrateAsync();
         return db;
     }
