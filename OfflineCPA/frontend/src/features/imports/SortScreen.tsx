@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react';
 import type { Route } from '../../shared/route';
 import {
+  fromCents,
+  leftToSplitCents,
+  money,
+  parseCents,
+  splitsAddUp,
+  toCents,
+  type SplitDraft,
+} from '../../shared/splits';
+import {
   discardBatch,
   errorText,
   importBatch,
@@ -22,12 +31,6 @@ import {
 import { listVendorRefs, vendorMatchesPayee, type VendorRef } from '../../shared/vendors';
 
 import './imports.css';
-
-/** One line of a split: the category and the amount as typed. */
-interface SplitDraft {
-  categoryAccountId: string;
-  amount: string;
-}
 
 type BatchState = 'queued' | 'staged' | 'failed';
 type RowState = 'pending' | 'duplicate' | 'posted' | 'discarded' | 'other';
@@ -62,24 +65,6 @@ function extLabel(extension: string): string {
 
 function isCsv(extension: string): boolean {
   return extension.toLowerCase() === '.csv' || extension.toLowerCase() === 'csv';
-}
-
-/** Dollars typed by a person, as whole cents. Null unless it is a plain amount with at most two decimals. */
-function parseCents(text: string): number | null {
-  const trimmed = text.trim();
-  return /^\d+(\.\d{1,2})?$/.test(trimmed) ? Math.round(Number(trimmed) * 100) : null;
-}
-
-function toCents(value: number): number {
-  return Math.round(value * 100);
-}
-
-function fromCents(cents: number): number {
-  return cents / 100;
-}
-
-function money(value: number): string {
-  return (value < 0 ? '-' : '') + Math.abs(value).toFixed(2);
 }
 
 function Problem({ message, routes }: { message: string; routes: readonly Route[] }) {
@@ -600,12 +585,9 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
               const needsReview = row.isExperimental || row.balanceCheckFailed;
               const category = categories[row.id] ?? '';
               const lines = splits[row.id];
-              const leftCents = lines
-                ? toCents(Math.abs(Number(row.amount))) - lines.reduce((sum, line) => sum + (parseCents(line.amount) ?? 0), 0)
-                : 0;
-              const splitReady = lines
-                ? leftCents === 0 && lines.every((line) => line.categoryAccountId !== '' && (parseCents(line.amount) ?? 0) > 0)
-                : false;
+              const splitTotalCents = toCents(Math.abs(Number(row.amount)));
+              const leftCents = lines ? leftToSplitCents(splitTotalCents, lines) : 0;
+              const splitReady = lines ? splitsAddUp(splitTotalCents, lines) : false;
               const other = item.pairRowId ? (rows ?? []).find((candidate) => candidate.row.id === item.pairRowId)?.row : undefined;
               const blocked = lines
                 ? !splitReady || (duplicate && !anyway[row.id]) || (needsReview && !reviewed[row.id])
