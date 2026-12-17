@@ -311,7 +311,7 @@ public sealed class DesktopLog
 /// <summary>The one crash dialog. Callers wire the process events.</summary>
 public static class CrashReport
 {
-    public const string DialogText = "TrueBalance hit a problem and closed. Your books are safe.";
+    public const string DialogText = "TrueBalance hit a problem. Your books file was not changed by this message. Details are in the log in your TrueBalance folder.";
 
     public static void Report(Exception? exception, Action<string> showDialog, Action<string, Exception?> logLine)
     {

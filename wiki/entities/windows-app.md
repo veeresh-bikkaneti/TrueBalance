@@ -4,15 +4,15 @@ checked:
   OfflineCPA/frontend/src/shared/api.ts: 69a8d45d86ff16b75213b9ccf29026ed94ec90a5
   OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs: 69a9a580a08baf7aec2591a4022c2edc420f1c46
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
-  OfflineCPA/src/Desktop/Core/AppArgs.cs: ace8503d7ed2860ef12638a3194ca6034b701749
+  OfflineCPA/src/Desktop/Core/AppArgs.cs: 4a9e760f08cc09f4f4baff6e684d015158ad4113
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
-  docs/trust.md: 9debf2efe765fe2d7b20761c7c6dabdf2fcdb74f
+  docs/trust.md: fe9ca155cb5a20dfd9a68d9f9f7c324545136ad5
   OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
   OfflineCPA/src/Desktop/SelfTestRunner.cs: 86acdc371fdc7ff4f7f5285b94352f3d50dd02aa
   OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: a108251ef27a672e8d1a37b240027dcd3a884d8b
   OfflineCPA/src/Desktop/AppHost.cs: 43830c8213b9bec06df240e7dee025ede8798d34
-  .github/workflows/ci.yml: 14363a700af595a6d824c66b99641f810e8dda59
-  .github/workflows/release.yml: ed80bedc7b5fb60bb162f08b97c870cc0c0c3741
+  .github/workflows/ci.yml: 18dd49b40d5651656a1b00d83a3323cec16985c2
+  .github/workflows/release.yml: 5ee03cc5c5748d2c956e3fadc3a81ef5b0ffe678
   OfflineCPA/src/Backend/Security/LaunchToken.cs: 4b321fb3e9fca2c1104820546941ed8d470b128e
   OfflineCPA/src/Desktop/Desktop.csproj: a920a82efc5f0f4979c74375f61652c1913d0087
   .agent/scripts/check_release_workflow.py: fc4f3ca0531cf42719a7636a34f44fa965bfc45d

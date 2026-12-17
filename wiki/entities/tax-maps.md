@@ -1,14 +1,9 @@
 ---
 checked:
-  docs/tax-facts.md: 26b04551bc7240ed01b0fa54cc4f9f063c9f170c
-  OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: c69366b8fc91f6a62ecd2756661e13b9c9efa988
-  OfflineCPA/src/Infrastructure/TaxMaps/JsonTaxMapCatalog.cs: ea03a70c1e7b9bdc0d4bb5769d09ba88c2c3d0ed
-  OfflineCPA/src/Infrastructure/TaxMaps/TaxMapValidator.cs: 7450f184bae0286fba30d0860b155721c8875f4b
-  OfflineCPA/src/Application/Charts/GetActiveTaxMap.cs: 30a4827bbe9cbbd4ca07f15b84e9ced489c34109
-  OfflineCPA/src/Domain/Entities/MileageLogEntry.cs: fffe77b86e47d16209ff524b36adfb464fe63729
   tax-maps/1120s-2026.json: 8a8855d172d9e4d1fd2254417d7200cc035a3ac8
   tax-maps/schedule-c-2026.json: d8389472b97aa71e5e2abd685a09db9745feb0a2
   tax-maps/years/2026.json: d40653e44de6195f6189ef1d0ea496ab26c34e7b
+  docs/tax-facts.md: 26b04551bc7240ed01b0fa54cc4f9f063c9f170c
   OfflineCPA/src/Infrastructure/TaxMaps/JsonTaxMapCatalog.cs: ea03a70c1e7b9bdc0d4bb5769d09ba88c2c3d0ed
   OfflineCPA/src/Application/Charts/GetActiveTaxMap.cs: 30a4827bbe9cbbd4ca07f15b84e9ced489c34109
   OfflineCPA/src/Infrastructure/TaxMaps/TaxMapValidator.cs: 7450f184bae0286fba30d0860b155721c8875f4b
@@ -16,7 +11,7 @@ checked:
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: 69269cacf929fa4f1bd5d22715738dcd55d2073f
   OfflineCPA/src/Infrastructure/Services/ServicesModule.cs: 410217432b6871b0d41edb2b43e9a2b63aa5d98f
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
-  .github/workflows/ci.yml: 14363a700af595a6d824c66b99641f810e8dda59
+  .github/workflows/ci.yml: 18dd49b40d5651656a1b00d83a3323cec16985c2
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   OfflineCPA/src/Backend/Dockerfile: 4291a2bdceb5a78cc6b42bf0379ff01ab31da483
 ---

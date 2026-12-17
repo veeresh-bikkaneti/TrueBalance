@@ -24,7 +24,7 @@ The first release is one Windows app. Your books stay on your PC, in one folder 
 
 ### The Windows app (end users)
 
-Download `TrueBalance.exe` from the CI artifact for now: on GitHub, open the run of the "Windows" job on the pull request (Actions tab), scroll to the job summary, and take the `TrueBalance.exe` artifact. The exe is not signed, so Windows shows a SmartScreen warning on first run; check the download against the SHA-256 printed in the job summary before running it. [docs/trust.md](docs/trust.md) walks through both, step by step.
+Download `TrueBalance.exe` and `SHA256SUMS` from the [Releases page](https://github.com/veeresh-bikkaneti/TrueBalance/releases) (a release only appears there once the owner publishes it). The exe is not signed, so Windows shows a SmartScreen warning on first run: check the download against `SHA256SUMS` first, then choose "More info" and "Run anyway". [docs/trust.md](docs/trust.md) walks through both, step by step.
 
 ### Older prototype (not the shipping path)
 

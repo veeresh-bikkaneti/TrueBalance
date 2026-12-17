@@ -14,7 +14,6 @@ First Windows release. TrueBalance is recordkeeping support only, not tax or leg
 - Encrypted books file, locked with a passphrase, with a recovery code for a forgotten passphrase.
 - Bank and card statement import, with a review step before anything is posted.
 - Paper inbox, trip logs, expense reports and receipts.
-- Ledger reports and the CPA packet export.
 - 1099 vendor summary.
 - Encrypted backup and restore.
 

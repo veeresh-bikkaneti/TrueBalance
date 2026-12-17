@@ -192,7 +192,7 @@ public sealed class DesktopStoreTests : IDisposable
 
         var written = File.ReadAllText(Path.Combine(folder, "desktop.log"));
         Assert.Equal(CrashReport.DialogText, dialog);
-        Assert.Equal("TrueBalance hit a problem and closed. Your books are safe.", dialog);
+        Assert.Equal("TrueBalance hit a problem. Your books file was not changed by this message. Details are in the log in your TrueBalance folder.", dialog);
         Assert.DoesNotContain(FakePii.SsnFormatted, written);
         Assert.Contains("SSN", written);
     }
