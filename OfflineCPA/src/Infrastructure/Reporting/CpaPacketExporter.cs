@@ -48,6 +48,7 @@ public sealed class CpaPacketExporter(BuildReport buildReport, IReportExporter f
             readme.AppendLine("Files:");
 
             var warnings = new List<string>();
+            string? basis = null;
             foreach (var kind in PacketReports)
             {
                 var result = await buildReport.HandleAsync(new ReportQuery(kind, taxYear), cancellationToken);
@@ -56,7 +57,11 @@ public sealed class CpaPacketExporter(BuildReport buildReport, IReportExporter f
                 await WriteEntryAsync(archive, $"{name}.xlsx", await files.ExportXlsxAsync(result.Report, cancellationToken), cancellationToken);
                 readme.AppendLine($"- {name}.csv and {name}.xlsx: {result.Report.Title}");
                 warnings.AddRange(result.Warnings);
+                basis ??= result.Basis;
             }
+
+            readme.AppendLine();
+            readme.AppendLine($"Recordkeeping basis: {basis ?? "cash"}. This label is stated on every report; it does not change any number.");
 
             if (warnings.Count > 0)
             {

@@ -6,6 +6,8 @@ namespace Backend.Endpoints;
 
 public sealed record SetupBooksRequest(string Kind, int? TaxYear = null);
 
+public sealed record BasisRequest(string? Basis);
+
 public sealed class BookEndpoints : IEndpointModule
 {
     public void AddServices(IServiceCollection services)
@@ -18,6 +20,21 @@ public sealed class BookEndpoints : IEndpointModule
         app.MapGet("/api/books/settings", async ([FromServices] GetBookSettings useCase, CancellationToken cancellationToken) =>
             Results.Ok(await useCase.ExecuteAsync(cancellationToken)))
             .WithName("GetBookSettings")
+            .WithOpenApi();
+
+        app.MapPut("/api/books/basis", async (BasisRequest request, [FromServices] IBookSettingsStore store, CancellationToken ct) =>
+        {
+            var basis = request.Basis?.Trim().ToLowerInvariant();
+            if (basis is not ("cash" or "accrual"))
+                return Results.BadRequest(new { error = "Basis must be cash or accrual." });
+            var book = await store.GetAsync(ct);
+            if (book is null)
+                return Results.Conflict(new { error = "Set up your books first." });
+            book.AccountingBasis = basis;
+            await store.SaveAsync(book, ct);
+            return Results.Ok(new { basis });
+        })
+            .WithName("SetAccountingBasis")
             .WithOpenApi();
 
         app.MapPost("/api/books/setup", async (SetupBooksRequest request, HttpContext http, IChartOfAccountsSeeder seeder, IPiiMasker masker) =>

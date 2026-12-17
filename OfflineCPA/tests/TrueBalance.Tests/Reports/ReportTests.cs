@@ -77,6 +77,8 @@ public class ReportTests
         var useCase = UseCase(store);
 
         var tb = await useCase.HandleAsync(new ReportQuery(ReportKind.TrialBalance, Year));
+        Assert.EndsWith(", cash basis", tb.Report.PeriodLabel);
+        Assert.Equal("cash", tb.Basis);
         var totalRow = tb.Report.Rows[^1];
         Assert.Equal("650.00", totalRow[3]);
         Assert.Equal("650.00", totalRow[4]);
@@ -384,6 +386,7 @@ public class ReportTests
         using var readme = new StreamReader(archive.GetEntry("README.txt")!.Open());
         var readmeText = await readme.ReadToEndAsync();
         Assert.Contains("masked", readmeText);
+        Assert.Contains("Recordkeeping basis: cash.", readmeText);
         Assert.Contains("Recordkeeping support only. This is not a tax return and not tax advice or legal advice.", readmeText, StringComparison.Ordinal);
         Assert.DoesNotContain("opts in", readmeText);
     }

@@ -50,6 +50,7 @@ public class OfflineCPADbContext : DbContext
             entity.Property(e => e.Chart).IsRequired().HasMaxLength(50);
             entity.Property(e => e.BackupFolder).HasMaxLength(1000);
             entity.Property(e => e.BackupTipDismissedForFolder).HasMaxLength(1000);
+            entity.Property(e => e.AccountingBasis).HasMaxLength(10).HasDefaultValue("cash");
         });
 
         modelBuilder.Entity<MileageLogEntry>(entity =>

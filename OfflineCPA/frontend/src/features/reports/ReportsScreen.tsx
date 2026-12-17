@@ -44,7 +44,7 @@ const ACTION_LABEL: Record<string, string> = {
 const ACTION_FILTERS = ['All', 'Post', 'Reverse', 'Lock', 'Export'];
 
 interface BooksSettings {
-  current: { taxYear: number } | null;
+  current: { taxYear: number; accountingBasis?: string } | null;
 }
 
 interface ReportData {
@@ -178,7 +178,9 @@ export function ReportsScreen() {
     let active = true;
     api<BooksSettings>('/books/settings')
       .then((data) => {
-        if (active) setYear(data.current?.taxYear ?? new Date().getFullYear());
+        if (!active) return;
+        setYear(data.current?.taxYear ?? new Date().getFullYear());
+        if (data.current?.accountingBasis === 'accrual') setBasis('accrual');
       })
       .catch((err: unknown) => {
         if (!active) return;
@@ -189,6 +191,16 @@ export function ReportsScreen() {
       active = false;
     };
   }, []);
+
+  // Saved on the books, so the label survives a restart and the packet README states it.
+  function saveBasis(next: Basis) {
+    const before = basis;
+    setBasis(next);
+    api('/books/basis', { method: 'PUT', body: { basis: next } }).catch((err: unknown) => {
+      setBasis(before);
+      setError(errorText(err));
+    });
+  }
 
   return (
     <div className="reports">
@@ -220,7 +232,7 @@ export function ReportsScreen() {
         <ReportsTab year={year} basis={basis} onError={setError} />
       )}
       {tab === 'close' && year !== null && <CloseTab year={year} onError={setError} />}
-      {tab === 'basis' && <BasisTab basis={basis} onChange={setBasis} />}
+      {tab === 'basis' && <BasisTab basis={basis} onChange={saveBasis} />}
       {tab === 'audit' && year !== null && <AuditTab year={year} onError={setError} />}
     </div>
   );
@@ -526,7 +538,7 @@ function BasisTab({ basis, onChange }: { basis: Basis; onChange: (basis: Basis) 
           <span>Accrual is a recordkeeping label. Income and expenses show when you earn or owe them.</span>
         </label>
       </div>
-      <p className="reports-lede">The words on the report follow the label you pick. This choice is not saved yet.</p>
+      <p className="reports-lede">The words on the report follow the label you pick. This choice is saved with your books.</p>
     </div>
   );
 }

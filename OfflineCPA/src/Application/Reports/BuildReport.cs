@@ -48,7 +48,9 @@ public sealed class BuildReport(
             ReportKind.EventLog => await EventLogAsync(query, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(query), $"Unknown report kind {query.Kind}.")
         };
-        return new ReportResult(report, warnings);
+        // The basis is a recordkeeping label only; it is stated on the report and never changes a number.
+        var basis = string.IsNullOrWhiteSpace(book?.AccountingBasis) ? "cash" : book.AccountingBasis;
+        return new ReportResult(report with { PeriodLabel = $"{report.PeriodLabel}, {basis} basis" }, warnings, basis);
     }
 
     private async Task<IReadOnlyList<string>> BuildWarningsAsync(

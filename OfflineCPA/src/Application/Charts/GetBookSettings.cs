@@ -4,7 +4,7 @@ namespace Application.Charts;
 
 public sealed record BookKindView(string Kind, string Label, string Description, IReadOnlyList<int> TaxYears);
 
-public sealed record CurrentBooksView(string Kind, string ChartName, int AccountCount, int TaxYear, string? TaxFormMap);
+public sealed record CurrentBooksView(string Kind, string ChartName, int AccountCount, int TaxYear, string? TaxFormMap, string AccountingBasis = "cash");
 
 public sealed record BookSettingsView(IReadOnlyList<BookKindView> Kinds, CurrentBooksView? Current);
 
@@ -39,7 +39,8 @@ public sealed class GetBookSettings(
             seed.DisplayName,
             await accounts.CountAsync(cancellationToken),
             current.TaxYear,
-            hasMap ? info?.TaxFormLabel : null);
+            hasMap ? info?.TaxFormLabel : null,
+            string.IsNullOrWhiteSpace(current.AccountingBasis) ? "cash" : current.AccountingBasis);
         return new BookSettingsView(kinds, view);
     }
 }

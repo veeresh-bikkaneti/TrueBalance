@@ -79,4 +79,4 @@ public sealed record ReportData(
     IReadOnlyList<IReadOnlyList<string>> Rows);
 
 /// <summary>A report plus the pre-export warnings (unbalanced books, unposted rows, unreconciled accounts).</summary>
-public sealed record ReportResult(ReportData Report, IReadOnlyList<string> Warnings);
+public sealed record ReportResult(ReportData Report, IReadOnlyList<string> Warnings, string? Basis = null);
