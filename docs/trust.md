@@ -78,9 +78,9 @@ The download is not signed with a certificate Windows recognizes. Windows shows 
 
 How to check your download:
 
-1. On the build's page (the "Windows" job of the GitHub Actions run), find the SHA-256 number printed in the job summary next to the artifact.
-2. On your PC, open PowerShell and run `Get-FileHash TrueBalance.exe`, which prints the file's SHA-256 hash [Moderate 1/1 — https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash].
-3. The two numbers must match exactly. If they do, you have the file the build produced.
+1. On the release page for the version, open the file named `SHA256SUMS`. It has one line for `TrueBalance.exe` and one for `TrueBalance.zip`. Each line is a SHA-256 number, two spaces, then the file name. A release is a draft until the owner publishes it, so check it before you download.
+2. On your PC, open PowerShell in the folder with the download and run `Get-FileHash TrueBalance.exe -Algorithm SHA256`. It prints the file's SHA-256 hash [Moderate 1/1 — https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash].
+3. Compare the two numbers. PowerShell prints capital letters and `SHA256SUMS` uses small ones, so compare ignoring case. If they match, you have the file the release build produced. [Inferred] Nothing in the repo runs this comparison for you; it is a manual step.
 
 Test: DesktopStoreTests.Desktop_source_has_no_HttpClient_except_the_self_test
 

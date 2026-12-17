@@ -6,10 +6,10 @@ checked:
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
   OfflineCPA/src/Backend/Security/LaunchToken.cs: 4b321fb3e9fca2c1104820546941ed8d470b128e
-  docs/trust.md: f5b9a8fc35ca62f3393bc0020afe16b83c60c62d
-  .github/workflows/release.yml: 337a7cc1ab7eb0cede50f9df92f3c06a40f89e95
+  docs/trust.md: ef969164a6d6008c16d08a39042b7194efa5db50
+  .github/workflows/release.yml: 57f29ff4ffb11cc170d0365f69bf67d1723ac995
   .github/workflows/ci.yml: 4df8044e1b09e068ca0bba4ba6ee06830a1d2753
-  .agent/scripts/check_release_workflow.py: b4f4fc9a546c5abc942d495138a86b6a3f9183cd
+  .agent/scripts/check_release_workflow.py: 87235688e9d249f357f46f135a14f2c46600dd52
 ---
 # Windows app
 
@@ -41,7 +41,7 @@ WebView2's user data folder lives under the data folder. Dev tools, the default 
 
 CI runs the whole backend suite (the Windows-only tests, such as the DPAPI and named-event ones, run only in this job), builds the frontend, publishes with `dotnet publish OfflineCPA/src/Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true`, runs the self-test, signs only when a signing secret is configured (the job summary says "unsigned" otherwise), and uploads `TrueBalance.exe` as an artifact kept 14 days. The job summary prints the exe's SHA-256 after signing, so it matches the uploaded file; the plain-words version for readers is (repo: docs/trust.md#L50-L60). [Inferred] The job lives in `.github/workflows/ci.yml`.
 
-A tag that matches `v*` (for example `v1.2.3`) is the only trigger for a second workflow (repo: .github/workflows/release.yml#L6-L9). That job reads the version field from `OfflineCPA/frontend/package.json` and does not write the number into the workflow (repo: .github/workflows/release.yml#L27-L35). It publishes the Windows exe, zips that exe, and writes a SHA-256 file for the exe and for the zip (repo: .github/workflows/release.yml#L59-L69), then uploads the exe, the zip and both SHA-256 files (repo: .github/workflows/release.yml#L70-L78). It does not push a commit and it does not publish to a store. The text check fails when the tag filter, the checksum step, or an unpinned action is missing (repo: .agent/scripts/check_release_workflow.py#L36-L51).
+A tag that matches `v*` (for example `v1.2.3`) is the only trigger for a second workflow (repo: .github/workflows/release.yml#L7-L10). That job reads the version field from `OfflineCPA/frontend/package.json` and does not write the number into the workflow (repo: .github/workflows/release.yml#L31-L39). Before the build it checks that the tag is `v` plus that version and that `CHANGELOG.md` has a non-empty section for it, and it fails if not (repo: .github/workflows/release.yml#L40-L62). It publishes the Windows exe, zips that exe, and writes a SHA-256 file for the exe and for the zip and one `SHA256SUMS` file that covers both (repo: .github/workflows/release.yml#L103-L116). It uploads the exe, the zip and the three hash files as an artifact (repo: .github/workflows/release.yml#L117-L126), then creates a draft GitHub release with the exe, the zip and `SHA256SUMS` attached and the changelog section as its notes (repo: .github/workflows/release.yml#L127-L133). Only that job has `contents: write`; the workflow default stays read-only (repo: .github/workflows/release.yml#L12-L13, #L19-L20). It does not push a commit and it does not publish the release or send it to a store. The text check fails when the tag filter, the checksum step, the `SHA256SUMS` file, the draft step, the changelog check, the copy-the-exe-alone step, or an unpinned action is missing (repo: .agent/scripts/check_release_workflow.py#L50-L73).
 
 ## Change it safely
 

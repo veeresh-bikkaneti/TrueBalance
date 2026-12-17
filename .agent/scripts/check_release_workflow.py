@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Fail when the Windows release workflow drops its tag filter, its checksum step, or an action SHA pin.
+"""Fail when the Windows release workflow drops its tag filter, its checksum step, its SHA256SUMS file,
+its draft release step, its changelog check, its copy-the-exe-alone step, or an action SHA pin.
 
     python3 .agent/scripts/check_release_workflow.py
     python3 .agent/scripts/check_release_workflow.py --self-test
@@ -17,6 +18,7 @@ APP_VERSION = ROOT / "OfflineCPA" / "frontend" / "src" / "shared" / "version.ts"
 TAG_ITEM = re.compile(r"""(?m)^[ \t]*-[ \t]+(?:"v\*"|'v\*')[ \t]*$""")
 SHA_PIN = re.compile(r"@[0-9a-f]{40}$")
 OTHER_TRIGGERS = ("pull_request:", "workflow_dispatch:", "schedule:", "workflow_call:", "branches:")
+DRAFT_PERMISSION = re.compile(r"(?m)^    permissions:[ \t]*\n      contents: write[ \t]*$")
 ALONE_STEP = re.compile(
     r"(?ms)^[ \t]*-[ \t]+name:[ \t]*Self-test the exe alone[ \t]*$(.*?)(?=^[ \t]*-[ \t]+(?:name|uses):|\Z)"
 )
@@ -54,6 +56,12 @@ def problems(text: str) -> list[str]:
     hashes = "Get-FileHash" in text or "sha256sum" in text
     if not hashes or len(re.findall(r"\.sha256\b", text)) < 2 or ".exe" not in text or ".zip" not in text:
         found.append("checksum")
+    if "SHA256SUMS" not in text:
+        found.append("sha256sums")
+    if "gh release create" not in text or "--draft" not in text or not DRAFT_PERMISSION.search(text):
+        found.append("draft")
+    if "CHANGELOG.md" not in text:
+        found.append("changelog")
     for ref in action_refs(text):
         if ref.startswith("./"):
             continue
@@ -75,8 +83,19 @@ def self_test(good: str) -> int:
     )
     unpinned = good.replace("@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09", "@v5", 1)
     no_alone = good.replace("Self-test the exe alone", "Self-test the exe")
+    no_sums = good.replace("SHA256SUMS", "SUMS")
+    no_draft = good.replace("--draft", "")
+    no_changelog = good.replace("CHANGELOG.md", "NOTES.md")
     failed = False
-    samples = (("tag-filter", no_tag), ("checksum", no_sum), ("unpinned", unpinned), ("alone", no_alone))
+    samples = (
+        ("tag-filter", no_tag),
+        ("checksum", no_sum),
+        ("unpinned", unpinned),
+        ("alone", no_alone),
+        ("sha256sums", no_sums),
+        ("draft", no_draft),
+        ("changelog", no_changelog),
+    )
     for code, sample in samples:
         got = problems(sample)
         if code not in got:
