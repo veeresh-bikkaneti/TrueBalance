@@ -32,6 +32,18 @@ public class NoRawHttpClientTests
             Assert.NotEmpty(Directory.GetFiles(src, name, SearchOption.AllDirectories));
     }
 
+    [Fact]
+    public void The_pdf_library_references_no_network_assemblies()
+    {
+        var pdf = typeof(UglyToad.PdfPig.PdfDocument).Assembly;
+        var network = pdf.GetReferencedAssemblies()
+            .Select(name => name.Name ?? string.Empty)
+            .Where(name => name.StartsWith("System.Net", StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.Empty(network);
+    }
+
     private static string SourceFolder()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

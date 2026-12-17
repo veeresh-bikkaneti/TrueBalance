@@ -37,6 +37,26 @@ public class ReleaseContentsTests
 #endif
     }
 
+    [Fact]
+    public void Every_project_has_a_lock_file_and_pdfs_use_the_official_package()
+    {
+        var root = OfflineCpaFolder();
+        Assert.Contains("<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>",
+            File.ReadAllText(Path.Combine(root, "Directory.Build.props")));
+
+        var projects = Directory.GetFiles(root, "*.csproj", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}node_modules{Path.DirectorySeparatorChar}"))
+            .ToArray();
+        Assert.True(projects.Length >= 6);
+        foreach (var project in projects)
+            Assert.True(File.Exists(Path.Combine(Path.GetDirectoryName(project)!, "packages.lock.json")),
+                Path.GetFileName(project) + " has no packages.lock.json");
+
+        var infrastructure = File.ReadAllText(Path.Combine(root, "src", "Infrastructure", "Infrastructure.csproj"));
+        Assert.Contains("<PackageReference Include=\"PdfPig\" Version=\"0.1.", infrastructure);
+        Assert.DoesNotContain("UglyToad.PdfPig", infrastructure);
+    }
+
     private static IEnumerable<string> ReferencedNames()
         => typeof(Backend.Hosting.BackendHost).Assembly.GetReferencedAssemblies().Select(a => a.Name ?? string.Empty);
 
