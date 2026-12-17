@@ -41,14 +41,9 @@ public sealed class DesktopDataTests : IDisposable
         Assert.StartsWith(folder, DesktopData.UploadsFolder(folder));
     }
 
-    [Fact]
+    [WindowsFact]
     public void The_folder_acl_on_windows_holds_only_the_current_user()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return; // The ACL tightening exists only on Windows.
-        }
-
         var folder = DesktopData.EnsureFolder(Path.Combine(_root, "acl"));
         var security = new System.Security.AccessControl.DirectorySecurity(
             folder, System.Security.AccessControl.AccessControlSections.Access);

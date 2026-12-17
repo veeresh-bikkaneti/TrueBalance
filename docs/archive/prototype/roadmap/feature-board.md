@@ -1,6 +1,6 @@
 # Feature board
 
-> Superseded on Dec 4 2026 by [docs/backlog/backlog.md](../backlog/backlog.md) and the Pages site (`docs/index.html`): one file for epics, features, bugs and tech debt. Kept for history.
+> Superseded on Dec 4 2026 by [docs/backlog/backlog.md](../../../backlog/backlog.md) and the Pages site (`docs/index.html`): one file for epics, features, bugs and tech debt. Kept for history.
 
 Status of every backlog item on `main` `23c9245`, read on 2026-11-25. PR state is from `gh pr list`. "planned" means the prompt will add it. Module names are ADR 0011.
 

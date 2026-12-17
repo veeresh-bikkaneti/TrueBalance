@@ -7,12 +7,12 @@ checked:
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: eb0bf289807b17a70fde052263bb6b108321d494
-  OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: c69366b8fc91f6a62ecd2756661e13b9c9efa988
+  OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: 69269cacf929fa4f1bd5d22715738dcd55d2073f
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 005eeeec0017c469a6c5fd67c62c60485db50d15
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: e0eb1073a6d67100c113d5056866af929a0e1198
   OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs: eb9d9a85324ec58feec91a70cb926d375c48342b
   OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs: e9a88657b2bea914a76921239982eba4df689c19
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 2bd9a748743755fbfd354ce1bbc3a6aded3a27d4
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 62a000e295980794e07c656af416cca579079f69
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
@@ -29,7 +29,7 @@ The app is one local process. ADR 0011 (accepted) names the modules Ledger, Impo
 
 [[network-gate]] is the plug-in boundary: the ports in Application, the default-deny `INetworkGate` adapter, and `IAiAssist` with no implementation. Adapters register by module scan (repo: OfflineCPA/src/Application/Networking/INetworkGate.cs#L10-L36) (repo: OfflineCPA/src/Infrastructure/Networking/LocalNetworkGate.cs#L16-L56) (repo: OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs#L8-L22). The types renamed with it: `ILocalFileParser` is now `IStatementImporter` (repo: OfflineCPA/src/Application/Interfaces/IStatementImporter.cs#L10-L16).
 
-[[statement-import]] stages statement rows for review before posting. [[uploads]] seals a file under a generated name (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L203). [[pii-boundary]] records what that does and does not mask. [[charts-of-accounts]] seeds three JSON kinds through `POST /api/books/setup` (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L13) (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L13-L31). [[data-and-migrations]] is the EF model and the `InitialCreate` and `LedgerCore` migrations (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L6) (repo: OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs#L9) (repo: OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs#L17). [[backend-host]] loads `.env`, picks Postgres when a connection string is set and the encrypted SQLite store otherwise, and the compose file points the backend at `Host=database` (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L40) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L209-L224) (repo: OfflineCPA/docker-compose.yml#L27).
+[[statement-import]] stages statement rows for review before posting. [[uploads]] seals a file under a generated name (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L203). [[pii-boundary]] records what that does and does not mask. [[charts-of-accounts]] seeds three JSON kinds through `POST /api/books/setup` (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L13) (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L13-L31). [[data-and-migrations]] is the EF model and the `InitialCreate` and `LedgerCore` migrations (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L6) (repo: OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs#L9) (repo: OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs#L17). [[backend-host]] loads `.env`, picks Postgres when a connection string is set and the encrypted SQLite store otherwise, and the compose file points the backend at `Host=database` (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L40) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L213-L228) (repo: OfflineCPA/docker-compose.yml#L27).
 
 [[frontend-shell]] collects each feature folder. Steps 3 and 4 share the intake folder, and step 5 is imports. Reconcile, reports and settings are planned in ADR 0003, not built (repo: docs/adr/0003-clean-architecture-ports-adapters.md#L15) (repo: OfflineCPA/frontend/src/App.tsx#L4-L10).
 

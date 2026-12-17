@@ -11,7 +11,8 @@ namespace TrueBalance.Tests.Networking;
 /// to a socket owned by this process (collected from /proc/self/fd), so other
 /// processes' connections cannot fail the test. Loopback is still allowed
 /// because the database itself may listen there.
-/// On other systems the part after the format check cannot run; the
+/// On Windows the same check reads <c>netstat -ano -p tcp</c> for rows with this
+/// process id. On other systems it returns early; the
 /// architecture test <see cref="TrueBalance.Tests.Ledger.LedgerArchitectureTests.Only_networking_modules_reference_http_or_sockets"/>
 /// covers the type-level rule instead.
 /// </summary>
@@ -20,18 +21,29 @@ public class NetworkSentinelTests
     [Fact]
     public async Task Main_flows_open_no_network_sockets()
     {
-        if (!File.Exists("/proc/net/tcp"))
-            return; // Windows and macOS have no /proc; CI is the source of truth here.
-        if (!Directory.Exists(ProcFdRoot))
+        var onLinux = File.Exists("/proc/net/tcp");
+        if (!onLinux && !OperatingSystem.IsWindows())
+            return; // Only Linux (/proc) and Windows (netstat) are watched; the architecture test covers the rest.
+        if (onLinux && !Directory.Exists(ProcFdRoot))
             Assert.Fail("/proc/net/tcp exists but " + ProcFdRoot + " does not; the own-socket filter cannot run.");
+
+        // Linux reads /proc for sockets this process owns. Windows has no /proc, so it asks
+        // netstat for the rows that carry this process id. Both give the same kind of row.
+        IEnumerable<(string Source, SocketEndpoint Socket)> Sample()
+        {
+            if (!onLinux)
+                return ReadWindowsOwnSockets().Select(socket => ("netstat", socket));
+
+            var ownInodes = ReadOwnSocketInodes();
+            return new[] { "/proc/net/tcp", "/proc/net/tcp6" }
+                .SelectMany(path => ReadNonLoopbackSockets(path, ownInodes).Select(socket => (path, socket)))
+                .ToList();
+        }
 
         // The host (CI agent, IDE, database) may already hold loopback or
         // long-lived sockets; those were not opened by the flows. The sentinel
         // fails only on a non-loopback endpoint that appears during the run.
-        var preExisting = new HashSet<string>();
-        foreach (var path in new[] { "/proc/net/tcp", "/proc/net/tcp6" })
-            foreach (var socket in ReadNonLoopbackSockets(path, ReadOwnSocketInodes()))
-                preExisting.Add(socket.Remote);
+        var preExisting = Sample().Select(item => item.Socket.Remote).ToHashSet();
 
         var violations = new List<string>();
         using var cts = new CancellationTokenSource();
@@ -39,14 +51,11 @@ public class NetworkSentinelTests
         {
             while (!cts.IsCancellationRequested)
             {
-                // Read the inodes every pass: a socket the flows open gets a
-                // new inode, so a set read once would never see it.
-                var ownInodes = ReadOwnSocketInodes();
-                foreach (var path in new[] { "/proc/net/tcp", "/proc/net/tcp6" })
-                    foreach (var socket in ReadNonLoopbackSockets(path, ownInodes))
-                        if (!preExisting.Contains(socket.Remote) || socket.State == "02")
-                            violations.Add($"{path}: remote {socket.Remote} state {socket.State}");
-                try { await Task.Delay(25, cts.Token); }
+                // Sample every pass: a socket the flows open gets a new inode, so a set read once would never see it.
+                foreach (var (source, socket) in Sample())
+                    if (!preExisting.Contains(socket.Remote) || socket.State == "02")
+                        violations.Add($"{source}: remote {socket.Remote} state {socket.State}");
+                try { await Task.Delay(onLinux ? 25 : 150, cts.Token); }
                 catch (TaskCanceledException) { }
             }
         });
@@ -62,13 +71,64 @@ public class NetworkSentinelTests
         }
 
         // Give the sampler a last chance to catch something that opened and closed.
-        foreach (var path in new[] { "/proc/net/tcp", "/proc/net/tcp6" })
-            foreach (var socket in ReadNonLoopbackSockets(path, ReadOwnSocketInodes()))
-                if (!preExisting.Contains(socket.Remote) || socket.State == "02")
-                    violations.Add($"{path}: remote {socket.Remote} state {socket.State}");
+        foreach (var (source, socket) in Sample())
+            if (!preExisting.Contains(socket.Remote) || socket.State == "02")
+                violations.Add($"{source}: remote {socket.Remote} state {socket.State}");
 
         Assert.True(violations.Count == 0,
             "A socket other than the local DB opened during the main flows: " + string.Join(", ", violations));
+    }
+
+    /// <summary>
+    /// Windows rows from <c>netstat -ano -p tcp</c> that carry this process id, are
+    /// ESTABLISHED or SYN_SENT and are not loopback. States use the /proc codes: 01 and 02.
+    /// </summary>
+    private static IEnumerable<SocketEndpoint> ReadWindowsOwnSockets()
+    {
+        var start = new System.Diagnostics.ProcessStartInfo("netstat", "-ano -p tcp")
+        {
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        using var process = System.Diagnostics.Process.Start(start)
+            ?? throw new InvalidOperationException("netstat did not start.");
+        var text = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        return ParseNetstat(text, Environment.ProcessId);
+    }
+
+    // Matches the English state words netstat prints; the GitHub Windows runners are English.
+    private static IEnumerable<SocketEndpoint> ParseNetstat(string text, int processId)
+    {
+        foreach (var line in text.Split('\n'))
+        {
+            var columns = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (columns.Length < 5 || columns[0] != "TCP" || columns[4].Trim() != processId.ToString())
+                continue;
+            var state = columns[3] switch { "ESTABLISHED" => "01", "SYN_SENT" => "02", _ => null };
+            var remote = columns[2];
+            if (state is null || remote.StartsWith("127.", StringComparison.Ordinal) || remote.StartsWith("[::1]", StringComparison.Ordinal))
+                continue;
+            yield return new SocketEndpoint(remote, state);
+        }
+    }
+
+    /// <summary>The netstat reader keeps only this process's open, non-loopback rows.</summary>
+    [Fact]
+    public void Netstat_reader_keeps_only_own_open_non_loopback_rows()
+    {
+        const string text =
+            "  TCP    127.0.0.1:5000   127.0.0.1:6000   ESTABLISHED   42\r\n" +
+            "  TCP    10.0.0.5:5001    203.0.113.9:443  ESTABLISHED   42\r\n" +
+            "  TCP    10.0.0.5:5002    203.0.113.9:443  SYN_SENT      42\r\n" +
+            "  TCP    10.0.0.5:5003    203.0.113.9:443  ESTABLISHED   99\r\n" +
+            "  TCP    0.0.0.0:135      0.0.0.0:0        LISTENING     42\r\n";
+
+        var rows = ParseNetstat(text, 42).ToList();
+
+        Assert.Equal(new[] { ("203.0.113.9:443", "01"), ("203.0.113.9:443", "02") },
+            rows.Select(row => (row.Remote, row.State)).ToArray());
     }
 
     /// <summary>The main flows: draft an entry, post it, read balances, and log a gate denial.</summary>
@@ -130,11 +190,10 @@ public class NetworkSentinelTests
     }
 
     /// <summary>On Linux, a live loopback listener's socket inode must appear in the own-inode set.</summary>
-    [Fact]
+    [LinuxFact]
     public void Own_inode_set_contains_a_live_listener_socket()
     {
-        if (!File.Exists("/proc/net/tcp") || !Directory.Exists(ProcFdRoot))
-            return; // CI (Linux) is the source of truth.
+        Assert.True(Directory.Exists(ProcFdRoot), ProcFdRoot + " must exist where /proc/net/tcp does.");
 
         var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
         listener.Start();

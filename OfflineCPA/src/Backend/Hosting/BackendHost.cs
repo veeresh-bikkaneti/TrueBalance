@@ -59,7 +59,9 @@ public static class BackendHost
         builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, localServer.Port));
 
         builder.Services.AddEndpointsApiExplorer();
+#if DEBUG
         builder.Services.AddSwaggerGen();
+#endif
         builder.Services.AddSecureErrorHandling();
 
         // Every log line passes the PII masker before it reaches a sink, so a
@@ -180,11 +182,13 @@ public static class BackendHost
 
         Infrastructure.Pii.PiiStartup.WarnIfKeyGenerated(app.Services.GetRequiredService<IPiiMasker>(), app.Logger);
 
+#if DEBUG
         if (app.Environment.IsDevelopment())
         {
             app.UseSwagger();
             app.UseSwaggerUI();
         }
+#endif
 
         app.UseMiddleware<SecurityHeadersMiddleware>();
         app.UseMiddleware<LocalRequestGuardMiddleware>();

@@ -18,14 +18,9 @@ public sealed class DpapiFingerprintKeyStoreTests : IDisposable
 
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 
-    [Fact]
+    [WindowsFact]
     public void The_key_file_on_disk_is_not_the_raw_key()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return; // The DPAPI store exists only on Windows; Server mode keeps the plain file.
-        }
-
         var key = DpapiFingerprintKeyStore.LoadOrCreate(KeyPath, out var generated);
         var onDisk = File.ReadAllBytes(KeyPath);
 
@@ -49,14 +44,9 @@ public sealed class DpapiFingerprintKeyStoreTests : IDisposable
         Assert.False(IndexOf(onDisk, key) >= 0, "the raw key is not inside the wrapped file");
     }
 
-    [Fact]
+    [WindowsFact]
     public void Reloading_returns_the_same_key()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         var first = DpapiFingerprintKeyStore.LoadOrCreate(KeyPath, out var generated);
         var second = DpapiFingerprintKeyStore.LoadOrCreate(KeyPath, out var regenerated);
 
@@ -65,14 +55,9 @@ public sealed class DpapiFingerprintKeyStoreTests : IDisposable
         Assert.Equal(first, second);
     }
 
-    [Fact]
+    [WindowsFact]
     public void A_corrupted_key_file_fails_closed_and_is_never_overwritten()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         File.WriteAllBytes(KeyPath, "not a dpapi blob"u8.ToArray());
         var before = File.ReadAllBytes(KeyPath);
 
@@ -80,14 +65,9 @@ public sealed class DpapiFingerprintKeyStoreTests : IDisposable
         Assert.Equal(before, File.ReadAllBytes(KeyPath));
     }
 
-    [Fact]
+    [WindowsFact]
     public void The_desktop_masker_uses_the_dpapi_store_and_the_file_stays_wrapped()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
         var masker = new PiiMasker(
             Options.Create(new PiiOptions { FingerprintKeyPath = KeyPath, ProtectKeyFile = true }),
             Infrastructure.Pii.Detectors.PiiDetectors.All());

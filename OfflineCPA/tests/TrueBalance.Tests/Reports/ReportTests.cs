@@ -359,6 +359,7 @@ public class ReportTests
         using var readme = new StreamReader(archive.GetEntry("README.txt")!.Open());
         var readmeText = await readme.ReadToEndAsync();
         Assert.Contains("masked", readmeText);
+        Assert.Contains("Recordkeeping support only; not tax or legal advice.", readmeText, StringComparison.Ordinal);
         Assert.DoesNotContain("opts in", readmeText);
     }
 

@@ -10,7 +10,7 @@ public sealed class ServicesModule : IAdapterModule
     public void Register(IServiceCollection services)
     {
         services.AddSingleton<IClock, SystemClock>();
-        services.AddSingleton<ITaxMapCatalog>(new JsonTaxMapCatalog(Path.Combine(AppContext.BaseDirectory, "tax-maps")));
+        services.AddSingleton<ITaxMapCatalog>(new JsonTaxMapCatalog(Path.Combine(ContentFolder.Root, "tax-maps")));
         services.AddScoped<GetActiveTaxMap>();
         services.AddScoped<IChartOfAccountsSeeder, JsonChartOfAccountsSeeder>();
     }

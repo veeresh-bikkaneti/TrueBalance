@@ -9,7 +9,7 @@ You are working in the TrueBalance repo. This is a review and planning PR: docs 
 Run `git fetch origin && git status -sb && git log --oneline -3 origin/main && gh pr list --state open` and paste it. Stop if the tree is dirty.
 
 ## Read first (in this order)
-`AGENTS.md`, `docs/README.md`, `docs/specs/prompts/INDEX.md`, every ADR in `docs/adr/`, `docs/backlog/product-backlog.md`, `docs/roadmap/roadmap.md`, `docs/research/r1-competitor-research.md` (sections on module placement and statecharts), `.agent/ARCHITECTURE.md`, `.agent/skills/architecture/SKILL.md`, `.agent/skills/clean-code/SKILL.md`, `OfflineCPA/architecture_research.md`, `OfflineCPA/implementation_plan.md`.
+`AGENTS.md`, `docs/README.md`, `docs/specs/prompts/INDEX.md`, every ADR in `docs/adr/`, `docs/backlog/product-backlog.md`, `docs/archive/prototype/roadmap/roadmap.md`, `docs/research/r1-competitor-research.md` (sections on module placement and statecharts), `.agent/ARCHITECTURE.md`, `.agent/skills/architecture/SKILL.md`, `.agent/skills/clean-code/SKILL.md`, `docs/archive/prototype/architecture_research.md`, `docs/archive/prototype/implementation_plan.md`.
 
 ## The owner's target (his words, 2026-11-25)
 "so the code can scale, microfrontend for UI, make it vite or react page, middle tier .net asp core which i think is already set and backend postgres db. EDA, Clean Architecture, Domain driven, solid, etc., design patterns, clean code, i think all of it is already outlined in instruction files."

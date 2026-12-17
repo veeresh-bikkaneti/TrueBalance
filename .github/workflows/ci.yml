@@ -6,15 +6,20 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   backend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 8.0.x
-      - run: dotnet build OfflineCPA/OfflineCPA.sln --configuration Release
+      - name: Restore from the lock files
+        run: dotnet restore OfflineCPA/OfflineCPA.sln --locked-mode -p:Configuration=Release
+      - run: dotnet build OfflineCPA/OfflineCPA.sln --configuration Release --no-restore
       - name: Tax map schema check
         run: dotnet test OfflineCPA/tests/TrueBalance.Tests --configuration Release --no-build --filter Category=TaxMapSchema
       - run: dotnet test OfflineCPA/OfflineCPA.sln --configuration Release --no-build
@@ -25,8 +30,8 @@ jobs:
       run:
         working-directory: OfflineCPA/frontend
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 20
       - run: npm ci
@@ -39,17 +44,19 @@ jobs:
   wiki:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - run: python3 .agent/scripts/wiki_lint.py
+      - run: python3 .agent/scripts/check_release_workflow.py
+      - run: python3 .agent/scripts/check_trust_claims.py
 
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 8.0.x
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 20
       - name: Build the screens
@@ -64,17 +71,18 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path OfflineCPA/src/Desktop/wwwroot | Out-Null
           Copy-Item -Recurse -Force OfflineCPA/frontend/dist/* OfflineCPA/src/Desktop/wwwroot/
-      # Expected total: 473 tests — the Linux backend job's total (472) plus
-      # this round's key-file race test. The Windows-only tests (the DPAPI
-      # re-wrap and lock tests in BooksKeyStoreTests, and the DPAPI-backed
-      # host tests in LockedBooksHttpTests) also run on Linux, where their
-      # platform guards early-return and count as passed, so the Windows
-      # total equals the Linux total instead of exceeding it.
+      # The Windows-only tests (the DPAPI, named-event and desktop-host ones) are marked
+      # [WindowsFact]. On Linux they show as SKIPPED in the test report; here they run.
+      # They still count in the total, so the total is the same on both systems. The floor is
+      # .github/windows-test-count.txt. A total of 0 fails. A total under
+      # that file fails unless the PR body line starts with
+      # "Windows test count:" and gives the reason.
+      - name: Restore from the lock files
+        run: dotnet restore OfflineCPA/OfflineCPA.sln --locked-mode -p:Configuration=Release
       - name: Run the whole backend suite (the Windows-only tests run only here)
         shell: pwsh
         run: |
-          $expected = 473
-          $output = dotnet test OfflineCPA/OfflineCPA.sln -c Release --logger "console;verbosity=normal" 2>&1
+          $output = dotnet test OfflineCPA/OfflineCPA.sln -c Release --no-restore --logger "console;verbosity=normal" 2>&1
           $output
           $text = $output | Out-String
           # GitHub runners print a "Total tests:" block instead of the "Passed!"
@@ -93,28 +101,73 @@ jobs:
           if ($failed -ne 0) {
             throw "The suite has $failed failing tests."
           }
-          if ($total -lt $expected) {
-            throw "Only $total tests ran; the suite must run at least $expected."
+          if (Get-Command python -ErrorAction SilentlyContinue) {
+            python .agent/scripts/check_windows_test_count.py --total $total
+          } else {
+            py -3 .agent/scripts/check_windows_test_count.py --total $total
           }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Publish the app
-        run: dotnet publish OfflineCPA/src/Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+        # The win-x64, self-contained and single-file settings live in Desktop.csproj, so the
+        # locked restore above is the one this publish uses.
+        run: dotnet publish OfflineCPA/src/Desktop -c Release --no-restore
       - name: Self-test the published app
-        run: OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe --self-test
+        shell: pwsh
+        run: |
+          function Run-SelfTest($exe, $workDir) {
+            # A Windows GUI exe does not hold a PowerShell prompt, so wait for it and read its real exit code.
+            $out = Join-Path $env:RUNNER_TEMP ("selftest-" + [guid]::NewGuid().ToString("N") + ".txt")
+            $p = Start-Process -FilePath $exe -ArgumentList "--self-test" -WorkingDirectory $workDir -Wait -PassThru -RedirectStandardOutput $out -RedirectStandardError "$out.err"
+            Get-Content $out, "$out.err" -ErrorAction SilentlyContinue
+            if ($p.ExitCode -ne 0) { throw "Self-test failed (exit $($p.ExitCode))." }
+          }
+          $exe = (Resolve-Path "OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe").Path
+          Run-SelfTest $exe (Split-Path $exe)
+      - name: Self-test the exe alone
+        shell: pwsh
+        run: |
+          # The exe must carry its screens inside itself. Run it from a new
+          # empty folder that holds nothing but the exe, so a screen cannot be
+          # read from the publish folder next to it.
+          $exe = (Resolve-Path "OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe").Path
+          $dir = Join-Path $env:RUNNER_TEMP ("exe-alone-" + [guid]::NewGuid().ToString("N"))
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          Copy-Item $exe (Join-Path $dir "TrueBalance.exe")
+          Push-Location $dir
+          try {
+            $alone = Join-Path $dir "TrueBalance.exe"
+            $out = Join-Path $env:RUNNER_TEMP ("selftest-alone-" + [guid]::NewGuid().ToString("N") + ".txt")
+            $p = Start-Process -FilePath $alone -ArgumentList "--self-test" -WorkingDirectory $dir -Wait -PassThru -RedirectStandardOutput $out -RedirectStandardError "$out.err"
+            Get-Content $out, "$out.err" -ErrorAction SilentlyContinue
+            if ($p.ExitCode -ne 0) { throw "The exe alone failed its self-test (exit $($p.ExitCode))." }
+          } finally {
+            Pop-Location
+          }
       - name: Sign the exe when a signing certificate is configured
         shell: pwsh
         env:
-          SIGNING_CERT: ${{ secrets.WINDOWS_SIGNING_CERT }}
-          SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+          SIGNING_CERT: ${{ github.ref == 'refs/heads/main' && secrets.WINDOWS_SIGNING_CERT || '' }}
+          SIGNING_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.WINDOWS_SIGNING_PASSWORD || '' }}
         run: |
           $exe = "OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe"
           if ([string]::IsNullOrEmpty($env:SIGNING_CERT)) {
             "The exe is **unsigned**: no signing certificate is configured, so Windows shows a SmartScreen warning; check the SHA-256 above before running it." | Out-File -Append $env:GITHUB_STEP_SUMMARY
             exit 0
           }
-          $bytes = [Convert]::FromBase64String($env:SIGNING_CERT)
-          [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\signing.pfx", $bytes)
-          signtool sign /fd SHA256 /f "$env:RUNNER_TEMP\signing.pfx" /p $env:SIGNING_PASSWORD $exe
-          Remove-Item "$env:RUNNER_TEMP\signing.pfx"
+          # The password becomes a SecureString and goes into the store by
+          # import, never onto the signtool command line.
+          $pfx = Join-Path $env:RUNNER_TEMP "signing.pfx"
+          $imported = $null
+          try {
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNING_CERT))
+            $secure = ConvertTo-SecureString -String $env:SIGNING_PASSWORD -AsPlainText -Force
+            $imported = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $secure
+            signtool sign /fd SHA256 /sha1 $imported.Thumbprint $exe
+            if ($LASTEXITCODE -ne 0) { throw "signtool exited with $LASTEXITCODE." }
+          } finally {
+            if ($imported) { Remove-Item -Path "Cert:\CurrentUser\My\$($imported.Thumbprint)" -ErrorAction SilentlyContinue }
+            Remove-Item -Path $pfx -Force -ErrorAction SilentlyContinue
+          }
           "The exe is signed." | Out-File -Append $env:GITHUB_STEP_SUMMARY
       - name: Print the exe's SHA-256 in the job summary
         shell: pwsh
@@ -122,10 +175,18 @@ jobs:
           $exe = "OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe"
           $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
           "TrueBalance.exe SHA-256: $hash" | Out-File -Append $env:GITHUB_STEP_SUMMARY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: TrueBalance.exe
           path: OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe
           retention-days: 14
           if-no-files-found: error
+
+  ai-trailer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - run: python3 .agent/scripts/check_ai_trailer.py
 

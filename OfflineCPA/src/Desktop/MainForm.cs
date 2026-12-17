@@ -144,14 +144,21 @@ public sealed class MainForm : Form
 
         core.NewWindowRequested += NewWindowRequested; // new-window requests are cancelled
 
-        // Locked down: this is a book-reading window, not a browser.
-        settings.AreDevToolsEnabled = false; // no developer tools
-        settings.AreDefaultContextMenusEnabled = false; // no browser context menu
+        // Each assignment is a setting Microsoft documents as one the host can turn off.
+        // https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/winrt/microsoft_web_webview2_core/corewebview2settings
+        // IsReputationCheckingRequired false disables SmartScreen for WebViews that share this user data folder.
+        // Windows can still override that with its own SmartScreen setting; this does not turn off runtime updates.
+        settings.AreDevToolsEnabled = false;
+        settings.AreDefaultContextMenusEnabled = false;
+        settings.AreBrowserAcceleratorKeysEnabled = false;
+        settings.AreHostObjectsAllowed = false;
         settings.IsZoomControlEnabled = false;
-        settings.IsStatusBarEnabled = false; // no status bar
-        settings.IsPasswordAutosaveEnabled = false; // no password autofill
-        core.Profile.IsGeneralAutofillEnabled = false; // no general autofill
-        core.Profile.IsPasswordAutosaveEnabled = false;
+        settings.IsPinchZoomEnabled = false;
+        settings.IsSwipeNavigationEnabled = false;
+        settings.IsStatusBarEnabled = false;
+        settings.IsPasswordAutosaveEnabled = false;
+        settings.IsGeneralAutofillEnabled = false;
+        settings.IsReputationCheckingRequired = false;
 
         // Downloads (reports, the CPA packet) stay allowed: the runtime shows the
         // Windows save dialog for them, which is exactly what this slice wants.

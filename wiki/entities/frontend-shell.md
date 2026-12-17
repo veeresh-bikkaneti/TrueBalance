@@ -3,7 +3,7 @@ checked:
   OfflineCPA/frontend/src/main.tsx: 3d7150da80e43e3650342aa4758fa8b74e95d6d6
   OfflineCPA/frontend/src/features/home/Home.tsx: cbcb39aaf351a88743f9a877d5cc993a43b0d8c8
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
-  AGENTS.md: d4872b7b8ff1b9704748aee4d5756e10b01624ae
+  AGENTS.md: 563d6ae8364a4c13f5b2eedc3540e00847dd4c25
   OfflineCPA/frontend/src/shared/route.ts: ba48b9129749341940f4626605722e3f5012d1a8
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
   OfflineCPA/frontend/src/features/setup/route.tsx: 983b396b7c5cd9b6ef83ea77cd17623a23b2cc4b
@@ -12,7 +12,7 @@ checked:
   OfflineCPA/frontend/src/shared/api.ts: 69a8d45d86ff16b75213b9ccf29026ed94ec90a5
   OfflineCPA/frontend/vite.config.ts: 951e75222113e0d31523c078e517ead190074877
   OfflineCPA/frontend/.eslintrc.cjs: ce2ca463a55b5470104563a55db8ef1b3e1fa13e
-  OfflineCPA/frontend/package.json: e30a9a2dc93f83fd19b70844f99f7ca514a5c4db
+  OfflineCPA/frontend/package.json: cec546ae8dc4f9ab521ce9c4fce9d4969ca307e1
   OfflineCPA/frontend/src/features/ledger/route.tsx: b02d08dcd6385f335f8de74d6830374af05f5038
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 2fa26e1720a4121243a8b3606bc3f547c3216db8
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
@@ -25,7 +25,7 @@ The app is a small shell with a place for every screen. `main.tsx` mounts `App` 
 
 Make a folder. Shared files and the shell stay as they are. A folder with one screen exports `route`. A folder with two steps exports `routes`.
 
-1. Draw the mockup in `docs/mockups/` first (repo: AGENTS.md#L72).
+1. Draw the mockup in `docs/mockups/` first (repo: AGENTS.md#L70).
 2. Add `src/features/<name>/` with your component.
 3. Add `src/features/<name>/route.tsx` that exports `route`: `path`, `label`, `order` and `component`, and `section` ('main' or 'setup', which menu group it sits in), `icon` and an optional `badge` and `footer` (repo: OfflineCPA/frontend/src/shared/route.ts#L1-L25). Copy Home (repo: OfflineCPA/frontend/src/features/home/route.tsx#L1-L4). The setup screen is the example with a step (repo: OfflineCPA/frontend/src/features/setup/route.tsx#L1-L10).
 

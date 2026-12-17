@@ -23,14 +23,9 @@ public sealed class BooksKeyStoreTests : SqliteStoreTestBase
     }
 
     // Contract item 10f: creating the vault removes the DPAPI-wrapped key file.
-    [Fact]
+    [WindowsFact]
     public async Task Creating_the_vault_rewraps_the_books_key_and_deletes_the_dpapi_file()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return; // DPAPI exists only on Windows; the Linux CI runs the file-key path instead.
-        }
-
         var (vault, keys) = NewVaultAndKeys();
         var key = keys.GetKey();
         Assert.NotNull(key);
@@ -70,14 +65,9 @@ public sealed class BooksKeyStoreTests : SqliteStoreTestBase
         await Locking_makes_the_database_unavailable_until_unlock(vault, keys);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task Locking_the_books_makes_the_database_unavailable_until_the_vault_unlocks_with_dpapi_keys()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return; // DPAPI exists only on Windows.
-        }
-
         var (vault, keys) = NewVaultAndKeys();
         await Locking_makes_the_database_unavailable_until_unlock(vault, keys);
     }
