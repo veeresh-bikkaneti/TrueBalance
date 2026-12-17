@@ -1,3 +1,4 @@
+using Application.Ledger;
 using Application.Interfaces;
 using Application.Papers;
 using Application.Papers.Ports;
@@ -11,7 +12,7 @@ namespace Infrastructure.Papers.Kinds.Trip;
 /// with IsPersonal so the year's total miles exist, but never count as business miles. A business
 /// trip with no purpose blocks Add until it is fixed or left out; left-out rows are not saved at all.
 /// </summary>
-public sealed class TripDestination(IMileageLogStore mileage) : IPaperKindDestination
+public sealed class TripDestination(IMileageLogStore mileage, ILedgerStore ledger, IClock clock) : IPaperKindDestination
 {
     public string KindId => TripLogKind.KindId;
 
@@ -34,6 +35,8 @@ public sealed class TripDestination(IMileageLogStore mileage) : IPaperKindDestin
                     $"Trip {index + 1} has no business purpose. Type one on the check screen or leave that trip out.");
             var entry = MileageLogEntry.Record(trip.Date, trip.Purpose, trip.Miles, trip.Start, trip.End,
                 trip.Destination, trip.StartingPoint, trip.Vehicle, paper.Id, trip.IsPersonal);
+            // The audit row joins the store's one save, so the trip and its row land together.
+            await ExpenseTripAudit.TripCreatedAsync(ledger, clock, entry, ct);
             await mileage.AddAsync(entry, ct);
             added++;
         }

@@ -1,3 +1,4 @@
+using Application.Ledger;
 using Application.Interfaces;
 using Domain.Entities;
 
@@ -42,13 +43,15 @@ public sealed record AddTripCommand(
     string Destination, string StartingPoint, string Vehicle);
 
 /// <summary>Adds one trip by hand with the same rules as a trip-log paper: a business trip needs a purpose.</summary>
-public sealed class AddTrip(IMileageLogStore store, IPiiMasker masker)
+public sealed class AddTrip(IMileageLogStore store, IPiiMasker masker, ILedgerStore ledger, IClock clock)
 {
     public async Task<Guid> HandleAsync(AddTripCommand command, CancellationToken ct = default)
     {
         var entry = MileageLogEntry.Record(command.Date, masker.Mask(command.Purpose), command.Miles,
             command.StartOdometer, command.EndOdometer, masker.Mask(command.Destination),
             masker.Mask(command.StartingPoint), masker.Mask(command.Vehicle), null, isPersonal: false);
+        // The audit row joins the same unit of work, so the store's one save writes the trip and its row.
+        await ExpenseTripAudit.TripCreatedAsync(ledger, clock, entry, ct);
         await store.AddAsync(entry, ct);
         return entry.Id;
     }

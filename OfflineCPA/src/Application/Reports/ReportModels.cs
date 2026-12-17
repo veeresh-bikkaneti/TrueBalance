@@ -10,7 +10,8 @@ public enum ReportKind
     ReceiptsIndex,
     MileageLog,
     ExpenseList,
-    Vendor1099Summary
+    Vendor1099Summary,
+    EventLog
 }
 
 /// <summary>

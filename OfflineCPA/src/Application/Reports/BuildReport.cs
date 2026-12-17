@@ -44,6 +44,7 @@ public sealed class BuildReport(
             ReportKind.MileageLog => await MileageLogAsync(query, ct),
             ReportKind.ExpenseList => await ExpenseListAsync(query, accounts, ct),
             ReportKind.Vendor1099Summary => await Vendor1099SummaryAsync(query, ct),
+            ReportKind.EventLog => await EventLogAsync(query, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(query), $"Unknown report kind {query.Kind}.")
         };
         return new ReportResult(report, warnings);
@@ -77,7 +78,8 @@ public sealed class BuildReport(
             && balances.TryGetValue(a.Id, out var b) && b != 0m);
         if (unreconciled > 0)
         {
-            warnings.Add($"{unreconciled} asset/liability account(s) are not reconciled yet; reconciliation arrives with TB-09.");
+            // One notice for the whole book. There is no reconciliation record yet, so a per-account count would only repeat itself.
+            warnings.Add("Asset and liability accounts are not reconciled to statements yet; reconciliation arrives with TB-09.");
         }
 
         return warnings;
@@ -228,10 +230,12 @@ public sealed class BuildReport(
                 masker.Mask(account?.Name ?? string.Empty),
                 Fmt(line.Amount > 0m ? line.Amount : 0m),
                 Fmt(line.Amount < 0m ? -line.Amount : 0m),
-                reference ?? string.Empty));
+                reference ?? string.Empty,
+                line.Status == JournalEntryStatus.Reversed ? "Reversed" : "Posted",
+                line.ReversesEntryId?.ToString() ?? string.Empty));
         }
         return new ReportData("general-ledger", "General ledger detail", PeriodLabel(query),
-            Cols("Date", "Entry", "Memo", "Account", "Account name", "Debit", "Credit", "Reference"), rows);
+            Cols("Date", "Entry", "Memo", "Account", "Account name", "Debit", "Credit", "Reference", "Status", "Reverses"), rows);
     }
 
     private async Task<ReportData> TaxLineSummaryAsync(
@@ -239,27 +243,36 @@ public sealed class BuildReport(
     {
         var balances = SignedBalances(lines);
         var book = await settings.GetAsync(ct);
-        var map = book is null ? null : taxMaps.Find(book.Chart, book.TaxYear);
+        // The year asked for, not the year saved in the book settings.
+        var map = book is null ? null : taxMaps.Find(book.Chart, query.TaxYear);
 
-        var byLine = new Dictionary<string, decimal>();
+        // Meals are recorded at 100% in the ledger; the deductible share is half (IRS Pub 463, Schedule C line 24b).
+        var byLine = new Dictionary<string, (decimal Deductible, decimal MealsGross)>();
+        decimal totalIncome = 0m, totalExpenses = 0m;
         foreach (var account in accounts.Where(a =>
                      a.Type is AccountType.Revenue or AccountType.Expense && balances.ContainsKey(a.Id)))
         {
             var lineId = account.TaxLineId ?? (map is not null && map.AccountLines.TryGetValue(account.Code, out var mapped) ? mapped : null);
             if (lineId is null) continue;
             var amount = DisplayBalance(account.Type, balances[account.Id]);
-            byLine[lineId] = byLine.TryGetValue(lineId, out var sum) ? sum + amount : amount;
+            var meals = account is { Type: AccountType.Expense, IsMeals: true };
+            var deductible = meals ? Math.Round(amount * MealsDeductibleShare, 2, MidpointRounding.AwayFromZero) : amount;
+            if (account.Type == AccountType.Revenue) totalIncome += deductible; else totalExpenses += deductible;
+            var previous = byLine.GetValueOrDefault(lineId);
+            byLine[lineId] = (previous.Deductible + deductible, previous.MealsGross + (meals ? amount : 0m));
         }
 
         var rows = new List<IReadOnlyList<string>>();
-        decimal total = 0m;
         foreach (var line in byLine.OrderBy(l => l.Key, StringComparer.Ordinal))
         {
-            var label = map is not null && map.LineLabels.TryGetValue(line.Key, out var l) ? l : line.Key;
-            total += line.Value;
-            rows.Add(Row(line.Key, masker.Mask(label), Fmt(line.Value)));
+            var label = masker.Mask(map is not null && map.LineLabels.TryGetValue(line.Key, out var l) ? l : line.Key);
+            if (line.Value.MealsGross != 0m)
+                label += $" (meals recorded {Fmt(line.Value.MealsGross)}; only 50% is deductible, IRS Pub 463; preparer to confirm)";
+            rows.Add(Row(line.Key, label, Fmt(line.Value.Deductible)));
         }
-        rows.Add(Row(string.Empty, "Total", Fmt(total)));
+        rows.Add(Row(string.Empty, "Total income", Fmt(totalIncome)));
+        rows.Add(Row(string.Empty, "Total expenses (deductible share)", Fmt(totalExpenses)));
+        rows.Add(Row(string.Empty, "Net income", Fmt(totalIncome - totalExpenses)));
         return new ReportData("tax-lines", "Tax-line summary", PeriodLabel(query),
             Cols("Line", "Label", "Amount"), rows);
     }
@@ -279,10 +292,22 @@ public sealed class BuildReport(
                 batch.Status.ToString(),
                 batch.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
                 staged.Count.ToString(CultureInfo.InvariantCulture),
-                staged.Count(r => r.Status == StagedRowStatus.Posted).ToString(CultureInfo.InvariantCulture)));
+                staged.Count(r => r.Status == StagedRowStatus.Posted).ToString(CultureInfo.InvariantCulture),
+                string.Empty,
+                string.Empty));
+        }
+
+        // Each expense that became a posted entry, with or without a receipt on file.
+        foreach (var e in (await expenses.ListAsync(ct))
+                     .Where(e => e.PostedEntryId is not null && e.Date >= query.Range.From && e.Date <= query.Range.To)
+                     .OrderBy(e => e.Date))
+        {
+            rows.Add(Row(e.ReceiptPaperId?.ToString() ?? string.Empty, "expense", e.Status.ToString(),
+                e.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), string.Empty, string.Empty,
+                e.PostedEntryId!.Value.ToString(), e.ReceiptKept ? "yes" : "no"));
         }
         return new ReportData("receipts-index", "Receipts and imported documents index", PeriodLabel(query),
-            Cols("Document", "Type", "Batch status", "Imported at (UTC)", "Rows", "Posted rows"), rows);
+            Cols("Document", "Type", "Batch status", "Imported at (UTC)", "Rows", "Posted rows", "Entry", "Receipt kept"), rows);
     }
 
     /// <summary>Mileage log by date, with business miles by vehicle and in total, plus total miles for the year (personal trips included). The log is a record; no deduction or rate is computed.</summary>
@@ -339,6 +364,21 @@ public sealed class BuildReport(
         rows.Add(Row(string.Empty, "Total", string.Empty, Fmt(total), string.Empty, string.Empty, string.Empty, string.Empty));
         return new ReportData("expense-list", "Expense list", PeriodLabel(query),
             Cols("Date", "Paid to", "Business purpose", "Amount", "Category", "Receipt kept", "Status", "Matched line"), rows);
+    }
+
+    /// <summary>The audit trail for the range, oldest first. Details are masked; the local user id is left out.</summary>
+    private async Task<ReportData> EventLogAsync(ReportQuery query, CancellationToken ct)
+    {
+        var from = query.Range.From;
+        var to = query.Range.To;
+        var records = await ledger.GetAuditRecordsAsync(Enum.GetValues<LedgerAction>(), int.MaxValue, ct);
+        var rows = records
+            .Where(r => DateOnly.FromDateTime(r.OccurredAtUtc) >= from && DateOnly.FromDateTime(r.OccurredAtUtc) <= to)
+            .OrderBy(r => r.OccurredAtUtc).ThenBy(r => r.Id)
+            .Select(r => Row(r.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
+                r.Action.ToString(), masker.Mask(r.Details)))
+            .ToList();
+        return new ReportData("event-log", "Event log", PeriodLabel(query), Cols("Date", "Action", "Details"), rows);
     }
 
     /// <summary>The 1099 vendor summary for the range. Tax IDs are last four only; recordkeeping support only, not tax advice.</summary>
@@ -401,6 +441,9 @@ public sealed class BuildReport(
             return "Card only";
         return "Under the limit";
     }
+
+    /// <summary>Meals are generally 50% deductible (IRS Publication 463; Schedule C line 24b).</summary>
+    private const decimal MealsDeductibleShare = 0.5m;
 
     // Stable ids for lines whose account is not on the chart. Not a real account.
     private static readonly Guid UncategorizedAssetId = new("aaaaaaaa-0000-4000-8000-000000000001");

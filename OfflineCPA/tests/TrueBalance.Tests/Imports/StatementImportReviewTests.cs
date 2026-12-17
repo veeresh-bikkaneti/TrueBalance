@@ -37,7 +37,7 @@ public sealed class StatementImportReviewTests
         var expense = ExpenseRecord.Stage(new DateOnly(2026, 1, 9), "Taxi", 23m, "Old note", PaidWith.Cash, false, null, Now);
         expense.SetCategory(Guid.NewGuid());
         await expenses.AddAsync(expense);
-        var update = new UpdateExpense(expenses, new InMemoryLedgerStore(), new FakeImportStore(), new KeepText());
+        var update = new UpdateExpense(expenses, new InMemoryLedgerStore(), new FakeImportStore(), new KeepText(), new FakeClock());
 
         const string typed = "Client site visit";
         var saved = await update.HandleAsync(new UpdateExpenseCommand(expense.Id, null, typed, null, null, null));

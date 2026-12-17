@@ -112,7 +112,7 @@ public class CpaPacketGapTests
         await PostAsync(store, period, (checking.Id, 80m), (missing, -80m));
         var build = UseCase(store);
         var files = new ReportFileExporter();
-        var packet = new CpaPacketExporter(build, files);
+        var packet = new CpaPacketExporter(build, files, store);
 
         var onScreenPl = (await build.HandleAsync(new ReportQuery(ReportKind.ProfitAndLoss, Year))).Report;
         var onScreenGl = (await build.HandleAsync(new ReportQuery(ReportKind.GeneralLedger, Year))).Report;
@@ -133,7 +133,7 @@ public class CpaPacketGapTests
     public async Task Packet_cover_says_recordkeeping_support_only_not_a_tax_return_and_not_tax_advice()
     {
         var (store, _, _) = Books();
-        var packet = new CpaPacketExporter(UseCase(store), new ReportFileExporter());
+        var packet = new CpaPacketExporter(UseCase(store), new ReportFileExporter(), store);
         using var archive = new ZipArchive(new MemoryStream(await packet.BuildPacketAsync(Year)), ZipArchiveMode.Read);
         var cover = await ReadAsync(archive, "README.txt");
 

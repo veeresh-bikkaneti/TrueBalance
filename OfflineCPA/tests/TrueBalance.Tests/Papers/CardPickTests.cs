@@ -29,7 +29,7 @@ public sealed class CardPickTests
         var expenses = new FakeExpenseStore();
         var expense = ExpenseRecord.Stage(date, "Office shop", 20m, "Paper", PaidWith.NotKnown, true, null, clock.UtcNow);
         await expenses.AddAsync(expense);
-        var update = new UpdateExpense(expenses, ledger, new FakeImportStore(), masker);
+        var update = new UpdateExpense(expenses, ledger, new FakeImportStore(), masker, clock);
         await update.HandleAsync(new UpdateExpenseCommand(expense.Id, null, null, null, null, PaidWith.BusinessCard));
 
         await update.HandleAsync(new UpdateExpenseCommand(expense.Id, null, null, null, cardB.Id, null));

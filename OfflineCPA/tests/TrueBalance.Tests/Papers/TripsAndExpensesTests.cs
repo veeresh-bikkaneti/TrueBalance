@@ -177,7 +177,7 @@ public class TripsAndExpensesTests
     {
         var kind = new TripLogKind();
         var mileage = new FakeMileageLogStore();
-        var destination = new TripDestination(mileage);
+        var destination = new TripDestination(mileage, LedgerTestData.StoreWith(LedgerTestData.YearPeriod()), new FakeClock());
         var paper = new PaperRecord { Id = Guid.NewGuid(), KindId = TripLogKind.KindId };
         var template = Template(TripLogKind.KindId, CsvMap(
             ("date", 0), ("destination", 1), ("purpose", 2), ("miles", 3),
@@ -223,7 +223,7 @@ public class TripsAndExpensesTests
         var mixedTemplate = Template(TripLogKind.KindId, CsvMap(
             ("date", 0), ("destination", 1), ("purpose", 2), ("miles", 3), ("odometerStart", 4), ("odometerEnd", 5)));
         var freshMileage = new FakeMileageLogStore();
-        var freshDestination = new TripDestination(freshMileage);
+        var freshDestination = new TripDestination(freshMileage, LedgerTestData.StoreWith(LedgerTestData.YearPeriod()), new FakeClock());
         var leftOut = freshDestination.DeliverAsync(kind, paper, mixedTemplate, kind.BuildRecords(mixedDoc, mixedTemplate), null, new[] { 1 }).Result;
         Assert.Equal(1, leftOut.Added);
         Assert.Single(freshMileage.Entries);
@@ -267,7 +267,7 @@ public class TripsAndExpensesTests
     }
 
     private static UpdateExpense UpdateUseCase(IExpenseStore expenses, ILedgerStore ledger)
-        => new(expenses, ledger, new FakeImportStore(), Masker);
+        => new(expenses, ledger, new FakeImportStore(), Masker, new FakeClock());
 
     [Fact]
     public void Expense_checks_warn_on_total_mismatch_and_missing_receipt_and_personal_card()
@@ -564,7 +564,7 @@ public class TripsAndExpensesTests
         var expenses = new FakeExpenseStore();
         var imports = new FakeImportStore();
         var clock = new FakeClock();
-        var update = new UpdateExpense(expenses, ledger, imports, Masker);
+        var update = new UpdateExpense(expenses, ledger, imports, Masker, clock);
 
         // A staged statement line exists for the office supplies row.
         var batch = ImportBatch.Queue(Guid.NewGuid(), ".csv", DateTime.UtcNow);
@@ -721,7 +721,7 @@ public class TripsAndExpensesTests
             PaidWith.Cash, false, null, clock.UtcNow);
         posted.SetCategory(expenseAcct.Id);
         await expenses.AddAsync(posted);
-        await new UpdateExpense(expenses, ledger, imports, Masker).HandleAsync(
+        await new UpdateExpense(expenses, ledger, imports, Masker, clock).HandleAsync(
             new UpdateExpenseCommand(posted.Id, null, null, null, cash.Id, null));
         await Poster(expenses, ledger, clock).HandleAsync(posted.Id);
         Assert.Equal(ExpenseStatus.Posted, (await expenses.FindAsync(posted.Id))!.Status);
@@ -735,6 +735,70 @@ public class TripsAndExpensesTests
         Assert.Equal(1, result.Added);
         Assert.Single(expenses.Records); // no second expense created
         Assert.Equal(paper.Id, (await expenses.FindAsync(posted.Id))!.ReceiptPaperId);
+    }
+
+    // --- BG-009: audit rows for new trips, new expenses and posting ---
+
+    [Fact]
+    public async Task Delivering_a_trip_paper_writes_one_TripCreated_row_per_trip_with_ids_only()
+    {
+        var ledger = LedgerTestData.StoreWith(LedgerTestData.YearPeriod());
+        var kind = new TripLogKind();
+        var destination = new TripDestination(new FakeMileageLogStore(), ledger, new FakeClock());
+        var template = Template(TripLogKind.KindId, CsvMap(
+            ("date", 0), ("destination", 1), ("purpose", 2), ("miles", 3),
+            ("odometerStart", 4), ("odometerEnd", 5), ("vehicle", 6)));
+        var paper = new PaperRecord { Id = Guid.NewGuid(), KindId = TripLogKind.KindId };
+
+        var result = await destination.DeliverAsync(kind, paper, template, kind.BuildRecords(Doc(FakeTripLogCsv), template), null);
+
+        Assert.Equal(2, result.Added);
+        var audit = await ledger.GetAuditRecordsAsync(Enum.GetValues<LedgerAction>(), 100);
+        Assert.Equal(2, audit.Count);
+        Assert.All(audit, r => Assert.Equal(LedgerAction.TripCreated, r.Action));
+        Assert.All(audit, r => Assert.Contains(paper.Id.ToString(), r.Details, StringComparison.Ordinal));
+        Assert.All(audit, r => Assert.DoesNotContain("Client", r.Details, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Delivering_an_expense_paper_writes_one_ExpenseCreated_row_per_expense_with_ids_only()
+    {
+        var ledger = LedgerTestData.StoreWith(LedgerTestData.YearPeriod());
+        var expenses = new FakeExpenseStore();
+        var kind = new ExpenseReportKind();
+        var destination = new ExpenseDestination(expenses, new FakeImportStore(), ledger, new FakeClock());
+        var template = Template(ExpenseReportKind.KindId, CsvMap(
+            ("date", 0), ("paidTo", 1), ("amount", 2), ("purpose", 3), ("paidWith", 4), ("receipt", 5)));
+        var paper = new PaperRecord { Id = Guid.NewGuid(), KindId = ExpenseReportKind.KindId };
+
+        var result = await destination.DeliverAsync(kind, paper, template, kind.BuildRecords(Doc(FakeExpenseReportCsv), template), null);
+
+        Assert.Equal(2, result.Added);
+        var audit = await ledger.GetAuditRecordsAsync(Enum.GetValues<LedgerAction>(), 100);
+        Assert.Equal(2, audit.Count);
+        Assert.All(audit, r => Assert.Equal(LedgerAction.ExpenseCreated, r.Action));
+        Assert.All(audit, r => Assert.DoesNotContain("Taxi", r.Details, StringComparison.Ordinal));
+        Assert.All(expenses.Records, e => Assert.Contains(audit, r => r.Details.Contains(e.Id.ToString(), StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task Posting_an_expense_writes_one_ExpensePosted_row_with_the_entry_id()
+    {
+        var (ledger, _, cash, expenseAcct, _, _) = LedgerWithAccounts();
+        var expenses = new FakeExpenseStore();
+        var clock = new FakeClock();
+        var expense = ExpenseRecord.Stage(new DateOnly(2026, 1, 9), "Taxi", 23.00m, "Airport ride", PaidWith.Cash, false, null, clock.UtcNow);
+        await expenses.AddAsync(expense);
+        await UpdateUseCase(expenses, ledger).HandleAsync(
+            new UpdateExpenseCommand(expense.Id, expenseAcct.Id, null, null, cash.Id, null));
+
+        var result = await Poster(expenses, ledger, clock).HandleAsync(expense.Id);
+
+        var rows = await ledger.GetAuditRecordsAsync(new[] { LedgerAction.ExpensePosted }, 10);
+        var row = Assert.Single(rows);
+        Assert.Equal(result.EntryId, row.JournalEntryId);
+        Assert.Contains(expense.Id.ToString(), row.Details, StringComparison.Ordinal);
+        Assert.DoesNotContain("Taxi", row.Details, StringComparison.Ordinal);
     }
 
     // --- Mileage log use case ---
@@ -762,9 +826,10 @@ public class TripsAndExpensesTests
         Assert.Equal(46.5m, sedan.BusinessMiles);
         Assert.Equal(51.5m, sedan.TotalMiles);
 
-        await Assert.ThrowsAsync<ArgumentException>(() => new AddTrip(mileage, Masker).HandleAsync(
+        var tripLedger = LedgerTestData.StoreWith(LedgerTestData.YearPeriod());
+        await Assert.ThrowsAsync<ArgumentException>(() => new AddTrip(mileage, Masker, tripLedger, clock).HandleAsync(
             new AddTripCommand(new DateOnly(2026, 3, 1), "  ", 10m, 0m, 10m, "X", "Y", "Sedan")));
-        var id = await new AddTrip(mileage, Masker).HandleAsync(
+        var id = await new AddTrip(mileage, Masker, tripLedger, clock).HandleAsync(
             new AddTripCommand(new DateOnly(2026, 3, 1), "Client call", 10m, 10051.5m, 10061.5m, "Client", "Home", "Sedan"));
         Assert.NotEqual(Guid.Empty, id);
     }

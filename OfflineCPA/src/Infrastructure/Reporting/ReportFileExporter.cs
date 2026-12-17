@@ -47,6 +47,12 @@ public sealed class ReportFileExporter : IReportExporter
                     cell.Value = amount;
                     cell.Style.NumberFormat.Format = NumberFormat(text);
                 }
+                else if (header == "Date" && TryDate(text, out var date, out var dateFormat))
+                {
+                    // A real date, so a CPA can sort and filter. Ids and references stay text.
+                    cell.Value = date;
+                    cell.Style.NumberFormat.Format = dateFormat;
+                }
                 else
                 {
                     cell.Value = text;
@@ -85,6 +91,15 @@ public sealed class ReportFileExporter : IReportExporter
             return true;
         amount = 0m;
         return false;
+    }
+
+    private static bool TryDate(string text, out DateTime date, out string format)
+    {
+        format = "yyyy-mm-dd";
+        if (DateTime.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date))
+            return true;
+        format = "yyyy-mm-dd hh:mm";
+        return DateTime.TryParseExact(text, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
     }
 
     private static string NumberFormat(string text)

@@ -32,10 +32,11 @@ public sealed record UpdateExpenseCommand(Guid Id, Guid? CategoryAccountId, stri
 
 /// <summary>Sets the category (always picked by the person, never guessed), the purpose, the personal-card choice,
 /// how the expense was paid, and the account the money came out of (also always picked, never guessed).</summary>
-public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, IImportStore imports, IPiiMasker masker)
+public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, IImportStore imports, IPiiMasker masker, IClock clock)
 {
     public async Task<ExpenseDto> HandleAsync(UpdateExpenseCommand command, CancellationToken ct = default)
     {
+        var changed = new List<string>();
         var expense = await expenses.FindAsync(command.Id, ct)
             ?? throw new LedgerRuleException("That expense is not on file.");
         if (expense.Status == ExpenseStatus.Posted)
@@ -49,18 +50,24 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
             if (category.Type != Domain.Enums.AccountType.Expense)
                 throw new LedgerRuleException("An expense can only be filed under an expense account. Pick one from the expense list.");
             expense.SetCategory(accountId);
+            changed.Add("category");
         }
         if (command.Purpose is not null)
+        {
             expense.SetPurpose(masker.Mask(command.Purpose));
+            changed.Add("purpose");
+        }
         if (command.PersonalCardChoice is { } choice)
         {
             if (expense.PaidWith != PaidWith.PersonalCard)
                 throw new LedgerRuleException("That choice is only for an expense paid with a personal card.");
             expense.SetPersonalCardChoice(choice);
+            changed.Add("personal card choice");
         }
         if (command.PaidWith is { } paidWith && paidWith != expense.PaidWith)
         {
             expense.SetPaidWith(paidWith);
+            changed.Add("paid with");
             if (paidWith == PaidWith.BusinessCard)
                 await MatchCardLineAsync(expense, ct);
         }
@@ -73,6 +80,7 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
             if (account.Type != required)
                 throw new LedgerRuleException($"That account is not a {required.ToString().ToLowerInvariant()} account, which is what this expense needs.");
             expense.SetCreditAccount(creditAccountId);
+            changed.Add("credit account");
             if (expense.PaidWith == PaidWith.BusinessCard)
             {
                 // The first match ran before the card was known; it may sit on the other card.
@@ -84,6 +92,9 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
         if (expense.Status == ExpenseStatus.ReadyToPost && expense.CategoryAccountId is null)
             throw new LedgerRuleException("Pick a category account first.");
 
+        // The audit row joins the same unit of work, so one save writes the change and its row.
+        if (changed.Count > 0)
+            await ExpenseTripAudit.ExpenseChangedAsync(ledger, clock, expense.Id, changed, ct);
         await expenses.SaveChangesAsync(ct);
         return GetExpenses.ToDto(expense);
     }
@@ -173,6 +184,7 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
             await LinkAsync(linkedVendorId, entryId, PaidByFor(expense.PaidWith), ct);
 
         expense.MarkPosted(entryId);
+        await ExpenseTripAudit.ExpensePostedAsync(ledger, clock, expense.Id, entryId, ct);
         await expenses.SaveChangesAsync(ct);
         return new PostExpenseResult(expense.Id, true, entryId, "Posted as a balanced entry.");
     }

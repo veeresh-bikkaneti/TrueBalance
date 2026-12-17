@@ -35,6 +35,10 @@ const ACTION_LABEL: Record<string, string> = {
   Reversed: 'Reverse',
   PeriodLocked: 'Lock',
   PeriodReopened: 'Reopen',
+  ExpenseCreated: 'Expense added',
+  ExpenseChanged: 'Expense changed',
+  ExpensePosted: 'Expense posted',
+  TripCreated: 'Trip added',
 };
 
 const ACTION_FILTERS = ['All', 'Post', 'Reverse', 'Lock', 'Export'];

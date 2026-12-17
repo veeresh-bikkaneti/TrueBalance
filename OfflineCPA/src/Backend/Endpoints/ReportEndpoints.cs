@@ -164,6 +164,7 @@ public sealed class ReportEndpoints : IEndpointModule
             "mileage-log" => ReportKind.MileageLog,
             "expense-list" => ReportKind.ExpenseList,
             "vendor-1099-summary" => ReportKind.Vendor1099Summary,
+            "event-log" => ReportKind.EventLog,
             _ => (ReportKind)(-1)
         };
         return (int)kind >= 0;

@@ -14,7 +14,11 @@ public enum LedgerAction
     BackupMade = 9,
     BackupRestored = 10,
     BackupOpenFailed = 11,
-    PeriodReopened = 12
+    PeriodReopened = 12,
+    ExpenseCreated = 13,
+    ExpenseChanged = 14,
+    ExpensePosted = 15,
+    TripCreated = 16
 }
 
 /// <summary>One event list: the enum value and its stored string name are the same list.</summary>
@@ -35,6 +39,10 @@ public static class LedgerActionNames
         LedgerAction.BackupRestored => "BackupRestored",
         LedgerAction.BackupOpenFailed => "BackupOpenFailed",
         LedgerAction.PeriodReopened => "PeriodReopened",
+        LedgerAction.ExpenseCreated => "ExpenseCreated",
+        LedgerAction.ExpenseChanged => "ExpenseChanged",
+        LedgerAction.ExpensePosted => "ExpensePosted",
+        LedgerAction.TripCreated => "TripCreated",
         _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Unknown ledger action.")
     };
 }
