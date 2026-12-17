@@ -11,8 +11,8 @@ checked:
   OfflineCPA/src/Desktop/SelfTestRunner.cs: 86acdc371fdc7ff4f7f5285b94352f3d50dd02aa
   OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: a108251ef27a672e8d1a37b240027dcd3a884d8b
   OfflineCPA/src/Desktop/AppHost.cs: 43830c8213b9bec06df240e7dee025ede8798d34
-  .github/workflows/ci.yml: 18dd49b40d5651656a1b00d83a3323cec16985c2
-  .github/workflows/release.yml: 5ee03cc5c5748d2c956e3fadc3a81ef5b0ffe678
+  .github/workflows/ci.yml: 777dce4f9e63a2ef846d2fcf59fcd7b6168ba2a6
+  .github/workflows/release.yml: c2f3ac250b9d4cc0b8ccc6b2d916eb90c5261505
   OfflineCPA/src/Backend/Security/LaunchToken.cs: 4b321fb3e9fca2c1104820546941ed8d470b128e
   OfflineCPA/src/Desktop/Desktop.csproj: a920a82efc5f0f4979c74375f61652c1913d0087
   .agent/scripts/check_release_workflow.py: fc4f3ca0531cf42719a7636a34f44fa965bfc45d
