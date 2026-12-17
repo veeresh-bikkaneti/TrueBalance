@@ -82,6 +82,15 @@ public class ExpenseRecord
 
     public void SetCreditAccount(Guid accountId) => CreditAccountId = accountId;
 
+    /// <summary>Drops a posted-line match, so picking the card can find the line on that card.</summary>
+    public void DetachEntry()
+    {
+        if (MatchedEntryId is null) return;
+        MatchedEntryId = null;
+        Status = ExpenseStatus.NeedsDetails;
+        RecomputeStatus();
+    }
+
     public void SetPurpose(string maskedPurpose)
     {
         Purpose = Clip(maskedPurpose);

@@ -25,6 +25,12 @@ public sealed class InMemoryLedgerStore : ILedgerStore
     public void AddAccount(Account account) => _accounts[account.Id] = account;
     public void AddPeriod(Period period) => _periods.Add(period);
 
+    public Task AddPeriodAsync(Period period, CancellationToken ct = default)
+    {
+        _periods.Add(period);
+        return Task.CompletedTask;
+    }
+
     public Task<JournalEntry?> FindEntryAsync(Guid id, CancellationToken ct = default)
         => Task.FromResult(_entries.TryGetValue(id, out var e) ? e : null);
 
@@ -42,6 +48,9 @@ public sealed class InMemoryLedgerStore : ILedgerStore
 
     public Task<IReadOnlyList<Period>> ListPeriodsAsync(CancellationToken ct = default)
         => Task.FromResult<IReadOnlyList<Period>>(_periods.OrderBy(p => p.StartDate).ThenBy(p => p.Id).ToList());
+
+    public Task<DateOnly?> FindLockedThroughAsync(CancellationToken ct = default)
+        => Task.FromResult(_periods.Where(p => p.IsLocked).Max(p => (DateOnly?)p.EndDate));
 
     public Task<IReadOnlyList<AccountBalance>> GetAccountBalancesAsync(CancellationToken ct = default)
     {
@@ -67,7 +76,7 @@ public sealed class InMemoryLedgerStore : ILedgerStore
         => Task.FromResult<IReadOnlyList<LedgerLine>>(_entries.Values
             .Where(e => e.IsInLedger && e.Date >= from && e.Date <= to)
             .OrderBy(e => e.Date).ThenBy(e => e.Id)
-            .SelectMany(e => e.Postings.Select(p => new LedgerLine(e.Date, e.Id, e.Memo, p.AccountId, p.Amount)))
+            .SelectMany(e => e.Postings.Select(p => new LedgerLine(e.Date, e.Id, e.Memo, p.AccountId, p.Amount, e.Reference, e.ReversesEntryId)))
             .OrderBy(l => l.Date).ThenBy(l => l.EntryId).ThenBy(l => l.AccountId)
             .ToList());
 

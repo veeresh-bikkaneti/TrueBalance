@@ -26,6 +26,7 @@ internal static class Program
         var logFolder = AppFolders.LogsFolder(dataFolder);
         Directory.CreateDirectory(logFolder);
         AppLog.Start(logFolder);
+        InstallCrashHandlers();
 
         using var gate = new SingleInstanceGate();
         if (!gate.TryAcquire())
@@ -83,5 +84,46 @@ internal static class Program
 
             AppLog.Info("TrueBalance closed.");
         }
+    }
+
+    private static int _crashShown;
+
+    /// <summary>
+    /// UI thread, process exceptions, and unobserved tasks. One dialog, one log line.
+    /// The subscriptions themselves are not exercised by a unit test.
+    /// </summary>
+    private static void InstallCrashHandlers()
+    {
+        System.Windows.Forms.Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        System.Windows.Forms.Application.ThreadException += (_, e) => ShowCrash(e.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => ShowCrash(e.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            ShowCrash(e.Exception);
+            e.SetObserved();
+        };
+    }
+
+    private static void ShowCrash(Exception? exception)
+    {
+        if (Interlocked.Exchange(ref _crashShown, 1) == 1)
+        {
+            return;
+        }
+
+        CrashReport.Report(
+            exception,
+            text => MessageBox.Show(text, "TrueBalance", MessageBoxButtons.OK, MessageBoxIcon.Error),
+            (message, ex) =>
+            {
+                if (ex is null)
+                {
+                    AppLog.Error(message);
+                }
+                else
+                {
+                    AppLog.Error(message, ex);
+                }
+            });
     }
 }

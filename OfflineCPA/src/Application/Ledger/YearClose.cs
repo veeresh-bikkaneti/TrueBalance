@@ -1,4 +1,3 @@
-using System.Globalization;
 using Application.Interfaces;
 using Domain.Entities;
 using Domain.Enums;
@@ -22,7 +21,7 @@ public sealed class PeriodReopenConflictException : Exception
 }
 
 /// <summary>
-/// Locks each calendar month of one year that is not already locked.
+/// Locks each calendar month of one year that is not already locked. A month with no period gets one first.
 /// Refuses when posted debits and credits through 31 December do not match.
 /// Unposted staged rows are counted and never posted.
 /// </summary>
@@ -46,18 +45,6 @@ public sealed class CloseYear
         if (command.Year is < 1 or > 9999)
             throw new LedgerRuleException("The close year must be a calendar year.");
 
-        var periods = new List<Period>();
-        var seen = new HashSet<Guid>();
-        for (var month = 1; month <= 12; month++)
-        {
-            var probe = new DateOnly(command.Year, month, 1);
-            var period = await _store.FindPeriodForDateAsync(probe, ct)
-                ?? throw new LedgerRuleException(
-                    $"Calendar year {command.Year} has no period for {probe.ToString("MMMM", CultureInfo.InvariantCulture)}.");
-            if (seen.Add(period.Id))
-                periods.Add(period);
-        }
-
         var lines = await _store.GetLedgerLinesAsync(DateOnly.MinValue, new DateOnly(command.Year, 12, 31), ct);
         decimal debits = 0m, credits = 0m;
         foreach (var line in lines)
@@ -71,6 +58,17 @@ public sealed class CloseYear
         if (debits != credits)
             throw new LedgerRuleException(
                 $"The trial balance does not balance; debits {debits:0.00} do not equal credits {credits:0.00}.");
+
+        // An empty month has no period yet. BookPeriods makes it the same way posting does, so the
+        // lock below covers all twelve months. After the balance check, so a refused close stages nothing.
+        var periods = new List<Period>();
+        var seen = new HashSet<Guid>();
+        for (var month = 1; month <= 12; month++)
+        {
+            var period = await _store.ForDateAsync(new DateOnly(command.Year, month, 1), ct);
+            if (seen.Add(period.Id))
+                periods.Add(period);
+        }
 
         var unposted = await CountUnpostedAsync(ct);
         var now = _clock.UtcNow;

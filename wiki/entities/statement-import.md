@@ -1,18 +1,21 @@
 ---
 checked:
-  OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 57546c1bf1bc6f85b08de4b221693a6d9130a86f
+  OfflineCPA/src/Application/Imports/ImportUseCases.cs: ebf042aa23c3d06c4bc0876ef6687a4ff6c544f5
+  OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
+  OfflineCPA/src/Domain/Entities/StagedRow.cs: 91574c6e614ccd01d4f1652519029cbdd8999542
+  OfflineCPA/src/Application/Imports/TransferGuard.cs: 65d4e5d235fb6684869f1065dac7320a6da6bc8d
+  OfflineCPA/src/Application/Imports/ImportReview.cs: 8b84ca5d00ba5ba8fd5fd628e09499b4fa59fcce
+  OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: 4cad5c0b21ddd77ab3e218d8fc89d76122fbd052
+  OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: 7aae563be6acb9cb4bc7c39264c1ffd7d1ba424e
+  OfflineCPA/src/Domain/Ledger/RunningBalance.cs: 7a503963374e18376d00fbeebd049f72a72bd08c
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: 05d1968589c9e9fbbce4a99cc5316a406f19063e
-  OfflineCPA/src/Domain/Ledger/RunningBalance.cs: 7a503963374e18376d00fbeebd049f72a72bd08c
-  OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 9221a42ae7ce127a61f1fd2325f093beadf92845
   OfflineCPA/src/Infrastructure/Services/CsvStatementImporter.cs: 694dde98371cc72074c90d97a415fe5f7d300d80
-  OfflineCPA/src/Application/Imports/ImportUseCases.cs: ebf042aa23c3d06c4bc0876ef6687a4ff6c544f5
-  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: e601af9e24166c5a4402a38d351045cc28a78763
-  OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
-  OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: 4720d2fa3f17408223e62a1b6ea8d2f28b790add
-  OfflineCPA/src/Domain/Entities/StagedRow.cs: ac9b99c78eb91a6da2ac50ca72891c2781ac0f51
+  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: b4e94212f3ea5146867097a5fa3f06677bdc4807
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportFlowTests.cs: 8cb8c2d1c61d0424a664f17a6aedbb75630adc45
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
+  OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 57546c1bf1bc6f85b08de4b221693a6d9130a86f
+  OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 9221a42ae7ce127a61f1fd2325f093beadf92845
 ---
 # Statement import
 
@@ -25,6 +28,8 @@ A batch goes Queued, then Staged or Failed; a Failed batch can be tried again, a
 `QueueImport` records a stored document. `ImportStatement` parses it, masks each description, and stages rows without touching the ledger (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L9-L89). A parse failure marks the batch Failed with a reason that holds no file value (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L45-L63). A bank's CSV column mapping is saved by `SaveCsvProfile` (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L133-L200).
 
 All three importers share `IStatementImporter`; PDF results are marked experimental (repo: OfflineCPA/src/Application/Interfaces/IStatementImporter.cs#L10-L22). Row rules live on the entity (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L1-L81).
+
+`GET /api/imports/{batchId}/rows` adds a matched-transfer label when two staged rows are on accounts the user owns, for the same amount, with opposite signs, within five days (repo: OfflineCPA/src/Application/Imports/ImportReview.cs#L55-L110). A split post stays off until the category lines equal the row total, and then it writes one balanced entry (repo: OfflineCPA/src/Application/Ledger/SplitStagedRow.cs#L8-L50) (repo: OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs#L43-L90). Unmatch is remembered only until the app restarts, because that flag is not a column (repo: OfflineCPA/src/Application/Imports/ImportReview.cs#L17-L40).
 
 ## Vault
 
@@ -64,8 +69,13 @@ A PDF line with two trailing numbers is read as amount, then balance. The previe
 
 ## Screen
 
-Step 5 is "Sort and post". It lists the batches waiting in the books and opens one. A CSV that is not staged yet shows "This bank's file layout is new": date, description and amount (or debit and credit), plus "Money out shows as" a minus sign or a plus sign. "Preview the layout" calls the preview route with no bank name in the address, so the name stays off the URL. "Looks right, remember it" saves the profile only after that preview succeeds, then imports the batch. Each staged row shows the date, the masked description, a category from the ledger balances, the amount and the running balance. A duplicate stays unposted until "Post anyway". Discard asks first and hides once any row is posted. The server's error text sits next to the action that failed, and "Unlock the books first." links to step 2. The note under the table says a posted entry can't be edited, and a correction adds a reversing entry. The privacy check that runs before this screen is [[privacy-check]].
+Step 5 is "Sort and post". It lists the batches waiting in the books and opens one. An open batch shows its line count and date range, can set one category on every money-out line that has none (deposits are picked by hand), and can "Post all ready": it first says how many lines, how much money out and how much money in, and posts only after "Yes, post them". Duplicates, unreviewed rows, splits and transfer matches are left for a person. With no balance column, the estimated balance starts from the bank account's register. A CSV that is not staged yet shows "This bank's file layout is new": date, description and amount (or debit and credit), plus "Money out shows as" a minus sign or a plus sign. "Preview the layout" calls the preview route with no bank name in the address, so the name stays off the URL. The controls then take the layout the preview read, so the import uses the same sign as the rows shown, and a failed balance check blocks the import. "Looks right, remember it" saves the profile only after that preview succeeds, then imports the batch. Each staged row shows the date, the masked description, a category from the ledger balances, the amount and the running balance. A duplicate stays unposted until "Post anyway". Discard asks first and hides once any row is posted. The server's error text sits next to the action that failed, and "Unlock the books first." links to step 2. The note under the table says a posted entry can't be edited, and a correction adds a reversing entry. The privacy check that runs before this screen is [[privacy-check]].
 
 ## Change it safely
 
 Mask any new text field before it is stored or logged ([[pii-masking]]). A new format is one more `IStatementImporter` ([[uploads]]).
+
+## A transfer reaches the books once
+The second side of a transfer is refused, and can be matched to the first entry without writing a new one. A side already filed somewhere else also blocks, until the user says these are two payments. Reversed entries don't count (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L24-L90).
+
+A released row loses its entry and category and is flagged as a duplicate again if an earlier batch holds the same date, amount and text (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L74-L82).

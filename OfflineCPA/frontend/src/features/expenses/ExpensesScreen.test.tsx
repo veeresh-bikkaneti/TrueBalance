@@ -60,6 +60,25 @@ const accounts = [
 ];
 
 describe('ExpensesScreen', () => {
+  it('offers only active expense accounts as a category', async () => {
+    install((call) => {
+      if (call.url === '/api/expenses' && call.method === 'GET') return json(rows);
+      if (call.url === '/api/ledger/accounts') {
+        return json([...accounts, { accountId: 'a9', code: '5900', name: 'Old supplies', type: 'Expense', isActive: false }]);
+      }
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ExpensesScreen />);
+
+    const picker = (await screen.findByLabelText('Category for Taxi')) as HTMLSelectElement;
+    const offered = [...picker.options].map((option) => option.textContent);
+    expect(offered).toContain('5000 Office supplies');
+    expect(offered).not.toContain('1000 Checking');
+    expect(offered).not.toContain('2000 Card payable');
+    expect(offered).not.toContain('5900 Old supplies');
+  });
+
   it('filters, picks a category inline and posts an expense once the account is picked', async () => {
     let e2Credit: string | null = null;
     const calls = install((call) => {
@@ -208,8 +227,8 @@ describe('ExpensesScreen', () => {
   });
   it('offers a vendor suggestion only on a name match and sends the picked vendorId with the post', async () => {
     const expenseRows = [
-      { id: 'e5', date: '2026-02-02', paidTo: 'ACME DESIGN LLC', amount: 1200, purpose: 'Design work', paidWith: 'BusinessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: null, matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: 'p5', status: 'ReadyToPost', postedEntryId: null },
-      { id: 'e6', date: '2026-02-03', paidTo: 'Coffee shop', amount: 9, purpose: 'Snack', paidWith: 'BusinessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: null, matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: 'p6', status: 'ReadyToPost', postedEntryId: null },
+      { id: 'e5', date: '2026-02-02', paidTo: 'ACME DESIGN LLC', amount: 1200, purpose: 'Design work', paidWith: 'BusinessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: 'a3', matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: 'p5', status: 'ReadyToPost', postedEntryId: null },
+      { id: 'e6', date: '2026-02-03', paidTo: 'Coffee shop', amount: 9, purpose: 'Snack', paidWith: 'BusinessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: 'a3', matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: 'p6', status: 'ReadyToPost', postedEntryId: null },
     ];
     const calls = install((call) => {
       if (call.url === '/api/expenses' && call.method === 'GET') return json(expenseRows);
@@ -239,5 +258,27 @@ describe('ExpensesScreen', () => {
     fireEvent.click(within(row6).getByRole('button', { name: 'Post' }));
     await waitFor(() => expect(calls.some((c) => c.url === '/api/expenses/e6/post')).toBe(true));
     expect(calls.find((c) => c.url === '/api/expenses/e6/post')?.body).toEqual({ vendorId: null });
+  });
+
+  it('keeps a typed purpose and saves that value', async () => {
+    const calls = install((call) => {
+      if (call.url === '/api/expenses' && call.method === 'GET') return json(rows);
+      if (call.url === '/api/expenses/e2' && call.method === 'PUT') return json({ ...rows[1], purpose: 'Client site visit' });
+      if (call.url === '/api/ledger/accounts') return json(accounts);
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ExpensesScreen />);
+    const input = await screen.findByLabelText('Purpose for Taxi');
+    fireEvent.change(input, { target: { value: 'Client site visit' } });
+    expect((input as HTMLInputElement).value).toBe('Client site visit');
+    fireEvent.blur(input);
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (c) => c.url === '/api/expenses/e2' && c.method === 'PUT' && (c.body as { purpose?: string }).purpose === 'Client site visit',
+        ),
+      ).toBe(true),
+    );
   });
 });

@@ -40,9 +40,10 @@ const STATUS_LABEL: Record<ExpenseRow['status'], string> = {
   Posted: 'Posted',
 };
 
-/** The account the money came out of: cash from active asset accounts; a personal card from the type the person's choice implies. */
+/** The account the money came out of: cash from asset accounts; a business card from liability accounts; a personal card from the type the person's choice implies. */
 const creditAccountOptions = (r: ExpenseRow, accounts: Account[]): Account[] => {
   if (r.paidWith === 'Cash') return accounts.filter((a) => a.type === 'Asset' && a.isActive);
+  if (r.paidWith === 'BusinessCard') return accounts.filter((a) => a.type === 'Liability' && a.isActive);
   if (r.paidWith === 'PersonalCard') {
     if (r.personalCardChoice === 'PayMeBackLater') return accounts.filter((a) => a.type === 'Liability' && a.isActive);
     if (r.personalCardChoice === 'MoneyIPutIn') return accounts.filter((a) => a.type === 'Equity' && a.isActive);
@@ -51,6 +52,12 @@ const creditAccountOptions = (r: ExpenseRow, accounts: Account[]): Account[] => 
 };
 
 /** The Expenses screen: filter the list, pick a category from the chart, say how it was paid, pick the account it came out of, post. */
+const accountName = (accounts: Account[], id: string | null) => {
+  if (!id) return '—';
+  const account = accounts.find((a) => a.accountId === id);
+  return account ? `${account.code} ${account.name}` : 'Not in your accounts';
+};
+
 export function ExpensesScreen() {
   const [rows, setRows] = useState<ExpenseRow[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -60,18 +67,23 @@ export function ExpensesScreen() {
   const [posting, setPosting] = useState<string | null>(null);
   const [vendors, setVendors] = useState<VendorRef[]>([]);
   const [vendorPick, setVendorPick] = useState<Record<string, string>>({});
+  const [purposeDraft, setPurposeDraft] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     try {
+      let accountsFailed = false;
       const [list, accts, vendorList] = await Promise.all([
         listExpenses(),
-        listAccounts().catch(() => [] as Account[]),
+        listAccounts().catch(() => {
+          accountsFailed = true;
+          return [] as Account[];
+        }),
         listVendorRefs().catch(() => [] as VendorRef[]),
       ]);
       setRows(list);
       setAccounts(accts);
       setVendors(vendorList);
-      setError('');
+      setError(accountsFailed ? 'Could not load your accounts, so the account pickers are empty. Reload to try again.' : '');
     } catch (err) {
       setError(errorText(err));
     }
@@ -153,7 +165,7 @@ export function ExpensesScreen() {
     !!r.categoryAccountId &&
     !!r.purpose &&
     r.paidWith !== 'NotKnown' &&
-    (r.paidWith === 'BusinessCard' || !!r.creditAccountId);
+    !!r.creditAccountId;
 
   const visible = rows.filter((r) => {
     switch (filter) {
@@ -225,8 +237,9 @@ export function ExpensesScreen() {
               <td>
                 <input
                   aria-label={`Purpose for ${r.paidTo}`}
-                  value={r.purpose}
+                  value={purposeDraft[r.id] ?? r.purpose}
                   placeholder="Business purpose"
+                  onChange={(e) => setPurposeDraft((current) => ({ ...current, [r.id]: e.target.value }))}
                   onBlur={(e) => {
                     if (e.target.value !== r.purpose) void onPurpose(r.id, e.target.value);
                   }}
@@ -270,7 +283,7 @@ export function ExpensesScreen() {
                 )}
               </td>
               <td>
-                {(r.paidWith === 'Cash' || r.paidWith === 'PersonalCard') && r.status !== 'Posted' && r.status !== 'Matched' ? (
+                {r.status !== 'Posted' && (r.paidWith === 'BusinessCard' || (r.paidWith !== 'NotKnown' && r.status !== 'Matched')) ? (
                   <select
                     aria-label={`Account for ${r.paidTo}`}
                     value={r.creditAccountId ?? ''}
@@ -279,7 +292,9 @@ export function ExpensesScreen() {
                     <option value="">
                       {r.paidWith === 'PersonalCard' && !r.personalCardChoice
                         ? 'Pick a choice first…'
-                        : 'Pick the account…'}
+                        : r.paidWith === 'BusinessCard'
+                          ? 'Which card account?'
+                          : 'Pick the account…'}
                     </option>
                     {creditAccountOptions(r, accounts).map((a) => (
                       <option key={a.accountId} value={a.accountId}>
@@ -288,7 +303,7 @@ export function ExpensesScreen() {
                     ))}
                   </select>
                 ) : (
-                  <span className="muted">{r.creditAccountId ? 'picked' : '—'}</span>
+                  <span className="muted">{accountName(accounts, r.creditAccountId)}</span>
                 )}
               </td>
               <td>
@@ -305,7 +320,7 @@ export function ExpensesScreen() {
                     onChange={(e) => void onCategory(r.id, e.target.value)}
                   >
                     <option value="">Pick a category…</option>
-                    {accounts.map((a) => (
+                    {accounts.filter((a) => (a.type === 'Expense' && a.isActive) || a.accountId === r.categoryAccountId).map((a) => (
                       <option key={a.accountId} value={a.accountId}>
                         {a.code} {a.name}
                       </option>
@@ -316,7 +331,7 @@ export function ExpensesScreen() {
               <td>
                 {r.status === 'Posted' || r.status === 'Matched' ? (
                   <span className="muted">
-                    {vendors.find((v) => v.id === (vendorPick[r.id] ?? suggestedVendorId(r)))?.name ?? '�'}
+                    {vendors.find((v) => v.id === (vendorPick[r.id] ?? suggestedVendorId(r)))?.name ?? '-'}
                   </span>
                 ) : (
                   <select

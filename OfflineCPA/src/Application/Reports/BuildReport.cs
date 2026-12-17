@@ -219,6 +219,7 @@ public sealed class BuildReport(
         foreach (var line in lines)
         {
             var account = accountById.GetValueOrDefault(line.AccountId);
+            var reference = string.IsNullOrWhiteSpace(line.Reference) ? null : masker.Mask(line.Reference);
             rows.Add(Row(
                 line.Date.ToString("yyyy-MM-dd"),
                 line.EntryId.ToString(),
@@ -226,10 +227,11 @@ public sealed class BuildReport(
                 account?.Code ?? line.AccountId.ToString(),
                 masker.Mask(account?.Name ?? string.Empty),
                 Fmt(line.Amount > 0m ? line.Amount : 0m),
-                Fmt(line.Amount < 0m ? -line.Amount : 0m)));
+                Fmt(line.Amount < 0m ? -line.Amount : 0m),
+                reference ?? string.Empty));
         }
         return new ReportData("general-ledger", "General ledger detail", PeriodLabel(query),
-            Cols("Date", "Entry", "Memo", "Account", "Account name", "Debit", "Credit"), rows);
+            Cols("Date", "Entry", "Memo", "Account", "Account name", "Debit", "Credit", "Reference"), rows);
     }
 
     private async Task<ReportData> TaxLineSummaryAsync(

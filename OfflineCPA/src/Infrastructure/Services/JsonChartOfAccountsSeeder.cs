@@ -30,7 +30,7 @@ public class JsonChartOfAccountsSeeder : IChartOfAccountsSeeder
     public async Task<ChartSeedFile> LoadAsync(string kind, CancellationToken cancellationToken = default)
     {
         var normalized = NormalizeKind(kind);
-        var path = Path.Combine(AppContext.BaseDirectory, "Seed", $"{normalized}.json");
+        var path = Path.Combine(ContentFolder.Root, "Seed", $"{normalized}.json");
         return await LoadFileAsync(path, cancellationToken);
     }
 

@@ -71,6 +71,15 @@ public class StagedRow
             throw new LedgerRuleException("The balance check failed for this import; confirm you reviewed this row.");
     }
 
+    /// <summary>The entry that held this row's money was reversed, so the row waits to be posted again.</summary>
+    public void Release()
+    {
+        Status = StagedRowStatus.Pending;
+        JournalEntryId = null;
+        CategoryAccountId = null;
+        PostedAtUtc = null;
+    }
+
     public void MarkPosted(Guid entryId, Guid categoryAccountId, DateTime nowUtc)
     {
         Status = StagedRowStatus.Posted;

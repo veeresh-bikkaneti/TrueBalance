@@ -248,6 +248,32 @@ public class ReportTests
         }
     }
 
+    [Fact]
+    public async Task The_general_ledger_keeps_the_reference_column_and_fills_it_from_the_entry()
+    {
+        var period = YearPeriod();
+        var cash = Asset("1000", "Fake Cash");
+        var income = RevenueAcct("4000", "Fake Revenue");
+        var store = StoreWith(period, new[] { cash, income });
+        var withRef = JournalEntry.CreateDraft(new DateOnly(Year, 3, 1), "Sale", period,
+            new[] { Posting.Create(cash.Id, 10m, "Sale"), Posting.Create(income.Id, -10m, "Sale") }, Now, "INV-0042");
+        withRef.Post(period, Now);
+        var noRef = JournalEntry.CreateDraft(new DateOnly(Year, 3, 2), "Cash sale", period,
+            new[] { Posting.Create(cash.Id, 5m, "Cash sale"), Posting.Create(income.Id, -5m, "Cash sale") }, Now);
+        noRef.Post(period, Now);
+        await store.AddEntryAsync(withRef);
+        await store.AddEntryAsync(noRef);
+
+        var result = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.GeneralLedger, Year));
+
+        var last = result.Report.Columns.Count - 1;
+        Assert.Equal("Reference", result.Report.Columns[last]);
+        Assert.Equal(7, last);
+        var refs = result.Report.Rows.Select(r => r[last]).ToList();
+        Assert.Equal(2, refs.Count(r => r == "INV-0042"));
+        Assert.Equal(2, refs.Count(r => r.Length == 0));
+    }
+
     private static readonly string PiiMemo =
         $"Fake Vendor invoice, SSN {FakePii.SsnFormatted}, account {FakePii.AccountNumberA}";
 
@@ -359,6 +385,7 @@ public class ReportTests
         using var readme = new StreamReader(archive.GetEntry("README.txt")!.Open());
         var readmeText = await readme.ReadToEndAsync();
         Assert.Contains("masked", readmeText);
+        Assert.Contains("Recordkeeping support only. This is not a tax return and not tax advice or legal advice.", readmeText, StringComparison.Ordinal);
         Assert.DoesNotContain("opts in", readmeText);
     }
 

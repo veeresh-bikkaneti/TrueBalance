@@ -25,7 +25,7 @@ describe('App', () => {
     const nav = screen.getByRole('navigation', { name: 'Menu' });
     expect(within(nav).getByRole('link', { name: /Home/ })).toBeTruthy();
     expect(within(nav).getByText('Setup')).toBeTruthy();
-    expect(screen.getByText(/Your screens/)).toBeTruthy();
+    expect(screen.getByText(/Go to/)).toBeTruthy();
   });
 
   it('shows the not-found page at #/nowhere', () => {

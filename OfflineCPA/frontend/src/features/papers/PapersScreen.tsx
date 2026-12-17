@@ -168,6 +168,7 @@ export function PapersScreen() {
       setAccounts(await api<Account[]>('/ledger/balances'));
     } catch {
       setAccounts([]);
+      setError('Could not load your accounts, so the bank list is empty. Pick it again to retry.');
     }
   };
 

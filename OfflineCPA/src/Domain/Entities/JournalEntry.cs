@@ -18,6 +18,10 @@ public class JournalEntry
     public DateTime? PostedAtUtc { get; private set; }
     public Guid? ReversesEntryId { get; private set; }
     public Guid? ReversedByEntryId { get; private set; }
+
+    /// <summary>Source-document id (check or invoice number). Null when the entry has none.</summary>
+    public string? Reference { get; private set; }
+
     public IReadOnlyList<Posting> Postings => _postings;
     public IReadOnlyList<IDomainEvent> DomainEvents => _events;
 
@@ -40,10 +44,11 @@ public class JournalEntry
     /// <summary>
     /// Creates a draft. Invariants: memo is required (max 500); the date lies in the period;
     /// the period is not locked; at least one posting. A draft may be unbalanced.
+    /// A reference, when set, is a source-document id of at most 100 characters.
     /// </summary>
     /// <exception cref="LedgerRuleException">Invariant violated.</exception>
     public static JournalEntry CreateDraft(DateOnly date, string memo, Period period,
-        IEnumerable<Posting> postings, DateTime nowUtc)
+        IEnumerable<Posting> postings, DateTime nowUtc, string? reference = null)
     {
         ArgumentNullException.ThrowIfNull(period);
         ArgumentNullException.ThrowIfNull(postings);
@@ -60,6 +65,7 @@ public class JournalEntry
         {
             Date = date,
             Memo = memo.Trim(),
+            Reference = NormalizeReference(reference),
             PeriodId = period.Id,
             CreatedAtUtc = nowUtc
         };
@@ -106,6 +112,9 @@ public class JournalEntry
             throw new LedgerRuleException($"Only a Posted entry can be reversed; this entry is {Status}.");
         if (ReversedByEntryId is not null)
             throw new LedgerRuleException("This entry has already been reversed.");
+        // Undoing a reversal would bring the money back after its statement rows were released to post again.
+        if (ReversesEntryId is not null)
+            throw new LedgerRuleException("This entry is a reversal. To put the money back, enter it again.");
         ValidateMemo(memo);
         if (reversalPeriod.IsLocked)
             throw new LedgerRuleException($"Period '{reversalPeriod.Name}' is locked; a reversal cannot be posted into it.");
@@ -116,6 +125,7 @@ public class JournalEntry
         {
             Date = reversalDate,
             Memo = memo.Trim(),
+            Reference = Reference,
             PeriodId = reversalPeriod.Id,
             CreatedAtUtc = nowUtc,
             Status = JournalEntryStatus.Posted,
@@ -137,5 +147,16 @@ public class JournalEntry
             throw new LedgerRuleException("An entry memo is required.");
         if (memo.Trim().Length > 500)
             throw new LedgerRuleException("An entry memo cannot exceed 500 characters.");
+    }
+
+    /// <summary>Blank means no reference. A set reference is trimmed and capped at 100 characters.</summary>
+    private static string? NormalizeReference(string? reference)
+    {
+        if (string.IsNullOrWhiteSpace(reference))
+            return null;
+        var trimmed = reference.Trim();
+        if (trimmed.Length > 100)
+            throw new LedgerRuleException("An entry reference cannot exceed 100 characters.");
+        return trimmed;
     }
 }

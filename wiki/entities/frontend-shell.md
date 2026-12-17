@@ -1,8 +1,9 @@
 ---
 checked:
   OfflineCPA/frontend/src/main.tsx: 3d7150da80e43e3650342aa4758fa8b74e95d6d6
+  OfflineCPA/frontend/src/features/home/Home.tsx: cbcb39aaf351a88743f9a877d5cc993a43b0d8c8
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
-  AGENTS.md: d4872b7b8ff1b9704748aee4d5756e10b01624ae
+  AGENTS.md: 563d6ae8364a4c13f5b2eedc3540e00847dd4c25
   OfflineCPA/frontend/src/shared/route.ts: ba48b9129749341940f4626605722e3f5012d1a8
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
   OfflineCPA/frontend/src/features/setup/route.tsx: 983b396b7c5cd9b6ef83ea77cd17623a23b2cc4b
@@ -11,21 +12,23 @@ checked:
   OfflineCPA/frontend/src/shared/api.ts: eee7f548a1d46fee90d6b0613dc12d78cb8f863c
   OfflineCPA/frontend/vite.config.ts: 951e75222113e0d31523c078e517ead190074877
   OfflineCPA/frontend/.eslintrc.cjs: ce2ca463a55b5470104563a55db8ef1b3e1fa13e
-  OfflineCPA/frontend/package.json: e30a9a2dc93f83fd19b70844f99f7ca514a5c4db
+  OfflineCPA/frontend/package.json: cec546ae8dc4f9ab521ce9c4fce9d4969ca307e1
   OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 6532c8db4733b6b26d6b2460cffdaa5c3e92db7b
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 33e349fb1cbd96f500de55a0fb392b4f8ad32a71
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 64601a9b74058f0cd8fbc77d463b429ceae39daf
+  OfflineCPA/frontend/src/features/ledger/route.tsx: b02d08dcd6385f335f8de74d6830374af05f5038
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 2fa26e1720a4121243a8b3606bc3f547c3216db8
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
 ---
 # Frontend shell
 
-The app is a small shell with a place for every screen. `main.tsx` mounts `App` (repo: OfflineCPA/frontend/src/main.tsx#L1-L10). `App` collects the screens and hands them to `Shell` (repo: OfflineCPA/frontend/src/App.tsx#L1-L10). The shell draws the six-step path, a header and one sheet. Home has no step, so it stays off the path. Step 1, set up books, is the setup screen. Steps 3 and 4 share one feature folder, so that folder exports `routes` and `App` reads the list.
+The app is a small shell with a place for every screen. `main.tsx` mounts `App` (repo: OfflineCPA/frontend/src/main.tsx#L1-L10). Home shows the backup reminders, a first-run list until opening balances and a statement are in, counts of what is waiting (statement lines, including a line whose other side is booked but not matched yet; expenses, including a ready one with no "came out of" account; papers), and links to six screens (repo: OfflineCPA/frontend/src/features/home/Home.tsx#L1-L60). `App` collects the screens and hands them to `Shell` (repo: OfflineCPA/frontend/src/App.tsx#L1-L10). The shell draws the six-step path, a header and one sheet. Home has no step, so it stays off the path. Step 1, set up books, is the setup screen. Steps 3 and 4 share one feature folder, so that folder exports `routes` and `App` reads the list.
 
 ## Add a screen
 
 Make a folder. Shared files and the shell stay as they are. A folder with one screen exports `route`. A folder with two steps exports `routes`.
 
-1. Draw the mockup in `docs/mockups/` first (repo: AGENTS.md#L72).
+1. Draw the mockup in `docs/mockups/` first (repo: AGENTS.md#L70).
 2. Add `src/features/<name>/` with your component.
 3. Add `src/features/<name>/route.tsx` that exports `route`: `path`, `label`, `order` and `component`, and `section` ('main' or 'setup', which menu group it sits in), `icon` and an optional `badge` and `footer` (repo: OfflineCPA/frontend/src/shared/route.ts#L1-L25). Copy Home (repo: OfflineCPA/frontend/src/features/home/route.tsx#L1-L4). The setup screen is the example with a step (repo: OfflineCPA/frontend/src/features/setup/route.tsx#L1-L10).
 
@@ -50,6 +53,10 @@ ESLint's `no-restricted-imports` keeps features apart: inside a feature, import 
 ## Reports
 
 Reports is one main-menu screen at `/reports`, order 70. The footer note is "Not tax advice." (repo: OfflineCPA/frontend/src/features/reports/route.tsx#L5-L12). Four tabs use the mockup names: Reports, Close the year, Accounting basis, and Audit log. The 1099 summary stays on Vendors. `GET /api/reports/{name}?format=json` returns the report columns, rows, period label, and warnings. csv and xlsx stay file downloads (repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L51-L70). Close the year reads periods already in the store. The audit log reads those rows and masks the detail text (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L90-L105). Accounting basis is a label on the screen. It is not saved yet.
+
+## Ledger
+
+The Ledger screen is a main-menu route at `/ledger`, order 35, with its own chart icon and a footer that counts zero network calls (repo: OfflineCPA/frontend/src/features/ledger/route.tsx#L5-L13). One screen holds the tabs Accounts, Register, Journal entry, Opening balances, and Add account. It reads the chart, balances, and a register, searches entries, and posts, reverses, and saves opening balances on the ledger routes that already exist (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L74-L238). Add account stays disabled. Nothing in the API creates an account, so the form stays off and the built-in warning stays on it (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L916-L959).
 
 ## Planned, not built
 

@@ -11,6 +11,7 @@ export interface ImportBatch {
   extension: string;
   status: number | string;
   failureReason?: string | null;
+  createdAtUtc?: string;
 }
 
 export interface AccountBalance {
@@ -23,6 +24,7 @@ export interface AccountBalance {
 export interface StagedRow {
   id: string;
   rowNumber: number;
+  bankAccountId?: string;
   date: string;
   description: string;
   amount: number;
@@ -32,9 +34,32 @@ export interface StagedRow {
   balanceCheckFailed: boolean;
 }
 
+export interface SplitLine {
+  categoryAccountId: string;
+  amount: number;
+  memo?: string | null;
+}
+
 export interface RowEnvelope {
   row: StagedRow;
   suggestedCategoryAccountId: string | null;
+  /** Set by the server when two of your accounts are one transfer. */
+  label?: string | null;
+  splitLines?: SplitLine[];
+  canPost?: boolean;
+  /** Set when the other account's statement already put this money in the books. */
+  bookedEntryId?: string | null;
+  /** Set when this row is one side of a transfer the user matched or the server suggested. */
+  pairRowId?: string | null;
+  pairAccountId?: string | null;
+}
+
+export function matchRow(rowId: string, entryId: string) {
+  return api<{ matched: boolean }>(`/imports/rows/${rowId}/match`, { method: 'POST', body: { entryId } });
+}
+
+export function unmatchRow(rowId: string, otherRowId: string) {
+  return api<{ unmatched: boolean }>(`/imports/rows/${rowId}/unmatch`, { method: 'POST', body: { otherRowId } });
 }
 
 export interface ProfileColumns {
@@ -82,6 +107,11 @@ export function listRows(batchId: string) {
   return api<RowEnvelope[]>(`/imports/${batchId}/rows`);
 }
 
+/** The account's signed balance before `from`, taken from its register. */
+export async function startingBalance(accountId: string, from: string): Promise<number> {
+  return (await api<{ openingBalance: number }>(`/ledger/accounts/${accountId}/register?from=${from}`)).openingBalance;
+}
+
 /** Preview takes no bank name, so the name stays out of the URL. */
 export function previewLayout(batchId: string) {
   return api<LayoutPreview>(`/imports/${batchId}/layout-preview`);
@@ -94,7 +124,7 @@ export function importBatch(batchId: string, body: { bankAccountId: string; bank
 /** Posts one staged row. `vendorId` links the posted entry to a vendor for the 1099 summary; null posts without a link. */
 export function postRow(
   rowId: string,
-  body: { categoryAccountId: string; allowDuplicate: boolean; reviewed: boolean; vendorId: string | null },
+  body: { categoryAccountId: string; allowDuplicate: boolean; reviewed: boolean; vendorId: string | null; allowSecondTransfer?: boolean; splitLines?: SplitLine[] },
 ) {
   return api<{ id: string }>(`/imports/rows/${rowId}/post`, { method: 'POST', body });
 }

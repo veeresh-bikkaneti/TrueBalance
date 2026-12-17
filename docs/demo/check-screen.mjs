@@ -44,8 +44,8 @@ for (const name of names) {
     if (rows !== 5) bad('ledger sort rows are ' + rows + ', badge is 5');
     if (!html.includes('$8,500.00') || !html.includes('$800.00')) bad('ledger money is not in Release 2 form');
     if (!html.includes('Dec 31, 2025')) bad('ledger opening date omits 2025');
-    if (!html.includes('#v-opening .cols{grid-template-columns:minmax(0,.8fr) minmax(22rem,1.4fr)}')) bad('ledger opening journal is still clipped');
-    if (!html.includes('#v-opening .grid table{width:100%;table-layout:fixed}')) bad('ledger opening journal can scroll sideways');
+    if (!html.includes('#v-opening .cols{grid-template-columns:minmax(0,1fr)}')) bad('ledger opening tables are still side by side');
+    if (html.includes('table-layout:fixed')) bad('ledger opening tables use a fixed layout that can hide a column');
   }
   if (name === 'reports.html') {
     for (const needle of ['Calendar year 2026', '$250.00', '$860.58', '−$610.58', '$11,520.00', '$8,500.00', 'Dec 31, 2025']) {

@@ -1,3 +1,4 @@
+using Application.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -31,7 +32,18 @@ public sealed class SqliteBooksMigrator
             try
             {
                 using var scope = provider.CreateScope();
-                scope.ServiceProvider.GetRequiredService<SqliteOfflineCPADbContext>().Database.Migrate();
+                var db = scope.ServiceProvider.GetRequiredService<SqliteOfflineCPADbContext>();
+                db.Database.Migrate();
+                // Missing seed rows land on open. No settings yet means setup has not run.
+                var settings = db.BookSettings.SingleOrDefault();
+                if (settings is null)
+                {
+                    return;
+                }
+
+                var seeder = scope.ServiceProvider.GetRequiredService<IChartOfAccountsSeeder>();
+                // The open can be on a UI thread. SeedAsync must not resume there.
+                Task.Run(() => seeder.SeedAsync(settings.Chart, settings.TaxYear)).GetAwaiter().GetResult();
             }
             catch
             {

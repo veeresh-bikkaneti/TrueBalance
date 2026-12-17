@@ -229,7 +229,29 @@ public sealed class YearCloseTests : IDisposable
     }
 
     [Fact]
-    public async Task Close_returns_400_when_a_calendar_month_has_no_period()
+    public async Task Close_on_a_fresh_database_creates_all_twelve_months_and_locks_them()
+    {
+        var app = await StartAsync(db =>
+        {
+            AddAccounts(db);
+            return Task.CompletedTask;
+        });
+
+        var response = await app.GetTestClient().PostAsync("/api/ledger/years/2026/close", null);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(12, (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("periodsLocked").GetInt32());
+
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<OfflineCPADbContext>();
+        var periods = await db.Periods.OrderBy(p => p.StartDate).ToListAsync();
+        Assert.Equal(12, periods.Count);
+        Assert.Equal(Enumerable.Range(1, 12).Select(m => new DateOnly(2026, m, 1)), periods.Select(p => p.StartDate));
+        Assert.All(periods, p => Assert.Equal(CloseAt, p.LockedAtUtc));
+        Assert.Equal(12, await db.LedgerAuditRecords.CountAsync(r => r.Action == LedgerAction.PeriodLocked));
+    }
+
+    [Fact]
+    public async Task Close_creates_only_the_month_that_has_no_period()
     {
         var app = await StartAsync(db =>
         {
@@ -240,11 +262,38 @@ public sealed class YearCloseTests : IDisposable
         });
 
         var response = await app.GetTestClient().PostAsync("/api/ledger/years/2026/close", null);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<OfflineCPADbContext>();
+        var periods = await db.Periods.OrderBy(p => p.StartDate).ToListAsync();
+        Assert.Equal(12, periods.Count);
+        Assert.Equal(new DateOnly(2026, 12, 1), periods[^1].StartDate);
+        Assert.All(periods, p => Assert.True(p.IsLocked));
+    }
+
+    [Fact]
+    public async Task A_refused_close_creates_no_periods()
+    {
+        var app = await StartAsync(async db =>
+        {
+            var periods = AddMonths(db, 2026);
+            db.Periods.Remove(periods[11]);
+            var (_, expense) = AddAccounts(db);
+            var draft = JournalEntry.CreateDraft(
+                new DateOnly(2026, 6, 15), "Fake unbalanced row", periods[5],
+                new[] { Posting.Create(expense.Id, 10m) }, CloseAt);
+            db.JournalEntries.Add(draft);
+            await db.SaveChangesAsync();
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE JournalEntries SET Status = {1} WHERE Id = {draft.Id}");
+            db.ChangeTracker.Clear();
+        });
+
+        var response = await app.GetTestClient().PostAsync("/api/ledger/years/2026/close", null);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         await using var scope = app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<OfflineCPADbContext>();
         Assert.Equal(11, await db.Periods.CountAsync());
-        Assert.All(await db.Periods.ToListAsync(), p => Assert.False(p.IsLocked));
     }
 
     private async Task<WebApplication> StartAsync(Func<OfflineCPADbContext, Task> seed)

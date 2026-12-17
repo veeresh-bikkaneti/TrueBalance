@@ -113,9 +113,9 @@ public sealed class ConfirmRestore(
             {
                 throw;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                throw new BackupException(BackupMessages.NothingRestored);
+                throw new BackupException(BackupMessages.NothingRestored, ex);
             }
         }
 
@@ -135,10 +135,10 @@ public sealed class ConfirmRestore(
                 }
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             await TryRollbackAsync(session.StagingDir, oldDir);
-            throw new BackupException(BackupMessages.NothingRestored);
+            throw new BackupException(BackupMessages.NothingRestored, ex);
         }
 
         // Final check on the restored books, opened with the backup's own books key:
@@ -215,10 +215,10 @@ public sealed class ConfirmRestore(
             await TryRollbackAsync(session.StagingDir, oldDir);
             throw;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             await TryRollbackAsync(session.StagingDir, oldDir);
-            throw new BackupException(BackupMessages.NothingRestored);
+            throw new BackupException(BackupMessages.NothingRestored, ex);
         }
 
         // The balances matched: lock the books. The owner unlocks with the backup's passphrase.

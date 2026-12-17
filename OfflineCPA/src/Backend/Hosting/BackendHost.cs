@@ -59,7 +59,9 @@ public static class BackendHost
         builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, localServer.Port));
 
         builder.Services.AddEndpointsApiExplorer();
+#if DEBUG
         builder.Services.AddSwaggerGen();
+#endif
         builder.Services.AddSecureErrorHandling();
 
         // Every log line passes the PII masker before it reaches a sink, so a
@@ -116,6 +118,10 @@ public static class BackendHost
         builder.Services.AddScoped<Application.Imports.PreviewCsvLayout>();
         builder.Services.AddScoped<Application.Ledger.DiscardStagedBatch>();
         builder.Services.AddScoped<PostStagedRow>();
+        builder.Services.AddSingleton<Application.Imports.ImportReviewMemory>();
+        builder.Services.AddScoped<Application.Imports.ImportReview>();
+        builder.Services.AddScoped<Application.Ledger.SplitStagedRow>();
+        builder.Services.AddScoped<Application.Imports.MatchStagedRow>();
         builder.Services.Configure<UploadOptions>(builder.Configuration.GetSection(UploadOptions.SectionName));
         builder.Services.Configure<PiiOptions>(builder.Configuration.GetSection(PiiOptions.SectionName));
         if (mode == HostMode.Desktop)
@@ -180,11 +186,13 @@ public static class BackendHost
 
         Infrastructure.Pii.PiiStartup.WarnIfKeyGenerated(app.Services.GetRequiredService<IPiiMasker>(), app.Logger);
 
+#if DEBUG
         if (app.Environment.IsDevelopment())
         {
             app.UseSwagger();
             app.UseSwaggerUI();
         }
+#endif
 
         app.UseMiddleware<SecurityHeadersMiddleware>();
         app.UseMiddleware<LocalRequestGuardMiddleware>();
@@ -210,6 +218,13 @@ public static class BackendHost
             {
                 var db = scope.ServiceProvider.GetRequiredService<OfflineCPADbContext>();
                 db.Database.Migrate();
+                // Same catch-up as the SQLite open path. Skip when setup has not run.
+                var settings = db.BookSettings.SingleOrDefault();
+                if (settings is not null)
+                {
+                    var seeder = scope.ServiceProvider.GetRequiredService<IChartOfAccountsSeeder>();
+                    Task.Run(() => seeder.SeedAsync(settings.Chart, settings.TaxYear)).GetAwaiter().GetResult();
+                }
             }
         }
 
