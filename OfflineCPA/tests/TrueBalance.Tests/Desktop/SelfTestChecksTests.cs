@@ -14,6 +14,9 @@ namespace TrueBalance.Tests.Desktop;
 /// What --self-test proves: the screens come from inside the exe, and the setup,
 /// unlock, import, post and export flow works over HTTP on fake data.
 /// </summary>
+// These tests set process-wide environment variables (the web root, the connection
+// string) while a host builds, so they run one after another, never side by side.
+[Collection("ProcessEnvironment")]
 public sealed class SelfTestChecksTests : SqliteStoreTestBase
 {
     private const string Index =
@@ -76,7 +79,7 @@ public sealed class SelfTestChecksTests : SqliteStoreTestBase
             };
         });
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => SelfTestChecks.CheckScreensAsync(http));
+        var error = await Assert.ThrowsAsync<SelfTestFailure>(() => SelfTestChecks.CheckScreensAsync(http));
         Assert.True(error.Message.Length > 20);
     }
 
@@ -145,7 +148,7 @@ public sealed class SelfTestChecksTests : SqliteStoreTestBase
             Content = JsonContent.Create(new { error = "secret-detail C:\\private\\path" }),
         });
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+        var error = await Assert.ThrowsAsync<SelfTestFailure>(
             () => SelfTestChecks.RunFlowAsync(http, "t", () => Task.CompletedTask, _ => { }));
 
         Assert.Equal("The setup step returned 400.", error.Message);

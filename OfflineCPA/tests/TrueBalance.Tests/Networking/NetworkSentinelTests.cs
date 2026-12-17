@@ -98,6 +98,7 @@ public class NetworkSentinelTests
         return ParseNetstat(text, Environment.ProcessId);
     }
 
+    // Matches the English state words netstat prints; the GitHub Windows runners are English.
     private static IEnumerable<SocketEndpoint> ParseNetstat(string text, int processId)
     {
         foreach (var line in text.Split('\n'))
@@ -189,11 +190,10 @@ public class NetworkSentinelTests
     }
 
     /// <summary>On Linux, a live loopback listener's socket inode must appear in the own-inode set.</summary>
-    [Fact]
+    [LinuxFact]
     public void Own_inode_set_contains_a_live_listener_socket()
     {
-        if (!File.Exists("/proc/net/tcp") || !Directory.Exists(ProcFdRoot))
-            return; // CI (Linux) is the source of truth.
+        Assert.True(Directory.Exists(ProcFdRoot), ProcFdRoot + " must exist where /proc/net/tcp does.");
 
         var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
         listener.Start();

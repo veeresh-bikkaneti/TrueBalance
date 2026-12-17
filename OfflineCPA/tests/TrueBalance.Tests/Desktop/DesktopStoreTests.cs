@@ -24,6 +24,9 @@ namespace TrueBalance.Tests.Desktop;
 /// Desktop mode stays on the encrypted SQLite file, serves screens from inside
 /// the program, and masks its own log.
 /// </summary>
+// These tests set process-wide environment variables (the web root, the connection
+// string) while a host builds, so they run one after another, never side by side.
+[Collection("ProcessEnvironment")]
 public sealed class DesktopStoreTests : IDisposable
 {
     private const string Postgres =

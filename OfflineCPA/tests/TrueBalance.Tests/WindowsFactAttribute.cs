@@ -14,3 +14,15 @@ public sealed class WindowsFactAttribute : FactAttribute
         }
     }
 }
+
+/// <summary>A fact that reads /proc (Linux only). Elsewhere it shows as SKIPPED.</summary>
+public sealed class LinuxFactAttribute : FactAttribute
+{
+    public LinuxFactAttribute()
+    {
+        if (!File.Exists("/proc/net/tcp"))
+        {
+            Skip = "Needs /proc, which only Linux has; the Linux CI job runs it.";
+        }
+    }
+}

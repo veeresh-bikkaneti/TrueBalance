@@ -35,12 +35,27 @@ public class NoRawHttpClientTests
     [Fact]
     public void The_pdf_library_references_no_network_assemblies()
     {
-        var pdf = typeof(UglyToad.PdfPig.PdfDocument).Assembly;
-        var network = pdf.GetReferencedAssemblies()
-            .Select(name => name.Name ?? string.Empty)
-            .Where(name => name.StartsWith("System.Net", StringComparison.Ordinal))
-            .ToArray();
+        // The PDF library is split over several UglyToad.* assemblies; check each one it loads.
+        var seen = new HashSet<string>();
+        var queue = new Queue<System.Reflection.Assembly>();
+        queue.Enqueue(typeof(UglyToad.PdfPig.PdfDocument).Assembly);
+        var network = new List<string>();
+        while (queue.Count > 0)
+        {
+            var assembly = queue.Dequeue();
+            if (!seen.Add(assembly.GetName().Name!))
+                continue;
+            foreach (var reference in assembly.GetReferencedAssemblies())
+            {
+                var name = reference.Name ?? string.Empty;
+                if (name.StartsWith("System.Net", StringComparison.Ordinal))
+                    network.Add($"{assembly.GetName().Name} -> {name}");
+                else if (name.StartsWith("UglyToad.", StringComparison.Ordinal))
+                    queue.Enqueue(System.Reflection.Assembly.Load(reference));
+            }
+        }
 
+        Assert.True(seen.Count >= 2, "the PDF library should be more than one assembly");
         Assert.Empty(network);
     }
 

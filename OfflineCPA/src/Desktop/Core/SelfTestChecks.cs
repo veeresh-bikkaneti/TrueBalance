@@ -8,6 +8,12 @@ using Backend.Security;
 namespace TrueBalance.Desktop;
 
 /// <summary>
+/// A self-test check failed. The message is written by us: it names a step and a status
+/// code, never a response body, a path or a secret, so it is safe to print.
+/// </summary>
+public sealed class SelfTestFailure(string message) : InvalidOperationException(message);
+
+/// <summary>
 /// The checks behind <c>TrueBalance.exe --self-test</c>. They take an HttpClient, so a test
 /// can run them against a fake or a real in-process server. They never create one.
 /// Failure messages name the step and the status code, never a body, a path or a secret.
@@ -35,52 +41,52 @@ public static partial class SelfTestChecks
         using var page = await http.GetAsync("/");
         if (page.StatusCode != HttpStatusCode.OK)
         {
-            throw new InvalidOperationException($"The home page returned {(int)page.StatusCode}. The screens may be missing from the exe.");
+            throw new SelfTestFailure($"The home page returned {(int)page.StatusCode}. The screens may be missing from the exe.");
         }
 
         foreach (var header in new[] { "Content-Security-Policy", "X-Content-Type-Options", "Referrer-Policy" })
         {
             if (!page.Headers.Contains(header))
             {
-                throw new InvalidOperationException($"The page is missing the {header} header.");
+                throw new SelfTestFailure($"The page is missing the {header} header.");
             }
         }
 
         var html = await page.Content.ReadAsStringAsync();
         if (!html.Contains("id=\"root\"", StringComparison.Ordinal))
         {
-            throw new InvalidOperationException("The home page is not the app's index.html: its root element is missing. The screens may be missing from the exe.");
+            throw new SelfTestFailure("The home page is not the app's index.html: its root element is missing. The screens may be missing from the exe.");
         }
 
         var token = TokenMeta().Match(html).Groups["token"].Value;
         if (token.Length == 0)
         {
-            throw new InvalidOperationException("The page does not carry the launch token.");
+            throw new SelfTestFailure("The page does not carry the launch token.");
         }
 
         var asset = AssetReference().Match(html);
         if (!asset.Success)
         {
-            throw new InvalidOperationException("The home page names no script or style sheet under /assets/. The screens may be missing from the exe.");
+            throw new SelfTestFailure("The home page names no script or style sheet under /assets/. The screens may be missing from the exe.");
         }
 
         var path = asset.Groups["path"].Value;
         using var file = await http.GetAsync(path);
         if (file.StatusCode != HttpStatusCode.OK)
         {
-            throw new InvalidOperationException($"A screen file under /assets/ returned {(int)file.StatusCode}. The screens may be missing from the exe.");
+            throw new SelfTestFailure($"A screen file under /assets/ returned {(int)file.StatusCode}. The screens may be missing from the exe.");
         }
 
         var expected = path.EndsWith(".css", StringComparison.Ordinal) ? "text/css" : "javascript";
         var type = file.Content.Headers.ContentType?.MediaType ?? string.Empty;
         if (!type.Contains(expected, StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException($"A screen file under /assets/ came back as '{type}', not {expected}.");
+            throw new SelfTestFailure($"A screen file under /assets/ came back as '{type}', not {expected}.");
         }
 
         if ((await file.Content.ReadAsByteArrayAsync()).Length == 0)
         {
-            throw new InvalidOperationException("A screen file under /assets/ is empty.");
+            throw new SelfTestFailure("A screen file under /assets/ is empty.");
         }
 
         return token;
@@ -104,7 +110,7 @@ public static partial class SelfTestChecks
         {
             if (locked.StatusCode != HttpStatusCode.BadRequest)
             {
-                throw new InvalidOperationException($"The locked books answered {(int)locked.StatusCode}, not the unlock error.");
+                throw new SelfTestFailure($"The locked books answered {(int)locked.StatusCode}, not the unlock error.");
             }
         }
 
@@ -128,7 +134,7 @@ public static partial class SelfTestChecks
         var staged = imported.GetProperty("rows").GetInt32();
         if (staged != 3)
         {
-            throw new InvalidOperationException($"The import staged {staged} rows, not 3.");
+            throw new SelfTestFailure($"The import staged {staged} rows, not 3.");
         }
 
         report("import ok");
@@ -146,13 +152,13 @@ public static partial class SelfTestChecks
         using var export = await http.SendAsync(Request(token, HttpMethod.Get, "/api/reports/profit-and-loss?year=2026&format=csv", null));
         if (export.StatusCode != HttpStatusCode.OK)
         {
-            throw new InvalidOperationException($"The export step returned {(int)export.StatusCode}.");
+            throw new SelfTestFailure($"The export step returned {(int)export.StatusCode}.");
         }
 
         var csv = await export.Content.ReadAsStringAsync();
         if (!csv.Contains("Groceries", StringComparison.Ordinal) || !csv.Contains("70.44", StringComparison.Ordinal))
         {
-            throw new InvalidOperationException("The exported report does not show the posted rows.");
+            throw new SelfTestFailure("The exported report does not show the posted rows.");
         }
 
         report("export ok");
@@ -168,7 +174,7 @@ public static partial class SelfTestChecks
             }
         }
 
-        throw new InvalidOperationException($"The chart of accounts has no account {code}.");
+        throw new SelfTestFailure($"The chart of accounts has no account {code}.");
     }
 
     private static JsonContent Json<T>(T value) => JsonContent.Create(value);
@@ -189,7 +195,7 @@ public static partial class SelfTestChecks
         using var response = await http.SendAsync(Request(token, method, path, content));
         if (!response.IsSuccessStatusCode)
         {
-            throw new InvalidOperationException($"The {step} step returned {(int)response.StatusCode}.");
+            throw new SelfTestFailure($"The {step} step returned {(int)response.StatusCode}.");
         }
 
         var body = await response.Content.ReadAsStringAsync();

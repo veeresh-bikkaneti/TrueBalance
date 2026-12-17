@@ -14,6 +14,9 @@ namespace TrueBalance.Tests.Hosting;
 /// The built screens, served with the launch token injected, no-store and the
 /// security headers; anything outside /api and the built files is a 404.
 /// </summary>
+// These tests set process-wide environment variables (the web root, the connection
+// string) while a host builds, so they run one after another, never side by side.
+[Collection("ProcessEnvironment")]
 public sealed class ShellScreensTests : IDisposable
 {
     private const string Token = "test-token-0123456789abcdefghijklmnopqrstuvwxyzABC";

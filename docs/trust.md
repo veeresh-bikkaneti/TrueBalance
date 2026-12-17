@@ -61,7 +61,7 @@ Test: DpapiFingerprintKeyStoreTests.The_key_file_on_disk_is_not_the_raw_key
 
 ## Nothing goes to the internet
 
-- No code in the app creates its own web client. Only the network gate (which is closed by default) and the `--self-test` check, which talks to `127.0.0.1` and nowhere else, may [Tested]. While the main flows run, the test process opens no socket to a non-loopback address on Linux or Windows [Tested]. The PDF reader has no network assemblies in it [Tested].
+- No code in the app creates its own web client. Only the network gate (which is closed by default) and the `--self-test` check, which talks to `127.0.0.1` and nowhere else, may [Tested]. While the main flows run, the test process opens no socket to a non-loopback address on Linux or Windows [Tested]. The PDF library, in all of its assemblies, has no reference to a network assembly [Tested].
 - The app's server answers only on your own PC, at `127.0.0.1`, and only TrueBalance's own screens can talk to it (`OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs`).
 - The window sets WebView2 `IsReputationCheckingRequired` to false. Microsoft documents that when this is false for every WebView2 sharing the user data folder, SmartScreen is disabled, and that a Windows SmartScreen setting can still override it. The same page documents the other host settings this window turns off: developer tools, default context menus, browser accelerator keys, host objects, zoom control, pinch zoom, swipe navigation, the status bar, password autosave, and general autofill [High 1/1 — https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/winrt/microsoft_web_webview2_core/corewebview2settings]. This does not claim the WebView2 runtime update service is off. That the window sets each of these switches is a source check [Tested].
 - There is no telemetry, no update check, no account, no cloud sync. Outbound network calls are blocked by default behind the network gate (`OfflineCPA/src/Application/Networking/INetworkGate.cs`).
@@ -90,14 +90,14 @@ Test: DesktopStoreTests.Desktop_source_has_no_HttpClient_except_the_self_test
 
 ## How to remove everything
 
-Close TrueBalance, then delete three things: the folder `%LOCALAPPDATA%\TrueBalance`, the `TrueBalance.exe` file you downloaded, and the folder `%TEMP%\.net\TrueBalance`. The first removes your books, your documents, every key, and the logs. The last one holds a few helper programs (the encryption library and the WebView2 loader) that a single-file .NET app unpacks into your temp folder the first time it runs [Tested — we ran the published exe and listed that folder]. They hold none of your data, and Windows' temp cleanup may remove them for you, but they are not inside the data folder, so we do not promise that deleting the data folder and the exe alone leaves nothing behind.
+Close TrueBalance, then delete three things: the folder `%LOCALAPPDATA%\TrueBalance`, the `TrueBalance.exe` file you downloaded, and the folder `%TEMP%\.net\TrueBalance`. The first removes your books, your documents, every key, and the logs. The last one holds a few helper programs (the encryption library and the WebView2 loader) that a single-file .NET app unpacks into your temp folder the first time it runs [Inferred — we ran the published exe once and listed that folder; no test runs the exe. `TrustPageTests` only keeps this page and the project setting in step]. They hold none of your data, and Windows' temp cleanup may remove them for you, but they are not inside the data folder, so we do not promise that deleting the data folder and the exe alone leaves nothing behind.
 
 Test: DesktopDataTests.Every_desktop_path_lives_under_the_data_folder
 Test: TrustPageTests.The_trust_page_names_the_temp_folder_the_single_file_app_unpacks_into
 
 ## What ships in the app
 
-- Swagger, the developer page that lists the server's routes, is built into Debug builds only. A Release build carries no Swashbuckle code [Tested in the Release test run]. The package name still appears in the build's dependency list, which is only a list of names; no Swashbuckle file ships.
+- Swagger, the developer page that lists the server's routes, is built into Debug builds only. The Release test run checks that the backend assembly has no reference to Swashbuckle and that no Swashbuckle file sits in the test output folder [Tested]. We also looked in the published exe's folder by hand and found no Swashbuckle file [Inferred]; the package name still appears in the build's dependency list, which is only a list of names.
 - Every project pins its NuGet packages in a `packages.lock.json`, and the build and release jobs restore in locked mode, so a changed or swapped package fails the build [Tested for the lock files; the locked restore is checked by the workflow check script, not by a unit test].
 - PDFs are read by the official PdfPig package at its stable version, in your own process. An earlier build used a prerelease copy published by someone else; it was replaced because the official package has a stable release that passes the same PDF tests.
 

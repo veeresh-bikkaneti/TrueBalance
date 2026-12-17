@@ -18,7 +18,15 @@ internal static class SelfTestRunner
         try
         {
             Directory.CreateDirectory(tempFolder);
-            host = await AppHost.StartAsync(Array.Empty<string>(), tempFolder);
+            try
+            {
+                host = await AppHost.StartAsync(Array.Empty<string>(), tempFolder);
+            }
+            catch (InvalidOperationException ex) when (ex.Message.StartsWith("The app's ", StringComparison.Ordinal))
+            {
+                // Our own sentence for missing screens or files, with no path in it.
+                throw new SelfTestFailure(ex.Message);
+            }
 
             // The only HttpClient in the desktop app. It calls 127.0.0.1 for
             // --self-test and nowhere else. Every other call stays off the network.
@@ -47,9 +55,15 @@ internal static class SelfTestRunner
             Console.WriteLine("Self-test passed.");
             return 0;
         }
-        catch (Exception ex)
+        catch (SelfTestFailure ex)
         {
             Console.Error.WriteLine($"Self-test failed: {ex.Message}");
+            return 1;
+        }
+        catch (Exception ex)
+        {
+            // Other exceptions can carry a path or an address, so only the type is printed.
+            Console.Error.WriteLine($"Self-test failed: unexpected {ex.GetType().Name}.");
             return 1;
         }
         finally
