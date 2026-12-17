@@ -65,6 +65,19 @@ public static class VendorPaymentAudit
 /// Only money out of an account can be a vendor payment: the entry must credit (a negative
 /// posting to) an asset or liability account. A deposit or a refund never qualifies.
 /// </summary>
+/// <summary>A vendor link in a locked period changes a year that may already be filed, so it is refused.</summary>
+public static class PaymentLockRule
+{
+    public const string RefusalMessage = "That payment is in a locked period. Reopen the period before changing its vendor link.";
+
+    public static async Task EnsureOpenAsync(ILedgerStore ledger, Guid entryId, CancellationToken ct)
+    {
+        var entry = await ledger.FindEntryAsync(entryId, ct);
+        if (entry is not null && await ledger.FindPeriodAsync(entry.PeriodId, ct) is { IsLocked: true })
+            throw new VendorPaymentConflictException(RefusalMessage);
+    }
+}
+
 public static class PaymentOutRule
 {
     public const string RefusalMessage = "Only a payment out of an account can be linked to a vendor.";
@@ -106,6 +119,7 @@ public sealed class LinkPayments(IVendorStore vendors, ILedgerStore ledger, IVen
                 throw new VendorInputException(PaymentOutRule.RefusalMessage);
             if (await payments.FindByEntryAsync(input.EntryId, ct) is not null)
                 throw new VendorPaymentConflictException("That payment is already linked to a vendor.");
+            await PaymentLockRule.EnsureOpenAsync(ledger, entry.Id, ct);
 
             var payment = VendorPayment.Create(vendor.Id, entry.Id, input.PaidBy, now);
             await payments.AddAsync(payment, ct);
@@ -127,6 +141,7 @@ public sealed class UnlinkPayment(IVendorStore vendors, ILedgerStore ledger, IVe
         var payment = await payments.FindByEntryAsync(entryId, ct) ?? throw new VendorPaymentNotFoundException();
         if (payment.VendorId != vendor.Id)
             throw new VendorPaymentConflictException("That payment is linked to a different vendor.");
+        await PaymentLockRule.EnsureOpenAsync(ledger, entryId, ct);
 
         await payments.RemoveAsync(payment, ct);
         await VendorPaymentAudit.AppendAsync(ledger, LedgerAction.VendorPaymentUnlinked, localUserId, clock.UtcNow, vendor.Id, entryId, ct);
@@ -150,6 +165,7 @@ public sealed class ChangePaymentPaidBy(IVendorStore vendors, ILedgerStore ledge
             throw new VendorPaymentConflictException("That payment is linked to a different vendor.");
         if (payment.PaidBy == command.PaidBy)
             throw new VendorInputException("That payment already says that.");
+        await PaymentLockRule.EnsureOpenAsync(ledger, command.EntryId, ct);
 
         var oldPaidBy = payment.PaidBy;
         payment.ChangePaidBy(command.PaidBy);
@@ -172,7 +188,7 @@ public sealed record Vendor1099Row(
 /// <summary>The 1099 vendor summary for one tax year, with the year's limit and its source. Recordkeeping support only; not tax advice.</summary>
 public sealed record Vendor1099Summary(
     int Year, decimal? Limit, string? LimitSource, string? NoLimitMessage,
-    string CardNote, string NotKnownNote, IReadOnlyList<Vendor1099Row> Vendors);
+    string CardNote, string NotKnownNote, IReadOnlyList<Vendor1099Row> Vendors, DateOnly? GeneratedOn = null);
 
 /// <summary>
 /// Adds up what the business paid each vendor in a tax year from its posted books. The tax year of a
@@ -180,7 +196,7 @@ public sealed record Vendor1099Summary(
 /// entry, and the reversing entry itself, count zero and are flagged Reversed. Card payments are shown
 /// but not counted toward the limit. Not-known payments count and flag the row.
 /// </summary>
-public sealed class Get1099Summary(IVendorStore vendors, ILedgerStore ledger, IVendorPaymentStore payments, ITaxMapCatalog taxMaps)
+public sealed class Get1099Summary(IVendorStore vendors, ILedgerStore ledger, IVendorPaymentStore payments, ITaxMapCatalog taxMaps, IClock? clock = null)
 {
     /// <summary>Verified against the IRS instructions for Forms 1099-MISC and 1099-NEC (see the year's tax-map source).</summary>
     public const string CardNote = "Card payments are shown but not counted: the card company reports those.";
@@ -213,12 +229,22 @@ public sealed class Get1099Summary(IVendorStore vendors, ILedgerStore ledger, IV
                 continue;
 
             var details = new List<Vendor1099Payment>();
+            var laterReversal = new HashSet<Guid>();
+            foreach (var (_, original) in paymentsInYear)
+            {
+                // A payment counts in its own year. A reversal dated in a later year must not change a year already filed.
+                if (original.Status == JournalEntryStatus.Reversed && original.ReversedByEntryId is { } byId
+                    && await ledger.FindEntryAsync(byId, ct) is { } reversal && reversal.Date.Year > year)
+                    laterReversal.Add(original.Id);
+            }
+
             decimal paidTotal = 0m, countedTotal = 0m, cardTotal = 0m;
             var hasNotKnown = false;
             var hasReversed = false;
             foreach (var (link, entry) in paymentsInYear.OrderBy(p => p.Entry.Date).ThenBy(p => p.Link.Id))
             {
-                var reversed = entry.Status == JournalEntryStatus.Reversed || entry.ReversesEntryId is not null;
+                var reversed = (entry.Status == JournalEntryStatus.Reversed && !laterReversal.Contains(entry.Id))
+                    || entry.ReversesEntryId is not null;
                 var amount = entry.Postings.Where(p => p.Amount > 0m).Sum(p => p.Amount);
                 details.Add(new Vendor1099Payment(entry.Id, entry.Date, amount, link.PaidBy, reversed));
                 if (reversed)
@@ -251,7 +277,8 @@ public sealed class Get1099Summary(IVendorStore vendors, ILedgerStore ledger, IV
             limitKnown ? null : NoLimitMessage,
             CardNote,
             NotKnownNote,
-            rows);
+            rows,
+            clock is null ? null : DateOnly.FromDateTime(clock.UtcNow));
     }
 
     /// <summary>"EIN ••-•••4821" style, or "Missing". Never the full tax ID.</summary>

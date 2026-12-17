@@ -393,9 +393,11 @@ public sealed class BuildReport(
         var card = new Dictionary<Guid, decimal>();
         var counted = new Dictionary<Guid, decimal>();
         decimal? limit = null;
+        DateOnly? generated = null;
         for (var year = range.From.Year; year <= range.To.Year; year++)
         {
             var summary = await vendor1099.HandleAsync(year, ct);
+            generated = summary.GeneratedOn ?? generated;
             if (summary.Limit is decimal yearLimit)
                 limit = yearLimit;
             foreach (var vendor in summary.Vendors)
@@ -427,7 +429,8 @@ public sealed class BuildReport(
         }
 
         var paidHeader = query.IsCalendarYear ? $"Paid in {query.TaxYear}" : "Paid";
-        return new ReportData("vendor-1099-summary", "1099 vendor summary", PeriodLabel(query),
+        var label = generated is { } on ? $"{PeriodLabel(query)}, generated {on:yyyy-MM-dd}" : PeriodLabel(query);
+        return new ReportData("vendor-1099-summary", "1099 vendor summary", label,
             Cols("Vendor", "Tax ID", paidHeader, "Paid by card", "1099"), rows);
     }
 

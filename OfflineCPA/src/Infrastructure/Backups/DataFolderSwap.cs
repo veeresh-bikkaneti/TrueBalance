@@ -179,19 +179,30 @@ public sealed class DataFolderSwap(IBackupPaths paths) : IDataFolderSwap
         foreach (var relative in LiveFiles())
         {
             var live = Path.Combine(paths.DataFolder, relative);
-            if (File.Exists(live))
-            {
-                total += new FileInfo(live).Length;
-            }
+            total += SizeOrZero(live);
         }
 
         if (Directory.Exists(paths.UploadsFolder))
         {
             total += Directory.GetFiles(paths.UploadsFolder, "*", SearchOption.AllDirectories)
-                .Sum(f => new FileInfo(f).Length);
+                .Sum(SizeOrZero);
         }
 
         return total;
+    }
+
+    // A SQLite -wal file can disappear between listing the folder and reading its size (the last
+    // connection closed and checkpointed). A file that is gone has no bytes.
+    private static long SizeOrZero(string path)
+    {
+        try
+        {
+            return new FileInfo(path).Length;
+        }
+        catch (FileNotFoundException)
+        {
+            return 0;
+        }
     }
 
     private IEnumerable<string> LiveFiles()
