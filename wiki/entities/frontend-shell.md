@@ -14,7 +14,7 @@ checked:
   OfflineCPA/frontend/src/shared/api.ts: 69a8d45d86ff16b75213b9ccf29026ed94ec90a5
   OfflineCPA/frontend/vite.config.ts: 951e75222113e0d31523c078e517ead190074877
   OfflineCPA/frontend/.eslintrc.cjs: ce2ca463a55b5470104563a55db8ef1b3e1fa13e
-  OfflineCPA/frontend/package.json: e30a9a2dc93f83fd19b70844f99f7ca514a5c4db
+  OfflineCPA/frontend/package.json: cec546ae8dc4f9ab521ce9c4fce9d4969ca307e1
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
 ---
 # Frontend shell
