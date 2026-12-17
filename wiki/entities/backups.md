@@ -32,7 +32,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreUnlockEndpointTests.cs: 3d882f7a780584404230369faaf9a1b8eb2dc1f9
   OfflineCPA/frontend/src/features/settings/BackupsTab.tsx: 446f599e495306d40e1a06c14114091ec5fdae35
   OfflineCPA/frontend/src/features/settings/RestoreFlow.tsx: 8cddd87d66b4a14b9c4cc5981e23712dbe08ea69
-  OfflineCPA/frontend/src/features/home/Home.tsx: 29cd3ee3d17424fe3ddbd90f33d34a030922ee10
+  OfflineCPA/frontend/src/features/home/Home.tsx: cbcb39aaf351a88743f9a877d5cc993a43b0d8c8
 ---
 # Backups
 

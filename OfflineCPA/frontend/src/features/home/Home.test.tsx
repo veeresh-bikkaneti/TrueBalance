@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Route } from '../../shared/route';
 
+import { countWaiting } from './counts';
 import { Home } from './Home';
 
 const json = (body: unknown, status = 200) =>
@@ -113,5 +114,31 @@ describe('Home, what needs you', () => {
     expect([...links].map((a) => a.getAttribute('href'))).toEqual(
       ['#/ledger', '#/expenses', '#/mileage', '#/vendors', '#/reports', '#/settings'],
     );
+  });
+});
+
+describe('countWaiting matches what Sort and post and Expenses still ask for', () => {
+  const answers: Record<string, unknown> = {
+    '/api/imports': [{ id: 'b1', extension: '.csv', status: 'Staged' }],
+    '/api/imports/b1/rows': [
+      { row: { id: 'r1', status: 'Pending' } },
+      // The other side of a transfer: booked already, but it still waits for the Match click.
+      { row: { id: 'r2', status: 'Pending' }, bookedEntryId: 'entry-1' },
+      { row: { id: 'r3', status: 'Posted' } },
+    ],
+    '/api/expenses': [
+      { id: 'e1', status: 'ReadyToPost', categoryAccountId: 'c1', creditAccountId: null },
+      { id: 'e2', status: 'ReadyToPost', categoryAccountId: 'c1', creditAccountId: 'a1' },
+      { id: 'e3', status: 'Posted', categoryAccountId: 'c1', creditAccountId: 'a1' },
+    ],
+    '/api/papers': [],
+    '/api/ledger/opening-balances': { lines: [] },
+  };
+
+  it('counts a line whose other side is booked, and a ready expense with no account to come out of', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url in answers ? json(answers[url]) : json({ error: 'no' }, 500))));
+    const waiting = await countWaiting();
+    expect(waiting.lines).toBe(2);
+    expect(waiting.expenses).toBe(1);
   });
 });

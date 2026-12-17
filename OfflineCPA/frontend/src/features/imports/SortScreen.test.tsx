@@ -117,6 +117,50 @@ describe('SortScreen', () => {
     expect(preview?.url).not.toContain('Sample');
   });
 
+  it('imports with the sign the preview read, not the default control', async () => {
+    const calls = install((call) => {
+      if (call.url === '/api/imports' && call.method === 'GET') return json([{ id: 'batch-1', extension: '.csv', status: 0 }]);
+      if (call.url === '/api/ledger/balances') return json([bank, account]);
+      if (call.url === '/api/imports/batch-1/layout-preview') {
+        return json({ layout: { amountLayout: 'SignedReversed', debitsCarryMinus: false }, balanceCheck: 'Passed', balanceBacksIt: true, rows: [], balanceMeaning: 'Available' });
+      }
+      if (call.url === '/api/imports/batch-1/import' && call.method === 'POST') return json({ rows: 0 });
+      if (call.url === '/api/imports/batch-1/rows') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+    fireEvent.change(screen.getByLabelText('Bank name'), { target: { value: 'Sample Bank' } });
+    fireEvent.change(screen.getByLabelText('Bank account'), { target: { value: bank.accountId } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview the layout' }));
+    await waitFor(() => expect((screen.getByLabelText('Money out shows as') as HTMLSelectElement).value).toBe('plus'));
+    fireEvent.click(screen.getByRole('button', { name: 'Looks right, import it' }));
+
+    await waitFor(() => expect(calls.some((call) => call.url === '/api/imports/batch-1/import')).toBe(true));
+    const imported = calls.find((call) => call.url === '/api/imports/batch-1/import');
+    expect((imported?.body as { layout: unknown }).layout).toEqual({ amountLayout: 'SignedReversed', debitsCarryMinus: false });
+  });
+
+  it('refuses to import when the balance column does not add up', async () => {
+    install((call) => {
+      if (call.url === '/api/imports' && call.method === 'GET') return json([{ id: 'batch-1', extension: '.csv', status: 0 }]);
+      if (call.url === '/api/ledger/balances') return json([bank, account]);
+      if (call.url === '/api/imports/batch-1/layout-preview') {
+        return json({ layout: { amountLayout: 'Signed', debitsCarryMinus: false }, balanceCheck: 'Failed', balanceBacksIt: false, rows: [], balanceMeaning: 'Available' });
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+    fireEvent.change(screen.getByLabelText('Bank name'), { target: { value: 'Sample Bank' } });
+    fireEvent.change(screen.getByLabelText('Bank account'), { target: { value: bank.accountId } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview the layout' }));
+    await screen.findByText(/balance column does not add up/);
+    expect((screen.getByRole('button', { name: 'Looks right, import it' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('blocks a duplicate until Post anyway, then posts that override', async () => {
     const calls = install((call) => {
       if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 1 }]);
@@ -372,8 +416,37 @@ describe('Post all', () => {
     // The duplicate adds no money: 100 - 4.50 on both lines.
     await waitFor(() => expect(screen.getAllByText('95.50')).toHaveLength(2));
     fireEvent.click(screen.getByRole('button', { name: 'Post all ready (1)' }));
+    expect(screen.getByText(/Post 1 line: money out 4.50, money in 0.00/)).toBeTruthy();
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, post them' }));
 
     expect(await screen.findByText('Posted 1. 1 still needs you.')).toBeTruthy();
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+  });
+
+  it('applies the bulk category to money-out lines only, and Cancel posts nothing', async () => {
+    const calls = install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 1 }]);
+      if (call.url === '/api/ledger/balances') return json([bank, account]);
+      if (call.url === '/api/imports/batch-1/rows') {
+        return json([
+          { row: { id: 'out-1', rowNumber: 1, date: '2026-01-05', description: 'Coffee shop', amount: -4.5, balance: null, status: 0, isExperimental: false, balanceCheckFailed: false }, suggestedCategoryAccountId: null },
+          { row: { id: 'in-1', rowNumber: 2, date: '2026-01-06', description: 'Client refund', amount: 500, balance: null, status: 0, isExperimental: false, balanceCheckFailed: false }, suggestedCategoryAccountId: null },
+        ]);
+      }
+      if (call.method === 'POST') return json({ ok: true });
+      return json({ vendors: [] });
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+    fireEvent.change(await screen.findByLabelText('Category for every money-out line without one'), { target: { value: account.accountId } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(await screen.findByRole('button', { name: 'Post all ready (1)' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Post all ready (1)' }));
+    expect(screen.getByText(/money in 0.00/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('group', { name: 'Confirm post all' })).toBeNull();
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
   });
 });

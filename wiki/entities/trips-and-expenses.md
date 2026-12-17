@@ -7,7 +7,7 @@ checked:
   OfflineCPA/src/Infrastructure/Papers/Kinds/Trip/TripLogKind.cs:1e25890cbd0e360e0ca50445cc8ba6dd2da69aec
   OfflineCPA/src/Infrastructure/Papers/Kinds/Expense/ExpenseReportKind.cs:04ed3025a4c9f23206f23dbaa104d38564b0bae6
   OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs:3b71661d9c8665bbb9b00966cbc60d4b48c20fb6
-  OfflineCPA/src/Application/Expenses/Expenses.cs:32dba95a3e26936b55fd040423c8d4fb7a43d4c0
+  OfflineCPA/src/Application/Expenses/Expenses.cs:b95eab4e264cabe5ca92d7408d410439ba2ca325
   OfflineCPA/src/Infrastructure/Papers/Kinds/Receipt/ReceiptDestination.cs:abb98c53f9046aed46d59241b6d904ff16a060de
   OfflineCPA/src/Domain/Entities/ExpenseRecord.cs:fd6f483eb5d410cdaa8bba30ca04bea631c10e4f
   OfflineCPA/src/Backend/Endpoints/MileageEndpoints.cs:96ba6b32efa57877fa6e1e3c2b5544d6a82f1356
@@ -35,7 +35,7 @@ Trip logs, expense reports and receipts enter through the M5 paper inbox pipelin
 ## Stores, endpoints, screens
 
 - `ExpenseRecord` (date, paid to, amount, purpose, paid with, receipt kept, receipt paper id, category account id, credit account id, matched staged row / entry ids, personal-card choice, source paper id, status, posted entry id) is stored through `IExpenseStore`/`EfExpenseStore` (repo: OfflineCPA/src/Domain/Entities/ExpenseRecord.cs#L1-L20). Routes: `GET/POST /api/mileage`, `GET /api/expenses`, `PUT /api/expenses/{id}`, `POST /api/expenses/{id}/post`, and `GET /api/ledger/accounts` (the whole chart with type and active flag, for the pickers) (repo: OfflineCPA/src/Backend/Endpoints/MileageEndpoints.cs#L20-L45, OfflineCPA/src/Backend/Endpoints/ExpenseEndpoints.cs#L15-L35, OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L64-L78). One migration per store, `TripsAndExpenses`, adds the mileage columns and the `Expenses` table including `CreditAccountId` (repo: OfflineCPA/src/Infrastructure/Migrations/20261203124912_TripsAndExpenses.cs#L1-L20, OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261203125100_TripsAndExpenses.cs#L1-L20).
-- Screens: `features/mileage/` (table by month, year picker, business and total miles in total and by vehicle, personal trips marked "Personal", manual "Add a trip" form with the same rules) and `features/expenses/` (filters including "needs paid with", inline category picking, a paid-with picker, the two personal-card choices, a "came out of" account picker filtered by type, Post) follow `docs/design/app-theme.md`; the papers check screen renders one column per kind field, per-row "Already in…" notes, and for trip rows without a purpose a side-by-side "Leave this trip out" choice, and only asks for a bank account for statements (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L470-L560).
+- Screens: `features/mileage/` (table by month, year picker, business and total miles in total and by vehicle, personal trips marked "Personal", manual "Add a trip" form with the same rules) and `features/expenses/` (filters including "needs paid with", inline category picking (active expense accounts only, and the server refuses any other type), a paid-with picker, the two personal-card choices, a "came out of" account picker filtered by type, Post) follow `docs/design/app-theme.md`; the papers check screen renders one column per kind field, per-row "Already in…" notes, and for trip rows without a purpose a side-by-side "Leave this trip out" choice, and only asks for a bank account for statements (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L470-L560).
 
 ## Reports
 

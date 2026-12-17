@@ -137,7 +137,7 @@ function StartHere({ waiting }: { waiting: Waiting }) {
 function NeedsYou({ waiting }: { waiting: Waiting }) {
   const items = [
     { count: waiting.lines, text: 'statement lines waiting to be posted', href: '#/imports', go: 'Sort and post' },
-    { count: waiting.expenses, text: 'expenses missing a purpose, a category or how they were paid', href: '#/expenses', go: 'Finish expenses' },
+    { count: waiting.expenses, text: 'expenses missing a purpose, a category, how they were paid or the account they came out of', href: '#/expenses', go: 'Finish expenses' },
     { count: waiting.papers, text: 'papers waiting for you to check', href: '#/papers', go: 'Open Paper inbox' },
   ].filter((item) => item.count > 0);
   return (

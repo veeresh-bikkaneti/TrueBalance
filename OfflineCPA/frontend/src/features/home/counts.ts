@@ -12,6 +12,7 @@ interface Row {
 interface Expense {
   status: string;
   categoryAccountId: string | null;
+  creditAccountId?: string | null;
 }
 
 export interface Waiting {
@@ -33,10 +34,11 @@ export async function countWaiting(): Promise<Waiting> {
   const staged = batches.filter((b) => b.status === 'Staged' || b.status === 1);
   const rows = (await Promise.all(staged.map((b) => api<Row[]>(`/imports/${b.id}/rows`)))).flat();
   return {
-    // Pending or flagged as a duplicate: both still need a person. A line already in the books does not.
-    lines: rows.filter((e) => ['Pending', 'Duplicate', 0, 1].includes(e.row.status) && !e.bookedEntryId).length,
+    // Pending or flagged as a duplicate: both still need a person. A line whose other side is already booked
+    // still waits until someone clicks Match, so Sort and post shows it and Home counts it.
+    lines: rows.filter((e) => ['Pending', 'Duplicate', 0, 1].includes(e.row.status)).length,
     expenses: expenses.filter(
-      (e) => e.status !== 'Posted' && e.status !== 'Matched' && (e.status !== 'ReadyToPost' || !e.categoryAccountId),
+      (e) => e.status !== 'Posted' && e.status !== 'Matched' && (e.status !== 'ReadyToPost' || !e.categoryAccountId || !e.creditAccountId),
     ).length,
     papers: papers.filter((p) => p.status === 'Needs you').length,
     hasOpeningBalances: opening.lines.length > 0,

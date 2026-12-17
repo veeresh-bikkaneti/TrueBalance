@@ -320,7 +320,7 @@ export function ExpensesScreen() {
                     onChange={(e) => void onCategory(r.id, e.target.value)}
                   >
                     <option value="">Pick a categoryâ€¦</option>
-                    {accounts.map((a) => (
+                    {accounts.filter((a) => (a.type === 'Expense' && a.isActive) || a.accountId === r.categoryAccountId).map((a) => (
                       <option key={a.accountId} value={a.accountId}>
                         {a.code} {a.name}
                       </option>
@@ -331,7 +331,7 @@ export function ExpensesScreen() {
               <td>
                 {r.status === 'Posted' || r.status === 'Matched' ? (
                   <span className="muted">
-                    {vendors.find((v) => v.id === (vendorPick[r.id] ?? suggestedVendorId(r)))?.name ?? '—'}
+                    {vendors.find((v) => v.id === (vendorPick[r.id] ?? suggestedVendorId(r)))?.name ?? '-'}
                   </span>
                 ) : (
                   <select

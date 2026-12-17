@@ -118,6 +118,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   const [bulkCategory, setBulkCategory] = useState('');
   const [posting, setPosting] = useState(false);
   const [postAllNote, setPostAllNote] = useState('');
+  const [confirmAll, setConfirmAll] = useState(false);
   const [startBalance, setStartBalance] = useState<number | null>(null);
   const [broughtIn, setBroughtIn] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -232,8 +233,23 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     setLayoutError(null);
     clearPreview();
     try {
-      setPreview(await previewLayout(openId));
-      setPreviewOk(true);
+      const result = await previewLayout(openId);
+      // The preview rows come from the layout the server read, so the controls must match it,
+      // or the import would use a different sign than the rows the user just approved.
+      const read = result.layout;
+      if (read.amountLayout === 'DebitCredit') {
+        setSides(true);
+        setMoneyOut(read.debitsCarryMinus ? 'minus' : 'plus');
+      } else if (read.amountLayout === 'Signed' || read.amountLayout === 'SignedReversed') {
+        setSides(false);
+        setMoneyOut(read.amountLayout === 'SignedReversed' ? 'plus' : 'minus');
+      }
+      setPreview(result);
+      if (result.balanceCheck === 'Failed') {
+        setLayoutError('The balance column does not add up with this layout, so nothing was imported. Check that this is the right file and the right account.');
+      } else {
+        setPreviewOk(true);
+      }
     } catch (error) {
       setLayoutError(errorText(error));
     } finally {
@@ -362,7 +378,11 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
       (!(item.row.isExperimental || item.row.balanceCheckFailed) || Boolean(reviewed[item.row.id])),
   );
 
+  const readyOut = ready.reduce((sum, item) => sum + (Number(item.row.amount) < 0 ? -Number(item.row.amount) : 0), 0);
+  const readyIn = ready.reduce((sum, item) => sum + (Number(item.row.amount) > 0 ? Number(item.row.amount) : 0), 0);
+
   const postAll = async () => {
+    setConfirmAll(false);
     setPosting(true);
     setPostAllNote('');
     let done = 0;
@@ -383,7 +403,8 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     setCategories((current) => {
       const next = { ...current };
       for (const item of waiting) {
-        if (!next[item.row.id]) next[item.row.id] = bulkCategory;
+        // Money in is never swept into an expense category; each deposit is picked by hand.
+        if (!next[item.row.id] && Number(item.row.amount) < 0) next[item.row.id] = bulkCategory;
       }
       return next;
     });
@@ -521,7 +542,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
 
       {rows && waiting.length > 0 && (
         <div className="imports-bar">
-          <label htmlFor="bulk-category">Category for every line without one</label>
+          <label htmlFor="bulk-category">Category for every money-out line without one</label>
           <select id="bulk-category" value={bulkCategory} onChange={(event) => setBulkCategory(event.target.value)}>
             <option value="">Choose a category</option>
             {accounts.map((account) => (
@@ -529,9 +550,18 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
             ))}
           </select>
           <button type="button" className="imports-quiet" disabled={!bulkCategory} onClick={applyBulk}>Apply</button>
-          <button type="button" disabled={ready.length === 0 || posting} onClick={() => void postAll()}>
+          <button type="button" disabled={ready.length === 0 || posting} onClick={() => setConfirmAll(true)}>
             Post all ready ({ready.length})
           </button>
+        </div>
+      )}
+      {confirmAll && ready.length > 0 && (
+        <div className="imports-bar" role="group" aria-label="Confirm post all">
+          <span>
+            Post {ready.length} {ready.length === 1 ? 'line' : 'lines'}: money out {money(readyOut)}, money in {money(readyIn)}. Posted entries can't be edited.
+          </span>
+          <button type="button" onClick={() => void postAll()}>Yes, post them</button>
+          <button type="button" className="imports-quiet" onClick={() => setConfirmAll(false)}>Cancel</button>
         </div>
       )}
       {postAllNote && <p role="status">{postAllNote}</p>}

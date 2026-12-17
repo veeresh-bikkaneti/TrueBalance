@@ -44,8 +44,10 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
         if (command.CategoryAccountId is { } accountId)
         {
             var accounts = await ledger.GetAccountsAsync(ct);
-            if (!accounts.Any(a => a.Id == accountId))
-                throw new LedgerRuleException("That account is not in your chart.");
+            var category = accounts.FirstOrDefault(a => a.Id == accountId)
+                ?? throw new LedgerRuleException("That account is not in your chart.");
+            if (category.Type != Domain.Enums.AccountType.Expense)
+                throw new LedgerRuleException("An expense can only be filed under an expense account. Pick one from the expense list.");
             expense.SetCategory(accountId);
         }
         if (command.Purpose is not null)

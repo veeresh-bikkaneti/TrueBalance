@@ -60,6 +60,25 @@ const accounts = [
 ];
 
 describe('ExpensesScreen', () => {
+  it('offers only active expense accounts as a category', async () => {
+    install((call) => {
+      if (call.url === '/api/expenses' && call.method === 'GET') return json(rows);
+      if (call.url === '/api/ledger/accounts') {
+        return json([...accounts, { accountId: 'a9', code: '5900', name: 'Old supplies', type: 'Expense', isActive: false }]);
+      }
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ExpensesScreen />);
+
+    const picker = (await screen.findByLabelText('Category for Taxi')) as HTMLSelectElement;
+    const offered = [...picker.options].map((option) => option.textContent);
+    expect(offered).toContain('5000 Office supplies');
+    expect(offered).not.toContain('1000 Checking');
+    expect(offered).not.toContain('2000 Card payable');
+    expect(offered).not.toContain('5900 Old supplies');
+  });
+
   it('filters, picks a category inline and posts an expense once the account is picked', async () => {
     let e2Credit: string | null = null;
     const calls = install((call) => {
