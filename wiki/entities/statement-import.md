@@ -16,6 +16,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 57546c1bf1bc6f85b08de4b221693a6d9130a86f
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 9221a42ae7ce127a61f1fd2325f093beadf92845
+  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: d93bf0e44489ba36f42aabf1dc4fc13598200c16
 ---
 # Statement import
 

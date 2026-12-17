@@ -24,7 +24,7 @@ checked:
   OfflineCPA/frontend/src/shared/steps.ts: 625ec246e816334b4dd2ec1d50d0621f41ef8f1a
   OfflineCPA/frontend/src/shared/StepEyebrow.tsx: 33bbf074def5468bc8892eb9a9b9291eb405e921
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 5ad27a833b14acadce794a22d288d012919bc228
-  OfflineCPA/frontend/src/shared/contrast.test.ts: 7f8ecef5c9ed429c94cf6914e23199141566bc47
+  OfflineCPA/frontend/src/shared/contrast.test.ts: 643b09b336b5d80a65fcce9802abb7478a4b0a16
   OfflineCPA/frontend/src/shared/theme.css: 05a44db4d2ee1f3a87f7cec1ff0f063daa58e124
 ---
 # Frontend shell

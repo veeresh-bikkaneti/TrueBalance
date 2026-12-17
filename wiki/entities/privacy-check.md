@@ -4,10 +4,10 @@ checked:
   OfflineCPA/src/Application/Privacy/GetPrivacyChecks.cs: 21c5f97bd7cb8873073d8fb7f636938210ed38aa
   OfflineCPA/src/Application/Privacy/PrivacySummary.cs: dee52828340f146c525fdfb2f45e4d6a748e8663
   OfflineCPA/frontend/src/features/intake/route.tsx: 250d747cdf520120888035e6d7bb7b1cb4155c4e
-  OfflineCPA/frontend/src/features/intake/FolderScreen.tsx: 4d11d649cf988e3b937de35fcc8136e43d3a7dee
+  OfflineCPA/frontend/src/features/intake/FolderScreen.tsx: 57160995829ba70e0c8458857b14403f113845c0
   OfflineCPA/frontend/src/features/intake/api.ts: 9ecdaaf3d278865b8e44b7000297668ea7f15996
   OfflineCPA/frontend/src/features/intake/handoff.ts: b33647b9c11867e33c890ed960488572e707abb2
-  OfflineCPA/frontend/src/features/intake/PrivacyScreen.tsx: 6388a45c14a62114384e4f69c6f55d5f85207687
+  OfflineCPA/frontend/src/features/intake/PrivacyScreen.tsx: 0809ba4cb53db96938ce8dad9f0df470c5e8d2b0
   OfflineCPA/tests/TrueBalance.Tests/Privacy/PrivacyCheckTests.cs: a4b102f9e09ee00c8694910ee8e7e2e4417ac5fd
 ---
 # Privacy check
