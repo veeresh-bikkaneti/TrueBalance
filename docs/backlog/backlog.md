@@ -21,9 +21,9 @@ The open items are sorted into four slices to a usable Windows MVP, then Release
 | S1 Release you can trust | Green Windows CI, exe that carries its screens, encrypted store only, masked logs, versioned release with checksums, docs that match main | BG-017, BG-001 to BG-003, TD-003, TD-018 to TD-022, TD-024, TD-057 to TD-059, TD-062 to TD-064, TD-074, TD-075, TD-077 | Wave A, now | License pick only (TD-077) |
 | S2 Books you can trust | Journal entries and reversals, accounts and registers, opening balances, complete charts, splits, transfers posted once, purpose box, card account | TD-006, TD-007, TD-009, TD-010, TD-012, TD-016, TD-025, TD-026, TD-031, TD-054, BG-004, BG-005 | Wave A, now | Mockup `demo/ledger.html` |
 | S3 Reports and year end | Reports and CPA packet on screen, close the year, carry balances, 1099 frozen after filing, meals at 50%, basis, audit rows | TD-005, TD-013, TD-014, TD-032, TD-033, TD-035, BG-006, BG-007, BG-009 | Wave A, now | Mockup `demo/reports.html` |
-| S4 Daily flow | Post all, batch details, clear labels and steps, Home that shows what needs you, readable contrast, missing tests | BG-008, BG-011 to BG-016, TD-027, TD-048 to TD-052, TD-055, TD-056, TD-060, TD-061 | Wave B, after S2 merges | Mockup `demo/home.html` |
+| S4 Daily flow | Post all, batch details, clear labels and steps, Home that shows what needs you, readable contrast, missing tests | BG-008, BG-011 to BG-016, TD-027, TD-048 to TD-051, TD-056, TD-060, TD-061 | Wave B, after S2 merges | Mockup `demo/home.html` |
 | Rel3 Release 3 | Reconciliation, vault hygiene, per-year purge, name masking, 1099 and mileage rules, agent workflows | TD-069, TD-068, BG-010, TD-067, TD-044 to TD-046, TD-066, TD-023 | After the MVP check on Windows | Tax ID choice (TD-045) |
-| Later | Payroll detail beyond recording, assets, home office, sales tax, inventory, received 1099s, rules, invoices | TD-034, TD-037 to TD-043, TD-072, TD-073, TD-076 | After Release 3 | Scope calls |
+| Later | Payroll detail beyond recording, assets, home office, sales tax, inventory, received 1099s, rules, invoices | TD-034, TD-037 to TD-043, TD-052, TD-055, TD-072, TD-073, TD-076 | After Release 3 | Scope calls |
 
 Merge order: board PR, then S1, S2, S3, S4. Each merge needs Veeresh's yes that names the PR.
 
