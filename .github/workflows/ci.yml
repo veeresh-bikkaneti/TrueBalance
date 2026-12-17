@@ -68,11 +68,9 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path OfflineCPA/src/Desktop/wwwroot | Out-Null
           Copy-Item -Recurse -Force OfflineCPA/frontend/dist/* OfflineCPA/src/Desktop/wwwroot/
-      # The Windows-only tests (the DPAPI re-wrap and lock tests in
-      # BooksKeyStoreTests, and the DPAPI-backed host tests in
-      # LockedBooksHttpTests) also run on Linux, where their platform guards
-      # early-return and count as passed, so the Windows total equals the
-      # Linux total instead of exceeding it. The floor is
+      # The Windows-only tests (the DPAPI, named-event and desktop-host ones) are marked
+      # [WindowsFact]. On Linux they show as SKIPPED in the test report; here they run.
+      # They still count in the total, so the total is the same on both systems. The floor is
       # .github/windows-test-count.txt. A total of 0 fails. A total under
       # that file fails unless the PR body line starts with
       # "Windows test count:" and gives the reason.

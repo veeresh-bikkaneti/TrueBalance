@@ -155,14 +155,9 @@ public class SingleInstanceGateTests
         Assert.False(secondAcquired);
     }
 
-    [Fact]
+    [WindowsFact]
     public void Signalling_when_no_window_listens_does_not_throw()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return; // A named EventWaitHandle exists only on Windows; the Linux CI cannot run this.
-        }
-
         using var gate = NewGate();
         gate.SignalExisting();
     }
@@ -179,14 +174,9 @@ public class SingleInstanceGateTests
         Assert.True(second.TryAcquire());
     }
 
-    [Fact]
+    [WindowsFact]
     public void A_signal_reaches_the_listener()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return; // A named EventWaitHandle exists only on Windows; the Linux CI cannot run this.
-        }
-
         using var gate = NewGate();
         Assert.True(gate.TryAcquire());
 
