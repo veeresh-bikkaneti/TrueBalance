@@ -14,7 +14,9 @@ jobs:
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 8.0.x
-      - run: dotnet build OfflineCPA/OfflineCPA.sln --configuration Release
+      - name: Restore from the lock files
+        run: dotnet restore OfflineCPA/OfflineCPA.sln --locked-mode -p:Configuration=Release
+      - run: dotnet build OfflineCPA/OfflineCPA.sln --configuration Release --no-restore
       - name: Tax map schema check
         run: dotnet test OfflineCPA/tests/TrueBalance.Tests --configuration Release --no-build --filter Category=TaxMapSchema
       - run: dotnet test OfflineCPA/OfflineCPA.sln --configuration Release --no-build
@@ -74,10 +76,12 @@ jobs:
       # .github/windows-test-count.txt. A total of 0 fails. A total under
       # that file fails unless the PR body line starts with
       # "Windows test count:" and gives the reason.
+      - name: Restore from the lock files
+        run: dotnet restore OfflineCPA/OfflineCPA.sln --locked-mode -p:Configuration=Release
       - name: Run the whole backend suite (the Windows-only tests run only here)
         shell: pwsh
         run: |
-          $output = dotnet test OfflineCPA/OfflineCPA.sln -c Release --logger "console;verbosity=normal" 2>&1
+          $output = dotnet test OfflineCPA/OfflineCPA.sln -c Release --no-restore --logger "console;verbosity=normal" 2>&1
           $output
           $text = $output | Out-String
           # GitHub runners print a "Total tests:" block instead of the "Passed!"
@@ -103,7 +107,9 @@ jobs:
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Publish the app
-        run: dotnet publish OfflineCPA/src/Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+        # The win-x64, self-contained and single-file settings live in Desktop.csproj, so the
+        # locked restore above is the one this publish uses.
+        run: dotnet publish OfflineCPA/src/Desktop -c Release --no-restore
       - name: Self-test the published app
         run: OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe --self-test
       - name: Self-test the exe alone

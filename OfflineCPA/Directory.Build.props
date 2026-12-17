@@ -1,0 +1,11 @@
+<Project>
+
+  <!-- Every project records the exact package versions it restores in packages.lock.json.
+       CI restores in locked mode, so a changed or swapped package fails the build
+       instead of slipping in. To change a package on purpose, run a normal restore and
+       commit the new lock file. -->
+  <PropertyGroup>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+
+</Project>

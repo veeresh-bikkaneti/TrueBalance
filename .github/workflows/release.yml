@@ -72,6 +72,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path OfflineCPA/src/Desktop/wwwroot | Out-Null
           Copy-Item -Recurse -Force OfflineCPA/frontend/dist/* OfflineCPA/src/Desktop/wwwroot/
+      - name: Restore from the lock files
+        run: dotnet restore OfflineCPA/src/Desktop --locked-mode -p:Configuration=Release
       - name: Publish the app
         shell: pwsh
         env:
@@ -80,7 +82,8 @@ jobs:
           if ($env:APP_VERSION -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
             throw "Refusing to publish without the version from package.json."
           }
-          dotnet publish OfflineCPA/src/Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:Version=$env:APP_VERSION -p:InformationalVersion=$env:APP_VERSION -p:IncludeSourceRevisionInInformationalVersion=false
+          # The win-x64, self-contained and single-file settings live in Desktop.csproj.
+          dotnet publish OfflineCPA/src/Desktop -c Release --no-restore -p:Version=$env:APP_VERSION -p:InformationalVersion=$env:APP_VERSION -p:IncludeSourceRevisionInInformationalVersion=false
       - name: Self-test the published app
         run: OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe --self-test
       - name: Self-test the exe alone

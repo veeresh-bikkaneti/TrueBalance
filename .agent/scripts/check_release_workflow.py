@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fail when the Windows release workflow drops its tag filter, its checksum step, its SHA256SUMS file,
-its draft release step, its changelog check, its copy-the-exe-alone step, or an action SHA pin.
+its draft release step, its changelog check, its copy-the-exe-alone step, an action SHA pin, or a dotnet restore that is not locked.
 
     python3 .agent/scripts/check_release_workflow.py
     python3 .agent/scripts/check_release_workflow.py --self-test
@@ -28,6 +28,18 @@ def alone_missing(text: str) -> bool:
     """The exe must be self-tested from an empty folder that holds only the exe."""
     match = ALONE_STEP.search(text)
     return match is None or "RUNNER_TEMP" not in match.group(1) or "--self-test" not in match.group(1)
+
+
+DOTNET_LINE = re.compile(r"(?m)^[^#\n]*\bdotnet[ \t]+(restore|build|test|publish)\b[^\n]*$")
+
+
+def locked_missing(text: str) -> bool:
+    """Every dotnet restore must be --locked-mode, and every build, test or publish must reuse it (--no-restore or --no-build)."""
+    lines = [(m.group(1), m.group(0)) for m in DOTNET_LINE.finditer(text)]
+    restores = [line for verb, line in lines if verb == "restore"]
+    if not restores or any("--locked-mode" not in line for line in restores):
+        return True
+    return any("--no-restore" not in line and "--no-build" not in line for verb, line in lines if verb != "restore")
 
 
 def action_refs(text: str) -> list[str]:
@@ -70,6 +82,8 @@ def problems(text: str) -> list[str]:
             break
     if alone_missing(text):
         found.append("alone")
+    if locked_missing(text):
+        found.append("locked")
     return found
 
 
@@ -86,6 +100,7 @@ def self_test(good: str) -> int:
     no_sums = good.replace("SHA256SUMS", "SUMS")
     no_draft = good.replace("--draft", "")
     no_changelog = good.replace("CHANGELOG.md", "NOTES.md")
+    unlocked = good.replace("--locked-mode", "")
     failed = False
     samples = (
         ("tag-filter", no_tag),
@@ -95,6 +110,7 @@ def self_test(good: str) -> int:
         ("sha256sums", no_sums),
         ("draft", no_draft),
         ("changelog", no_changelog),
+        ("locked", unlocked),
     )
     for code, sample in samples:
         got = problems(sample)
@@ -125,8 +141,12 @@ def main() -> int:
     if len(sys.argv) > 1 and sys.argv[1] == "--self-test":
         return self_test(text)
     found = problems(text)
-    if CI_WORKFLOW.is_file() and alone_missing(CI_WORKFLOW.read_text(encoding="utf-8")):
-        found.append("ci-alone")
+    if CI_WORKFLOW.is_file():
+        ci_text = CI_WORKFLOW.read_text(encoding="utf-8")
+        if alone_missing(ci_text):
+            found.append("ci-alone")
+        if locked_missing(ci_text):
+            found.append("ci-locked")
     mismatch = version_problem()
     if mismatch:
         found.append(mismatch)
