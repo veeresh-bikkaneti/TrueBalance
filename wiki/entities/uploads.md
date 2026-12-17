@@ -1,29 +1,26 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 54411f2b1364f9a97f32930825c7ce341e56d25d
   OfflineCPA/src/Application/Interfaces/IDocumentVault.cs: 8d3b7ddb7f73004bd41d40945ee4c05cac3b97ea
   OfflineCPA/src/Application/Uploads/StoredUpload.cs: d0f89183d09d583b499dbb4352993efda461b885
-  OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
-  OfflineCPA/src/Infrastructure/Options/UploadOptions.cs: fc001e7133419e9f39b450e2ec17defc33b9f264
-  OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: eb0bf289807b17a70fde052263bb6b108321d494
   OfflineCPA/src/Infrastructure/Vault/VaultModule.cs: c2262c2a53bcd338af103e0879133fdcea1a6212
+  OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
+  OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: eb0bf289807b17a70fde052263bb6b108321d494
   OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 2d2c75aa591dc109bda4e7f47f370f7bc4321bca
-  OfflineCPA/src/Backend/Endpoints/BackupEndpoints.cs: f2b6e9474a6dd34421ce8fb52ac1106d7d16444a
-  OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 8eebefad33f134ade84e8f918dda3c647dbe3be3
+  OfflineCPA/src/Application/Uploads/IWrongTryThrottle.cs: 2c63c64b46e08ca15f438b5ce797db7212b9754f
+  OfflineCPA/src/Infrastructure/Throttle/WrongTryThrottle.cs: 31e0b8223086a416ff4f1cdf9b23609ae94dd281
+  OfflineCPA/src/Application/Interfaces/IVaultControl.cs: c6cfc23f63f2bf8bab03a9cbb5c125c410561da7
   OfflineCPA/src/Application/Uploads/PurgeOriginals.cs: 0be9488eb3fbae8596b74925e8332eb09fe16df1
-  OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
-  OfflineCPA/src/Infrastructure/Services/PdfFileParser.cs: b269b192cbf46fbd51d256ac9404d0be8f8b31df
+  OfflineCPA/src/Infrastructure/Options/UploadOptions.cs: fc001e7133419e9f39b450e2ec17defc33b9f264
+  OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 8eebefad33f134ade84e8f918dda3c647dbe3be3
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: d90a23c85385506a0fa13fe887134d412a9858fd
   OfflineCPA/src/Backend/Services/LocalFileProcessorService.cs: 9a1d499f1921d0157cc59696e23bcdcb79ddf9ee
-  OfflineCPA/tests/TrueBalance.Tests/SecureUploadStoreTests.cs: e7abee5785bce00869b0ed039773a11fcfb5aa48
-  OfflineCPA/tests/TrueBalance.Tests/FolderWatchLogTests.cs: 233e7d97e6762cc53b49014f64494eb1031c6230
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultTests.cs: e4a0ae2b52e53e98b621c74d038804318ea30c11
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultPassphraseTests.cs: d97c3a30d288898337afaaefdbcf0a38a0c7edc5
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultRecoveryTests.cs: 55b68c7804f6ef6a156b571f70ccbdfaca00f0cd
-  OfflineCPA/src/Application/Interfaces/IVaultControl.cs: c6cfc23f63f2bf8bab03a9cbb5c125c410561da7
-  OfflineCPA/src/Application/Uploads/IWrongTryThrottle.cs: 2c63c64b46e08ca15f438b5ce797db7212b9754f
-  OfflineCPA/src/Infrastructure/Throttle/WrongTryThrottle.cs: 31e0b8223086a416ff4f1cdf9b23609ae94dd281
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultLockTests.cs: c6c317ecbe2f52e62c8274c484607ccf6d2a6c39
   OfflineCPA/tests/TrueBalance.Tests/Vault/WrongTryTests.cs: 7c62b602b63c83dcb6f97d978d0bb26b7854307b
+  OfflineCPA/tests/TrueBalance.Tests/SecureUploadStoreTests.cs: e7abee5785bce00869b0ed039773a11fcfb5aa48
+  OfflineCPA/tests/TrueBalance.Tests/FolderWatchLogTests.cs: 233e7d97e6762cc53b49014f64494eb1031c6230
 ---
 # Uploads
 
@@ -57,7 +54,7 @@ An unlocked vault, given its passphrase again, can make a recovery code: 128 ran
 
 The paper inbox stores dropped files through the same vault path with the allow list extended to `.docx`, `.html`, `.htm` and `.txt`, then reads and masks them behind `IPaperReader`; see [[paper-inbox]] (repo: OfflineCPA/src/Infrastructure/Options/UploadOptions.cs#L11-L28).
 
-`POST /api/upload` stores the file through the vault and, when an importer supports the extension, queues an import batch (repo: OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs#L16-L52). Form bodies stay in memory so no plain temporary file is written (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L141-L149).
+`POST /api/upload` stores the file through the vault and, when an importer supports the extension, queues an import batch (repo: OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs#L16-L52). Form bodies stay in memory so no plain temporary file is written (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L143-L151).
 
 `LocalFileProcessorService` scans `Bookkeeping:InputDirectory` every 30 seconds. While the vault is locked it leaves files where they are. Otherwise it moves a file to `processing`, saves a vault copy, queues a batch, and deletes the staging file. If queueing fails the file goes back (repo: OfflineCPA/src/Backend/Services/LocalFileProcessorService.cs#L57-L117).
 
