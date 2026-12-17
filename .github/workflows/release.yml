@@ -56,6 +56,23 @@ jobs:
           dotnet publish OfflineCPA/src/Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:Version=$env:APP_VERSION -p:InformationalVersion=$env:APP_VERSION -p:IncludeSourceRevisionInInformationalVersion=false
       - name: Self-test the published app
         run: OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe --self-test
+      - name: Self-test the exe alone
+        shell: pwsh
+        run: |
+          # The exe must carry its screens inside itself. Run it from a new
+          # empty folder that holds nothing but the exe, so a screen cannot be
+          # read from the publish folder next to it.
+          $exe = (Resolve-Path "OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe").Path
+          $dir = Join-Path $env:RUNNER_TEMP ("exe-alone-" + [guid]::NewGuid().ToString("N"))
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          Copy-Item $exe (Join-Path $dir "TrueBalance.exe")
+          Push-Location $dir
+          try {
+            & (Join-Path $dir "TrueBalance.exe") --self-test
+            if ($LASTEXITCODE -ne 0) { throw "The exe alone failed its self-test (exit $LASTEXITCODE)." }
+          } finally {
+            Pop-Location
+          }
       - name: Write SHA-256 files for the exe and the zip
         shell: pwsh
         run: |

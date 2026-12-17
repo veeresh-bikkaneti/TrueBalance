@@ -11,11 +11,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "release.yml"
+CI_WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 PACKAGE = ROOT / "OfflineCPA" / "frontend" / "package.json"
 APP_VERSION = ROOT / "OfflineCPA" / "frontend" / "src" / "shared" / "version.ts"
 TAG_ITEM = re.compile(r"""(?m)^[ \t]*-[ \t]+(?:"v\*"|'v\*')[ \t]*$""")
 SHA_PIN = re.compile(r"@[0-9a-f]{40}$")
 OTHER_TRIGGERS = ("pull_request:", "workflow_dispatch:", "schedule:", "workflow_call:", "branches:")
+ALONE_STEP = re.compile(
+    r"(?ms)^[ \t]*-[ \t]+name:[ \t]*Self-test the exe alone[ \t]*$(.*?)(?=^[ \t]*-[ \t]+(?:name|uses):|\Z)"
+)
+
+
+def alone_missing(text: str) -> bool:
+    """The exe must be self-tested from an empty folder that holds only the exe."""
+    match = ALONE_STEP.search(text)
+    return match is None or "RUNNER_TEMP" not in match.group(1) or "--self-test" not in match.group(1)
 
 
 def action_refs(text: str) -> list[str]:
@@ -50,6 +60,8 @@ def problems(text: str) -> list[str]:
         if not SHA_PIN.search(ref):
             found.append("unpinned")
             break
+    if alone_missing(text):
+        found.append("alone")
     return found
 
 
@@ -62,8 +74,10 @@ def self_test(good: str) -> int:
         line for line in good.splitlines() if "Get-FileHash" not in line and ".sha256" not in line
     )
     unpinned = good.replace("@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09", "@v5", 1)
+    no_alone = good.replace("Self-test the exe alone", "Self-test the exe")
     failed = False
-    for code, sample in (("tag-filter", no_tag), ("checksum", no_sum), ("unpinned", unpinned)):
+    samples = (("tag-filter", no_tag), ("checksum", no_sum), ("unpinned", unpinned), ("alone", no_alone))
+    for code, sample in samples:
         got = problems(sample)
         if code not in got:
             print(f"self-test: expected {code}, got {got or 'nothing'}")
@@ -92,6 +106,8 @@ def main() -> int:
     if len(sys.argv) > 1 and sys.argv[1] == "--self-test":
         return self_test(text)
     found = problems(text)
+    if CI_WORKFLOW.is_file() and alone_missing(CI_WORKFLOW.read_text(encoding="utf-8")):
+        found.append("ci-alone")
     mismatch = version_problem()
     if mismatch:
         found.append(mismatch)

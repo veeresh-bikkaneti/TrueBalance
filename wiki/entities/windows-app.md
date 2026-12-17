@@ -7,8 +7,9 @@ checked:
   OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
   OfflineCPA/src/Backend/Security/LaunchToken.cs: 4b321fb3e9fca2c1104820546941ed8d470b128e
   docs/trust.md: f5b9a8fc35ca62f3393bc0020afe16b83c60c62d
-  .github/workflows/release.yml: 50aece5aa0986cbe20c1294d96ff846c6dfa79df
-  .agent/scripts/check_release_workflow.py: a195dad7d37eb712ab3fdf76f076d68ea6cdc8a7
+  .github/workflows/release.yml: 337a7cc1ab7eb0cede50f9df92f3c06a40f89e95
+  .github/workflows/ci.yml: 4df8044e1b09e068ca0bba4ba6ee06830a1d2753
+  .agent/scripts/check_release_workflow.py: b4f4fc9a546c5abc942d495138a86b6a3f9183cd
 ---
 # Windows app
 
@@ -34,7 +35,7 @@ WebView2's user data folder lives under the data folder. Dev tools, the default 
 
 ## Self-test
 
-`TrueBalance.exe --self-test` starts the host with no window and a temporary data folder, fetches `/` and checks the token meta and the security headers, calls `GET /api/vault/status` with the token (expects 200) and without it (expects 401), stops, deletes the temporary folder and exits 0 or 1. The Windows CI job runs it. [Inferred] The 401-without-token and header checks reuse the guard's behaviour (repo: OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs#L1-L123); the token shape is `LaunchToken.Generate` (repo: OfflineCPA/src/Backend/Security/LaunchToken.cs#L1-L40).
+`TrueBalance.exe --self-test` starts the host with no window and a temporary data folder, fetches `/` and checks the token meta and the security headers, calls `GET /api/vault/status` with the token (expects 200) and without it (expects 401), stops, deletes the temporary folder and exits 0 or 1. The Windows CI job runs it. The job also copies only `TrueBalance.exe` into a new empty folder under the runner's temp folder and runs the self-test from there, so the screens must come from inside the exe (repo: .github/workflows/ci.yml#L109-L125); the release job does the same (repo: .github/workflows/release.yml#L59-L75). [Inferred] The 401-without-token and header checks reuse the guard's behaviour (repo: OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs#L1-L123); the token shape is `LaunchToken.Generate` (repo: OfflineCPA/src/Backend/Security/LaunchToken.cs#L1-L40).
 
 ## Publish
 
