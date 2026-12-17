@@ -1,5 +1,6 @@
 using System.Globalization;
 using Application.Interfaces;
+using Application.Ledger;
 using Application.Vendors;
 using Domain.Entities;
 using Domain.Enums;
@@ -371,12 +372,13 @@ public sealed class BuildReport(
     {
         var from = query.Range.From;
         var to = query.Range.To;
-        var records = await ledger.GetAuditRecordsAsync(Enum.GetValues<LedgerAction>(), int.MaxValue, ct);
+        // Newest first from the store; reversing before the stable sort keeps same-minute rows in write order.
+        var records = (await ledger.AuditRowsAsync(int.MaxValue, ct)).Reverse();
         var rows = records
             .Where(r => DateOnly.FromDateTime(r.OccurredAtUtc) >= from && DateOnly.FromDateTime(r.OccurredAtUtc) <= to)
-            .OrderBy(r => r.OccurredAtUtc).ThenBy(r => r.Id)
+            .OrderBy(r => r.OccurredAtUtc)
             .Select(r => Row(r.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
-                r.Action.ToString(), masker.Mask(r.Details)))
+                r.Action, masker.Mask(r.Details)))
             .ToList();
         return new ReportData("event-log", "Event log", PeriodLabel(query), Cols("Date", "Action", "Details"), rows);
     }

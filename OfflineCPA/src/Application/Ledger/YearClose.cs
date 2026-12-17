@@ -140,9 +140,7 @@ public sealed class ListPeriods
     public ListPeriods(ILedgerStore store) => _store = store;
 
     public async Task<IReadOnlyList<PeriodView>> HandleAsync(CancellationToken ct = default)
-        => (await _store.ListPeriodsAsync(ct))
-            .Select(p => new PeriodView(p.Id, p.Name, p.StartDate, p.EndDate, p.IsLocked))
-            .ToArray();
+        => await _store.PeriodViewsAsync(ct);
 }
 
 /// <summary>The newest audit rows. Details are unmasked here; the caller masks them.</summary>
@@ -154,7 +152,5 @@ public sealed class GetAuditLog
 
     // shortcut: newest 500 rows, the screen filters this page by date and action.
     public async Task<IReadOnlyList<AuditLogRow>> HandleAsync(CancellationToken ct = default)
-        => (await _store.GetAuditRecordsAsync(Enum.GetValues<LedgerAction>(), 500, ct))
-            .Select(r => new AuditLogRow(r.OccurredAtUtc, r.Action.ToString(), r.Details))
-            .ToArray();
+        => await _store.AuditRowsAsync(500, ct);
 }

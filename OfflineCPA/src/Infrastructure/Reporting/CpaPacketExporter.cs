@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using Application.Interfaces;
+using Application.Ledger;
 using Application.Reports;
 
 namespace Infrastructure.Reporting;
@@ -38,7 +39,7 @@ public sealed class CpaPacketExporter(BuildReport buildReport, IReportExporter f
             readme.AppendLine("Recordkeeping support only. This is not a tax return and not tax advice or legal advice.");
             readme.AppendLine();
             readme.AppendLine("Periods:");
-            var periods = await ledger.ListPeriodsAsync(cancellationToken);
+            var periods = await ledger.PeriodViewsAsync(cancellationToken);
             foreach (var period in periods.Where(p => p.StartDate.Year <= taxYear && p.EndDate.Year >= taxYear).OrderBy(p => p.StartDate))
                 readme.AppendLine($"- {period.Name}: {(period.IsLocked ? "locked" : "open")}");
             if (!periods.Any(p => p.StartDate.Year <= taxYear && p.EndDate.Year >= taxYear))
