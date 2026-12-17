@@ -93,7 +93,17 @@ jobs:
           # The win-x64, self-contained and single-file settings live in Desktop.csproj.
           dotnet publish OfflineCPA/src/Desktop -c Release --no-restore -p:Version=$env:APP_VERSION -p:InformationalVersion=$env:APP_VERSION -p:IncludeSourceRevisionInInformationalVersion=false
       - name: Self-test the published app
-        run: OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe --self-test
+        shell: pwsh
+        run: |
+          function Run-SelfTest($exe, $workDir) {
+            # A Windows GUI exe does not hold a PowerShell prompt, so wait for it and read its real exit code.
+            $out = Join-Path $env:RUNNER_TEMP ("selftest-" + [guid]::NewGuid().ToString("N") + ".txt")
+            $p = Start-Process -FilePath $exe -ArgumentList "--self-test" -WorkingDirectory $workDir -Wait -PassThru -RedirectStandardOutput $out -RedirectStandardError "$out.err"
+            Get-Content $out, "$out.err" -ErrorAction SilentlyContinue
+            if ($p.ExitCode -ne 0) { throw "Self-test failed (exit $($p.ExitCode))." }
+          }
+          $exe = (Resolve-Path "OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe").Path
+          Run-SelfTest $exe (Split-Path $exe)
       - name: Self-test the exe alone
         shell: pwsh
         run: |
@@ -106,8 +116,11 @@ jobs:
           Copy-Item $exe (Join-Path $dir "TrueBalance.exe")
           Push-Location $dir
           try {
-            & (Join-Path $dir "TrueBalance.exe") --self-test
-            if ($LASTEXITCODE -ne 0) { throw "The exe alone failed its self-test (exit $LASTEXITCODE)." }
+            $alone = Join-Path $dir "TrueBalance.exe"
+            $out = Join-Path $env:RUNNER_TEMP ("selftest-alone-" + [guid]::NewGuid().ToString("N") + ".txt")
+            $p = Start-Process -FilePath $alone -ArgumentList "--self-test" -WorkingDirectory $dir -Wait -PassThru -RedirectStandardOutput $out -RedirectStandardError "$out.err"
+            Get-Content $out, "$out.err" -ErrorAction SilentlyContinue
+            if ($p.ExitCode -ne 0) { throw "The exe alone failed its self-test (exit $($p.ExitCode))." }
           } finally {
             Pop-Location
           }
