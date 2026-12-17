@@ -1,0 +1,717 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ledger</title>
+<a href="../#demo" style="position:fixed;right:12px;bottom:12px;z-index:9999;font:600 14px/1 system-ui,sans-serif;background:#0f1b2b;color:#ffffff;padding:9px 12px;border-radius:6px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)">Back to all demos</a>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
+<style>
+
+/* Layout: a Windows app window. Left rail for the books, a top bar with lock state, and a work canvas.
+   The paper itself sits beside the controls, with each field's column lit in the field's own color. */
+:root{
+  --bg:#eef1f5; --bg2:#e3e8ef; --surface:#ffffff; --surface2:#f6f8fb; --line:#dfe4ec; --line2:#c9d1dd;
+  --ink:#0f1b2b; --ink2:#41506a; --muted:#6b7a90;
+  --accent:#1d5cff; --accent-ink:#ffffff; --accent-soft:#e6edff;
+  --ok:#0b8a6a; --ok-soft:#e1f4ee; --warn:#b66a00; --warn-soft:#fdf0db; --bad:#c8372a; --bad-soft:#fbe6e3;
+  --mask:#b4235a; --mask-soft:#fbe4ee;
+  --f1:#1d5cff; --f2:#0b8a6a; --f3:#c77d00; --f4:#c8372a; --f5:#0e7c9a; --f6:#5b6b84; --f7:#8a5a00;
+  --shadow:0 1px 2px rgba(15,27,43,.06),0 8px 24px -12px rgba(15,27,43,.18);
+  --ui:"Geist","Segoe UI Variable","Segoe UI",system-ui,sans-serif;
+  --mono:"Geist Mono",ui-monospace,Consolas,monospace;
+  --display:"Fraunces",Georgia,serif;
+  --r:12px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0a0f17; --bg2:#0f1622; --surface:#121a26; --surface2:#172131; --line:#223047; --line2:#2e3f5a;
+  --ink:#e7edf6; --ink2:#b4c0d3; --muted:#8392a9;
+  --accent:#6f97ff; --accent-ink:#06122e; --accent-soft:#18264a;
+  --ok:#3fcf9f; --ok-soft:#0f2b23; --warn:#f0b04a; --warn-soft:#2f2410; --bad:#ff7d6e; --bad-soft:#331816;
+  --mask:#ff7fab; --mask-soft:#33162a;
+  --f1:#6f97ff; --f2:#3fcf9f; --f3:#f0b04a; --f4:#ff7d6e; --f5:#4fc6e6; --f6:#9aa9c2; --f7:#d9a54a;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0a0f17; --bg2:#0f1622; --surface:#121a26; --surface2:#172131; --line:#223047; --line2:#2e3f5a;
+  --ink:#e7edf6; --ink2:#b4c0d3; --muted:#8392a9;
+  --accent:#6f97ff; --accent-ink:#06122e; --accent-soft:#18264a;
+  --ok:#3fcf9f; --ok-soft:#0f2b23; --warn:#f0b04a; --warn-soft:#2f2410; --bad:#ff7d6e; --bad-soft:#331816;
+  --mask:#ff7fab; --mask-soft:#33162a;
+  --f1:#6f97ff; --f2:#3fcf9f; --f3:#f0b04a; --f4:#ff7d6e; --f5:#4fc6e6; --f6:#9aa9c2; --f7:#d9a54a;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7); color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:14.5px;line-height:1.5;
+  background-image:radial-gradient(1200px 500px at 85% -10%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 60%),
+  radial-gradient(800px 400px at -10% 110%,color-mix(in srgb,var(--ok) 10%,transparent),transparent 60%)}
+.page{max-width:1280px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:14px}
+h1,h2,h3{margin:0;text-wrap:balance}
+p{margin:0}
+.note{color:var(--muted);font-size:.84rem}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;color:inherit}
+
+.review-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:.82rem;color:var(--muted)}
+.review-bar b{color:var(--ink);font-weight:600}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:5px 12px;border-radius:999px;cursor:pointer;color:var(--ink2);font-size:.8rem;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+
+/* App window */
+.win{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;display:grid;grid-template-rows:auto 1fr;min-height:720px}
+.titlebar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface2)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:-.01em}
+.brand svg{width:22px;height:22px}
+.titlebar .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:.76rem;font-weight:500;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);white-space:nowrap}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
+.wbtn{width:28px;height:22px;display:grid;place-items:center;color:var(--muted)}
+.body{display:grid;grid-template-columns:212px minmax(0,1fr);min-height:0}
+@media (max-width:860px){.body{grid-template-columns:1fr}.rail{display:none}}
+.rail{border-right:1px solid var(--line);padding:14px 10px;display:grid;align-content:start;gap:2px;background:var(--surface2)}
+.rail a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--ink2);text-decoration:none;font-weight:500;font-size:.9rem}
+.rail a svg{width:17px;height:17px;flex:none}
+.rail a[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+.rail .badge{margin-left:auto;font-size:.7rem;font-weight:600;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:1px 7px}
+.rail .grp{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:8px 8px 1px}
+.canvas{padding:20px 22px 0;display:grid;grid-template-rows:auto auto 1fr auto;gap:16px;min-width:0}
+@media (max-width:520px){.canvas{padding:16px 12px 0}}
+
+/* Stepper */
+.steps{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
+.steps a{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;text-decoration:none;color:var(--ink2);font-size:.84rem;font-weight:500;border:1px solid var(--line);background:var(--surface)}
+.steps .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:600;background:var(--surface2);border:1px solid var(--line);color:var(--muted)}
+.steps a.done .n{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.steps a[aria-current="step"]{border-color:var(--accent);color:var(--ink);box-shadow:0 0 0 3px var(--accent-soft)}
+.steps a[aria-current="step"] .n{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ph{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+.ph h2{font-family:var(--display);font-weight:600;font-size:1.7rem;letter-spacing:-.01em;line-height:1.15}
+.ph p{color:var(--ink2);max-width:62ch;margin-top:4px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);padding:9px 16px;border-radius:9px;font-weight:600;cursor:pointer;font-size:.9rem;white-space:nowrap}
+.btn:hover{border-color:var(--ink2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.sm{padding:6px 11px;font-size:.82rem;border-radius:8px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--ink2)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+kbd{font-family:var(--mono);font-size:.72rem;padding:1px 5px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;color:var(--muted);background:var(--surface2)}
+.actionbar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 0 16px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(8px)}
+.actionbar .grow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+.panel{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);min-width:0}
+.panel>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.panel>header h3{font-size:.92rem;font-weight:600}
+.panel .pb{padding:14px;display:grid;gap:12px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:.74rem;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.bad{background:var(--bad-soft);color:var(--bad)}.pill.info{background:var(--accent-soft);color:var(--accent)}
+.tok{font-family:var(--mono);font-size:.82em;background:var(--mask-soft);color:var(--mask);padding:1px 6px;border-radius:5px;white-space:nowrap}
+
+/* Inbox */
+.inbox{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+@media (max-width:1060px){.inbox{grid-template-columns:1fr}}
+.drop{position:relative;border:1.5px dashed var(--line2);border-radius:var(--r);padding:20px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:
+  linear-gradient(135deg,color-mix(in srgb,var(--accent) 6%,transparent),transparent 55%),var(--surface2)}
+@media (max-width:620px){.drop{grid-template-columns:1fr}}
+.drop .ico{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.drop b{font-size:1rem}
+.fmts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.fmt{font-family:var(--mono);font-size:.7rem;padding:2px 7px;border-radius:5px;background:var(--surface);border:1px solid var(--line);color:var(--ink2)}
+.fmt.soon{border-style:dashed;color:var(--muted)}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.filters button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 11px;font-size:.8rem;cursor:pointer;color:var(--ink2)}
+.filters button[aria-pressed="true"]{border-color:var(--ink);color:var(--ink);font-weight:600}
+.files{list-style:none;margin:0;padding:0;display:grid}
+.files li{display:grid;grid-template-columns:36px minmax(0,1.3fr) minmax(0,1.6fr) auto;gap:14px;align-items:center;padding:11px 14px;border-top:1px solid var(--line)}
+.files li:first-child{border-top:0}
+.files li.hl{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+@media (max-width:720px){.files li{grid-template-columns:36px minmax(0,1fr) auto}.files .stages{grid-column:2/-1}}
+.ftype{width:36px;height:42px;border-radius:6px;display:grid;place-items:end center;padding-bottom:5px;font-family:var(--mono);font-size:.58rem;font-weight:600;color:var(--surface);position:relative;clip-path:polygon(0 0,70% 0,100% 22%,100% 100%,0 100%)}
+.ftype.pdf{background:var(--bad)}.ftype.csv{background:var(--ok)}.ftype.docx{background:var(--accent)}.ftype.html{background:var(--f5)}.ftype.txt{background:var(--f6)}
+.fn{font-weight:600;font-size:.88rem;overflow-wrap:anywhere}
+.fmeta{font-size:.78rem;color:var(--muted)}
+.stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.stage{display:grid;gap:4px}
+.stage span{font-size:.66rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage i{display:block;height:5px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
+.stage i::after{content:"";position:absolute;inset:0;border-radius:3px;transform-origin:left;background:var(--c,var(--ok))}
+.stage.todo i::after{transform:scaleX(0)}
+.stage.stop i::after{--c:var(--warn)}
+.stage.fail i::after{--c:var(--bad)}
+@media (prefers-reduced-motion:no-preference){
+  .stage:not(.todo) i::after{animation:fill .5s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--d,0) * 90ms + var(--row,0) * 70ms)}
+  @keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .files li{animation:rise .4s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--row,0) * 60ms)}
+  .screen>*{animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
+  .screen>*:nth-child(2){animation-delay:.05s}.screen>*:nth-child(3){animation-delay:.1s}.screen>*:nth-child(4){animation-delay:.15s}
+  @keyframes rise{from{transform:translateY(6px);opacity:.4}to{transform:none;opacity:1}}
+}
+.side{display:grid;gap:16px}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat div{border-radius:10px;padding:10px;background:var(--surface2);display:grid}
+.stat b{font-size:1.4rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{font-size:.74rem;color:var(--muted)}
+.stat .ok b{color:var(--ok)}.stat .warn b{color:var(--warn)}.stat .bad b{color:var(--bad)}
+.masked{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:.86rem}
+.masked li{display:flex;justify-content:space-between;gap:8px}
+.lockline{display:flex;gap:10px;align-items:flex-start;font-size:.84rem;color:var(--ink2)}
+.lockline svg{flex:none;width:18px;height:18px;color:var(--ok);margin-top:2px}
+
+/* Split work view */
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:1060px){.split{grid-template-columns:1fr}}
+.viewer{background:var(--bg2);border-radius:var(--r);border:1px solid var(--line);padding:16px;display:grid;gap:10px;min-width:0}
+.viewer .vt{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}
+.paper{background:#fdfdfb;color:#1d232c;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 12px 30px -16px rgba(0,0,0,.35);padding:20px 22px;font-size:.78rem;line-height:1.45;min-width:0;overflow-x:auto}
+.paper .ph1{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:2px solid #1d232c;padding-bottom:8px;margin-bottom:10px}
+.paper .ph1 b{font-size:.95rem}
+.paper .ph1 small{color:#5a6472;display:block}
+.paper .tok{background:#fbe4ee;color:#9c1c4b}
+.paper table{border-collapse:collapse;width:100%;min-width:440px}
+.paper th{text-align:left;font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;color:#5a6472;padding:5px 7px;border-bottom:1px solid #cfd5dd}
+.paper td{padding:5px 7px;border-bottom:1px solid #eceff3;position:relative}
+.paper td.num,.paper th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+.paper .foot{display:flex;justify-content:space-between;margin-top:10px;font-weight:600}
+.paper.csv{font-family:var(--mono);font-size:.72rem}
+.paper.csv th{font-family:var(--mono)}
+/* Field regions lit on the paper */
+.paper [data-col]{transition:background .2s, box-shadow .2s}
+.paper [data-col].lit{background:color-mix(in srgb,var(--fc) 14%,transparent)}
+.paper th[data-col].lit{box-shadow:inset 0 3px 0 var(--fc);color:var(--fc)}
+.paper [data-col].focus{background:color-mix(in srgb,var(--fc) 30%,transparent)}
+.paper [data-col].miss{background:repeating-linear-gradient(135deg,transparent 0 5px,rgba(200,55,42,.10) 5px 10px)}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.legend span{display:inline-flex;align-items:center;gap:5px;font-size:.74rem;color:var(--ink2)}
+.legend i{width:9px;height:9px;border-radius:3px;background:var(--fc)}
+
+/* Kind picker */
+.kinds{display:grid;gap:8px}
+.kind{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--surface)}
+.kind:hover{border-color:var(--line2)}
+.kind:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.kind input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.kind b{font-weight:600;font-size:.92rem}
+.kind small{display:block;color:var(--muted);font-size:.78rem}
+.kind.off{opacity:.5;cursor:not-allowed}
+.conf{display:grid;gap:4px;min-width:84px;justify-items:end}
+.conf .bar{width:84px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.conf .bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.conf span{font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.evid{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:.86rem}
+.evid li{display:flex;gap:9px;align-items:flex-start}
+.evid svg{flex:none;width:16px;height:16px;color:var(--ok);margin-top:2px}
+
+/* Mapping */
+.tplbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tplchip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.8rem;background:var(--surface);cursor:pointer}
+.tplchip.match{border-color:var(--ok);background:var(--ok-soft);color:var(--ok);font-weight:600}
+.matchbanner{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:10px;background:var(--ok-soft);color:var(--ok);font-size:.88rem}
+.matchbanner.new{background:var(--accent-soft);color:var(--accent)}
+.matchbanner svg{flex:none;width:20px;height:20px}
+.matchbanner b{font-weight:600}
+.fields{display:grid;gap:6px}
+.fld{display:grid;grid-template-columns:10px minmax(0,1fr) minmax(0,1.1fr);gap:10px;align-items:center;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface)}
+.fld:hover,.fld:focus-within{border-color:var(--fc);box-shadow:0 0 0 3px color-mix(in srgb,var(--fc) 16%,transparent)}
+.fld .dot{width:10px;height:10px;border-radius:3px;background:var(--fc)}
+.fld .nm{font-weight:600;font-size:.86rem}
+.fld .nm em{font-style:normal;font-size:.66rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--bad);margin-left:6px}
+.fld .nm small{display:block;font-weight:400;color:var(--muted);font-size:.74rem}
+.fld .val{display:grid;gap:3px;min-width:0}
+.fld select{font:inherit;font-size:.8rem;padding:5px 8px;border:1px solid var(--line2);border-radius:7px;background:var(--surface2);color:var(--ink);min-width:0;width:100%}
+.fld .sample{font-family:var(--mono);font-size:.74rem;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fld.missing{border-style:dashed}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label.f{display:grid;gap:5px;font-size:.8rem;font-weight:600;color:var(--ink2);min-width:0}
+label.f input,label.f select{font:inherit;font-weight:400;font-size:.88rem;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);color:var(--ink);width:100%;min-width:0}
+label.f .hint{font-weight:400;font-size:.74rem;color:var(--muted)}
+.src{font-size:.78rem;color:var(--muted);display:flex;gap:8px;align-items:flex-start}
+.src svg{flex:none;width:14px;height:14px;margin-top:2px}
+
+/* Review */
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.check{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:6px;background:var(--surface)}
+.check header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.check b{font-weight:600;font-size:.9rem}
+.check p{font-size:.82rem;color:var(--ink2)}
+.check.ok{border-top:3px solid var(--ok)}.check.warn{border-top:3px solid var(--warn)}
+.grid{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.grid table{border-collapse:collapse;width:100%;min-width:620px;font-size:.86rem}
+.grid th{text-align:left;font-size:.7rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:9px 12px;background:var(--surface2);border-bottom:1px solid var(--line)}
+.grid td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.grid td.num,.grid th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+.grid tr.dim td{color:var(--muted)}
+.grid tr.total td{font-weight:600;border-bottom:0;background:var(--surface2)}
+.grid td.flag{background:var(--warn-soft)}
+.grid td input{font:inherit;font-size:.84rem;padding:5px 8px;border:1px solid var(--warn);border-radius:7px;background:var(--surface);color:var(--ink);width:100%;min-width:180px}
+.toast{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--surface);font-size:.86rem;box-shadow:var(--shadow)}
+.toast svg{width:18px;height:18px;color:var(--ok)}
+.view{display:none}.view.on{display:grid;gap:16px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start}
+@media (max-width:860px){.cols{grid-template-columns:1fr}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.86rem}.kv dt{color:var(--muted)}
+.grid select{font:inherit;font-size:.84rem;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);min-width:150px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.tabs span{padding:8px 12px;font-size:.88rem;color:var(--ink2);border-bottom:2px solid transparent}
+.tabs span.on{color:var(--ink);font-weight:600;border-color:var(--accent)}
+.empty{padding:26px;text-align:center;color:var(--muted);font-size:.9rem}
+
+
+[hidden]{display:none !important}
+label.f textarea{font:inherit;font-weight:400;font-size:.88rem;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);color:var(--ink);width:100%;min-height:72px;resize:vertical}
+tr.is-hidden{display:none}
+.view.on:has(#show-hidden:checked) tr.is-hidden{display:table-row}
+.subhead{font-size:.92rem;font-weight:600;margin:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:720px){.pair{grid-template-columns:1fr}}
+.sheet{display:grid;gap:14px;min-width:0;overflow-x:auto}
+.sheet h2{font-family:var(--display);font-weight:600;font-size:1.7rem;letter-spacing:-.01em;line-height:1.15}
+.sheet h3{margin:0;font-size:.95rem;font-weight:600}
+.lede{color:var(--ink2);max-width:68ch}
+.switch{display:inline-flex;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;width:max-content;max-width:100%}
+.switch button{border:0;background:transparent;padding:5px 12px;border-radius:999px;cursor:pointer;color:var(--ink2);font:inherit;font-size:.8rem;font-weight:500}
+.switch button[aria-current="page"]{background:var(--ink);color:var(--surface)}
+.sheet table{border-collapse:collapse;width:100%;min-width:640px;font-size:.86rem}
+.sheet th{text-align:left;font-size:.7rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:9px 12px;background:var(--surface2);border-bottom:1px solid var(--line)}
+.sheet td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.sheet tr.group th{background:var(--bg2);color:var(--ink);letter-spacing:0;text-transform:none;font-size:.84rem;font-weight:600}
+.sheet tr.total td{font-weight:600;background:var(--surface2)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.code{font-family:var(--mono)}
+.hero{display:grid;gap:2px}
+.hero span{color:var(--muted);font-size:.8rem}
+.hero strong{font-family:var(--display);font-size:2rem;font-weight:600;font-variant-numeric:tabular-nums}
+.flag-ok,.flag-bad,.flag-warn{padding:12px 14px;border-radius:10px;color:var(--ink)}
+.flag-ok{background:var(--ok-soft)}
+.flag-bad{background:var(--bad-soft)}
+.flag-warn{background:var(--warn-soft)}
+.callout{padding:12px 14px;border-radius:9px;background:var(--accent-soft);color:var(--ink)}
+.months{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;list-style:none;margin:0;padding:0}
+.months li{padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--ok-soft);display:flex;justify-content:space-between;gap:8px}
+.months li.open{background:var(--warn-soft)}
+.choice{display:grid;gap:6px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.choice:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.stack-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:720px){.stack-2{grid-template-columns:1fr}}
+label.field{display:grid;gap:4px;font-size:.8rem;font-weight:600;color:var(--ink2)}
+label.field input,label.field textarea,label.field select{font:inherit;font-weight:400;font-size:.9rem;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);color:var(--ink);width:100%}
+.sheet fieldset{border:1px solid var(--line);border-radius:12px;margin:0;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 14px}
+.sheet legend{padding:0 6px;font-weight:600;color:var(--ink)}
+.audit-filters{display:grid;gap:10px}
+.audit:has(#when-dec:checked) tbody tr:not([data-when="dec"]){display:none}
+.audit:has(#act-post:checked) tbody tr:not([data-action="post"]){display:none}
+.audit:has(#act-reverse:checked) tbody tr:not([data-action="reverse"]){display:none}
+.audit:has(#act-lock:checked) tbody tr:not([data-action="lock"]){display:none}
+.audit:has(#act-export:checked) tbody tr:not([data-action="export"]){display:none}
+.block{display:grid;gap:8px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.eyebrow{font-size:.8rem;color:var(--muted);margin:0}
+.tpl{display:none}.tpl.on{display:grid;gap:12px}
+.states{display:grid;gap:8px}
+.states h2{font-family:var(--display);font-size:1.25rem;font-weight:600;margin:0}
+
+
+.win{height:900px;min-height:0;grid-template-rows:auto minmax(0,1fr)}
+.body{min-height:0}
+.rail{padding:6px 8px;gap:0;overflow:auto}
+.rail a{gap:8px;padding:2px 8px;font-size:.8rem;line-height:1.3}
+.rail a svg{width:15px;height:15px}
+button.grp{display:flex;align-items:center;gap:6px;width:100%;padding:8px 8px 1px;margin:0;border:0;background:transparent;font:inherit;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);cursor:pointer;text-align:left}
+button.grp::before{content:"";width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--muted)}
+button.grp[aria-expanded="false"]::before{border:0;border-top:4px solid transparent;border-bottom:4px solid transparent;border-left:5px solid var(--muted)}
+.rail a.folded{display:none}
+label.tick{display:flex;flex-direction:row;align-items:center;gap:8px;width:max-content;margin:0;padding:0;border:0;background:transparent;font-weight:500;color:var(--ink);border-radius:0}
+label.tick input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+button.btn:disabled,button.btn[disabled]{opacity:.55;cursor:not-allowed;background:var(--surface);color:var(--ink);border:1px solid var(--line2);border-radius:9px;filter:none}
+button.btn.primary:disabled,button.btn.primary[disabled]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.sheet th.num,.sheet td.num,.grid th.num,.grid td.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+.months li.later{background:var(--surface2)}
+#v-opening .cols{grid-template-columns:minmax(0,1fr)}
+#v-opening .grid table{width:100%}
+.canvas{min-height:0;overflow-x:clip;overflow-y:auto}
+.panel .pb > button.btn{width:fit-content;justify-self:start}
+</style>
+<div class="page">
+  <div class="review-bar">
+    <span><b>Mockup for review.</b> Every name, number and host here is made-up example data.</span>
+    <span class="seg" role="group" aria-label="Screen">
+      <button type="button" data-v="accounts" aria-pressed="true">Accounts</button><button type="button" data-v="register" aria-pressed="false">Register</button><button type="button" data-v="journal" aria-pressed="false">Journal entry</button><button type="button" data-v="opening" aria-pressed="false">Opening balances</button><button type="button" data-v="add" aria-pressed="false">Add account</button><button type="button" data-v="sort" aria-pressed="false">Sort and post</button>
+    </span>
+  </div>
+  <div class="win" role="application" aria-label="TrueBalance window mockup">
+    <div class="titlebar">
+      <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="var(--accent)"/><path d="M7 12.5l3 3 7-7" stroke="var(--accent-ink)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>TrueBalance</span>
+      <span class="note">Pretend Bakery LLC · 2026 books</span>
+      <span class="sp"></span>
+      <span class="chip"><i></i>Offline · 2 blocked attempts</span>
+      <span class="chip">Books unlocked</span>
+      <span class="wbtn" aria-hidden="true">—</span><span class="wbtn" aria-hidden="true">☐</span><span class="wbtn" aria-hidden="true">✕</span>
+    </div>
+    <div class="body">
+      <nav class="rail" aria-label="Books">
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7v9H5z"/></svg>Home</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></svg>Paper inbox</a>
+        <a href="#" data-nav="sort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h10M4 18h6"/></svg>Sort and post<span class="badge">5</span></a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M3 17V9l3-4h8l4 4h3v8"/></svg>Mileage log</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Expenses</a>
+        <a href="#" data-nav="v1099"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11h5M18.5 8.5v5"/></svg>Vendors</a>
+        <button type="button" class="grp" aria-expanded="true">Books</button>
+        <a href="#" data-nav="accounts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 4v13"/></svg>Accounts</a>
+        <a href="#" data-nav="register"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v14H4z"/><path d="M4 10h16M9 10v9"/></svg>Register</a>
+        <a href="#" data-nav="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h11l5 5v11H4z"/><path d="M15 4v5h5M8 13h8M8 17h5"/></svg>Journal entry</a>
+        <a href="#" data-nav="opening"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Opening balances</a>
+        <a href="#" data-nav="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg>Add account</a>
+        <button type="button" class="grp" aria-expanded="true">Reports</button>
+        <a href="#" data-nav="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</a>
+        <a href="#" data-nav="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M9 15l2 2 4-4"/></svg>Close the year</a>
+        <a href="#" data-nav="basis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M8 21h8M4 8h16"/><path d="M7 8 4.5 14h5L7 8M17 8l-2.5 6h5L17 8"/></svg>Accounting basis</a>
+        <a href="#" data-nav="audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Audit log</a>
+        <button type="button" class="grp" aria-expanded="true">Setup</button>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M9 5v14"/></svg>Templates</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>Lock and privacy</a>
+        <a href="#" data-nav="net"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</a>
+      </nav>
+      <main class="canvas" style="grid-template-rows:auto 1fr">
+
+        <section class="view on" id="v-accounts">
+          <div class="ph"><div><h2>Accounts</h2><p>Sample books opened Jan 1. Balances are positive in the normal direction for that type. Hidden accounts stay out until you ask for them. Card A includes Jan 6 supplies $42.18 (JE-1002) and Jan 18 meals $18.40 (JE-1008). Those rows are not on the Checking register.</p></div></div>
+          <label class="tick"><input type="checkbox" id="show-hidden"> Show hidden accounts</label>
+          <div class="grid"><table>
+            <thead><tr><th>Code</th><th>Name</th><th class="num">Balance</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr class="total"><td colspan="4">Asset</td></tr>
+              <tr><td class="mono">1000</td><td>Cash on hand <span class="pill info">Built in</span></td><td class="num">$620.00</td><td>Cannot delete</td></tr>
+              <tr><td class="mono">1010</td><td>Checking <span class="pill info">Built in</span></td><td class="num">$8,500.00</td><td>Cannot delete</td></tr>
+              <tr><td class="mono">1500</td><td>Equipment</td><td class="num">$2,400.00</td><td></td></tr>
+              <tr><td class="mono">1510</td><td>Accumulated depreciation</td><td class="num">$0.00</td><td>Contra asset</td></tr>
+              <tr class="is-hidden"><td class="mono">1999</td><td>Suspense <span class="pill">Hidden</span></td><td class="num">$0.00</td><td>Hidden</td></tr>
+              <tr class="total"><td></td><td>Asset total</td><td class="num">$11,520.00</td><td></td></tr>
+              <tr class="total"><td colspan="4">Liability</td></tr>
+              <tr><td class="mono">2000</td><td>Card A</td><td class="num">$500.58</td><td></td></tr>
+              <tr><td class="mono">2010</td><td>Card B</td><td class="num">$215.50</td><td></td></tr>
+              <tr><td class="mono">2100</td><td>Loan</td><td class="num">$3,000.00</td><td></td></tr>
+              <tr><td class="mono">2300</td><td>Federal withholding</td><td class="num">$0.00</td><td>Payroll draft not posted</td></tr>
+              <tr><td class="mono">2310</td><td>State withholding</td><td class="num">$0.00</td><td>Payroll draft not posted</td></tr>
+              <tr><td class="mono">2320</td><td>Social security</td><td class="num">$0.00</td><td>Payroll draft not posted</td></tr>
+              <tr><td class="mono">2330</td><td>Medicare</td><td class="num">$0.00</td><td>Payroll draft not posted</td></tr>
+              <tr><td class="mono">2340</td><td>Unemployment</td><td class="num">$0.00</td><td>Payroll draft not posted</td></tr>
+              <tr class="total"><td></td><td>Liability total</td><td class="num">$3,716.08</td><td></td></tr>
+              <tr class="total"><td colspan="4">Equity</td></tr>
+              <tr><td class="mono">3000</td><td>Opening balance equity <span class="pill info">Built in</span></td><td class="num">$7,414.50</td><td>Cannot delete</td></tr>
+              <tr><td class="mono">3100</td><td>Owner's equity</td><td class="num">$1,000.00</td><td></td></tr>
+              <tr><td class="mono">3200</td><td>Retained earnings <span class="pill info">Built in</span></td><td class="num">$0.00</td><td>Cannot delete</td></tr>
+              <tr class="total"><td></td><td>Equity total</td><td class="num">$8,414.50</td><td></td></tr>
+              <tr class="total"><td colspan="4">Income</td></tr>
+              <tr><td class="mono">4000</td><td>Sales</td><td class="num">$250.00</td><td></td></tr>
+              <tr class="total"><td></td><td>Income total</td><td class="num">$250.00</td><td></td></tr>
+              <tr class="total"><td colspan="4">Expense</td></tr>
+              <tr><td class="mono">5000</td><td>Supplies</td><td class="num">$42.18</td><td></td></tr>
+              <tr><td class="mono">5100</td><td>Meals</td><td class="num">$18.40</td><td></td></tr>
+              <tr><td class="mono">5200</td><td>Rent</td><td class="num">$800.00</td><td></td></tr>
+              <tr><td class="mono">5300</td><td>Wages</td><td class="num">$0.00</td><td>Payroll draft not posted</td></tr>
+              <tr><td class="mono">5310</td><td>Employer payroll tax</td><td class="num">$0.00</td><td>Payroll draft not posted</td></tr>
+              <tr><td class="mono">5400</td><td>Depreciation expense</td><td class="num">$0.00</td><td></td></tr>
+              <tr class="is-hidden"><td class="mono">5999</td><td>Rounding <span class="pill">Hidden</span></td><td class="num">$0.00</td><td>Hidden</td></tr>
+              <tr class="total"><td></td><td>Expense total</td><td class="num">$860.58</td><td></td></tr>
+            </tbody>
+          </table></div>
+          <p class="matchbanner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12l5 5L20 7"/></svg><span>Assets $11,520.00 minus liabilities $3,716.08 minus equity $8,414.50 minus income $250.00 plus expenses $860.58. <b>Difference $0.00</b></span></p>
+        </section>
+
+        <section class="view" id="v-register">
+          <div class="ph"><div><h2>Register · Checking 1010</h2><p>Opening balance on Dec 31, 2025, from the opening entry, is $8,450.00. The running balance starts there. Use Reverse on a posted row. The new entry links back to that row.</p></div></div>
+          <p class="matchbanner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12l5 5L20 7"/></svg><span>Opening balance <b>$8,450.00</b></span></p>
+          <div class="grid"><table>
+            <thead><tr><th>Date</th><th>Reference</th><th>Payee or memo</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th><th></th></tr></thead>
+            <tbody>
+              <tr><td class="mono">Jan 3</td><td class="mono">JE-1001</td><td>Owner · contribution</td><td class="num">$1,000.00</td><td class="num"></td><td class="num">$9,450.00</td><td></td></tr>
+              <tr><td class="mono">Jan 8</td><td class="mono">JE-1003</td><td>Sample Goods · sale</td><td class="num">$250.00</td><td class="num"></td><td class="num">$9,700.00</td><td></td></tr>
+              <tr><td class="mono">Jan 10</td><td class="mono">JE-1004</td><td><span class="pill ok">Matched transfer</span> to Cash on hand</td><td class="num"></td><td class="num">$200.00</td><td class="num">$9,500.00</td><td></td></tr>
+              <tr><td class="mono">Jan 12</td><td class="mono">JE-1005</td><td>Rent</td><td class="num"></td><td class="num">$800.00</td><td class="num">$8,700.00</td><td><button class="btn sm" type="button">Reverse</button></td></tr>
+              <tr><td class="mono">Jan 14</td><td class="mono">JE-1006</td><td>City Market · supplies · reversed by JE-1006R</td><td class="num"></td><td class="num">$35.00</td><td class="num">$8,665.00</td><td><span class="pill warn">Reversed</span></td></tr>
+              <tr><td class="mono">Jan 16</td><td class="mono">JE-1006R</td><td>Reversal of JE-1006 · wrong account</td><td class="num">$35.00</td><td class="num"></td><td class="num">$8,700.00</td><td><span class="pill info">Links to JE-1006</span></td></tr>
+              <tr><td class="mono">Jan 20</td><td class="mono">JE-1007</td><td>Payment to Card A</td><td class="num"></td><td class="num">$200.00</td><td class="num">$8,500.00</td><td><button class="btn sm" type="button">Reverse</button></td></tr>
+            </tbody>
+          </table></div>
+          <div class="panel" id="rev-box">
+            <header><h3>Reverse JE-1005</h3><span class="pill warn">Reason required</span></header>
+            <div class="pb">
+              <p class="note">Posted rent on Jan 12. 5200 Rent debit $800.00, 1010 Checking credit $800.00. Source: Rent notice. The original stays. The new entry links back to it.</p>
+              <label class="f">Reason<textarea placeholder="Why this entry should be reversed"></textarea></label>
+              <div class="actionbar" style="position:static;border:0;padding:0"><span class="note">Type a reason. Reverse stays off until that box has text.</span><button class="btn primary" type="button" disabled>Reverse</button></div>
+            </div>
+          </div>
+          <p class="note">Ending balance $8,500.00 matches the Checking account. JE-1006R is already posted and stays linked to JE-1006.</p>
+        </section>
+
+        <section class="view" id="v-journal">
+          <div class="ph"><div><h2>Journal entry</h2><p>Pick a template. The difference has to reach $0.00 before Post turns on. The payroll draft is not in the register.</p></div>
+            <div class="switch" role="group" aria-label="Templates">
+              <button type="button" data-goto="blank" data-group="tpl" aria-current="false">Blank</button>
+              <button type="button" data-goto="payroll" data-group="tpl" aria-current="page">Payroll</button>
+              <button type="button" data-goto="owner" data-group="tpl" aria-current="false">Owner contribution</button>
+              <button type="button" data-goto="depreciation" data-group="tpl" aria-current="false">Depreciation</button>
+            </div>
+          </div>
+          <div class="tpl" data-panel="tpl" data-id="blank">
+            <div class="opts">
+              <label class="f">Date<input type="text" value="Jan 28"></label>
+              <label class="f">Reference (source document)<input value="JE-1011"></label>
+              <label class="f">Memo<input value="" placeholder="What this entry is for"></label>
+            </div>
+            <div class="grid"><table>
+              <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr></thead>
+              <tbody>
+                <tr><td>Not chosen</td><td class="num">$25.00</td><td class="num"></td><td></td></tr>
+                <tr><td>Not chosen</td><td class="num"></td><td class="num"></td><td></td></tr>
+              </tbody>
+            </table></div>
+            <div class="actionbar" style="position:static"><span class="note">Debits $25.00 · Credits $0.00 · Difference $25.00. Post stays off until the difference is $0.00.</span><button class="btn primary" type="button" disabled>Post</button></div>
+          </div>
+          <div class="tpl on" data-panel="tpl" data-id="payroll">
+            <div class="opts">
+              <label class="f">Date<input type="text" value="Jan 31"></label>
+              <label class="f">Reference (source document)<input value="JE-1010"></label>
+              <label class="f">Memo<input value="Payroll"></label>
+            </div>
+            <div class="grid"><table>
+              <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr></thead>
+              <tbody>
+                <tr><td>6410 Wages</td><td class="num">$1,200.00</td><td class="num"></td><td>Gross wages</td></tr>
+                <tr><td>2210 Federal withholding</td><td class="num"></td><td class="num">$90.00</td><td>Federal withholding</td></tr>
+                <tr><td>2220 State withholding</td><td class="num"></td><td class="num">$36.00</td><td>State withholding</td></tr>
+                <tr><td>2230 Social security</td><td class="num"></td><td class="num">$74.40</td><td>Social security withholding</td></tr>
+                <tr><td>2240 Medicare</td><td class="num"></td><td class="num">$17.40</td><td>Medicare withholding</td></tr>
+                <tr><td>1000 Checking</td><td class="num"></td><td class="num">$982.20</td><td>Net pay</td></tr>
+                <tr><td>6430 Employer payroll tax</td><td class="num">$74.40</td><td class="num"></td><td>Employer social security</td></tr>
+                <tr><td>2230 Social security</td><td class="num"></td><td class="num">$74.40</td><td>Employer social security</td></tr>
+                <tr><td>6430 Employer payroll tax</td><td class="num">$17.40</td><td class="num"></td><td>Employer Medicare</td></tr>
+                <tr><td>2240 Medicare</td><td class="num"></td><td class="num">$17.40</td><td>Employer Medicare</td></tr>
+                <tr><td>6430 Employer payroll tax</td><td class="num">$12.00</td><td class="num"></td><td>Employer unemployment</td></tr>
+                <tr><td>2250 Unemployment</td><td class="num"></td><td class="num">$12.00</td><td>Employer unemployment</td></tr>
+              </tbody>
+            </table></div>
+            <p class="callout">Sample figures. Replace every amount with your own before you post.</p>
+            <p class="callout">TrueBalance records the amounts you enter. It does not compute withholding or file payroll forms.</p>
+            <div class="actionbar" style="position:static"><span class="note">Debits $1,303.80 · Credits $1,303.80 · Difference $0.00</span><button class="btn primary" type="button">Post</button></div>
+          </div>
+          <div class="tpl" data-panel="tpl" data-id="owner">
+            <div class="opts">
+              <label class="f">Date<input type="text" value="Jan 31"></label>
+              <label class="f">Reference (source document)<input value="JE-1012"></label>
+              <label class="f">Memo<input value="Owner contribution"></label>
+            </div>
+            <div class="grid"><table>
+              <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr></thead>
+              <tbody>
+                <tr><td>1000 Checking</td><td class="num">$500.00</td><td class="num"></td><td>Owner contribution</td></tr>
+                <tr><td>3300 Owner contributions</td><td class="num"></td><td class="num">$500.00</td><td>Owner contribution</td></tr>
+              </tbody>
+            </table></div>
+            <p class="callout">Sample figures. Replace every amount with your own before you post.</p>
+            <div class="actionbar" style="position:static"><span class="note">Debits $500.00 · Credits $500.00 · Difference $0.00</span><button class="btn primary" type="button">Post</button></div>
+          </div>
+          <div class="tpl" data-panel="tpl" data-id="depreciation">
+            <div class="opts">
+              <label class="f">Date<input type="text" value="Jan 31"></label>
+              <label class="f">Reference (source document)<input value="JE-1013"></label>
+              <label class="f">Memo<input value="Depreciation"></label>
+            </div>
+            <div class="grid"><table>
+              <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr></thead>
+              <tbody>
+                <tr><td>5400 Depreciation expense</td><td class="num">$40.00</td><td class="num"></td><td>Monthly depreciation</td></tr>
+                <tr><td>1510 Accumulated depreciation</td><td class="num"></td><td class="num">$40.00</td><td>Monthly depreciation</td></tr>
+              </tbody>
+            </table></div>
+            <p class="callout">Sample figures. Replace every amount with your own before you post.</p>
+            <div class="actionbar" style="position:static"><span class="note">Debits $40.00 · Credits $40.00 · Difference $0.00</span><button class="btn primary" type="button">Post</button></div>
+          </div>
+        </section>
+
+        <section class="view" id="v-opening">
+          <div class="ph"><div><h2>Opening balances</h2><p>Books start Jan 1. One journal entry is dated the day before, against Opening balance equity. Running it again reverses the earlier opening entry first.</p></div></div>
+          <div class="opts">
+            <label class="f">Start date<input type="text" value="Jan 1" readonly></label>
+            <label class="f">Entry date<input type="text" value="Dec 31, 2025" readonly></label>
+            <label class="f">Reference<input value="JE-OB" readonly></label>
+          </div>
+          <div class="cols">
+            <div class="grid"><table>
+              <thead><tr><th>Item</th><th class="num">Amount</th></tr></thead>
+              <tbody>
+                <tr><td>Cash on hand</td><td class="num">$420.00</td></tr>
+                <tr><td>Checking (cash)</td><td class="num">$8,450.00</td></tr>
+                <tr class="total"><td>Cash total</td><td class="num">$8,870.00</td></tr>
+                <tr><td>Card A</td><td class="num">$640.00</td></tr>
+                <tr><td>Card B</td><td class="num">$215.50</td></tr>
+                <tr><td>Loans</td><td class="num">$3,000.00</td></tr>
+                <tr><td>Other assets · Equipment</td><td class="num">$2,400.00</td></tr>
+                <tr><td>Other liabilities</td><td class="num">$0.00</td></tr>
+                <tr class="total"><td>Equity · Opening balance equity</td><td class="num">$7,414.50</td></tr>
+              </tbody>
+            </table></div>
+            <div class="grid"><table>
+              <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead>
+              <tbody>
+                <tr><td>1000 Cash on hand</td><td class="num">$420.00</td><td class="num"></td></tr>
+                <tr><td>1010 Checking</td><td class="num">$8,450.00</td><td class="num"></td></tr>
+                <tr><td>1500 Equipment</td><td class="num">$2,400.00</td><td class="num"></td></tr>
+                <tr><td>2000 Card A</td><td class="num"></td><td class="num">$640.00</td></tr>
+                <tr><td>2010 Card B</td><td class="num"></td><td class="num">$215.50</td></tr>
+                <tr><td>2100 Loan</td><td class="num"></td><td class="num">$3,000.00</td></tr>
+                <tr><td>3000 Opening balance equity</td><td class="num"></td><td class="num">$7,414.50</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+          <p class="matchbanner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12l5 5L20 7"/></svg><span>Debits $11,270.00 · Credits $11,270.00 · <b>Difference $0.00</b></span></p>
+          <p class="flag-warn">Run this again and TrueBalance reverses JE-OB, dated Dec 31, 2025, before it posts the new opening entry.</p>
+        </section>
+
+        <section class="view" id="v-add">
+          <div class="ph"><div><h2>Add account</h2><p>Codes are unique. Built-in accounts stay. They cannot be deleted.</p></div></div>
+          <div class="opts">
+            <label class="f">Code<input value="1020"></label>
+            <label class="f">Name<input value="Savings"></label>
+            <label class="f">Type<select><option>Asset</option><option>Liability</option><option>Equity</option><option>Income</option><option>Expense</option></select></label>
+            <label class="f">Tax line (optional)<input placeholder="Optional tax line"></label>
+          </div>
+          <div class="actionbar" style="position:static"><span class="note">1020 is free. Save can be used.</span><button class="btn primary" type="button">Save account</button></div>
+          <p class="flag-bad">Code 1010 is already used by Checking. Pick another code.</p>
+          <p class="flag-warn">Cash on hand, Checking, Opening balance equity, and Retained earnings are built in. They cannot be deleted.</p>
+        </section>
+
+        <section class="view" id="v-sort">
+          <div class="ph"><div><h2>Sort and post</h2><p>Pick a category for each line. If a line paid a contractor, pick the vendor too, so the 1099 summary counts it. Some lines also need a split, a matched transfer, or a card account.</p></div></div>
+          <div class="grid"><table>
+            <thead><tr><th>Date</th><th>Description</th><th class="num">Amount</th><th>Category</th><th>Vendor (for 1099)</th></tr></thead>
+                        <tbody>
+              <tr><td class="mono">Jan 22</td><td>City Market</td><td class="num">−$48.00</td><td colspan="2"><span class="pill warn">Split this row</span> Lines are short by $6.00</td></tr>
+              <tr><td class="mono">Jan 25</td><td>City Market</td><td class="num">−$24.16</td><td colspan="2"><span class="pill warn">Business card</span> Which card account?</td></tr>
+              <tr><td class="mono">Nov 4</td><td>PRETEND PLUMBING</td><td class="num">−$650.00</td><td><select aria-label="Category"><option>Repairs and maintenance</option></select></td><td><select aria-label="Vendor"><option>Pretend Plumbing</option><option>None</option></select></td></tr>
+              <tr><td class="mono">Nov 5</td><td>FLOUR SUPPLIER</td><td class="num">−$212.40</td><td><select aria-label="Category"><option>Cost of goods sold</option></select></td><td><select aria-label="Vendor"><option>None</option></select></td></tr>
+              <tr><td class="mono">Nov 7</td><td>CUSTOMER DEPOSIT</td><td class="num">$480.00</td><td><select aria-label="Category"><option>Sales</option></select></td><td class="note">Money in, no vendor</td></tr>
+            </tbody>
+          </table></div>
+          <p class="note">The vendor is suggested only when the payee matches a vendor's name; the person keeps or changes it. Money in never asks for a vendor.</p>
+
+          <div class="panel">
+            <header><h3>Split a row · City Market · Jan 22</h3><span class="pill warn">Not posted</span></header>
+            <div class="grid" style="border:0;border-radius:0"><table>
+              <thead><tr><th>Category</th><th class="num">Amount</th><th>Memo</th></tr></thead>
+              <tbody>
+                <tr><td>5000 Supplies</td><td class="num">$30.00</td><td>City Market</td></tr>
+                <tr><td>5100 Meals</td><td class="num">$12.00</td><td>City Market</td></tr>
+                <tr class="total"><td>Lines</td><td class="num">$42.00</td><td></td></tr>
+              </tbody>
+            </table></div>
+            <div class="pb" style="padding-top:0"><p class="note">One charge, several category lines. Row total $48.00. Lines $42.00. Difference $6.00. Post stays off until the lines equal $48.00. This row is not in the account balances.</p>
+              <button class="btn primary" type="button" disabled>Post split</button></div>
+          </div>
+
+          <div class="panel">
+            <header><h3>Matched transfer</h3><span class="pill ok">One entry</span></header>
+            <div class="pb">
+              <p class="note">Two of your own accounts. Same amount, opposite sign, one entry on Jan 10. Not posted twice.</p>
+              <div class="pair">
+                <div class="choice"><b>1010 Checking</b><span>Jan 10 · JE-1004 · credit $200.00</span><span class="note">Transfer to Cash on hand</span></div>
+                <div class="choice"><b>1000 Cash on hand</b><span>Jan 10 · JE-1004 · debit $200.00</span><span class="note">Transfer from Checking</span></div>
+              </div>
+              <button class="btn sm" type="button">Unmatch</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <header><h3>Business card</h3><span class="pill warn">Choose a card</span></header>
+            <div class="pb">
+              <p class="note">Jan 25 · City Market · $24.16. Which card account should hold it? Card A and Card B stay apart. Nothing is posted until you choose.</p>
+              <div class="kinds">
+                <label class="kind"><input type="radio" name="which-card"><span><b>Card A</b><small>2000</small></span></label>
+                <label class="kind"><input type="radio" name="which-card"><span><b>Card B</b><small>2010</small></span></label>
+              </div>
+            </div>
+          </div>
+          <div class="actionbar"><span class="note">5 lines waiting. 3 are ready to post. The split and the card charge wait.</span><div class="grow"><button class="btn primary" type="button">Post 3 lines</button></div></div>
+        </section>
+
+
+        <section class="view" id="v-v1099">
+          <div class="sheet">
+            <div>
+              <h2>Vendors</h2>
+              <p class="lede">Contractors you may need to send a 1099. TrueBalance adds up what you paid each one this year from your posted books.</p>
+            </div>
+            <div class="tabs"><span>List</span><span class="on">1099 summary</span></div>
+            <table class="stack">
+              <thead><tr><th>Vendor</th><th>Tax ID</th><th class="num">Paid in 2026</th><th class="num">Paid by card</th><th>1099</th></tr></thead>
+              <tbody>
+                <tr><td>Pretend Plumbing</td><td class="code">EIN ••-•••4821</td><td class="num">$3,250.00</td><td class="num">$400.00</td><td><span class="pill warn">Needs a 1099</span></td></tr>
+                <tr><td>Sample Design Studio</td><td class="code">SSN •••-••-7710</td><td class="num">$2,000.00</td><td class="num">$0.00</td><td><span class="pill warn">Needs a 1099</span></td></tr>
+                <tr><td>Example Cleaning Co</td><td class="code">Missing</td><td class="num">$1,999.99</td><td class="num">$0.00</td><td><span class="pill">Under the limit</span></td></tr>
+                <tr class="dim"><td>Demo Window Washers</td><td class="code">EIN ••-•••0093</td><td class="num">$0.00</td><td class="num">$1,200.00</td><td><span class="pill">Card only</span></td></tr>
+              </tbody>
+            </table>
+            <p class="note">Card payments are shown but not counted: the card company reports those. A vendor at the limit or above needs a 1099. These contractor totals are not the Supplies, Meals, or Rent lines.</p>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <section class="states" aria-label="Other states">
+    <h2>Other states</h2>
+    <div class="pair">
+      <p class="flag-warn"><b>Locked period.</b> January 2026 is locked. Post refused. Unlock the period to change it.</p>
+      <p class="flag-bad"><b>Error.</b> Could not save the entry. Nothing was posted.</p>
+    </div>
+    <p class="note">Empty books: no accounts yet. Nothing to post.</p>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  var btns=document.querySelectorAll('.review-bar [data-v]');
+  function show(v){
+    if(!document.getElementById('v-'+v)) return;
+    document.querySelectorAll('.view').forEach(function(s){s.classList.toggle('on',s.id==='v-'+v)});
+    btns.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.v===v))});
+    document.querySelectorAll('.rail a').forEach(function(a){
+      if(a.dataset.nav===v) a.setAttribute('aria-current','page');
+      else a.removeAttribute('aria-current');
+    });
+  }
+  btns.forEach(function(b){b.addEventListener('click',function(){show(b.dataset.v)})});
+  document.querySelectorAll('.rail a[data-nav]').forEach(function(a){
+    a.addEventListener('click',function(e){e.preventDefault();show(a.dataset.nav)});
+  });
+  document.querySelectorAll('[data-goto]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var group=b.getAttribute('data-group');
+      var id=b.getAttribute('data-goto');
+      document.querySelectorAll('[data-panel="'+group+'"]').forEach(function(p){
+        var on=p.getAttribute('data-id')===id;
+        if(p.classList.contains('tpl')) p.classList.toggle('on',on);
+        else p.hidden=!on;
+      });
+      document.querySelectorAll('[data-goto][data-group="'+group+'"]').forEach(function(peer){
+        peer.setAttribute('aria-current', peer===b ? 'page' : 'false');
+      });
+    });
+  });
+  
+  document.querySelectorAll('button.grp').forEach(function(g){
+    g.addEventListener('click', function(){
+      var open = g.getAttribute('aria-expanded') !== 'false';
+      g.setAttribute('aria-expanded', open ? 'false' : 'true');
+      var n = g.nextElementSibling;
+      while (n && !n.classList.contains('grp')) {
+        if (n.tagName === 'A') n.classList.toggle('folded', open);
+        n = n.nextElementSibling;
+      }
+    });
+  });
+  var start=document.querySelector('.review-bar [data-v][aria-pressed="true"]');
+  if(start) show(start.dataset.v);
+})();
+</script>
+

@@ -1,0 +1,276 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LedgerScreen } from './LedgerScreen';
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+interface Call {
+  url: string;
+  method: string;
+  body?: string;
+}
+
+function install(handler: (call: Call) => Response | Promise<Response>) {
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    return handler({ url, method: init?.method ?? 'GET', body: init?.body as string | undefined });
+  }));
+}
+
+const books = {
+  kinds: [],
+  current: { kind: 'sole-proprietor', chartName: 'Books', accountCount: 1, taxYear: 2026, taxFormMap: null },
+};
+
+const checking = {
+  accountId: 'a1', code: '1010', name: 'Checking', type: 'Asset', isActive: true,
+};
+
+describe('LedgerScreen', () => {
+  it('shows a loading state until the books answer', () => {
+    install(() => new Promise(() => undefined));
+    render(<LedgerScreen />);
+    expect(screen.getByText('Loading the books.')).toBeTruthy();
+  });
+
+  it('says the books are empty when the chart has no accounts', async () => {
+    install((call) => {
+      if (call.url === '/api/ledger/accounts') return json([]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<LedgerScreen />);
+    expect(await screen.findByText('Empty books: no accounts yet. Nothing to post.')).toBeTruthy();
+  });
+
+  it('shows an error from the API', async () => {
+    install((call) => {
+      if (call.url.startsWith('/api/ledger/')) return json({ error: 'Could not read the books.' }, 400);
+      return json({ error: 'nope' }, 400);
+    });
+    render(<LedgerScreen />);
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Could not read the books.');
+    expect(alert.textContent).toContain('Error.');
+  });
+
+  it('keeps Post disabled while the journal difference is not $0.00', async () => {
+    install((call) => {
+      if (call.url === '/api/ledger/accounts') return json([checking]);
+      if (call.url === '/api/ledger/balances') return json([{ accountId: 'a1', code: '1010', name: 'Checking', balance: 0 }]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url.includes('/register')) return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Journal entry' }));
+    const post = screen.getByRole('button', { name: 'Post' }) as HTMLButtonElement;
+    expect(post.disabled).toBe(true);
+    expect(screen.getByText(/Difference \$25\.00/)).toBeTruthy();
+    expect(screen.getByText(/Post stays off until the difference is \$0\.00/)).toBeTruthy();
+  });
+
+  it('shows the year on an opening date before the book year', async () => {
+    install((call) => {
+      if (call.url === '/api/ledger/accounts') return json([]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Opening balances' }));
+    const entry = await screen.findByLabelText('Entry date') as HTMLInputElement;
+    expect(entry.type).toBe('text');
+    expect(entry.value).toBe('Dec 31, 2025');
+    expect(screen.getByText(/dated Dec 31, 2025/)).toBeTruthy();
+    expect(document.querySelector('input[type="date"]')).toBeNull();
+    expect(screen.queryByText('2025-12-31')).toBeNull();
+  });
+
+  it('posts a manual entry without a period id, so the server picks the period', async () => {
+    const sent: string[] = [];
+    const sales = { accountId: 'a2', code: '4000', name: 'Sales', type: 'Revenue', isActive: true };
+    install((call) => {
+      if (call.url === '/api/ledger/entries' && call.method === 'POST') {
+        sent.push(call.body ?? '');
+        return json({ id: 'e1' });
+      }
+      if (call.url === '/api/ledger/entries/e1/post') return json({ id: 'e1' });
+      if (call.url === '/api/ledger/accounts') return json([checking, sales]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url.includes('/register')) return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Journal entry' }));
+    fireEvent.change(screen.getByPlaceholderText('Jan 3'), { target: { value: 'Mar 5' } });
+    const accounts = screen.getAllByLabelText('Account');
+    fireEvent.change(accounts[0], { target: { value: 'a1' } });
+    fireEvent.change(accounts[1], { target: { value: 'a2' } });
+    fireEvent.change(screen.getAllByLabelText('Debit')[0], { target: { value: '25.00' } });
+    fireEvent.change(screen.getAllByLabelText('Debit')[1], { target: { value: '' } });
+    fireEvent.change(screen.getAllByLabelText('Credit')[0], { target: { value: '' } });
+    fireEvent.change(screen.getAllByLabelText('Credit')[1], { target: { value: '25.00' } });
+    fireEvent.change(screen.getByLabelText('Entry memo'), { target: { value: 'March sale' } });
+    fireEvent.change(screen.getByLabelText('Reference (source document)'), { target: { value: 'Receipt 7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }));
+
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    const body = JSON.parse(sent[0]) as Record<string, unknown>;
+    expect(body).not.toHaveProperty('periodId');
+    expect(body.date).toBe('2026-03-05');
+    expect(body.memo).toBe('March sale');
+    expect(body.reference).toBe('Receipt 7');
+  });
+
+  it('searches memo and reference together, spaces included', async () => {
+    const urls: string[] = [];
+    install((call) => {
+      urls.push(call.url);
+      if (call.url === '/api/ledger/accounts') return json([checking]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      if (call.url.startsWith('/api/ledger/entries/search')) return json([]);
+      return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Register' }));
+    const box = screen.getByPlaceholderText('Payee, memo, or reference');
+    fireEvent.change(box, { target: { value: 'Pay stub 01' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Find' }));
+    await vi.waitFor(() => expect(urls).toContain('/api/ledger/entries/search?text=Pay+stub+01'));
+  });
+
+  it('sends the date, amount and account filters with a search', async () => {
+    const urls: string[] = [];
+    install((call) => {
+      urls.push(call.url);
+      if (call.url === '/api/ledger/accounts') return json([checking]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      if (call.url.startsWith('/api/ledger/entries/search')) return json([]);
+      return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Register' }));
+    fireEvent.change(screen.getByLabelText('From date'), { target: { value: 'Mar 1' } });
+    fireEvent.change(screen.getByLabelText('To date'), { target: { value: 'Mar 31' } });
+    fireEvent.change(screen.getByLabelText('Exact amount'), { target: { value: '$1,200.50' } });
+    fireEvent.change(screen.getByLabelText('In account'), { target: { value: 'a1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Find' }));
+    await vi.waitFor(() => expect(urls).toContain(
+      '/api/ledger/entries/search?from=2026-03-01&to=2026-03-31&amount=1200.5&accountId=a1'));
+  });
+
+  it('refuses a filter it cannot read instead of searching without it', async () => {
+    const urls: string[] = [];
+    install((call) => {
+      urls.push(call.url);
+      if (call.url === '/api/ledger/accounts') return json([checking]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Register' }));
+    fireEvent.change(screen.getByLabelText('From date'), { target: { value: 'soon' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Find' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Type dates like Jan 3');
+    expect(urls.some((url) => url.includes('/search'))).toBe(false);
+  });
+
+  it('posts a reversal on the date the user types', async () => {
+    const sent: string[] = [];
+    const row = { date: '2026-03-05', reference: 'R-1', memo: 'Rent', debit: null, credit: 10, balance: -10, entryId: 'e9', reversesEntryId: null };
+    install((call) => {
+      if (call.url === '/api/ledger/entries/e9/reverse') {
+        sent.push(call.body ?? '');
+        return json({ id: 'r1' });
+      }
+      if (call.url === '/api/ledger/accounts') return json([checking]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      return json({ accountId: 'a1', openingBalance: 0, rows: [row] });
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Register' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Reverse' }));
+    const date = screen.getByLabelText('Reversal date') as HTMLInputElement;
+    expect(date.value).toBe('Mar 5');
+    fireEvent.change(date, { target: { value: 'Apr 1' } });
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Wrong month' } });
+    const buttons = screen.getAllByRole('button', { name: 'Reverse' });
+    fireEvent.click(buttons[buttons.length - 1]);
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(JSON.parse(sent[0])).toEqual({ reversalDate: '2026-04-01', memo: 'Wrong month' });
+  });
+
+  it('loads the posted opening figures, signs as typed', async () => {
+    const card = { accountId: 'a2', code: '2300', name: 'Card', type: 'Liability', isActive: true };
+    install((call) => {
+      if (call.url === '/api/ledger/opening-balances') {
+        return json({ lines: [{ accountId: 'a1', amount: -40 }, { accountId: 'a2', amount: -25.5 }] });
+      }
+      if (call.url === '/api/ledger/accounts') return json([checking, card]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Opening balances' }));
+    expect((screen.getByLabelText('Amount for Checking') as HTMLInputElement).value).toBe('-40.00');
+    expect((screen.getByLabelText('Amount for Card') as HTMLInputElement).value).toBe('25.50');
+  });
+});
+
+describe('Add account', () => {
+  it('saves the account and says so, and warns when the code is taken', async () => {
+    let sent = '';
+    install((call) => {
+      if (call.url === '/api/ledger/accounts' && call.method === 'POST') {
+        sent = call.body ?? '';
+        return json({ ...checking, accountId: 'a2', code: '1020', name: 'Savings' });
+      }
+      if (call.url === '/api/ledger/accounts') return json([checking]);
+      if (call.url === '/api/ledger/tax-lines') return json([{ id: 'A-1', label: 'Office expense' }]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      return json({ accountId: 'a1', lines: [] });
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Add account' }));
+
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: '1010' } });
+    expect(screen.getByText('Code 1010 is already used by Checking. Pick another code.')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: '1020' } });
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Savings' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save account' }));
+
+    expect(await screen.findByText('Added 1020 Savings.')).toBeTruthy();
+    expect(JSON.parse(sent)).toEqual({ code: '1020', name: 'Savings', type: 'Asset', taxLineId: '' });
+
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'Expense' } });
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: '6000' } });
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Supplies' } });
+    const saveButton = screen.getByRole('button', { name: 'Save account' }) as HTMLButtonElement;
+    expect(saveButton.disabled).toBe(true);
+    fireEvent.change(await screen.findByLabelText('Tax line'), { target: { value: 'A-1' } });
+    expect(saveButton.disabled).toBe(false);
+  });
+});

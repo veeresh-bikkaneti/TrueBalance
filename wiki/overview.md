@@ -1,22 +1,21 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 54411f2b1364f9a97f32930825c7ce341e56d25d
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 43d8ef777126fa23ebe10c95be423e1de263b9d3
   docs/adr/0011-local-modular-monolith.md: 4792ef60fdc033c952b3dc6d252ba9138881bb26
-  OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 629b0c43d4398f4b9395c4d4521a98351bb86f45
   OfflineCPA/src/Application/Networking/INetworkGate.cs: 77fab7a5d681fe7d25f236857a96c4ab8fe25914
   OfflineCPA/src/Infrastructure/Networking/LocalNetworkGate.cs: 9b776c957e947fa9159fe6cc21371dfa74ae1058
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: eb0bf289807b17a70fde052263bb6b108321d494
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: c69366b8fc91f6a62ecd2756661e13b9c9efa988
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 1e685b5a9118cb505c5ecc1fcbe097f3a39389c5
+  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 005eeeec0017c469a6c5fd67c62c60485db50d15
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: e0eb1073a6d67100c113d5056866af929a0e1198
   OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs: eb9d9a85324ec58feec91a70cb926d375c48342b
   OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs: e9a88657b2bea914a76921239982eba4df689c19
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 2bd9a748743755fbfd354ce1bbc3a6aded3a27d4
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
-  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 005eeeec0017c469a6c5fd67c62c60485db50d15
 ---
 # Knowledge Base Overview
 
@@ -26,7 +25,7 @@ Code map for agents. Read [[index]] first, then one module page, then only the f
 
 The app is one local process. ADR 0011 (accepted) names the modules Ledger, Import, PII/Masking, Vault, TaxMaps, Reporting, and Settings, and keeps domain events in memory (repo: docs/adr/0011-local-modular-monolith.md#L13-L16).
 
-[[ledger]] is the double-entry book: draft, post, reverse, lock, and balances (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L72). Rules are on [[double-entry-invariants]]. The audit table is [[event-log]].
+[[ledger]] is the double-entry book: draft, post, reverse, lock, balances, one account register, and entry search (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L99). Rules are on [[double-entry-invariants]]. The audit table is [[event-log]].
 
 [[network-gate]] is the plug-in boundary: the ports in Application, the default-deny `INetworkGate` adapter, and `IAiAssist` with no implementation. Adapters register by module scan (repo: OfflineCPA/src/Application/Networking/INetworkGate.cs#L10-L36) (repo: OfflineCPA/src/Infrastructure/Networking/LocalNetworkGate.cs#L16-L56) (repo: OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs#L8-L22). The types renamed with it: `ILocalFileParser` is now `IStatementImporter` (repo: OfflineCPA/src/Application/Interfaces/IStatementImporter.cs#L10-L16).
 

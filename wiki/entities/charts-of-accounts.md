@@ -1,19 +1,22 @@
 ---
 checked:
+  OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json: cf59b5e79900012e3fca2210170f67dd1ac382cf
+  OfflineCPA/frontend/src/features/ledger/format.ts: e0ad9f3f0804a943191cdd125963a9e78e079571
   OfflineCPA/src/Infrastructure/Seed/household.json: 603fc448b8da598e21a8e99942e64fe4013f49e1
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: c69366b8fc91f6a62ecd2756661e13b9c9efa988
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 1e685b5a9118cb505c5ecc1fcbe097f3a39389c5
-  OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
-  OfflineCPA/tests/TrueBalance.Tests/ChartSeedTests.cs: b7688286f2722f0bcad02c6a22c5e4ad1fc918af
-  OfflineCPA/src/Domain/Entities/Account.cs: 5b21ac6013a9220715e09ff0d27c2f1d48372295
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: e0eb1073a6d67100c113d5056866af929a0e1198
+  OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs: e45c087ac019534dbcbb296dc9a2ac759f2c0513
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 2bd9a748743755fbfd354ce1bbc3a6aded3a27d4
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 005eeeec0017c469a6c5fd67c62c60485db50d15
-  OfflineCPA/tests/TrueBalance.Tests/TaxLineTests.cs: 2456449fa97e03033f218a6fc9da93306388957d
+  OfflineCPA/src/Infrastructure/Services/ServicesModule.cs: 74ac4042c067221776206fc5cfdf12704217d255
   OfflineCPA/src/Application/Charts/GetBookSettings.cs: f027f03b526adffd323bf2ba4574be70d02e97f5
   OfflineCPA/src/Application/Charts/BookKinds.cs: bcc3b91c94fc1b327712832abe151d0d6fac275d
   OfflineCPA/src/Infrastructure/Data/EfChartAccountCounter.cs: f256cd2e5d686c64ef4f4b81ec06c9512c0ab02f
-  OfflineCPA/src/Infrastructure/Services/ServicesModule.cs: 74ac4042c067221776206fc5cfdf12704217d255
   OfflineCPA/src/Infrastructure/TaxMaps/JsonTaxMapCatalog.cs: ea03a70c1e7b9bdc0d4bb5769d09ba88c2c3d0ed
+  OfflineCPA/tests/TrueBalance.Tests/TaxLineTests.cs: 2456449fa97e03033f218a6fc9da93306388957d
+  OfflineCPA/tests/TrueBalance.Tests/ChartSeedTests.cs: b7688286f2722f0bcad02c6a22c5e4ad1fc918af
   OfflineCPA/tests/TrueBalance.Tests/Charts/BookSettingsTests.cs: a90f2be4e91f78688bfb4ab1018727595d76ba75
+  OfflineCPA/src/Domain/Entities/Account.cs: 5b21ac6013a9220715e09ff0d27c2f1d48372295
 ---
 # Charts of accounts
 
@@ -22,6 +25,8 @@ Three seed files ship with the app: `household.json`, `sole-proprietor.json`, an
 ## Seeder and route
 
 `JsonChartOfAccountsSeeder` loads `Seed/<kind>.json` from the app base directory with a case-insensitive JSON reader (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L30-L42). `SeedAsync` takes the tax year from the book settings. For a new set of books it takes the year given, which must have a map, or the newest map when none is given. It refuses a year with no map, and a second year for books already set up, before anything is written. It skips codes that already exist, refuses a line ID that the map does not have, and writes the book settings once (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L1-L148). Account codes are unique in the database (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L31-L36).
+
+When book settings already exist, the next open adds seed codes that are missing and does not rewrite an account row or a posted entry. SQLite does that after migrate, and skips it when there are no settings yet (repo: OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs#L34-L46). Postgres does the same just after its startup migrate (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L208-L215).
 
 `POST /api/books/setup` takes an optional `taxYear`. It rejects an unknown kind, and a year with no map, with a 400 in plain words that changes nothing. Otherwise it returns the kind plus `accountsAdded` (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L1-L42). The seeder is registered as `IChartOfAccountsSeeder` (repo: OfflineCPA/src/Infrastructure/Services/ServicesModule.cs#L1-L17).
 
@@ -37,4 +42,6 @@ Open question [Inferred]: the Household kind copy says "No tax-form map", but th
 
 ## Change it safely
 
-Add an account in the JSON file and extend `ChartSeedTests` if the shape changes. Do not rename a code that may already be stored; the seeder will skip it and leave the old row. A new kind needs a file, a name in the `Kinds` array, and a test. `TaxLineId` and `IsMeals` are properties on `Account` (repo: OfflineCPA/src/Domain/Entities/Account.cs#L15-L18). Books seeded before this change keep their accounts as they are: sole-proprietor accounts stay without a line. A customer refund posts to account 4900, Sales Returns and Allowances. See [[tax-maps]] and [[data-and-migrations]].
+Sole proprietor and S corporation books both carry the payroll withholding accounts 2210 to 2250 (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L1-L42). The journal templates resolve codes per chart and are hidden where a chart has no right account, including all of them on household books (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L59-L106).
+
+Add an account in the JSON file and extend `ChartSeedTests` if the shape changes. Do not rename a code that may already be stored; the seeder will skip it and leave the old row. A new kind needs a file, a name in the `Kinds` array, and a test. `TaxLineId` and `IsMeals` are properties on `Account` (repo: OfflineCPA/src/Domain/Entities/Account.cs#L15-L18). An existing row is not rewritten: a sole-proprietor account stored without a line stays without one. A later open only adds codes that are missing. A customer refund posts to account 4900, Sales Returns and Allowances. See [[tax-maps]] and [[data-and-migrations]].

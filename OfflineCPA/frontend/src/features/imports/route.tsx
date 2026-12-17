@@ -8,7 +8,7 @@ import { SortScreen } from './SortScreen';
 
 export const route: Route = {
   path: '/imports',
-  label: 'Ledger',
+  label: 'Sort and post',
   order: 30,
   section: 'main',
   icon: LedgerIcon,

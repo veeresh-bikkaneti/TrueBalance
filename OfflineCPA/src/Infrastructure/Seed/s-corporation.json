@@ -22,6 +22,15 @@
     { "code": "5900", "name": "Advertising", "type": "Expense", "taxLineId": "1120S-16" },
     { "code": "6000", "name": "Pension and Profit Sharing", "type": "Expense", "taxLineId": "1120S-17" },
     { "code": "6100", "name": "Employee Benefit Programs", "type": "Expense", "taxLineId": "1120S-18" },
-    { "code": "6200", "name": "Other Deductions", "type": "Expense", "taxLineId": "1120S-20" }
+    { "code": "6200", "name": "Other Deductions", "type": "Expense", "taxLineId": "1120S-20" },
+    { "code": "1300", "name": "Loans to Shareholders", "type": "Asset", "taxLineId": "SCHL-7" },
+    { "code": "2210", "name": "Federal Income Tax Withholding Payable", "type": "Liability", "taxLineId": "SCHL-18", "description": "Federal income tax withheld and not yet paid" },
+    { "code": "2220", "name": "State Income Tax Withholding Payable", "type": "Liability", "taxLineId": "SCHL-18", "description": "State income tax withheld and not yet paid" },
+    { "code": "2230", "name": "Social Security Tax Payable", "type": "Liability", "taxLineId": "SCHL-18", "description": "Social Security tax withheld or owed and not yet paid" },
+    { "code": "2240", "name": "Medicare Tax Payable", "type": "Liability", "taxLineId": "SCHL-18", "description": "Medicare tax withheld or owed and not yet paid" },
+    { "code": "2250", "name": "Unemployment Tax Payable", "type": "Liability", "taxLineId": "SCHL-18", "description": "Unemployment tax owed and not yet paid" },
+    { "code": "2400", "name": "Loans from Shareholders", "type": "Liability", "taxLineId": "SCHL-19" },
+    { "code": "3300", "name": "Shareholder Distributions", "type": "Equity", "taxLineId": "SCHK-16D", "description": "Distributions to shareholders. Not a page 1 deduction." },
+    { "code": "5630", "name": "Employer Payroll Taxes", "type": "Expense", "taxLineId": "1120S-NONE", "description": "Employer share of Social Security, Medicare, and unemployment taxes" }
   ]
 }

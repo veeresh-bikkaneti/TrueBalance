@@ -17,11 +17,20 @@ public sealed class EfLedgerStore : ILedgerStore
     public async Task AddEntryAsync(JournalEntry entry, CancellationToken ct = default)
         => await _db.JournalEntries.AddAsync(entry, ct);
 
-    public Task<Period?> FindPeriodAsync(Guid id, CancellationToken ct = default)
-        => _db.Periods.FirstOrDefaultAsync(p => p.Id == id, ct);
+    public async Task<Period?> FindPeriodAsync(Guid id, CancellationToken ct = default)
+        => _db.Periods.Local.FirstOrDefault(p => p.Id == id)
+           ?? await _db.Periods.FirstOrDefaultAsync(p => p.Id == id, ct);
 
-    public Task<Period?> FindPeriodForDateAsync(DateOnly date, CancellationToken ct = default)
-        => _db.Periods.FirstOrDefaultAsync(p => p.StartDate <= date && date <= p.EndDate, ct);
+    public async Task<Period?> FindPeriodForDateAsync(DateOnly date, CancellationToken ct = default)
+        => _db.Periods.Local.FirstOrDefault(p => p.Contains(date))
+           ?? await _db.Periods.FirstOrDefaultAsync(p => p.StartDate <= date && date <= p.EndDate, ct);
+
+    public async Task<DateOnly?> FindLockedThroughAsync(CancellationToken ct = default)
+        => await _db.Periods.Where(p => p.IsLocked).OrderByDescending(p => p.EndDate)
+            .Select(p => (DateOnly?)p.EndDate).FirstOrDefaultAsync(ct);
+
+    public async Task AddPeriodAsync(Period period, CancellationToken ct = default)
+        => await _db.Periods.AddAsync(period, ct);
 
     public async Task<IReadOnlyList<AccountBalance>> GetAccountBalancesAsync(CancellationToken ct = default)
     {
@@ -56,11 +65,12 @@ public sealed class EfLedgerStore : ILedgerStore
             .Join(_db.Postings,
                 e => e.Id,
                 p => p.JournalEntryId,
-                (e, p) => new { e.Date, e.Id, e.Memo, p.AccountId, p.Amount })
+                (e, p) => new { e.Date, e.Id, e.Memo, e.Reference, e.ReversesEntryId, p.AccountId, p.Amount })
             .OrderBy(r => r.Date).ThenBy(r => r.Id).ThenBy(r => r.AccountId)
             .ToListAsync(ct);
 
-        return rows.Select(r => new LedgerLine(r.Date, r.Id, r.Memo, r.AccountId, r.Amount)).ToList();
+        // Reference is the JournalEntries.Reference column, not the memo and not the entry id.
+        return rows.Select(r => new LedgerLine(r.Date, r.Id, r.Memo, r.AccountId, r.Amount, r.Reference, r.ReversesEntryId)).ToList();
     }
 
     public async Task AppendAuditAsync(LedgerAuditRecord record, CancellationToken ct = default)

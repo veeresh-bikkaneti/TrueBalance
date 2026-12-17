@@ -6,6 +6,11 @@ public class BackupException : Exception
     public BackupException(string message) : base(message)
     {
     }
+
+    /// <summary>The message stays the safe screen text. The inner failure is for the test and the debugger, never the screen.</summary>
+    public BackupException(string message, Exception inner) : base(message, inner)
+    {
+    }
 }
 
 /// <summary>A conflict the screen must show as its own state (HTTP 409): the restore needs a second typed confirm.</summary>

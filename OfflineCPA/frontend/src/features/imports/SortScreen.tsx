@@ -7,7 +7,10 @@ import {
   listBalances,
   listBatches,
   listRows,
+  startingBalance,
+  matchRow,
   postRow,
+  unmatchRow,
   previewLayout,
   type AccountBalance,
   type ImportBatch,
@@ -19,6 +22,12 @@ import {
 import { listVendorRefs, vendorMatchesPayee, type VendorRef } from '../../shared/vendors';
 
 import './imports.css';
+
+/** One line of a split: the category and the amount as typed. */
+interface SplitDraft {
+  categoryAccountId: string;
+  amount: string;
+}
 
 type BatchState = 'queued' | 'staged' | 'failed';
 type RowState = 'pending' | 'duplicate' | 'posted' | 'discarded' | 'other';
@@ -37,12 +46,28 @@ function rowState(status: number | string): RowState {
   return 'other';
 }
 
+const BATCH_WORDS: Record<BatchState, string> = { queued: 'not read yet', staged: 'ready to sort', failed: 'could not be read' };
+
 function extLabel(extension: string): string {
   return extension.replace('.', '').toUpperCase() || 'FILE';
 }
 
 function isCsv(extension: string): boolean {
   return extension.toLowerCase() === '.csv' || extension.toLowerCase() === 'csv';
+}
+
+/** Dollars typed by a person, as whole cents. Null unless it is a plain amount with at most two decimals. */
+function parseCents(text: string): number | null {
+  const trimmed = text.trim();
+  return /^\d+(\.\d{1,2})?$/.test(trimmed) ? Math.round(Number(trimmed) * 100) : null;
+}
+
+function toCents(value: number): number {
+  return Math.round(value * 100);
+}
+
+function fromCents(cents: number): number {
+  return cents / 100;
 }
 
 function money(value: number): string {
@@ -74,6 +99,8 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   const [vendors, setVendors] = useState<VendorRef[]>([]);
   const [vendorPick, setVendorPick] = useState<Record<string, string>>({});
   const [rowError, setRowError] = useState<Record<string, string>>({});
+  const [splits, setSplits] = useState<Record<string, SplitDraft[]>>({});
+  const [twice, setTwice] = useState<Record<string, boolean>>({});
   const [postedLocal, setPostedLocal] = useState<Record<string, boolean>>({});
   const [bankName, setBankName] = useState('');
   const [bankAccountId, setBankAccountId] = useState('');
@@ -88,6 +115,11 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   const [previewOk, setPreviewOk] = useState(false);
   const [layoutError, setLayoutError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [bulkCategory, setBulkCategory] = useState('');
+  const [posting, setPosting] = useState(false);
+  const [postAllNote, setPostAllNote] = useState('');
+  const [confirmAll, setConfirmAll] = useState(false);
+  const [startBalance, setStartBalance] = useState<number | null>(null);
   const [broughtIn, setBroughtIn] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [discarded, setDiscarded] = useState(false);
@@ -118,6 +150,26 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
       active = false;
     };
   }, []);
+
+  // With no balance column, the estimate starts from what the account register held before the first line.
+  useEffect(() => {
+    const needsEstimate = (rows ?? []).some((item) => item.row.balance == null);
+    const account = rows?.[0]?.row.bankAccountId;
+    if (!needsEstimate || !account) return undefined;
+    let active = true;
+    const first = (rows ?? []).map((item) => String(item.row.date).slice(0, 10)).sort()[0];
+    startingBalance(account, first)
+      .then((value) => {
+        if (active) setStartBalance(value);
+      })
+      .catch(() => {
+        // The column then stays blank: a balance counted from zero would be wrong.
+        if (active) setStartBalance(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [rows]);
 
   const clearPreview = () => {
     setPreviewOk(false);
@@ -154,6 +206,9 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     setAnyway({});
     setReviewed({});
     setVendorPick({});
+    setBulkCategory('');
+    setPostAllNote('');
+    setStartBalance(null);
     if (batchState(batch.status) === 'staged') await loadRows(batch.id);
   };
 
@@ -178,8 +233,23 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     setLayoutError(null);
     clearPreview();
     try {
-      setPreview(await previewLayout(openId));
-      setPreviewOk(true);
+      const result = await previewLayout(openId);
+      // The preview rows come from the layout the server read, so the controls must match it,
+      // or the import would use a different sign than the rows the user just approved.
+      const read = result.layout;
+      if (read.amountLayout === 'DebitCredit') {
+        setSides(true);
+        setMoneyOut(read.debitsCarryMinus ? 'minus' : 'plus');
+      } else if (read.amountLayout === 'Signed' || read.amountLayout === 'SignedReversed') {
+        setSides(false);
+        setMoneyOut(read.amountLayout === 'SignedReversed' ? 'plus' : 'minus');
+      }
+      setPreview(result);
+      if (result.balanceCheck === 'Failed') {
+        setLayoutError('The balance column does not add up with this layout, so nothing was imported. Check that this is the right file and the right account.');
+      } else {
+        setPreviewOk(true);
+      }
     } catch (error) {
       setLayoutError(errorText(error));
     } finally {
@@ -204,9 +274,10 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     }
   };
 
-  const post = async (row: StagedRow) => {
-    const category = categories[row.id];
-    if (!category) return;
+  const post = async (row: StagedRow): Promise<boolean> => {
+    const lines = splits[row.id];
+    const category = lines ? lines[0]?.categoryAccountId : categories[row.id];
+    if (!category) return false;
     const duplicate = rowState(row.status) === 'duplicate';
     const needsReview = row.isExperimental || row.balanceCheckFailed;
     try {
@@ -215,12 +286,63 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
         allowDuplicate: duplicate && Boolean(anyway[row.id]),
         reviewed: needsReview && Boolean(reviewed[row.id]),
         vendorId: Number(row.amount) > 0 ? null : vendorPick[row.id] ?? suggestedVendorId(row),
+        ...(lines ? { splitLines: lines.map((line) => ({ categoryAccountId: line.categoryAccountId, amount: fromCents(parseCents(line.amount) ?? 0) })) } : {}),
+        ...(twice[row.id] ? { allowSecondTransfer: true } : {}),
       });
       setPostedLocal((current) => ({ ...current, [row.id]: true }));
+      closeSplit(row.id);
       setRowError((current) => ({ ...current, [row.id]: '' }));
+      return true;
     } catch (error) {
       setRowError((current) => ({ ...current, [row.id]: errorText(error) }));
+      return false;
     }
+  };
+
+  const match = async (rowId: string, entryId: string) => {
+    try {
+      await matchRow(rowId, entryId);
+      setPostedLocal((current) => ({ ...current, [rowId]: true }));
+      setRowError((current) => ({ ...current, [rowId]: '' }));
+    } catch (error) {
+      setRowError((current) => ({ ...current, [rowId]: errorText(error) }));
+    }
+  };
+
+  const unmatch = async (rowId: string, otherRowId: string) => {
+    if (!openId) return;
+    try {
+      await unmatchRow(rowId, otherRowId);
+      await loadRows(openId);
+    } catch (error) {
+      setRowError((current) => ({ ...current, [rowId]: errorText(error) }));
+    }
+  };
+
+  const openSplit = (row: StagedRow) => {
+    setSplits((current) => ({
+      ...current,
+      [row.id]: [{ categoryAccountId: categories[row.id] ?? '', amount: Math.abs(Number(row.amount)).toFixed(2) }],
+    }));
+  };
+
+  const closeSplit = (rowId: string) => {
+    setSplits((current) => {
+      const next = { ...current };
+      delete next[rowId];
+      return next;
+    });
+  };
+
+  const editSplit = (rowId: string, index: number, patch: Partial<SplitDraft>) => {
+    setSplits((current) => ({
+      ...current,
+      [rowId]: (current[rowId] ?? []).map((line, lineIndex) => (lineIndex === index ? { ...line, ...patch } : line)),
+    }));
+  };
+
+  const addSplitLine = (rowId: string) => {
+    setSplits((current) => ({ ...current, [rowId]: [...(current[rowId] ?? []), { categoryAccountId: '', amount: '' }] }));
   };
 
   const discard = async () => {
@@ -240,16 +362,70 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   const staged = (openBatch !== null && batchState(openBatch.status) === 'staged') || broughtIn;
   const anyPosted = (rows ?? []).some((item) => postedLocal[item.row.id] || rowState(item.row.status) === 'posted');
 
-  let running = 0;
-  const view = (rows ?? []).map((item) => {
-    running += Number(item.row.amount);
-    return { item, balance: item.row.balance == null ? running : Number(item.row.balance) };
+  const waiting = (rows ?? []).filter((item) => {
+    const state = rowState(item.row.status);
+    return !postedLocal[item.row.id] && (state === 'pending' || state === 'duplicate');
   });
+  // Post all takes only the plain lines. Anything that asks a question waits for a person.
+  const ready = waiting.filter(
+    (item) =>
+      rowState(item.row.status) === 'pending' &&
+      Boolean(categories[item.row.id]) &&
+      !splits[item.row.id] &&
+      !item.pairRowId &&
+      !item.bookedEntryId &&
+      item.canPost !== false &&
+      (!(item.row.isExperimental || item.row.balanceCheckFailed) || Boolean(reviewed[item.row.id])),
+  );
+
+  const readyOut = ready.reduce((sum, item) => sum + (Number(item.row.amount) < 0 ? -Number(item.row.amount) : 0), 0);
+  const readyIn = ready.reduce((sum, item) => sum + (Number(item.row.amount) > 0 ? Number(item.row.amount) : 0), 0);
+
+  const postAll = async () => {
+    setConfirmAll(false);
+    setPosting(true);
+    setPostAllNote('');
+    let done = 0;
+    for (const item of ready) {
+      if (await post(item.row)) done += 1;
+    }
+    const failed = ready.length - done;
+    const skipped = waiting.length - ready.length;
+    setPostAllNote(
+      `Posted ${done}.` +
+        (failed > 0 ? ` ${failed} could not post; the reason is on the line.` : '') +
+        (skipped > 0 ? ` ${skipped} still ${skipped === 1 ? 'needs' : 'need'} you.` : ''),
+    );
+    setPosting(false);
+  };
+
+  const applyBulk = () => {
+    setCategories((current) => {
+      const next = { ...current };
+      for (const item of waiting) {
+        // Money in is never swept into an expense category; each deposit is picked by hand.
+        if (!next[item.row.id] && Number(item.row.amount) < 0) next[item.row.id] = bulkCategory;
+      }
+      return next;
+    });
+  };
+
+  // A card or loan statement shows what you owe, which is the ledger's signed balance turned around.
+  const owes = accounts.find((account) => account.accountId === rows?.[0]?.row.bankAccountId)?.code.startsWith('2') ?? false;
+  const estimated = (rows ?? []).some((item) => item.row.balance == null);
+  let running = startBalance ?? 0;
+  const view = (rows ?? []).map((item) => {
+    // A duplicate or discarded line adds no new money.
+    const state = rowState(item.row.status);
+    if (state !== 'duplicate' && state !== 'discarded') running += Number(item.row.amount);
+    const estimate = startBalance === null ? null : owes ? -running : running;
+    return { item, balance: item.row.balance == null ? estimate : Number(item.row.balance) };
+  });
+  const dates = (rows ?? []).map((item) => String(item.row.date).slice(0, 10)).sort();
   const total = (rows ?? []).reduce((sum, item) => sum + Number(item.row.amount), 0);
 
   return (
     <section className="imports" aria-labelledby="imports-heading">
-      <p className="eyebrow">Step 5 of 6</p>
       <h2 id="imports-heading">Sort and post</h2>
       <p>
         Pick a category for each row, then post it. Each post makes one balanced entry, so your CPA sees both sides.
@@ -266,7 +442,10 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
         <ul className="imports-batches">
           {batches.map((batch) => (
             <li key={batch.id}>
-              <span>{extLabel(batch.extension)}, {batchState(batch.status)}</span>
+              <span>
+                {extLabel(batch.extension)}, {BATCH_WORDS[batchState(batch.status)]}
+                {batch.createdAtUtc ? `, added ${batch.createdAtUtc.slice(0, 10)}` : ''}
+              </span>
               <button type="button" onClick={() => void open(batch)}>Open {extLabel(batch.extension)} batch</button>
               {batch.failureReason && <Problem message={batch.failureReason} routes={routes} />}
             </li>
@@ -355,9 +534,41 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
 
       {rowsError && <Problem message={rowsError} routes={routes} />}
 
+      {rows && rows.length > 0 && (
+        <p className="imports-note">
+          {rows.length} lines, {dates[0]} to {dates[dates.length - 1]}. {rows.length - waiting.length} done, {waiting.length} waiting.
+        </p>
+      )}
+
+      {rows && waiting.length > 0 && (
+        <div className="imports-bar">
+          <label htmlFor="bulk-category">Category for every money-out line without one</label>
+          <select id="bulk-category" value={bulkCategory} onChange={(event) => setBulkCategory(event.target.value)}>
+            <option value="">Choose a category</option>
+            {accounts.map((account) => (
+              <option key={account.accountId} value={account.accountId}>{account.code} {account.name}</option>
+            ))}
+          </select>
+          <button type="button" className="imports-quiet" disabled={!bulkCategory} onClick={applyBulk}>Apply</button>
+          <button type="button" disabled={ready.length === 0 || posting} onClick={() => setConfirmAll(true)}>
+            Post all ready ({ready.length})
+          </button>
+        </div>
+      )}
+      {confirmAll && ready.length > 0 && (
+        <div className="imports-bar" role="group" aria-label="Confirm post all">
+          <span>
+            Post {ready.length} {ready.length === 1 ? 'line' : 'lines'}: money out {money(readyOut)}, money in {money(readyIn)}. Posted entries can't be edited.
+          </span>
+          <button type="button" onClick={() => void postAll()}>Yes, post them</button>
+          <button type="button" className="imports-quiet" onClick={() => setConfirmAll(false)}>Cancel</button>
+        </div>
+      )}
+      {postAllNote && <p role="status">{postAllNote}</p>}
+
       {rows && (
         <table className="imports-table">
-          <caption className="imports-note">Staged rows</caption>
+          <caption className="imports-note">Statement lines</caption>
           <thead>
             <tr>
               <th scope="col">Date</th>
@@ -365,7 +576,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
               <th scope="col">Category</th>
               <th scope="col">Vendor (for 1099)</th>
               <th scope="col">Amount</th>
-              <th scope="col">Balance</th>
+              <th scope="col">{estimated ? 'Balance, estimated' : 'Balance'}</th>
               <th scope="col">Action</th>
             </tr>
           </thead>
@@ -377,17 +588,57 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
               const duplicate = state === 'duplicate';
               const needsReview = row.isExperimental || row.balanceCheckFailed;
               const category = categories[row.id] ?? '';
-              const blocked = !category || (duplicate && !anyway[row.id]) || (needsReview && !reviewed[row.id]);
+              const lines = splits[row.id];
+              const leftCents = lines
+                ? toCents(Math.abs(Number(row.amount))) - lines.reduce((sum, line) => sum + (parseCents(line.amount) ?? 0), 0)
+                : 0;
+              const splitReady = lines
+                ? leftCents === 0 && lines.every((line) => line.categoryAccountId !== '' && (parseCents(line.amount) ?? 0) > 0)
+                : false;
+              const other = item.pairRowId ? (rows ?? []).find((candidate) => candidate.row.id === item.pairRowId)?.row : undefined;
+              const blocked = lines
+                ? !splitReady || (duplicate && !anyway[row.id]) || (needsReview && !reviewed[row.id])
+                : !category || (duplicate && !anyway[row.id]) || (needsReview && !reviewed[row.id]);
               const categoryName = accounts.find((account) => account.accountId === category)?.name;
               return (
                 <tr key={row.id}>
                   <td>{String(row.date).slice(0, 10)}</td>
                   <td>
                     {row.description}
-                    {duplicate && <div className="imports-dup">Same as the row above?</div>}
+                    {duplicate && <div className="imports-dup">Looks like a line from an earlier import</div>}
+                    {item.label ? <div className="imports-dup">{item.label}</div> : null}
+                    {(item.splitLines?.length ?? 0) > 0 && item.canPost === false ? (
+                      <div className="imports-dup">Split this row</div>
+                    ) : null}
                   </td>
                   <td>
-                    {posted ? (categoryName ?? 'Posted') : (
+                    {lines ? (
+                      <div>
+                        {lines.map((line, index) => (
+                          <div key={index} className="imports-split-line">
+                            <select
+                              aria-label={`Split line ${index + 1} category for row ${row.rowNumber}`}
+                              value={line.categoryAccountId}
+                              onChange={(event) => editSplit(row.id, index, { categoryAccountId: event.target.value })}
+                            >
+                              <option value="">Choose a category</option>
+                              {accounts.map((account) => (
+                                <option key={account.accountId} value={account.accountId}>{account.code} {account.name}</option>
+                              ))}
+                            </select>
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              aria-label={`Split line ${index + 1} amount for row ${row.rowNumber}`}
+                              value={line.amount}
+                              onChange={(event) => editSplit(row.id, index, { amount: event.target.value })}
+                            />
+                          </div>
+                        ))}
+                        <button type="button" className="imports-quiet" onClick={() => addSplitLine(row.id)}>Add a split line</button>
+                        <p className="imports-note">Left to split: {money(fromCents(leftCents))}</p>
+                      </div>
+                    ) : posted ? (categoryName ?? '-') : (
                       <select
                         aria-label={`Category for row ${row.rowNumber}`}
                         value={category}
@@ -419,10 +670,36 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
                     )}
                   </td>
                   <td className="num">{money(Number(row.amount))}</td>
-                  <td className="num">{money(balance)}</td>
+                  <td className="num">{balance === null ? '-' : money(balance)}</td>
                   <td>
-                    {posted ? 'Posted' : (
+                    {posted ? 'Posted' : item.bookedEntryId ? (
                       <>
+                        <div className="imports-dup">Already in your books from the other account</div>
+                        <button type="button" aria-label={`Match row ${row.rowNumber}`} onClick={() => void match(row.id, item.bookedEntryId as string)}>
+                          Match to that entry
+                        </button>
+                        {rowError[row.id] && <Problem message={rowError[row.id]} routes={routes} />}
+                      </>
+                    ) : item.pairRowId ? (
+                      <>
+                        <div className="imports-dup">
+                          {other ? `Matched with row ${other.rowNumber}, ${other.description}` : 'Matched with a row in another batch'}
+                        </div>
+                        <button type="button" onClick={() => void unmatch(row.id, item.pairRowId as string)}>{`Unmatch row ${row.rowNumber}`}</button>
+                        {rowError[row.id] && <Problem message={rowError[row.id]} routes={routes} />}
+                      </>
+                    ) : (
+                      <>
+                        {rowError[row.id]?.includes('already has a posted row') && (
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={Boolean(twice[row.id])}
+                              onChange={(event) => setTwice((current) => ({ ...current, [row.id]: event.target.checked }))}
+                            />
+                            These are two different payments
+                          </label>
+                        )}
                         {duplicate && (
                           <label>
                             <input
@@ -444,6 +721,11 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
                             />
                             I reviewed this row
                           </label>
+                        )}
+                        {lines ? (
+                          <button type="button" className="imports-quiet" onClick={() => closeSplit(row.id)}>Cancel the split</button>
+                        ) : (
+                          <button type="button" className="imports-quiet" aria-label={`Split row ${row.rowNumber}`} onClick={() => openSplit(row)}>Split</button>
                         )}
                         <button type="button" aria-label={`Post row ${row.rowNumber}`} disabled={blocked} onClick={() => void post(row)}>
                           Post

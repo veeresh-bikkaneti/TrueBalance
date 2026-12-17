@@ -14,9 +14,9 @@ checked:
   OfflineCPA/src/Application/Backups/ReminderIcs.cs: f98bde93f881e1a895c24aca7d7e118784562937
   OfflineCPA/src/Application/Backups/BackupStatus.cs: f0f3df20d40d159c90e435668380da093f144505
   OfflineCPA/src/Application/Backups/OpenRestore.cs: b4fcee1f651622af78c11466ecf401555c12da7c
-  OfflineCPA/src/Application/Backups/ConfirmRestore.cs: 0ab5d409e319a3c5a430dbd8fdf0ea627f7c1cb7
+  OfflineCPA/src/Application/Backups/ConfirmRestore.cs: 04803a0dbd53047dd91fd1261ab840446aeb9852
   OfflineCPA/src/Infrastructure/Backups/DataFolderSwap.cs: 23d7795342740b4509f587086be8bfd4bfcabb39
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 54411f2b1364f9a97f32930825c7ce341e56d25d
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 2bd9a748743755fbfd354ce1bbc3a6aded3a27d4
   OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 2d2c75aa591dc109bda4e7f47f370f7bc4321bca
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 005eeeec0017c469a6c5fd67c62c60485db50d15
   OfflineCPA/src/Application/Interfaces/IPiiMasker.cs: cac5e10811120e7f056f265fd5a71028b64d6f20
@@ -26,13 +26,13 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerActionPinningTests.cs: 643ebbc55939cfcadd4663b8e4dea5aed15b8973
   OfflineCPA/tests/TrueBalance.Tests/Backups/BackupBundleTests.cs: b7e6697cd122facc80f1880efd494b861b98d402
   OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs: d54d3ba185ad4a3eb2f49dd9a1d114821631a471
-  OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreTests.cs: 4e808a5acbb506cb5d710d6ee31af94879d31aff
+  OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreTests.cs: 9cba234d4b00cada2530970474014350fe422919
   OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreFixTests.cs: e6acf56189b0b69f5ed5a3a66a3b9c359a7560e8
   OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreFix2Tests.cs: f020cbbb2daf6a34ea74db4e5a6287cd2194108a
-  OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreUnlockEndpointTests.cs: 7de70315ae8337c751a479c47983117e0ea92c2c
+  OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreUnlockEndpointTests.cs: 3d882f7a780584404230369faaf9a1b8eb2dc1f9
   OfflineCPA/frontend/src/features/settings/BackupsTab.tsx: 446f599e495306d40e1a06c14114091ec5fdae35
   OfflineCPA/frontend/src/features/settings/RestoreFlow.tsx: 8cddd87d66b4a14b9c4cc5981e23712dbe08ea69
-  OfflineCPA/frontend/src/features/home/Home.tsx: cad80cbc23f8bc591b35ca6015c77cad261fcf4d
+  OfflineCPA/frontend/src/features/home/Home.tsx: cbcb39aaf351a88743f9a877d5cc993a43b0d8c8
 ---
 # Backups
 
