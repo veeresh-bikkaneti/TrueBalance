@@ -72,4 +72,4 @@ That is 4 pastes, 3 mockup OKs, 5 merge yeses and one Windows check, for the who
 ### Your calls, no rush
 
 - **License (TD-077):** S1 adds a LICENSE only if you name one in that session. The README calls TrueBalance open source, and without a LICENSE nobody may legally reuse the code.
-- **Open PRs:** PR 85 (minimatch patch) is green and safe to merge. PR 84 (Dec 4 prompt sync) is out of date now; closing it is cleaner than merging it. The failing Dependabot majors can wait for a tooling slice after the MVP.
+- **Open PRs:** PR 85 (minimatch patch) is green and safe to merge. PR 84 (Dec 4 prompt sync) is out of date now; closing it is cleaner than merging it. The failing Dependabot majors can wait for a tooling slice after the MVP. Tracked as TD-079 (Release 3).
