@@ -18,6 +18,10 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
+    <!-- Single-file turns the analyzer on, and the analyzer makes the SDK add its own
+         ILLink package at a version that moves with every SDK patch. That would break
+         locked restore. The app is not trimmed, so the analyzer has nothing to check. -->
+    <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
     <!-- Backend is a web project that no longer gets the RID from the command line. The app uses
          its code as a library, so the self-contained check on that reference is turned off. -->
     <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
