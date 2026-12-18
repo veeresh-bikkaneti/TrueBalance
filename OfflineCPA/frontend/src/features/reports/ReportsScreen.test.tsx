@@ -116,4 +116,43 @@ describe('ReportsScreen', () => {
     expect(screen.getByText('payee hidden')).toBeTruthy();
     expect(screen.queryByText('2025-12-31T15:00:00Z')).toBeNull();
   });
+
+  it('builds the CPA packet with feedback and names the saved file (BG-139)', async () => {
+    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:fake'), revokeObjectURL: vi.fn() });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    install((call) => {
+      if (call.url.includes('/api/books/settings')) return settings();
+      if (call.url.includes('format=json')) return emptyReport();
+      if (call.url.includes('/api/exports/cpa-packet')) {
+        return new Response(new Blob(['zip']), { status: 200, headers: { 'Content-Type': 'application/zip' } });
+      }
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ReportsScreen />);
+    const button = await screen.findByRole('button', { name: 'Build CPA packet' });
+    fireEvent.click(button);
+
+    // Afterwards the screen names the file and the button is back.
+    const status = await screen.findByRole('status');
+    expect(status.textContent).toContain('TrueBalance_CPA_Packet_2026.zip saved');
+    expect(await screen.findByRole('button', { name: 'Build CPA packet' })).toBeTruthy();
+  });
+
+  it('shows the packet error when the export fails (BG-139)', async () => {
+    install((call) => {
+      if (call.url.includes('/api/books/settings')) return settings();
+      if (call.url.includes('format=json')) return emptyReport();
+      if (call.url.includes('/api/exports/cpa-packet')) {
+        return json({ error: 'The packet could not be built. Nothing was saved.' }, 500);
+      }
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ReportsScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Build CPA packet' }));
+
+    expect((await screen.findByRole('alert')).textContent).toContain('The packet could not be built');
+    expect(screen.queryByRole('status')).toBeNull();
+  });
 });

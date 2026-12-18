@@ -248,6 +248,8 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
   const [kind, setKind] = useState(REPORTS[0].id);
   const [report, setReport] = useState<ReportResult | null>(null);
   const [loading, setLoading] = useState(true);
+  const [packetBusy, setPacketBusy] = useState(false);
+  const [packetNote, setPacketNote] = useState('');
 
   const fromIso = range === 'custom' ? parseBookDate(fromText, year) : null;
   const toIso = range === 'custom' ? parseBookDate(toText, year) : null;
@@ -298,13 +300,20 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
     }
   };
 
+  // BG-139: the button used to give no feedback at all, so a click looked like a no-op.
   const packet = async () => {
+    setPacketBusy(true);
+    setPacketNote('');
     try {
       const blob = await apiFile('/exports/cpa-packet', { method: 'POST', body: { taxYear: year } });
-      saveBlob(blob, `TrueBalance_CPA_Packet_${year}.zip`);
+      const filename = `TrueBalance_CPA_Packet_${year}.zip`;
+      saveBlob(blob, filename);
       onError('');
+      setPacketNote(`${filename} saved. If no save dialog appeared, look in your Downloads folder.`);
     } catch (err) {
       onError(errorText(err));
+    } finally {
+      setPacketBusy(false);
     }
   };
 
@@ -366,8 +375,9 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
       <div className="reports-actions">
         <button type="button" className="btn btn-quiet" disabled={!rangeReady} onClick={() => void download('csv')}>Download CSV</button>
         <button type="button" className="btn btn-quiet" disabled={!rangeReady} onClick={() => void download('xlsx')}>Download XLSX</button>
-        <button type="button" className="btn btn-primary" onClick={() => void packet()}>Build CPA packet</button>
+        <button type="button" className="btn btn-primary" disabled={packetBusy} onClick={() => void packet()}>{packetBusy ? 'Building…' : 'Build CPA packet'}</button>
       </div>
+      {packetNote && <p className="reports-note" role="status">{packetNote}</p>}
       <p className="reports-lede">Recordkeeping basis: {basis}. Build CPA packet saves a zip.</p>
       <div className="reports-switch" role="group" aria-label="Report">
         {REPORTS.map((item) => (

@@ -263,6 +263,22 @@ public sealed class DesktopStoreTests : IDisposable
             "IsReputationCheckingRequired is set outside the ViewReady handler");
     }
 
+    /// <summary>
+    /// BG-139: the CPA packet button was a silent no-op partly because the window had no
+    /// DownloadStarting handler, so the runtime's save UI never appeared and the file went nowhere.
+    /// The window must ask where to save and then hand the path to the runtime.
+    /// </summary>
+    [Fact]
+    public void Downloads_ask_where_to_save()
+    {
+        var mainForm = File.ReadAllText(Path.Combine(Path.GetDirectoryName(DesktopProject())!, "MainForm.cs"));
+        Assert.Contains("core.DownloadStarting += DownloadStarting;", mainForm, StringComparison.Ordinal);
+        Assert.Contains("new SaveFileDialog", mainForm, StringComparison.Ordinal);
+        Assert.Contains("e.ResultFilePath = dialog.FileName;", mainForm, StringComparison.Ordinal);
+        Assert.Contains("e.Handled = true;", mainForm, StringComparison.Ordinal);
+        Assert.Contains("e.Cancel = true;", mainForm, StringComparison.Ordinal);
+    }
+
     private static int ListeningPort(WebApplication app)
     {
         var port = app.Services.GetRequiredService<LocalServerOptions>().Port;
