@@ -1,11 +1,14 @@
 using Application.Charts;
 using Application.Interfaces;
 using Application.Mileage;
+using Application.Papers;
 using Application.Reports;
 using Application.Vendors;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Ledger;
+using Infrastructure.Papers.Kinds.Trip;
+using Microsoft.Extensions.DependencyInjection;
 using TrueBalance.Tests.Fakes;
 using TrueBalance.Tests.Ledger;
 using TrueBalance.Tests.Pii;
@@ -88,6 +91,24 @@ public sealed class MileageYearTests
         Assert.Contains(result.Report.Rows, r => r[3] == "10.5");
         var total = Assert.Single(result.Report.Rows, r => r[1] == "Total business miles");
         Assert.Equal("22.845", total[3]);
+    }
+
+    // No test host resolves paper destinations, so a construction test: the same registration line
+    // KindsModule uses resolves TripDestination once book settings are registered, as DataModule does.
+    [Fact]
+    public void The_kind_module_registration_line_resolves_TripDestination_with_book_settings()
+    {
+        var services = new ServiceCollection();
+        services.AddScoped<IMileageLogStore>(_ => new FakeMileageLogStore());
+        services.AddScoped<ILedgerStore>(_ => new InMemoryLedgerStore());
+        services.AddScoped<IClock>(_ => new FakeClock());
+        services.AddScoped<IBookSettingsStore>(_ => new FakeBookSettingsStore());
+        services.AddScoped<IPaperKindDestination, TripDestination>();
+
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+
+        Assert.IsType<TripDestination>(scope.ServiceProvider.GetRequiredService<IPaperKindDestination>());
     }
 
     private static BuildReport ReportFor(InMemoryLedgerStore store, IMileageLogStore mileage)

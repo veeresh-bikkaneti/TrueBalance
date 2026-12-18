@@ -1,7 +1,6 @@
 using Application.Ledger;
 using Application.Interfaces;
 using Domain.Entities;
-using Domain.Ledger;
 
 namespace Application.Mileage;
 
@@ -49,9 +48,7 @@ public sealed class AddTrip(IMileageLogStore store, IPiiMasker masker, ILedgerSt
 {
     public async Task<Guid> HandleAsync(AddTripCommand command, CancellationToken ct = default)
     {
-        var books = await settings.GetAsync(ct);
-        if (books is not null && books.TaxYear > 0 && command.Date.Year != books.TaxYear)
-            throw new LedgerRuleException($"That trip is outside the {books.TaxYear} books.");
+        await TripYearGuard.EnsureInTaxYearAsync(settings, command.Date, ct);
         var entry = MileageLogEntry.Record(command.Date, masker.Mask(command.Purpose), command.Miles,
             command.StartOdometer, command.EndOdometer, masker.Mask(command.Destination),
             masker.Mask(command.StartingPoint), masker.Mask(command.Vehicle), null, isPersonal: false);

@@ -1,5 +1,6 @@
 using Application.Ledger;
 using Application.Interfaces;
+using Application.Mileage;
 using Application.Papers;
 using Application.Papers.Ports;
 using Domain.Entities;
@@ -11,8 +12,9 @@ namespace Infrastructure.Papers.Kinds.Trip;
 /// The trip log destination: confirmed trips become mileage log entries. Personal trips are kept
 /// with IsPersonal so the year's total miles exist, but never count as business miles. A business
 /// trip with no purpose blocks Add until it is fixed or left out; left-out rows are not saved at all.
+/// A trip dated outside the book's tax year is refused by the same guard the by-hand add uses.
 /// </summary>
-public sealed class TripDestination(IMileageLogStore mileage, ILedgerStore ledger, IClock clock) : IPaperKindDestination
+public sealed class TripDestination(IMileageLogStore mileage, ILedgerStore ledger, IClock clock, IBookSettingsStore settings) : IPaperKindDestination
 {
     public string KindId => TripLogKind.KindId;
 
@@ -33,6 +35,7 @@ public sealed class TripDestination(IMileageLogStore mileage, ILedgerStore ledge
             if (!trip.IsPersonal && string.IsNullOrWhiteSpace(trip.Purpose))
                 throw new LedgerRuleException(
                     $"Trip {index + 1} has no business purpose. Type one on the check screen or leave that trip out.");
+            await TripYearGuard.EnsureInTaxYearAsync(settings, trip.Date, ct);
             var entry = MileageLogEntry.Record(trip.Date, trip.Purpose, trip.Miles, trip.Start, trip.End,
                 trip.Destination, trip.StartingPoint, trip.Vehicle, paper.Id, trip.IsPersonal);
             // The audit row joins the store's one save, so the trip and its row land together.
