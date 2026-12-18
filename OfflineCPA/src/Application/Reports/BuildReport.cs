@@ -41,6 +41,7 @@ public sealed class BuildReport(
             ReportKind.BalanceSheet => BalanceSheet(query, accounts, carry),
             ReportKind.GeneralLedger => GeneralLedger(query, accounts, lines),
             ReportKind.TaxLineSummary => await TaxLineSummaryAsync(query, accounts, lines, ct),
+            ReportKind.ScheduleCMap => await ScheduleCMapAsync(query, accounts, lines, ct),
             ReportKind.ReceiptsIndex => await ReceiptsIndexAsync(query, ct),
             ReportKind.MileageLog => await MileageLogAsync(query, ct),
             ReportKind.ExpenseList => await ExpenseListAsync(query, accounts, ct),
@@ -287,6 +288,60 @@ public sealed class BuildReport(
         rows.Add(Row(string.Empty, "Net income (tax lines only)", Fmt(totalIncome - totalExpenses)));
         return new ReportData("tax-lines", "Tax-line summary", PeriodLabel(query),
             Cols("Line", "Label", "Amount"), rows);
+    }
+
+    private async Task<ReportData> ScheduleCMapAsync(
+        ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines, CancellationToken ct)
+    {
+        var balances = SignedBalances(lines);
+        var book = await settings.GetAsync(ct);
+        // The year asked for, not the year saved in the book settings.
+        var map = book is null ? null : taxMaps.Find(book.Chart, query.TaxYear);
+        var title = book?.Chart == "sole-proprietor" ? "Schedule C mapping by account" : "Tax-line mapping by account";
+
+        // One row per account with activity: the category, the line it feeds, what was recorded and
+        // the deductible share. Meals are recorded at 100%; the deductible share is half (IRS Pub 463).
+        var rows = new List<IReadOnlyList<string>>();
+        var lineTotals = new Dictionary<string, (decimal Recorded, decimal Deductible)>();
+        decimal totalIncome = 0m, totalExpenses = 0m, unmappedIncome = 0m, unmappedExpenses = 0m;
+        foreach (var account in accounts.Where(a =>
+                     a.Type is AccountType.Revenue or AccountType.Expense && balances.ContainsKey(a.Id))
+                 .OrderBy(a => a.Code, StringComparer.Ordinal))
+        {
+            var lineId = account.TaxLineId ?? (map is not null && map.AccountLines.TryGetValue(account.Code, out var mapped) ? mapped : null);
+            var recorded = DisplayBalance(account.Type, balances[account.Id]);
+            var meals = account is { Type: AccountType.Expense, IsMeals: true };
+            var deductible = meals ? Math.Round(recorded * MealsDeductibleShare, 2, MidpointRounding.AwayFromZero) : recorded;
+            if (lineId is null)
+            {
+                // Named apart from the line totals, so the totals never pass for the profit and loss.
+                if (account.Type == AccountType.Revenue) unmappedIncome += recorded; else unmappedExpenses += recorded;
+                rows.Add(Row(account.Code, masker.Mask(account.Name), string.Empty, "Not on a tax line", Fmt(recorded), string.Empty));
+                continue;
+            }
+            if (account.Type == AccountType.Revenue) totalIncome += deductible; else totalExpenses += deductible;
+            var previous = lineTotals.GetValueOrDefault(lineId);
+            lineTotals[lineId] = (previous.Recorded + recorded, previous.Deductible + deductible);
+            var label = map is not null && map.LineLabels.TryGetValue(lineId, out var lineLabel) ? masker.Mask(lineLabel) : string.Empty;
+            rows.Add(Row(account.Code, masker.Mask(account.Name), lineId, label, Fmt(recorded), Fmt(deductible)));
+        }
+
+        foreach (var line in lineTotals.OrderBy(l => l.Key, StringComparer.Ordinal))
+        {
+            var label = map is not null && map.LineLabels.TryGetValue(line.Key, out var lineLabel) ? masker.Mask(lineLabel) : line.Key;
+            rows.Add(Row(string.Empty, $"Line total: {label}", line.Key, string.Empty, Fmt(line.Value.Recorded), Fmt(line.Value.Deductible)));
+        }
+        if (unmappedIncome != 0m)
+            rows.Add(Row(string.Empty, "Income not on a tax line", string.Empty, string.Empty, Fmt(unmappedIncome), string.Empty));
+        if (unmappedExpenses != 0m)
+            rows.Add(Row(string.Empty, "Expenses not on a tax line", string.Empty, string.Empty, Fmt(unmappedExpenses), string.Empty));
+        rows.Add(Row(string.Empty, "Total income (deductible share)", string.Empty, string.Empty, string.Empty, Fmt(totalIncome)));
+        rows.Add(Row(string.Empty, "Total expenses (deductible share)", string.Empty, string.Empty, string.Empty, Fmt(totalExpenses)));
+        rows.Add(Row(string.Empty,
+            "Meals are recorded at 100%; the deductible column shows the 50% share (IRS Pub 463, Schedule C line 24b); preparer to confirm.",
+            string.Empty, string.Empty, string.Empty, string.Empty));
+        return new ReportData("schedule-c-map", title, PeriodLabel(query),
+            Cols("Account", "Account name", "Tax line", "Line label", "Recorded", "Deductible"), rows);
     }
 
     private async Task<ReportData> ReceiptsIndexAsync(ReportQuery query, CancellationToken ct)
