@@ -3,9 +3,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TrueBalance Schedule C Map Mockup</title>
 <style>
-/* Same tokens and layout vocabulary as docs/demo/backups.html: a Windows app window, a left rail for
-   the books, a top bar with lock state, and a work canvas. Payroll follows the same pieces so the
-   screen reads as part of the same app. No new fonts, no new colors. */
+/* Same tokens and layout vocabulary as the approved Release 2 screens (setup-wizard, payroll,
+   app-shell): a Windows app window, a left rail for the books, a top bar with lock state, and a
+   work canvas. No new fonts, no new colors — every value below reuses the tokens. */
 :root{
   --bg:#eef1f5; --bg2:#e3e8ef; --surface:#ffffff; --surface2:#f6f8fb; --line:#dfe4ec; --line2:#c9d1dd;
   --ink:#0f1b2b; --ink2:#41506a; --muted:#6b7a90;
@@ -49,6 +49,8 @@ button{font:inherit;color:inherit}
 .titlebar .sp{flex:1}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:.76rem;font-weight:500;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);white-space:nowrap}
 .chip i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
+.chip.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.chip.warn i{background:var(--warn)}
 .wbtn{width:28px;height:22px;display:grid;place-items:center;color:var(--muted)}
 .body{display:grid;grid-template-columns:212px minmax(0,1fr);min-height:0}
 @media (max-width:860px){.body{grid-template-columns:1fr}.rail{display:none}}
@@ -57,7 +59,7 @@ button{font:inherit;color:inherit}
 .rail a svg,.rail span.nav svg{width:17px;height:17px;flex:none}
 .rail a[aria-current="page"],.rail span.nav[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
 .rail .grp{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:14px 10px 4px}
-.canvas{padding:20px 22px 0;display:grid;grid-template-rows:auto auto 1fr auto;gap:16px;min-width:0}
+.canvas{padding:20px 22px 0;display:grid;grid-template-rows:auto auto auto auto auto auto 1fr auto;gap:16px;min-width:0}
 @media (max-width:520px){.canvas{padding:16px 12px 0}}
 
 .ph{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
@@ -85,20 +87,25 @@ button{font:inherit;color:inherit}
 
 /* Tables */
 .grid{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
-.grid table{border-collapse:collapse;width:100%;min-width:620px;font-size:.86rem}
+.grid table{border-collapse:collapse;width:100%;min-width:720px;font-size:.86rem}
 .grid th{text-align:left;font-size:.7rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:9px 12px;background:var(--surface2);border-bottom:1px solid var(--line)}
-.grid td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.grid td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
 .grid td.num,.grid th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
 .grid tr.dim td{color:var(--muted)}
 .grid tr.total td{font-weight:600;border-bottom:0;background:var(--surface2)}
+/* Worksheet row anatomy — tokens only, no new colors */
+.grid tr.sec td{background:var(--surface2);font-size:.7rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.grid tr.ln td{font-weight:600;color:var(--ink)}
+.grid tr.sub td{font-weight:600;background:var(--surface2)}
+.grid tr.calc td{font-weight:600;background:var(--accent-soft);color:var(--ink)}
+.grid tr.empty td{color:var(--muted)}
+.grid td.ind{padding-left:28px}
 
 .stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .stat div{border-radius:10px;padding:10px;background:var(--surface2);display:grid}
 .stat b{font-size:1.4rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
 .stat span{font-size:.74rem;color:var(--muted)}
 
-.cols{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start}
-@media (max-width:860px){.cols{grid-template-columns:1fr}}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.86rem}
 .kv dt{color:var(--muted)}
 .kv dd{margin:0}
@@ -107,11 +114,18 @@ button{font:inherit;color:inherit}
 .banner b{font-weight:600}
 .banner.ok{background:var(--ok-soft);color:var(--ok)}
 .banner.tip{background:var(--surface2);color:var(--ink2);border:1px solid var(--line)}
+
+/* Drill-down demo block inside the worksheet */
+.drill{border:1px dashed var(--line2);border-radius:10px;padding:10px 12px;display:grid;gap:8px;background:var(--surface2)}
+.drill table{border-collapse:collapse;width:100%;font-size:.82rem;min-width:0}
+.drill th{text-align:left;font-size:.68rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:4px 8px;border-bottom:1px solid var(--line)}
+.drill td{padding:4px 8px;border-bottom:1px solid var(--line)}
+.drill td.num{text-align:right;font-family:var(--mono);white-space:nowrap}
 </style>
 <div class="page">
   <div class="review-bar">
-    <span><b>Mockup for review.</b> Every name, date and figure here is made-up example data. This page only shows the layout. <b>This screen waits for Veeresh's OK before any code is written.</b></span>
-    <span class="note">BG-136: Schedule C mapping report (backend and tests already exist; this is the screen)</span>
+    <span><b>Mockup rev 2 for review.</b> Every name, date and figure here is made-up example data (one bakery-style business). It shows all five approved decisions: form order with a subtotal on every line, Part V itemized, the tie-out box at $0.00, unmapped accounts as a to-do with the excluded items listed, and the header with the lock warning, drill-down and Download CSV. <b>This screen waits for Veeresh's OK before any screen code is written.</b></span>
+    <span class="note">BG-136: Schedule C map screen · backend extended on this branch · screen code starts after the OK</span>
   </div>
 
   <div class="win" role="application" aria-label="TrueBalance window mockup">
@@ -120,7 +134,7 @@ button{font:inherit;color:inherit}
       <span class="note">Pretend Bakery LLC · 2026 books</span>
       <span class="sp"></span>
       <span class="chip"><i></i>Offline · books stay on this PC</span>
-      <span class="chip">Books unlocked</span>
+      <span class="chip warn"><i></i>Year 2026 · not locked</span>
       <span class="wbtn" aria-hidden="true">—</span><span class="wbtn" aria-hidden="true">☐</span><span class="wbtn" aria-hidden="true">✕</span>
     </div>
     <div class="body">
@@ -138,59 +152,199 @@ button{font:inherit;color:inherit}
         <span class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</span>
       </nav>
 
-      <main class="canvas" style="grid-template-rows:auto auto auto 1fr auto">
+      <main class="canvas">
         <div class="ph">
           <div>
             <h2>Reports · Schedule C map</h2>
-            <p>Every income and expense account, the Schedule C line it feeds, what was recorded this year, and the deductible share. Meals are recorded at 100% and shown at the 50% deductible share. Nothing is guessed; an account with no line is named, not dropped.</p>
+            <p>The year's books laid out on the Schedule C form, in form order. Every line with activity carries a subtotal; accounts sit under their line. Nothing is guessed — an account with no line is a to-do at the top, not a silent drop.</p>
           </div>
-          <span class="pill ok">Books balanced</span>
+          <span class="pill warn">Not ready for your CPA</span>
+        </div>
+
+        <div class="banner" role="status">
+          <span><b>This year is not locked.</b> Numbers can still change until you lock the year.</span>
+          <button class="btn sm ghost" type="button">Lock and privacy</button>
         </div>
 
         <div class="stat">
-          <div><b class="mono">$12,400.00</b><span>Recorded income</span></div>
-          <div><b class="mono">$1,220.00</b><span>Deductible expenses</span></div>
-          <div><b class="mono">$240.00</b><span>Not on a tax line yet</span></div>
+          <div><b class="mono">$8,240.00</b><span>Line 29 · tentative profit</span></div>
+          <div><b class="mono">$240.00</b><span>Not on a tax line yet (1 account)</span></div>
+          <div><b class="mono">$5,500.00</b><span>Left out on purpose (3 items)</span></div>
+        </div>
+
+        <div class="panel">
+          <header><h3>Report header</h3><span class="pill info">Cash basis</span></header>
+          <div class="pb">
+            <dl class="kv">
+              <dt>Business</dt><dd>Pretend Bakery LLC <span class="note">(made-up example)</span></dd>
+              <dt>Tax year</dt><dd class="mono">2026</dd>
+              <dt>Basis</dt><dd>Cash <span class="note">(a recordkeeping label; it never changes a number)</span></dd>
+              <dt>Year status</dt><dd><span class="pill warn">Not locked</span> <span class="note">Numbers can still change until you lock the year.</span></dd>
+            </dl>
+          </div>
+        </div>
+
+        <div class="panel">
+          <header><h3>To do before your CPA</h3><span class="pill warn">1 account needs a line</span></header>
+          <div class="pb">
+            <div class="grid" style="border:0">
+              <table style="min-width:0">
+                <thead><tr><th scope="col">Account</th><th scope="col">Account name</th><th scope="col">Status</th><th scope="col" class="num">Recorded</th><th scope="col"></th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">5999</td><td>Miscellaneous</td><td><span class="pill warn">Not on a tax line</span></td><td class="num">240.00</td><td style="text-align:right"><button class="btn sm" type="button">Assign a line</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="note">"Assign a line" opens the existing account or template mapping — no new mapping screen. The report shows <b>Not ready for your CPA</b> until none are left, and <b>Ready for your CPA</b> after.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <header><h3>Left out on purpose</h3><span class="note">with amounts, so nothing disappears silently</span></header>
+          <div class="pb">
+            <div class="grid" style="border:0">
+              <table style="min-width:0">
+                <thead><tr><th scope="col">What</th><th scope="col">Account</th><th scope="col" class="num">Amount</th><th scope="col">Note</th></tr></thead>
+                <tbody>
+                  <tr><td>Owner draws and contributions</td><td class="mono">3000 · Owner equity</td><td class="num">2,000.00</td><td class="note">Not on Schedule C</td></tr>
+                  <tr><td>Equipment and other asset purchases</td><td class="mono">1500 · Fixed assets</td><td class="num">3,000.00</td><td class="note">Goes to depreciation, preparer to handle</td></tr>
+                  <tr><td>Loan principal</td><td class="mono">2400 · Business loan</td><td class="num">500.00</td><td class="note">Not an expense</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="note">Transfers between your own accounts are not income or expense.</p>
+          </div>
         </div>
 
         <div class="grid">
           <table>
-            <caption class="note" style="text-align:left;padding:8px 12px">Tax year 2026 · cash basis. One row per account with activity; line totals follow. Recordkeeping support only, not tax advice.</caption>
+            <caption class="note" style="text-align:left;padding:8px 12px">Tax year 2026 · cash basis · Pretend Bakery LLC (made-up example data). Line numbers and labels checked against the IRS Schedule C instructions (irs.gov/instructions/i1040sc). Amounts right-aligned in a monospace figure style. Recordkeeping support only, not tax advice.</caption>
             <thead>
               <tr>
+                <th scope="col">Schedule C line</th>
                 <th scope="col">Account</th>
                 <th scope="col">Account name</th>
-                <th scope="col">Tax line</th>
-                <th scope="col">Line label</th>
                 <th scope="col" class="num">Recorded</th>
                 <th scope="col" class="num">Deductible</th>
               </tr>
             </thead>
             <tbody>
-              <tr><td class="mono">4000</td><td>Sales</td><td class="mono">SCHC-1</td><td>Line 1: Gross receipts or sales</td><td class="num">12,400.00</td><td class="num">12,400.00</td></tr>
-              <tr><td class="mono">5000</td><td>Supplies</td><td class="mono">SCHC-22</td><td>Line 22: Supplies</td><td class="num">860.00</td><td class="num">860.00</td></tr>
-              <tr><td class="mono">5100</td><td>Client meals</td><td class="mono">SCHC-24B</td><td>Line 24b: Deductible meals</td><td class="num">480.00</td><td class="num">240.00</td></tr>
-              <tr><td class="mono">5200</td><td>Bank charges</td><td class="mono">SCHC-27B</td><td>Line 27b: Other expenses</td><td class="num">120.00</td><td class="num">120.00</td></tr>
-              <tr class="total"><td></td><td>Line total: Line 22: Supplies</td><td class="mono">SCHC-22</td><td></td><td class="num">860.00</td><td class="num">860.00</td></tr>
-              <tr class="total"><td></td><td>Line total: Line 24b: Deductible meals</td><td class="mono">SCHC-24B</td><td></td><td class="num">480.00</td><td class="num">240.00</td></tr>
-              <tr><td class="mono">5300</td><td>Miscellaneous</td><td></td><td><span class="pill warn">Not on a tax line</span></td><td class="num">240.00</td><td class="num dim">—</td></tr>
-              <tr class="total"><td></td><td>Expenses not on a tax line</td><td></td><td></td><td class="num">240.00</td><td></td></tr>
-              <tr class="total"><td></td><td>Total income (deductible share)</td><td></td><td></td><td></td><td class="num">12,400.00</td></tr>
-              <tr class="total"><td></td><td>Total expenses (deductible share)</td><td></td><td></td><td></td><td class="num">1,220.00</td></tr>
+              <tr class="sec"><td colspan="5">Part I · Income, in form order</td></tr>
+              <tr class="ln"><td colspan="5">Line 1: Gross receipts or sales</td></tr>
+              <tr><td></td><td class="mono">4000</td><td class="ind">Sales</td><td class="num">48,000.00</td><td class="num">48,000.00</td></tr>
+              <tr class="sub"><td colspan="3">Line 1 subtotal</td><td class="num">48,000.00</td><td class="num">48,000.00</td></tr>
+              <tr class="ln"><td colspan="5">Line 2: Returns and allowances (sales returns)</td></tr>
+              <tr><td></td><td class="mono">4900</td><td class="ind">Sales returns and allowances</td><td class="num">600.00</td><td class="num">600.00</td></tr>
+              <tr class="sub"><td colspan="3">Line 2 subtotal</td><td class="num">600.00</td><td class="num">600.00</td></tr>
+              <tr class="ln"><td colspan="5">Line 4: Cost of goods sold (from line 42)</td></tr>
+              <tr><td></td><td class="mono">5000</td><td class="ind">Cost of goods sold</td><td class="num">12,000.00</td><td class="num">12,000.00</td></tr>
+              <tr class="sub"><td colspan="3">Line 4 subtotal</td><td class="num">12,000.00</td><td class="num">12,000.00</td></tr>
+              <tr class="calc"><td colspan="3">Line 7: Gross income (line 1 − line 2 − line 4)</td><td class="num">35,400.00</td><td class="num">35,400.00</td></tr>
+
+              <tr class="sec"><td colspan="5">Part II · Expenses, in form order (lines 8 to 27b)</td></tr>
+              <tr class="ln"><td colspan="5">Line 8: Advertising</td></tr>
+              <tr><td></td><td class="mono">5100</td><td class="ind">Advertising</td><td class="num">1,200.00</td><td class="num">1,200.00</td></tr>
+              <tr class="sub"><td colspan="3">Line 8 subtotal</td><td class="num">1,200.00</td><td class="num">1,200.00</td></tr>
+              <tr class="ln"><td colspan="5">Line 9: Car and truck expenses</td></tr>
+              <tr><td></td><td class="mono">5200</td><td class="ind">Car and truck expenses</td><td class="num">900.00</td><td class="num">900.00</td></tr>
+              <tr class="sub"><td colspan="3">Line 9 subtotal</td><td class="num">900.00</td><td class="num">900.00</td></tr>
+              <tr class="empty"><td colspan="3">Line 10: Commissions and fees</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr class="ln"><td colspan="5">Line 11: Contract labor</td></tr>
+              <tr><td></td><td class="mono">5300</td><td class="ind">Contract labor</td><td class="num">2,400.00</td><td class="num">2,400.00</td></tr>
+              <tr class="sub"><td colspan="3">Line 11 subtotal</td><td class="num">2,400.00</td><td class="num">2,400.00</td></tr>
+              <tr class="empty"><td colspan="3">Line 12: Depletion</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr class="ln"><td colspan="5">Line 13: Depreciation and section 179 expense deduction</td></tr>
+              <tr><td></td><td class="mono">5400</td><td class="ind">Depreciation</td><td class="num">1,800.00</td><td class="num">1,800.00</td></tr>
+              <tr class="sub"><td colspan="3">Line 13 subtotal</td><td class="num">1,800.00</td><td class="num">1,800.00</td></tr>
+              <tr class="empty"><td colspan="3">Line 14: Employee benefit programs</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr class="ln"><td colspan="5">Line 15: Insurance (other than health)</td></tr>
+              <tr><td></td><td class="mono">5500</td><td class="ind">Insurance</td><td class="num">1,500.00</td><td class="num">1,500.00</td></tr>
+              <tr class="sub"><td colspan="3">Line 15 subtotal</td><td class="num">1,500.00</td><td class="num">1,500.00</td></tr>
+              <tr class="empty"><td colspan="3">Line 16a: Mortgage interest</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr class="empty"><td colspan="3">Line 16b: Vehicle loan interest</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr class="empty"><td colspan="3">Line 16c: Other interest</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr class="empty"><td colspan="3">Line 17: Legal and professional services</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr class="ln"><td colspan="5">Line 18: Office expense</td></tr>
+              <tr><td></td><td class="mono">5600</td><td class="ind">Office expense</td><td class="num">600.00</td><td class="num">600.00</td></tr>
+              <tr class="sub"><td colspan="3">Line 18 subtotal</td><td class="num">600.00</td><td class="num">600.00</td></tr>
+              <tr class="empty"><td colspan="3">Line 19: Pension and profit-sharing plans</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr class="empty"><td colspan="3">Line 20a: Rent or lease: vehicles, machinery, and equipment</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr class="ln"><td colspan="5">Line 20b: Rent or lease: other business property</td></tr>
+              <tr><td></td><td class="mono">5700</td><td class="ind">Rent</td><td class="num">6,000.00</td><td class="num">6,000.00</td></tr>
+              <tr class="sub"><td colspan="3">Line 20b subtotal</td><td class="num">6,000.00</td><td class="num">6,000.00</td></tr>
+              <tr class="empty"><td colspan="3">Line 21: Repairs and maintenance</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr class="ln"><td colspan="5">Line 22: Supplies</td></tr>
+              <tr><td></td><td class="mono">5800</td><td class="ind">Flour and baking supplies</td><td class="num">1,500.00</td><td class="num">1,500.00</td></tr>
+              <tr class="sub"><td colspan="3">Line 22 subtotal</td><td class="num">1,500.00</td><td class="num">1,500.00</td></tr>
+              <tr><td colspan="5">
+                <div class="drill">
+                  <span class="note"><b>Drill-down (read-only).</b> Clicking any line or account opens the transactions behind it. PII is masked by default.</span>
+                  <table>
+                    <thead><tr><th scope="col">Date</th><th scope="col">Memo</th><th scope="col">Paid to</th><th scope="col" class="num">Amount</th></tr></thead>
+                    <tbody>
+                      <tr><td class="mono">2026-02-14</td><td><span class="tok">masked memo</span></td><td><span class="tok">masked payee</span></td><td class="num">620.00</td></tr>
+                      <tr><td class="mono">2026-05-02</td><td><span class="tok">masked memo</span></td><td><span class="tok">masked payee</span></td><td class="num">480.00</td></tr>
+                      <tr><td class="mono">2026-09-19</td><td><span class="tok">masked memo</span></td><td><span class="tok">masked payee</span></td><td class="num">400.00</td></tr>
+                      <tr class="total"><td colspan="3">Total behind line 22</td><td class="num">1,500.00</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </td></tr>
+              <tr class="empty"><td colspan="3">Line 23: Taxes and licenses</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr class="ln"><td colspan="5">Line 24a: Travel</td></tr>
+              <tr><td></td><td class="mono">5900</td><td class="ind">Travel</td><td class="num">750.00</td><td class="num">750.00</td></tr>
+              <tr class="sub"><td colspan="3">Line 24a subtotal</td><td class="num">750.00</td><td class="num">750.00</td></tr>
+              <tr class="ln"><td colspan="5">Line 24b: Deductible meals <span class="note">(recorded at 100%; 50% deductible, IRS Pub 463; preparer to confirm)</span></td></tr>
+              <tr><td></td><td class="mono">6000</td><td class="ind">Client meals</td><td class="num">1,000.00</td><td class="num">500.00</td></tr>
+              <tr class="sub"><td colspan="3">Line 24b subtotal</td><td class="num">1,000.00</td><td class="num">500.00</td></tr>
+              <tr class="ln"><td colspan="5">Line 25: Utilities</td></tr>
+              <tr><td></td><td class="mono">6100</td><td class="ind">Utilities</td><td class="num">1,800.00</td><td class="num">1,800.00</td></tr>
+              <tr class="sub"><td colspan="3">Line 25 subtotal</td><td class="num">1,800.00</td><td class="num">1,800.00</td></tr>
+              <tr class="ln"><td colspan="5">Line 26: Wages</td></tr>
+              <tr><td></td><td class="mono">6410</td><td class="ind">Wages</td><td class="num">8,000.00</td><td class="num">8,000.00</td></tr>
+              <tr class="sub"><td colspan="3">Line 26 subtotal</td><td class="num">8,000.00</td><td class="num">8,000.00</td></tr>
+              <tr class="empty"><td colspan="3">Line 27a: Energy efficient commercial buildings deduction</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr class="ln"><td colspan="5">Line 27b: Other expenses <span class="note">(itemized in Part V below)</span></td></tr>
+              <tr class="sub"><td colspan="3">Line 27b subtotal — the Part V total</td><td class="num">210.00</td><td class="num">210.00</td></tr>
+              <tr class="calc"><td colspan="3">Line 28: Total expenses (lines 8 through 27b)</td><td class="num">27,160.00</td><td class="num">27,160.00</td></tr>
+              <tr class="calc"><td colspan="3">Line 29: Tentative profit or (loss) (line 7 − line 28)</td><td class="num">8,240.00</td><td class="num">8,240.00</td></tr>
+              <tr class="dim"><td colspan="5">Line 30 (home office) and line 31 are completed on the return by your preparer.</td></tr>
+
+              <tr class="sec"><td colspan="5">Part V · Other expenses, itemized — the list feeds line 27b</td></tr>
+              <tr><td></td><td class="mono">6200</td><td class="ind">Bank charges</td><td class="num">120.00</td><td class="num">120.00</td></tr>
+              <tr><td></td><td class="mono">6210</td><td class="ind">Dues and subscriptions</td><td class="num">90.00</td><td class="num">90.00</td></tr>
+              <tr class="total"><td colspan="3">Part V total — feeds line 27b</td><td class="num">210.00</td><td class="num">210.00</td></tr>
             </tbody>
           </table>
         </div>
 
         <div class="panel">
-          <p class="note">Meals are recorded at 100%; the deductible column shows the 50% share (IRS Pub 463, Schedule C line 24b); preparer to confirm. An account with no line stays out of the line totals until a CPA or an IRS page names one. Downloads: <button class="btn sm" type="button">CSV</button> <button class="btn sm" type="button">XLSX</button></p>
+          <header><h3>Tie-out — the books prove line 29</h3><span class="pill ok">Difference $0.00</span></header>
+          <div class="pb">
+            <div class="grid" style="border:0">
+              <table style="min-width:0">
+                <thead><tr><th scope="col">Step</th><th scope="col" class="num">Amount</th></tr></thead>
+                <tbody>
+                  <tr><td>Books P&amp;L net income, same period and basis (all income and expense accounts, recorded at 100%)</td><td class="num">7,500.00</td></tr>
+                  <tr><td>Add back meals recorded but not deductible (the 50% share, IRS Pub 463)</td><td class="num">500.00</td></tr>
+                  <tr><td>Add back items not on a Schedule C line yet (unmapped accounts)</td><td class="num">240.00</td></tr>
+                  <tr class="total"><td>Line 29 per this tie-out</td><td class="num">8,240.00</td></tr>
+                  <tr><td>Line 29 on the report above (form path)</td><td class="num">8,240.00</td></tr>
+                  <tr class="total"><td>Difference</td><td class="num">0.00</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="note">Each step shows its amount. If the difference is not $0.00 it shows in red with the accounts causing it. A test proves the tie-out equals zero on seeded books.</p>
+          </div>
         </div>
 
         <div class="actionbar">
-          <span class="note">Not tax advice.</span>
+          <span class="note">Recordkeeping support only, not tax advice.</span>
           <span class="grow"></span>
           <button class="btn sm ghost" type="button">Pick a range</button>
-          <button class="btn sm primary" type="button">Download</button>
+          <button class="btn sm primary" type="button">Download CSV</button>
         </div>
+        <p class="note" style="margin-top:-8px">The CSV holds the same rows, subtotals, tie-out and readiness status. Cells are formula-safe (a leading =, +, -, @ is forced to text). PII stays masked in the download.</p>
       </main>
     </div>
   </div>
