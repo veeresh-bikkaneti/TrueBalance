@@ -128,6 +128,7 @@ public static class BackendHost
         builder.Services.AddScoped<LockPeriod>();
         builder.Services.AddScoped<CloseYear>();
         builder.Services.AddScoped<ReopenPeriod>();
+        builder.Services.AddScoped<ReopenYear>();
         builder.Services.AddScoped<ListPeriods>();
         builder.Services.AddScoped<GetAuditLog>();
         builder.Services.AddScoped<GetAccountBalances>();

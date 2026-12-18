@@ -39,9 +39,11 @@ public sealed class GetBackupStatus(
 
         string? lockedPending = null;
         var lastBackup = book?.LastBackupAtUtc ?? DateTime.MinValue;
-        var locks = await ledger.GetAuditRecordsAsync(new[] { LedgerAction.PeriodLocked }, 50, ct);
-        var latest = locks.FirstOrDefault(l => l.OccurredAtUtc > lastBackup && l.PeriodId is not null);
-        if (latest?.PeriodId is { } periodId)
+        // The newest lock-related event after the last backup decides the banner: a lock
+        // names its period, and a later reopen clears it again.
+        var lockEvents = await ledger.GetAuditRecordsAsync(new[] { LedgerAction.PeriodLocked, LedgerAction.PeriodReopened }, 50, ct);
+        var latest = lockEvents.FirstOrDefault(l => l.OccurredAtUtc > lastBackup);
+        if (latest is { Action: LedgerAction.PeriodLocked, PeriodId: { } periodId })
         {
             var period = await ledger.FindPeriodAsync(periodId, ct);
             lockedPending = period?.Name;

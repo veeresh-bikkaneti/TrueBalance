@@ -296,6 +296,83 @@ public sealed class YearCloseTests : IDisposable
         Assert.Equal(11, await db.Periods.CountAsync());
     }
 
+    [Fact]
+    public async Task Reopen_year_with_the_exact_phrase_reopens_every_locked_month_and_audits_each_reopen()
+    {
+        var app = await StartAsync(db =>
+        {
+            AddMonths(db, 2026);
+            // A locked month of another year must stay locked.
+            AddMonths(db, 2027)[0].Lock(JanuaryLockedAt);
+            return Task.CompletedTask;
+        });
+        var client = app.GetTestClient();
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync("/api/ledger/years/2026/close", null)).StatusCode);
+
+        var response = await client.PostAsJsonAsync("/api/ledger/years/2026/reopen", new { phrase = "UNLOCK 2026" });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(12, body.GetProperty("reopened").GetInt32());
+
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<OfflineCPADbContext>();
+        var periods = await db.Periods.OrderBy(p => p.StartDate).ToListAsync();
+        Assert.All(periods.Where(p => p.StartDate.Year == 2026), p => Assert.False(p.IsLocked));
+        // The locked month of the other year was not touched.
+        Assert.True(periods.Single(p => p.StartDate == new DateOnly(2027, 1, 1)).IsLocked);
+        // Each reopen went through ReopenPeriod, so each wrote its own PeriodReopened row.
+        var reopened = await db.LedgerAuditRecords.Where(r => r.Action == LedgerAction.PeriodReopened).ToListAsync();
+        Assert.Equal(12, reopened.Count);
+        Assert.Equal(12, reopened.Select(r => r.PeriodId).Distinct().Count());
+        var yearIds = periods.Where(p => p.StartDate.Year == 2026).Select(p => p.Id).ToHashSet();
+        Assert.All(reopened, r => Assert.True(r.PeriodId is { } id && yearIds.Contains(id)));
+    }
+
+    [Fact]
+    public async Task Reopen_year_refuses_any_phrase_but_the_exact_one_and_reopens_nothing()
+    {
+        var app = await StartAsync(db =>
+        {
+            AddMonths(db, 2026);
+            return Task.CompletedTask;
+        });
+        var client = app.GetTestClient();
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync("/api/ledger/years/2026/close", null)).StatusCode);
+
+        foreach (var phrase in new[]
+                 {
+                     "UNLOCK 202", "UNLOCK 20260", "UNLOCK 2026 ", "unlock 2026",
+                     "UNLOCK June 2026", "UNLOCK 2027", ""
+                 })
+        {
+            var refused = await client.PostAsJsonAsync("/api/ledger/years/2026/reopen", new { phrase });
+            Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        }
+
+        var wrong = await client.PostAsJsonAsync("/api/ledger/years/2026/reopen", new { phrase = "UNLOCK 2027" });
+        var error = (await wrong.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error").GetString();
+        Assert.Contains("UNLOCK", error);
+
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<OfflineCPADbContext>();
+        Assert.All(await db.Periods.ToListAsync(), p => Assert.True(p.IsLocked));
+        Assert.Equal(0, await db.LedgerAuditRecords.CountAsync(r => r.Action == LedgerAction.PeriodReopened));
+    }
+
+    [Fact]
+    public async Task Reopen_year_with_no_locked_periods_answers_zero()
+    {
+        var app = await StartAsync(db =>
+        {
+            AddMonths(db, 2026);
+            return Task.CompletedTask;
+        });
+
+        var response = await app.GetTestClient().PostAsJsonAsync("/api/ledger/years/2026/reopen", new { phrase = "UNLOCK 2026" });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(0, (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("reopened").GetInt32());
+    }
+
     private async Task<WebApplication> StartAsync(Func<OfflineCPADbContext, Task> seed)
     {
         var dbPath = Path.Combine(_root, Guid.NewGuid().ToString("N"), "truebalance.db");
@@ -313,6 +390,7 @@ public sealed class YearCloseTests : IDisposable
         builder.Services.AddScoped<LockPeriod>();
         builder.Services.AddScoped<CloseYear>();
         builder.Services.AddScoped<ReopenPeriod>();
+        builder.Services.AddScoped<ReopenYear>();
         builder.Services.AddScoped<ListPeriods>();
         builder.Services.AddScoped<GetAuditLog>();
         builder.Services.AddScoped<GetAccountBalances>();

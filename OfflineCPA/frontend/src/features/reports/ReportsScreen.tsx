@@ -151,12 +151,11 @@ function inYear(period: PeriodRow, year: number): boolean {
   return MONTHS.some((_, index) => covers(period, year, index + 1));
 }
 
-/** The reopen target is the latest locked period inside the displayed year. */
-function pickReopenTarget(periods: PeriodRow[], year: number): PeriodRow | null {
-  const locked = periods
+/** Every locked period inside the displayed year, oldest first; any of them can be reopened. */
+function lockedInYear(periods: PeriodRow[], year: number): PeriodRow[] {
+  return periods
     .filter((period) => period.isLocked && inYear(period, year))
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
-  return locked[locked.length - 1] ?? null;
 }
 
 function saveBlob(blob: Blob, filename: string) {
@@ -436,6 +435,9 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
   const [loaded, setLoaded] = useState(false);
   const [note, setNote] = useState('');
   const [typed, setTyped] = useState('');
+  const [yearTyped, setYearTyped] = useState('');
+  const [targetId, setTargetId] = useState<string | null>(null);
+  const [confirmClose, setConfirmClose] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(() => {
@@ -452,14 +454,20 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
     refresh();
   }, [refresh]);
 
-  const reopenTarget = pickReopenTarget(periods, year);
+  const locked = lockedInYear(periods, year);
+  // The picked period, defaulting to the latest locked one until the owner chooses another.
+  const reopenTarget = locked.find((period) => period.id === targetId) ?? locked[locked.length - 1] ?? null;
   const phrase = reopenTarget ? `UNLOCK ${reopenTarget.name}` : '';
-  const reopenReady = reopenTarget !== null && typed.includes(phrase);
+  // The typed phrase is a safety rule: it must equal the expected phrase exactly, not contain it.
+  const reopenReady = reopenTarget !== null && typed === phrase;
+  const yearPhrase = `UNLOCK ${year}`;
+  const yearReopenReady = yearTyped === yearPhrase;
 
   const lock = async () => {
     setBusy(true);
     try {
       const result = await api<CloseResult>(`/ledger/years/${year}/close`, { method: 'POST' });
+      setConfirmClose(false);
       setNote(`Locked ${result.periodsLocked} periods. ${result.unpostedStagedRows} rows are still waiting. They stay unposted.`);
       setTyped('');
       onError('');
@@ -478,6 +486,25 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
       await api(`/ledger/periods/${reopenTarget.id}/reopen`, { method: 'POST', body: { confirmation: typed } });
       setNote(`${reopenTarget.name} is open again.`);
       setTyped('');
+      onError('');
+      refresh();
+    } catch (err) {
+      onError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const reopenYear = async () => {
+    if (!yearReopenReady) return;
+    setBusy(true);
+    try {
+      const result = await api<{ reopened: number }>(`/ledger/years/${year}/reopen`, {
+        method: 'POST',
+        body: { phrase: yearTyped },
+      });
+      setNote(`Reopened ${result.reopened} periods of ${year}. They accept new posts again.`);
+      setYearTyped('');
       onError('');
       refresh();
     } catch (err) {
@@ -507,15 +534,46 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
       </ul>
       {note && <p className="reports-ok">{note}</p>}
       {loaded && periods.length === 0 && <p className="reports-note">No periods are in these books yet.</p>}
-      <p>
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void lock()}>
-          Lock calendar year {year}
-        </button>
-      </p>
+      {confirmClose ? (
+        <div className="reports-block">
+          <p>This locks all 12 months of {year}. Locked months refuse new posts.</p>
+          <p>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void lock()}>
+              Confirm
+            </button>
+            <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => setConfirmClose(false)}>
+              Cancel
+            </button>
+          </p>
+        </div>
+      ) : (
+        <p>
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => setConfirmClose(true)}>
+            Lock calendar year {year}
+          </button>
+        </p>
+      )}
       {reopenTarget && (
         <div className="reports-block">
-          <h3>Reopen {reopenTarget.name}</h3>
-          <p className="reports-lede">Reopen asks the owner to type UNLOCK plus the period name. For this month that is {phrase}.</p>
+          <h3>Reopen a locked period</h3>
+          <label className="reports-field">
+            Period to reopen
+            <select
+              aria-label="Period to reopen"
+              value={reopenTarget.id}
+              onChange={(event) => {
+                setTargetId(event.target.value);
+                setTyped('');
+              }}
+            >
+              {locked.map((period) => (
+                <option key={period.id} value={period.id}>
+                  {period.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="reports-lede">Reopen asks the owner to type UNLOCK plus the period name. For this period that is {phrase}.</p>
           <label className="reports-field">
             Type {phrase}
             <input value={typed} autoComplete="off" placeholder={phrase} onChange={(event) => setTyped(event.target.value)} />
@@ -523,6 +581,26 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
           <p>
             <button type="button" className="btn btn-primary" disabled={!reopenReady || busy} onClick={() => void reopen()}>
               Reopen
+            </button>
+          </p>
+        </div>
+      )}
+      {locked.length > 0 && (
+        <div className="reports-block">
+          <h3>Reopen the whole year</h3>
+          <p className="reports-lede">One phrase reopens every locked period of {year}. Type {yearPhrase} to confirm.</p>
+          <label className="reports-field">
+            Type {yearPhrase}
+            <input
+              value={yearTyped}
+              autoComplete="off"
+              placeholder={yearPhrase}
+              onChange={(event) => setYearTyped(event.target.value)}
+            />
+          </label>
+          <p>
+            <button type="button" className="btn btn-primary" disabled={!yearReopenReady || busy} onClick={() => void reopenYear()}>
+              Reopen the whole year
             </button>
           </p>
         </div>
