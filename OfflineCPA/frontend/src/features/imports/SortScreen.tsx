@@ -120,6 +120,8 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
 
   const vendorsRoute = routes.find((route) => route.path === '/vendors');
   const openBatch = batches?.find((batch) => batch.id === openId) ?? null;
+  // A paper only becomes a batch once it is checked and Added, so the empty state names that step.
+  const inbox = routes.find((route) => route.path === '/papers');
 
   /** The vendor whose name matches the row's payee text, whole words only. Money-in rows never get one. */
   const suggestedVendorId = (row: StagedRow): string | null => {
@@ -428,7 +430,12 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
       {loadError && <Problem message={loadError} routes={routes} />}
       {!loadError && batches === null && <p>Loading the batches…</p>}
       {batches && batches.length === 0 && (
-        <p>No batches are waiting. Bring your papers in on step 3, then come back here.</p>
+        <p>
+          No batches are waiting.{' '}
+          {inbox
+            ? <>A paper lands here once you check it and press Add in the <a href={`#${inbox.path}`}>{inbox.label}</a>.</>
+            : 'Bring your papers in on step 3, then come back here.'}
+        </p>
       )}
 
       {batches && batches.length > 0 && (
