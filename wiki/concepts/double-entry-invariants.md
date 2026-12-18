@@ -1,16 +1,16 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 64601a9b74058f0cd8fbc77d463b429ceae39daf
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 72fca227edde5bcd1df5c1b06cb55f208aba340e
   OfflineCPA/src/Domain/Entities/Posting.cs: 53956565729f8b7d009c0bcc9997481f9ea6e4f5
   OfflineCPA/src/Domain/Ledger/Money.cs: a2a10d99251e73d37eedc059e1b804a57e1e3f36
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c61efb620e2001b465fc51ef21fa4160cd12dd22
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 55d1f65aa1043ef8739653d958fa3cd0a875c299
   OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: b8ff98354722844dcacd50fc2c3dfd65d010e9b0
   OfflineCPA/src/Domain/Entities/Period.cs: b1f38f82f6668a4eba80b9e8d8f9487d3eb3c4d5
-  OfflineCPA/src/Application/Ledger/YearClose.cs: ab355812be7cd0a7c7477124b952f948573171fe
+  OfflineCPA/src/Application/Ledger/YearClose.cs: 3930c9f332f28100ecbd2777521524c139d67a03
   OfflineCPA/src/Domain/Ledger/LedgerRuleException.cs: 92027b237a61fba254c7ea8da00f866c1ecf3788
   OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs: 2acbc125af3c0bb70537d24866961e3bf0b47815
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs: afc1cdc58770ccf3c05ad0aa6ba2b61f35fbd665
   docs/ledger.md: 51282d21d02c112e038c86c4ca368e27d437e53e
 ---
 # Double-entry invariants
@@ -29,9 +29,9 @@ A posting amount is a signed `decimal`. Positive is a debit and negative is a cr
 
 `IsInLedger` is true for Posted and Reversed. Both must be summed or the reversal would shift the account (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L36-L37) (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L26-L34).
 
-`Period.Lock` throws when the period is already locked (repo: OfflineCPA/src/Domain/Entities/Period.cs#L59-L68). `Reopen` opens it again and does not change posted entries (repo: OfflineCPA/src/Domain/Entities/Period.cs#L70-L79). A locked period rejects new drafts and posts (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L58-L59) (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L94-L95). Closing a calendar year locks each month that is not already locked, and it refuses when debits and credits through 31 December differ (repo: OfflineCPA/src/Application/Ledger/YearClose.cs#L43-L99).
+`Period.Lock` throws when the period is already locked (repo: OfflineCPA/src/Domain/Entities/Period.cs#L59-L68). `Reopen` opens it again and does not change posted entries (repo: OfflineCPA/src/Domain/Entities/Period.cs#L70-L79). A locked period rejects new drafts and posts (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L58-L59) (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L94-L95). Closing a calendar year locks each month that is not already locked, and it refuses when debits and credits through 31 December differ (repo: OfflineCPA/src/Application/Ledger/YearClose.cs#L56-L99). Reopening a whole year goes through the same typed gate: `ReopenYear` reopens each locked period of the year through `ReopenPeriod` — one audit row per period — when the caller types exactly `UNLOCK` plus the year, and a wrong phrase leaves every period locked (repo: OfflineCPA/src/Application/Ledger/YearClose.cs#L144-L183).
 
-Violations throw `LedgerRuleException`. The ledger routes map that failure to HTTP 400 (repo: OfflineCPA/src/Domain/Ledger/LedgerRuleException.cs#L4) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L15-L74). A wrong reopen phrase is HTTP 409 (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L76-L85).
+Violations throw `LedgerRuleException`. The ledger routes map that failure to HTTP 400 (repo: OfflineCPA/src/Domain/Ledger/LedgerRuleException.cs#L4) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L15-L99). A wrong reopen phrase is HTTP 409 (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L76-L85), and so is a wrong whole-year phrase (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L89-L99).
 
 ## Change it safely
 
