@@ -431,10 +431,8 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
       {!loadError && batches === null && <p>Loading the batches…</p>}
       {batches && batches.length === 0 && (
         <p>
-          No batches are waiting.{' '}
-          {inbox
-            ? <>A paper lands here once you check it and press Add in the <a href={`#${inbox.path}`}>{inbox.label}</a>.</>
-            : 'Bring your papers in on step 3, then come back here.'}
+          No batches are waiting. A paper lands here once you check it and press Add in the{' '}
+          {inbox ? <a href={`#${inbox.path}`}>{inbox.label}</a> : 'Paper inbox'}.
         </p>
       )}
 

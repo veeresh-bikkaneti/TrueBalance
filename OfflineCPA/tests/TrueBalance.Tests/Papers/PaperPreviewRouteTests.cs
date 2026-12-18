@@ -51,6 +51,10 @@ public sealed class PaperPreviewRouteTests : SqliteStoreTestBase
         var suggestions = preview.GetProperty("suggestions");
         Assert.True(suggestions.GetArrayLength() > 0, $"the preview carried no kinds: {preview}");
         Assert.Equal("statement", suggestions[0].GetProperty("kindId").GetString());
+        // The rows come back masked, the same way the register shows them: no raw account or street.
+        var answer = preview.ToString();
+        Assert.DoesNotContain("111-222-333", answer);
+        Assert.DoesNotContain("123 Main Street", answer);
     }
 
     [Fact]
@@ -147,6 +151,8 @@ public sealed class PaperPreviewRouteTests : SqliteStoreTestBase
         {
             walked++;
             var url = Host.Fill(route, uncheckedPaper, waitingBatch, bank);
+            // The preview takes a required row count, so ask it for rows the way its screen does.
+            if (url.Contains("/preview") && !url.Contains('?')) url += "?rows=12";
             var (ok, body) = await host.TryGetAsync(url);
             // A refusal is not the shape this guards: only a 200 can carry the serialized Task.
             if (!ok || !body.TrimStart().StartsWith('{')) continue;
@@ -158,6 +164,8 @@ public sealed class PaperPreviewRouteTests : SqliteStoreTestBase
 
         Assert.True(walked >= 20, $"only {walked} GET routes were walked");
         Assert.True(answered.Count >= 8, $"only {answered.Count} GET routes answered with JSON: {string.Join(", ", answered)}");
+        // The route that broke must be one the walk really answered, or the guard proves nothing about it.
+        Assert.Contains(answered, url => url.Contains("/preview"));
     }
 
     /// <summary>The full backend on a throwaway encrypted database: no fakes, no shortcuts past the wire.</summary>
