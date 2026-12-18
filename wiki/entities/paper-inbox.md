@@ -10,7 +10,8 @@ checked:
   OfflineCPA/src/Application/Papers/PapersFingerprint.cs: d01a6844498056be253b31acd2627138bd9aa9bd
   OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: ffbc93116d1e5256279fe3b19d1056ea6b2a7270
   OfflineCPA/src/Application/Papers/Ports/IPaperReader.cs: 61e3897ab9d8cbe88939906ba30fb0e17d4e9668
-  OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs: 1e66c04c6264b7d64f259dc8aba501b569ca0349
+  OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs: 093f312e45d3696351811f9cc7b609f100e7bdaa
+  OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: 23164db851e72f5beea31ec25a87cb7425e6ace3
   OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: 8db701c70665c8355d6d57d15630f360699719fa
   OfflineCPA/src/Domain/Entities/PaperRecord.cs: b89512c30340c712877510edeefc641eb45b31b3
   OfflineCPA/src/Domain/Entities/PaperTemplate.cs: 660357cff25bf64cf3d6e8b109774ef97706c0a0
@@ -47,7 +48,7 @@ One `IPaperReader` per format, chosen by extension and checked against first byt
 
 ## Destination and API
 
-Confirmed statement records become an import batch through the existing import store, so Sort and post works unchanged (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs#L12-L30). Routes (all behind the launch-token lock, masked text only, "Unlock the books first." while locked): `POST /api/papers`, `GET /api/papers`, `GET /api/papers/{id}/preview`, `POST /api/papers/{id}/kind`, `POST /api/papers/{id}/template`, `GET /api/papers/{id}/review`, `POST /api/papers/{id}/add`, and `GET/PUT/DELETE /api/templates` (repo: OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs#L20-L50) (repo: OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs#L1-L54). The old `PUT /api/imports/profiles` route is gone.
+Confirmed statement records become an import batch through the existing import store, so Sort and post works unchanged (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs#L12-L30). Routes (all behind the launch-token lock, masked text only, "Unlock the books first." while locked): `POST /api/papers`, `GET /api/papers`, `GET /api/papers/{id}/preview`, `POST /api/papers/{id}/kind`, `POST /api/papers/{id}/template`, `GET /api/papers/{id}/review`, `POST /api/papers/{id}/add`, and `GET/PUT/DELETE /api/templates` (repo: OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs#L20-L50) (repo: OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs#L1-L54). The old `PUT /api/imports/profiles` route is gone. None of these lambdas is `async` around `RunAsync`: an `async` one returns `Task<Task<IResult>>`, which ASP.NET serializes as `{"result":{},"status":5,...}` instead of the rows, and that is how the preview route once answered every card click (repo: OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs#L67-L74). `PaperPreviewRouteTests` holds that shape: one test GETs the preview of a real uploaded paper and asserts rows come back, and one walks every mapped GET route on the real host with a paper and a batch in place and fails if any 200 answer carries a `result` property (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs#L44-L96).
 
 ## Frontend
 
