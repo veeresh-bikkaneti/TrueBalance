@@ -193,7 +193,7 @@ describe('Shell status and first run', () => {
   it('shows the offline chip, and Books locked until a status read says unlocked', async () => {
     const first = render(<Shell routes={routes} />);
     const status = screen.getByRole('group', { name: 'Status' });
-    expect(within(status).getByText('Offline · 0 network calls')).toBeTruthy();
+    expect(within(status).getByText('Offline · books stay on this PC')).toBeTruthy();
     expect(within(status).getByText('Books locked')).toBeTruthy();
     first.unmount();
 

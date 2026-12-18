@@ -115,7 +115,7 @@ export function Shell({ routes }: { routes: readonly Route[] }) {
         <div className="chips" role="group" aria-label="Status">
           <span className="chip">
             <span className="dot dot-ok" />
-            Offline · 0 network calls
+            Offline · books stay on this PC
           </span>
           <span className="chip">
             <span className={books.unlocked ? 'dot dot-ok' : 'dot dot-locked'} />

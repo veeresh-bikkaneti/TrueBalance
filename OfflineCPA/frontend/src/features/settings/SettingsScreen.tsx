@@ -69,7 +69,7 @@ export function SettingsScreen() {
           {error && <p role="alert" className="settings-error">{error}</p>}
           {data === null && !error && <p>Loading the network list…</p>}
           {data !== null && data.attempts.length === 0 && (
-            <p className="settings-empty">Nothing has tried to go online. TrueBalance works fully offline.</p>
+            <p className="settings-empty">TrueBalance never sends your books anywhere. The Windows web component that draws this window may send Microsoft its own diagnostic data; see Privacy.</p>
           )}
           {data !== null && data.attempts.length > 0 && (
             <div className="settings-net">

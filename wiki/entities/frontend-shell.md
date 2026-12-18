@@ -69,7 +69,7 @@ Reports is one main-menu screen at `/reports`, order 70. The footer note is "Not
 
 ## Ledger
 
-The Ledger screen is a main-menu route at `/ledger`, order 35, with its own chart icon and a footer that counts zero network calls (repo: OfflineCPA/frontend/src/features/ledger/route.tsx#L5-L13). One screen holds the tabs Accounts, Register, Journal entry, Opening balances, and Add account. It reads the chart, balances, and a register, searches entries, and posts, reverses, and saves opening balances on the ledger routes that already exist (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L74-L238). Add account stays disabled. Nothing in the API creates an account, so the form stays off and the built-in warning stays on it (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L916-L959).
+The Ledger screen is a main-menu route at `/ledger`, order 35, with its own chart icon and a status chip "Offline · books stay on this PC" (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L116-L119). One screen holds the tabs Accounts, Register, Journal entry, Opening balances, and Add account. It reads the chart, balances, and a register, searches entries, and posts, reverses, and saves opening balances on the ledger routes that already exist (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L74-L238). Add account stays disabled. Nothing in the API creates an account, so the form stays off and the built-in warning stays on it (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L916-L959).
 
 ## Planned, not built
 

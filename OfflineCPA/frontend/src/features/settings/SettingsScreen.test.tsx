@@ -63,7 +63,7 @@ describe('SettingsScreen', () => {
 
     render(<SettingsScreen />);
 
-    expect(await screen.findByText('Nothing has tried to go online. TrueBalance works fully offline.')).toBeTruthy();
+    expect(await screen.findByText('TrueBalance never sends your books anywhere. The Windows web component that draws this window may send Microsoft its own diagnostic data; see Privacy.')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
   });
 
@@ -85,11 +85,11 @@ describe('SettingsScreen', () => {
     }));
 
     render(<SettingsScreen />);
-    await screen.findByText('Nothing has tried to go online. TrueBalance works fully offline.');
+    await screen.findByText('TrueBalance never sends your books anywhere. The Windows web component that draws this window may send Microsoft its own diagnostic data; see Privacy.');
 
     fireEvent.click(screen.getByRole('tab', { name: 'About' }));
     expect(screen.getByRole('tab', { name: 'About' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByText(/App version: /)).toBeTruthy();
-    expect(screen.queryByText('Nothing has tried to go online. TrueBalance works fully offline.')).toBeNull();
+    expect(screen.queryByText('TrueBalance never sends your books anywhere. The Windows web component that draws this window may send Microsoft its own diagnostic data; see Privacy.')).toBeNull();
   });
 });

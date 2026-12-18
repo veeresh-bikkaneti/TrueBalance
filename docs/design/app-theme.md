@@ -57,7 +57,7 @@ right, ok at the bottom left.
 1. **Title bar** (sticky): the app mark (inline SVG in `src/shared/icons.tsx`, currentColor
    strokes) + "TrueBalance" in Fraunces + the business name and tax year in muted mono (read from
    `/api/books/settings`, omitted until a read succeeds). On the right, two chips:
-   a green-dot chip "Offline · 0 network calls", and a lock chip "Books unlocked" / "Books locked"
+   a green-dot chip "Offline · books stay on this PC", and a lock chip "Books unlocked" / "Books locked"
    driven by `shared/vaultStatus.ts`.
 2. **Left menu**, 212px: one item per route — icon + label, optional count badge
    (`Route.badge`). The current item is an accent-tinted pill (`aria-current="page"`). Routes with
@@ -109,4 +109,4 @@ the canvas children (`@keyframes rise`), and the stage-bar fill on the privacy c
 ## Rules
 
 - Feature CSS uses only the tokens above — no new colors or fonts.
-- No network calls, CDNs, telemetry or AI SDKs in app code; fonts are bundled via Fontsource.
+- No network calls, CDNs, telemetry or AI SDKs in app code; fonts are bundled via Fontsource. The WebView2 runtime's own services (which app code does not control) are named in `docs/trust.md`.
