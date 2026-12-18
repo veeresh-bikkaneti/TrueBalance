@@ -109,14 +109,22 @@ export const TEMPLATES: Record<Exclude<TemplateId, 'blank'>, Partial<Record<stri
   },
 };
 
+/** The words a person reads for each account type the wire sends. */
+const TYPE_LABELS: Record<string, string> = {
+  asset: 'Asset',
+  liability: 'Liability',
+  equity: 'Equity',
+  revenue: 'Income',
+  expense: 'Expense',
+};
+
 export function typeLabel(type: string): string {
-  if (type === 'Revenue') return 'Income';
-  return type;
+  return TYPE_LABELS[type] ?? type;
 }
 
 /** Credit-normal types show a positive number when the signed balance is a credit. */
 export function displayBalance(type: string, signed: number): number {
-  if (type === 'Liability' || type === 'Equity' || type === 'Revenue') return -signed;
+  if (type === 'liability' || type === 'equity' || type === 'revenue') return -signed;
   return signed;
 }
 
@@ -261,11 +269,11 @@ export function openingDraft(
   let sumCents = 0;
   for (const account of accounts) {
     if (account.accountId === equityId) continue;
-    if (account.type !== 'Asset' && account.type !== 'Liability') continue;
+    if (account.type !== 'asset' && account.type !== 'liability') continue;
     const parsed = amounts[account.accountId]?.trim() ? parseMoney(amounts[account.accountId]) : 0;
     if (parsed === null) unreadable.push(account.accountId);
     if (parsed === null || parsed === 0) continue;
-    const signed = account.type === 'Liability' ? -parsed : parsed;
+    const signed = account.type === 'liability' ? -parsed : parsed;
     sumCents += Math.round(signed * 100);
     lines.push({ accountId: account.accountId, amount: signed });
   }
@@ -291,8 +299,8 @@ export function openingAmountsFrom(accounts: readonly ChartAccount[], posted: re
   const amounts: Record<string, string> = {};
   for (const line of posted) {
     const type = accounts.find((account) => account.accountId === line.accountId)?.type;
-    if (type !== 'Asset' && type !== 'Liability') continue;
-    amounts[line.accountId] = (type === 'Liability' ? -line.amount : line.amount).toFixed(2);
+    if (type !== 'asset' && type !== 'liability') continue;
+    amounts[line.accountId] = (type === 'liability' ? -line.amount : line.amount).toFixed(2);
   }
   return amounts;
 }

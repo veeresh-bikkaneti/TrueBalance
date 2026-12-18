@@ -61,7 +61,7 @@ public sealed class PaperPreviewRouteTests : SqliteStoreTestBase
     public async Task Two_papers_reach_a_batch_that_posts_to_the_register_and_one_expense_splits_across_two_categories()
     {
         await using var host = await Host.OpenAsync(Root);
-        var bank = await host.FirstAccountAsync("Asset");
+        var bank = await host.FirstAccountAsync("asset");
         var first = await host.AddStatementAsync(StatementCsv, "january.csv", bank);
         var second = await host.AddStatementAsync(StatementCsv.Replace("01/02/2026", "02/02/2026")
             .Replace("01/05/2026", "02/05/2026").Replace("01/10/2026", "02/10/2026"), "february.csv", bank);
@@ -73,10 +73,10 @@ public sealed class PaperPreviewRouteTests : SqliteStoreTestBase
             .Where(b => b.GetProperty("id").GetGuid() == first || b.GetProperty("id").GetGuid() == second).ToList();
         Assert.Equal(2, batches.Count);
         // 1 is Staged: the batch is waiting on Sort and post, which is where Post all lives.
-        Assert.All(batches, b => Assert.Contains(b.GetProperty("status").ToString(), new[] { "Staged", "1" }));
+        Assert.All(batches, b => Assert.Contains(b.GetProperty("status").ToString(), new[] { "staged" }));
 
         // Post all posts the plain money-out lines of a batch; the register then shows each one.
-        var supplies = await host.FirstAccountAsync("Expense");
+        var supplies = await host.FirstAccountAsync("expense");
         foreach (var batch in batches)
         {
             var rows = (await host.GetAsync($"/api/imports/{batch.GetProperty("id").GetGuid()}/rows")).EnumerateArray().ToList();
@@ -108,7 +108,7 @@ public sealed class PaperPreviewRouteTests : SqliteStoreTestBase
 
         // Cash, so the person names where it came out of; the split then files it under two categories.
         var splitAccounts = (await host.GetAsync("/api/ledger/accounts")).EnumerateArray()
-            .Where(a => a.GetProperty("type").GetString() == "Expense").Take(2)
+            .Where(a => a.GetProperty("type").GetString() == "expense").Take(2)
             .Select(a => a.GetProperty("accountId").GetGuid()).ToList();
         Assert.Equal(2, splitAccounts.Count);
         await host.PutAsync($"/api/expenses/{expenseId}", new
@@ -141,7 +141,7 @@ public sealed class PaperPreviewRouteTests : SqliteStoreTestBase
     public async Task Every_mapped_get_route_answers_with_json_and_never_with_a_serialized_task()
     {
         await using var host = await Host.OpenAsync(Root);
-        var bank = await host.FirstAccountAsync("Asset");
+        var bank = await host.FirstAccountAsync("asset");
         var uncheckedPaper = await host.UploadAsync(StatementCsv, "statement.csv");
         var waitingBatch = await host.AddStatementAsync(StatementCsv, "second.csv", bank);
 

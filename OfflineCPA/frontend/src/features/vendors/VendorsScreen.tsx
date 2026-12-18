@@ -369,9 +369,9 @@ function LinkedPaymentsPanel({ vendor, onClose }: { vendor: Vendor1099Row; onClo
                     disabled={busy === item.entryId || item.reversed}
                     onChange={(event) => void changePaidBy(item.entryId, event.target.value as PaidBy)}
                   >
-                    <option value="BankOrCash">Bank or cash</option>
-                    <option value="Card">Card</option>
-                    <option value="NotKnown">Not known</option>
+                    <option value="bankOrCash">Bank or cash</option>
+                    <option value="card">Card</option>
+                    <option value="notKnown">Not known</option>
                   </select>
                 </td>
                 <td>
@@ -423,7 +423,7 @@ function LinkPaymentsPanel({ vendor, year, onClose }: { vendor: Vendor1099Row; y
     try {
       await linkPayments(
         vendor.vendorId,
-        selected.map((item) => ({ entryId: item.entryId, paidBy: paidBy[item.entryId] ?? 'NotKnown' })),
+        selected.map((item) => ({ entryId: item.entryId, paidBy: paidBy[item.entryId] ?? 'notKnown' })),
       );
       await onClose();
     } catch (caught: unknown) {
@@ -472,12 +472,12 @@ function LinkPaymentsPanel({ vendor, year, onClose }: { vendor: Vendor1099Row; y
                   ) : (
                     <select
                       aria-label={`Paid from for ${item.memo}`}
-                      value={paidBy[item.entryId] ?? 'NotKnown'}
+                      value={paidBy[item.entryId] ?? 'notKnown'}
                       onChange={(event) => setPaidBy((current) => ({ ...current, [item.entryId]: event.target.value as PaidBy }))}
                     >
-                      <option value="BankOrCash">Bank or cash</option>
-                      <option value="Card">Card</option>
-                      <option value="NotKnown">Not known</option>
+                      <option value="bankOrCash">Bank or cash</option>
+                      <option value="card">Card</option>
+                      <option value="notKnown">Not known</option>
                     </select>
                   )}
                 </td>

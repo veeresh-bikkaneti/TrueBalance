@@ -3,14 +3,14 @@ import { api } from '../../shared/api';
 // Home reads only the fields it counts; a feature may not import another feature's types.
 interface Batch {
   id: string;
-  status: number | string;
+  status: 'queued' | 'staged' | 'failed';
 }
 interface Row {
-  row: { status: number | string };
+  row: { status: 'pending' | 'duplicate' | 'posted' | 'discarded' };
   bookedEntryId?: string | null;
 }
 interface Expense {
-  status: string;
+  status: 'needsDetails' | 'needsPaidWith' | 'matched' | 'readyToPost' | 'posted';
   categoryAccountId: string | null;
   creditAccountId?: string | null;
 }
@@ -31,14 +31,14 @@ export async function countWaiting(): Promise<Waiting> {
     api<{ status: string }[]>('/papers'),
     api<{ lines: unknown[] }>('/ledger/opening-balances'),
   ]);
-  const staged = batches.filter((b) => b.status === 'Staged' || b.status === 1);
+  const staged = batches.filter((b) => b.status === 'staged');
   const rows = (await Promise.all(staged.map((b) => api<Row[]>(`/imports/${b.id}/rows`)))).flat();
   return {
     // Pending or flagged as a duplicate: both still need a person. A line whose other side is already booked
     // still waits until someone clicks Match, so Sort and post shows it and Home counts it.
-    lines: rows.filter((e) => ['Pending', 'Duplicate', 0, 1].includes(e.row.status)).length,
+    lines: rows.filter((e) => ['pending', 'duplicate'].includes(e.row.status)).length,
     expenses: expenses.filter(
-      (e) => e.status !== 'Posted' && e.status !== 'Matched' && (e.status !== 'ReadyToPost' || !e.categoryAccountId || !e.creditAccountId),
+      (e) => e.status !== 'posted' && e.status !== 'matched' && (e.status !== 'readyToPost' || !e.categoryAccountId || !e.creditAccountId),
     ).length,
     papers: papers.filter((p) => p.status === 'Needs you').length,
     hasOpeningBalances: opening.lines.length > 0,

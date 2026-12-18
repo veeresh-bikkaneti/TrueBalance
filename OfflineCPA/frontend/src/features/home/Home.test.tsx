@@ -87,9 +87,9 @@ describe('Home', () => {
 
 describe('Home, what needs you', () => {
   const answers: Record<string, unknown> = {
-    '/api/imports': [{ id: 'b1', extension: '.csv', status: 'Staged' }],
-    '/api/imports/b1/rows': [{ row: { id: 'r1', status: 'Pending' } }, { row: { id: 'r2', status: 'Posted' } }],
-    '/api/expenses': [{ id: 'e1', status: 'NeedsPaidWith', categoryAccountId: null }],
+    '/api/imports': [{ id: 'b1', extension: '.csv', status: 'staged' }],
+    '/api/imports/b1/rows': [{ row: { id: 'r1', status: 'pending' } }, { row: { id: 'r2', status: 'posted' } }],
+    '/api/expenses': [{ id: 'e1', status: 'needsPaidWith', categoryAccountId: null }],
     '/api/papers': [{ id: 'p1', status: 'Ready' }],
     '/api/ledger/opening-balances': { lines: [] },
   };
@@ -119,17 +119,17 @@ describe('Home, what needs you', () => {
 
 describe('countWaiting matches what Sort and post and Expenses still ask for', () => {
   const answers: Record<string, unknown> = {
-    '/api/imports': [{ id: 'b1', extension: '.csv', status: 'Staged' }],
+    '/api/imports': [{ id: 'b1', extension: '.csv', status: 'staged' }],
     '/api/imports/b1/rows': [
-      { row: { id: 'r1', status: 'Pending' } },
+      { row: { id: 'r1', status: 'pending' } },
       // The other side of a transfer: booked already, but it still waits for the Match click.
-      { row: { id: 'r2', status: 'Pending' }, bookedEntryId: 'entry-1' },
-      { row: { id: 'r3', status: 'Posted' } },
+      { row: { id: 'r2', status: 'pending' }, bookedEntryId: 'entry-1' },
+      { row: { id: 'r3', status: 'posted' } },
     ],
     '/api/expenses': [
-      { id: 'e1', status: 'ReadyToPost', categoryAccountId: 'c1', creditAccountId: null },
-      { id: 'e2', status: 'ReadyToPost', categoryAccountId: 'c1', creditAccountId: 'a1' },
-      { id: 'e3', status: 'Posted', categoryAccountId: 'c1', creditAccountId: 'a1' },
+      { id: 'e1', status: 'readyToPost', categoryAccountId: 'c1', creditAccountId: null },
+      { id: 'e2', status: 'readyToPost', categoryAccountId: 'c1', creditAccountId: 'a1' },
+      { id: 'e3', status: 'posted', categoryAccountId: 'c1', creditAccountId: 'a1' },
     ],
     '/api/papers': [],
     '/api/ledger/opening-balances': { lines: [] },

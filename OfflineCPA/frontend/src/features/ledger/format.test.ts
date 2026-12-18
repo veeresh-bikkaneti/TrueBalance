@@ -7,7 +7,7 @@ import soleProprietor from '../../../../src/Infrastructure/Seed/sole-proprietor.
 import { openingAmountsFrom, openingDraft, TEMPLATES, type ChartAccount } from './format';
 
 const account = (accountId: string, type: string): ChartAccount => ({ accountId, code: accountId, name: accountId, type, isActive: true });
-const chart = [account('bank', 'Asset'), account('card', 'Liability'), account('equity', 'Equity')];
+const chart = [account('bank', 'asset'), account('card', 'liability'), account('equity', 'equity')];
 const amountsOf = (amounts: Record<string, string>) =>
   Object.fromEntries(openingDraft(chart, amounts, 'equity').lines.map((line) => [line.accountId, line.amount]));
 

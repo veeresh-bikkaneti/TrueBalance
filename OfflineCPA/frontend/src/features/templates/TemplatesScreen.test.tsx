@@ -32,7 +32,7 @@ const template = {
   id: 't1',
   name: 'My bank',
   kindId: 'statement',
-  format: 'Csv',
+  format: 'csv',
   timesUsed: 3,
   lastUsedUtc: '2026-01-10T00:00:00Z',
   layoutConfirmed: true,

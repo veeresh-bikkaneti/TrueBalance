@@ -35,17 +35,17 @@ import './imports.css';
 type BatchState = 'queued' | 'staged' | 'failed';
 type RowState = 'pending' | 'duplicate' | 'posted' | 'discarded' | 'other';
 
-function batchState(status: number | string): BatchState {
-  if (status === 1 || status === 'Staged') return 'staged';
-  if (status === 2 || status === 'Failed') return 'failed';
+function batchState(status: ImportBatch['status']): BatchState {
+  if (status === 'staged') return 'staged';
+  if (status === 'failed') return 'failed';
   return 'queued';
 }
 
-function rowState(status: number | string): RowState {
-  if (status === 1 || status === 'Duplicate') return 'duplicate';
-  if (status === 2 || status === 'Posted') return 'posted';
-  if (status === 3 || status === 'Discarded') return 'discarded';
-  if (status === 0 || status === 'Pending') return 'pending';
+function rowState(status: StagedRow['status']): RowState {
+  if (status === 'duplicate') return 'duplicate';
+  if (status === 'posted') return 'posted';
+  if (status === 'discarded') return 'discarded';
+  if (status === 'pending') return 'pending';
   return 'other';
 }
 
@@ -217,7 +217,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
       credit: signed ? null : creditCol,
       balance: 'balance',
       dateFormat: null,
-      amountLayout: signed ? (moneyOut === 'plus' ? 'SignedReversed' : 'Signed') : 'DebitCredit',
+      amountLayout: signed ? (moneyOut === 'plus' ? 'signedReversed' : 'signed') : 'debitCredit',
       debitsCarryMinus: signed ? false : moneyOut === 'minus',
     };
   };
@@ -232,15 +232,15 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
       // The preview rows come from the layout the server read, so the controls must match it,
       // or the import would use a different sign than the rows the user just approved.
       const read = result.layout;
-      if (read.amountLayout === 'DebitCredit') {
+      if (read.amountLayout === 'debitCredit') {
         setSides(true);
         setMoneyOut(read.debitsCarryMinus ? 'minus' : 'plus');
-      } else if (read.amountLayout === 'Signed' || read.amountLayout === 'SignedReversed') {
+      } else if (read.amountLayout === 'signed' || read.amountLayout === 'signedReversed') {
         setSides(false);
-        setMoneyOut(read.amountLayout === 'SignedReversed' ? 'plus' : 'minus');
+        setMoneyOut(read.amountLayout === 'signedReversed' ? 'plus' : 'minus');
       }
       setPreview(result);
-      if (result.balanceCheck === 'Failed') {
+      if (result.balanceCheck === 'failed') {
         setLayoutError('The balance column does not add up with this layout, so nothing was imported. Check that this is the right file and the right account.');
       } else {
         setPreviewOk(true);

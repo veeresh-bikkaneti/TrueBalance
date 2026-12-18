@@ -47,7 +47,7 @@ export function replaceTaxId(id: string, taxIdType: string, taxId: string): Prom
 }
 
 /** How a linked payment was made, as the 1099 summary counts it. */
-export type PaidBy = 'BankOrCash' | 'Card' | 'NotKnown';
+export type PaidBy = 'bankOrCash' | 'card' | 'notKnown';
 
 /** One linked payment inside a vendor's 1099 row: date, amount, how it was paid, reversed flag. */
 export interface Vendor1099Payment {

@@ -9,7 +9,7 @@ export function errorText(error: unknown): string {
 export interface ImportBatch {
   id: string;
   extension: string;
-  status: number | string;
+  status: 'queued' | 'staged' | 'failed';
   failureReason?: string | null;
   createdAtUtc?: string;
 }
@@ -29,7 +29,7 @@ export interface StagedRow {
   description: string;
   amount: number;
   balance: number | null;
-  status: number | string;
+  status: 'pending' | 'duplicate' | 'posted' | 'discarded';
   isExperimental: boolean;
   balanceCheckFailed: boolean;
 }
@@ -62,6 +62,10 @@ export function unmatchRow(rowId: string, otherRowId: string) {
   return api<{ unmatched: boolean }>(`/imports/rows/${rowId}/unmatch`, { method: 'POST', body: { otherRowId } });
 }
 
+export type AmountLayout = 'signed' | 'signedReversed' | 'debitCredit' | 'indicator';
+export type BalanceCheck = 'notAvailable' | 'passed' | 'failed';
+export type BalanceMeaning = 'fromAccountType' | 'available' | 'owed';
+
 export interface ProfileColumns {
   date: string;
   description: string;
@@ -70,12 +74,12 @@ export interface ProfileColumns {
   credit: string | null;
   balance: string | null;
   dateFormat: string | null;
-  amountLayout: string;
+  amountLayout: AmountLayout;
   debitsCarryMinus: boolean;
 }
 
 export interface LayoutBody {
-  amountLayout: string;
+  amountLayout: AmountLayout;
   debitsCarryMinus: boolean;
 }
 
@@ -88,10 +92,10 @@ export interface PreviewRow {
 
 export interface LayoutPreview {
   layout: LayoutBody;
-  balanceCheck: string;
+  balanceCheck: BalanceCheck;
   balanceBacksIt: boolean;
   rows: PreviewRow[];
-  balanceMeaning?: string;
+  balanceMeaning?: BalanceMeaning;
   balanceMeaningNote?: string | null;
 }
 

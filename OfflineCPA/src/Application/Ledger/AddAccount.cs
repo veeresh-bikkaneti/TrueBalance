@@ -44,7 +44,7 @@ public sealed class AddAccount(IChartStore chart, IPiiMasker masker, GetActiveTa
 
         var account = new Account { Code = code, Name = name, Type = Enum.Parse<AccountType>(typeName), TaxLineId = taxLine };
         await chart.AddAsync(account, ct);
-        return new ChartAccountDto(account.Id, account.Code, account.Name, account.Type.ToString(), account.IsActive);
+        return new ChartAccountDto(account.Id, account.Code, account.Name, account.Type, account.IsActive);
     }
 
     private string? Text(string? value, int max, string label)

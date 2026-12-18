@@ -23,29 +23,29 @@ const backupStatus = {
   sameVolumeAsBooks: false, tipDismissed: false, passphraseChangedSinceBackup: false,
 };
 
-const batches = [{ id: 'batch-1', extension: '.csv', status: 0 }];
+const batches = [{ id: 'batch-1', extension: '.csv', status: 'queued' }];
 
 const stagedRows = [
   {
     row: {
       id: 'row-1', rowNumber: 1, date: '2026-01-05', description: 'Coffee', amount: -4.5,
-      balance: 10, status: 0, isExperimental: false, balanceCheckFailed: false, bankAccountId: 'a1',
+      balance: 10, status: 'pending', isExperimental: false, balanceCheckFailed: false, bankAccountId: 'a1',
     },
     suggestedCategoryAccountId: 'a2',
   },
 ];
 
 const layoutPreview = {
-  layout: { amountLayout: 'Signed', debitsCarryMinus: false },
-  balanceCheck: 'Passed',
+  layout: { amountLayout: 'signed', debitsCarryMinus: false },
+  balanceCheck: 'passed',
   balanceBacksIt: true,
   rows: [],
-  balanceMeaning: 'Available',
+  balanceMeaning: 'available',
 };
 
 const accounts = [
-  { accountId: 'a1', code: '1010', name: 'Checking', type: 'Asset', isActive: true },
-  { accountId: 'a2', code: '5000', name: 'Office supplies', type: 'Expense', isActive: true },
+  { accountId: 'a1', code: '1010', name: 'Checking', type: 'asset', isActive: true },
+  { accountId: 'a2', code: '5000', name: 'Office supplies', type: 'expense', isActive: true },
 ];
 
 const balances = [{ accountId: 'a1', code: '1010', name: 'Checking', balance: -4.5 }];
@@ -80,15 +80,15 @@ const report = {
 const expenses = [
   {
     id: 'e1', date: '2026-01-04', paidTo: 'Office supplies store', amount: 45.2, purpose: 'Printer paper',
-    paidWith: 'BusinessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: 'a2',
+    paidWith: 'businessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: 'a2',
     creditAccountId: 'a1', matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null,
-    sourcePaperId: null, status: 'ReadyToPost', postedEntryId: null,
+    sourcePaperId: null, status: 'readyToPost', postedEntryId: null,
   },
   {
     id: 'e2', date: '2026-01-09', paidTo: 'Taxi', amount: 23, purpose: 'Airport ride',
-    paidWith: 'Cash', receiptKept: false, receiptPaperId: null, categoryAccountId: 'a2',
+    paidWith: 'cash', receiptKept: false, receiptPaperId: null, categoryAccountId: 'a2',
     creditAccountId: null, matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null,
-    sourcePaperId: null, status: 'NeedsPaidWith', postedEntryId: null,
+    sourcePaperId: null, status: 'needsPaidWith', postedEntryId: null,
   },
 ];
 

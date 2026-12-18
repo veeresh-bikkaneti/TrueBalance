@@ -21,7 +21,7 @@ const stagedRow = (id: string, rowNumber: number, rowExtra: Record<string, unkno
     description: 'Coffee',
     amount: -4.5,
     balance: null,
-    status: 0,
+    status: 'pending',
     isExperimental: false,
     balanceCheckFailed: false,
     bankAccountId: bank.accountId,
@@ -59,7 +59,7 @@ function install(handler: (call: Call) => Response) {
 describe('SortScreen', () => {
   it('does not save a profile when the layout preview fails', async () => {
     const calls = install((call) => {
-      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 0 }]);
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'queued' }]);
       if (call.url === '/api/ledger/balances') return json([bank]);
       if (call.url === '/api/imports/batch-1/layout-preview') return json({ error: 'No statement rows were found.' }, 400);
       return json({ error: 'unexpected' }, 500);
@@ -81,15 +81,15 @@ describe('SortScreen', () => {
 
   it('previews, then imports the batch with the right body, saving no profile', async () => {
     const calls = install((call) => {
-      if (call.url === '/api/imports' && call.method === 'GET') return json([{ id: 'batch-1', extension: '.csv', status: 0 }]);
+      if (call.url === '/api/imports' && call.method === 'GET') return json([{ id: 'batch-1', extension: '.csv', status: 'queued' }]);
       if (call.url === '/api/ledger/balances') return json([bank, account]);
       if (call.url === '/api/imports/batch-1/layout-preview') {
-        return json({ layout: { amountLayout: 'Signed', debitsCarryMinus: false }, balanceCheck: 'Passed', balanceBacksIt: true, rows: [], balanceMeaning: 'Available' });
+        return json({ layout: { amountLayout: 'signed', debitsCarryMinus: false }, balanceCheck: 'passed', balanceBacksIt: true, rows: [], balanceMeaning: 'available' });
       }
       if (call.url === '/api/imports/batch-1/import' && call.method === 'POST') return json({ rows: 1 });
       if (call.url === '/api/imports/batch-1/rows') {
         return json([{
-          row: { id: 'row-1', rowNumber: 1, date: '2024-11-25', description: 'Coffee', amount: -4.5, balance: 10, status: 0, isExperimental: false, balanceCheckFailed: false },
+          row: { id: 'row-1', rowNumber: 1, date: '2024-11-25', description: 'Coffee', amount: -4.5, balance: 10, status: 'pending', isExperimental: false, balanceCheckFailed: false },
           suggestedCategoryAccountId: account.accountId,
         }]);
       }
@@ -111,7 +111,7 @@ describe('SortScreen', () => {
     expect(imported?.body).toEqual({
       bankAccountId: bank.accountId,
       bankName: 'Sample Bank',
-      layout: { amountLayout: 'Signed', debitsCarryMinus: false },
+      layout: { amountLayout: 'signed', debitsCarryMinus: false },
     });
     const preview = calls.find((call) => call.url.includes('layout-preview'));
     expect(preview?.url).not.toContain('Sample');
@@ -119,10 +119,10 @@ describe('SortScreen', () => {
 
   it('imports with the sign the preview read, not the default control', async () => {
     const calls = install((call) => {
-      if (call.url === '/api/imports' && call.method === 'GET') return json([{ id: 'batch-1', extension: '.csv', status: 0 }]);
+      if (call.url === '/api/imports' && call.method === 'GET') return json([{ id: 'batch-1', extension: '.csv', status: 'queued' }]);
       if (call.url === '/api/ledger/balances') return json([bank, account]);
       if (call.url === '/api/imports/batch-1/layout-preview') {
-        return json({ layout: { amountLayout: 'SignedReversed', debitsCarryMinus: false }, balanceCheck: 'Passed', balanceBacksIt: true, rows: [], balanceMeaning: 'Available' });
+        return json({ layout: { amountLayout: 'signedReversed', debitsCarryMinus: false }, balanceCheck: 'passed', balanceBacksIt: true, rows: [], balanceMeaning: 'available' });
       }
       if (call.url === '/api/imports/batch-1/import' && call.method === 'POST') return json({ rows: 0 });
       if (call.url === '/api/imports/batch-1/rows') return json([]);
@@ -139,15 +139,15 @@ describe('SortScreen', () => {
 
     await waitFor(() => expect(calls.some((call) => call.url === '/api/imports/batch-1/import')).toBe(true));
     const imported = calls.find((call) => call.url === '/api/imports/batch-1/import');
-    expect((imported?.body as { layout: unknown }).layout).toEqual({ amountLayout: 'SignedReversed', debitsCarryMinus: false });
+    expect((imported?.body as { layout: unknown }).layout).toEqual({ amountLayout: 'signedReversed', debitsCarryMinus: false });
   });
 
   it('refuses to import when the balance column does not add up', async () => {
     install((call) => {
-      if (call.url === '/api/imports' && call.method === 'GET') return json([{ id: 'batch-1', extension: '.csv', status: 0 }]);
+      if (call.url === '/api/imports' && call.method === 'GET') return json([{ id: 'batch-1', extension: '.csv', status: 'queued' }]);
       if (call.url === '/api/ledger/balances') return json([bank, account]);
       if (call.url === '/api/imports/batch-1/layout-preview') {
-        return json({ layout: { amountLayout: 'Signed', debitsCarryMinus: false }, balanceCheck: 'Failed', balanceBacksIt: false, rows: [], balanceMeaning: 'Available' });
+        return json({ layout: { amountLayout: 'signed', debitsCarryMinus: false }, balanceCheck: 'failed', balanceBacksIt: false, rows: [], balanceMeaning: 'available' });
       }
       return json({ error: 'unexpected' }, 500);
     });
@@ -163,11 +163,11 @@ describe('SortScreen', () => {
 
   it('blocks a duplicate until Post anyway, then posts that override', async () => {
     const calls = install((call) => {
-      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 1 }]);
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
       if (call.url === '/api/ledger/balances') return json([account]);
       if (call.url === '/api/imports/batch-1/rows') {
         return json([{
-          row: { id: 'row-9', rowNumber: 2, date: '2024-11-26', description: 'Coffee', amount: -4.5, balance: null, status: 1, isExperimental: false, balanceCheckFailed: false },
+          row: { id: 'row-9', rowNumber: 2, date: '2024-11-26', description: 'Coffee', amount: -4.5, balance: null, status: 'duplicate', isExperimental: false, balanceCheckFailed: false },
           suggestedCategoryAccountId: account.accountId,
         }]);
       }
@@ -196,11 +196,11 @@ describe('SortScreen', () => {
 
   it('shows a server error next to the post that failed', async () => {
     install((call) => {
-      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.ofx', status: 1 }]);
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.ofx', status: 'staged' }]);
       if (call.url === '/api/ledger/balances') return json([account]);
       if (call.url === '/api/imports/batch-1/rows') {
         return json([{
-          row: { id: 'row-1', rowNumber: 1, date: '2024-11-25', description: 'Coffee', amount: 8, balance: 8, status: 0, isExperimental: false, balanceCheckFailed: false },
+          row: { id: 'row-1', rowNumber: 1, date: '2024-11-25', description: 'Coffee', amount: 8, balance: 8, status: 'pending', isExperimental: false, balanceCheckFailed: false },
           suggestedCategoryAccountId: account.accountId,
         }]);
       }
@@ -216,11 +216,11 @@ describe('SortScreen', () => {
 
   it('asks before discard, and hides discard once a row is posted', async () => {
     const calls = install((call) => {
-      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 1 }]);
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
       if (call.url === '/api/ledger/balances') return json([account]);
       if (call.url === '/api/imports/batch-1/rows') {
         return json([{
-          row: { id: 'row-1', rowNumber: 1, date: '2024-11-25', description: 'Coffee', amount: -1, balance: 1, status: 0, isExperimental: false, balanceCheckFailed: false },
+          row: { id: 'row-1', rowNumber: 1, date: '2024-11-25', description: 'Coffee', amount: -1, balance: 1, status: 'pending', isExperimental: false, balanceCheckFailed: false },
           suggestedCategoryAccountId: null,
         }]);
       }
@@ -240,16 +240,16 @@ describe('SortScreen', () => {
 
   it('suggests a vendor only on a whole-word name match, hides the picker on money in, and posts the picked vendorId', async () => {
     const calls = install((call) => {
-      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 1 }]);
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
       if (call.url === '/api/ledger/balances') return json([account]);
       if (call.url === '/api/vendors') {
         return json({ vendors: [{ id: 'v1', name: 'Acme Design', issue1099: true, taxIdType: null, taxIdLastFour: null }] });
       }
       if (call.url === '/api/imports/batch-1/rows') {
         return json([
-          { row: { id: 'row-1', rowNumber: 1, date: '2026-01-05', description: 'ACME DESIGN LLC', amount: -1200, balance: null, status: 0, isExperimental: false, balanceCheckFailed: false }, suggestedCategoryAccountId: account.accountId },
-          { row: { id: 'row-2', rowNumber: 2, date: '2026-01-06', description: 'Coffee shop', amount: -4.5, balance: null, status: 0, isExperimental: false, balanceCheckFailed: false }, suggestedCategoryAccountId: account.accountId },
-          { row: { id: 'row-3', rowNumber: 3, date: '2026-01-07', description: 'Client refund', amount: 500, balance: null, status: 0, isExperimental: false, balanceCheckFailed: false }, suggestedCategoryAccountId: account.accountId },
+          { row: { id: 'row-1', rowNumber: 1, date: '2026-01-05', description: 'ACME DESIGN LLC', amount: -1200, balance: null, status: 'pending', isExperimental: false, balanceCheckFailed: false }, suggestedCategoryAccountId: account.accountId },
+          { row: { id: 'row-2', rowNumber: 2, date: '2026-01-06', description: 'Coffee shop', amount: -4.5, balance: null, status: 'pending', isExperimental: false, balanceCheckFailed: false }, suggestedCategoryAccountId: account.accountId },
+          { row: { id: 'row-3', rowNumber: 3, date: '2026-01-07', description: 'Client refund', amount: 500, balance: null, status: 'pending', isExperimental: false, balanceCheckFailed: false }, suggestedCategoryAccountId: account.accountId },
         ]);
       }
       if (call.url.endsWith('/post')) return json({ id: 'entry-1' });
@@ -293,11 +293,11 @@ describe('SortScreen', () => {
 
   it('hides discard when a row is already posted', async () => {
     install((call) => {
-      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 1 }]);
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
       if (call.url === '/api/ledger/balances') return json([account]);
       if (call.url === '/api/imports/batch-1/rows') {
         return json([{
-          row: { id: 'row-1', rowNumber: 1, date: '2024-11-25', description: 'Coffee', amount: -1, balance: 1, status: 2, isExperimental: false, balanceCheckFailed: false },
+          row: { id: 'row-1', rowNumber: 1, date: '2024-11-25', description: 'Coffee', amount: -1, balance: 1, status: 'posted', isExperimental: false, balanceCheckFailed: false },
           suggestedCategoryAccountId: account.accountId,
         }]);
       }
@@ -312,7 +312,7 @@ describe('SortScreen', () => {
 
   it('matches a row to the entry already in the books, then shows Posted', async () => {
     const calls = install((call) => {
-      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 1 }]);
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
       if (call.url === '/api/ledger/balances') return json([bank, account]);
       if (call.url === '/api/imports/batch-1/rows') {
         return json([{ ...stagedRow('row-1', 1, { amount: -50, description: 'Transfer out' }), suggestedCategoryAccountId: null, bookedEntryId: 'entry-7' }]);
@@ -334,7 +334,7 @@ describe('SortScreen', () => {
 
   it('splits one row across categories and posts only when the lines add up to the row', async () => {
     const calls = install((call) => {
-      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 1 }]);
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
       if (call.url === '/api/ledger/balances') return json([bank, account, office]);
       if (call.url === '/api/imports/batch-1/rows') {
         return json([{ ...stagedRow('row-1', 1, { amount: -10, description: 'Hardware store' }), suggestedCategoryAccountId: null }]);
@@ -375,7 +375,7 @@ describe('SortScreen', () => {
   it('unmatches a suggested transfer pair, then reloads the rows', async () => {
     let rowLoads = 0;
     const calls = install((call) => {
-      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 1 }]);
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
       if (call.url === '/api/ledger/balances') return json([bank, savings]);
       if (call.url === '/api/imports/batch-1/rows') {
         rowLoads += 1;
@@ -403,9 +403,9 @@ describe('SortScreen', () => {
 describe('Post all', () => {
   it('posts only the plain lines, says what is left, and estimates from the register', async () => {
     const calls = install((call) => {
-      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 1 }]);
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
       if (call.url === '/api/ledger/balances') return json([bank, account]);
-      if (call.url === '/api/imports/batch-1/rows') return json([stagedRow('r1', 1), stagedRow('r2', 2, { status: 1 })]);
+      if (call.url === '/api/imports/batch-1/rows') return json([stagedRow('r1', 1), stagedRow('r2', 2, { status: 'duplicate' })]);
       if (call.url === `/api/ledger/accounts/${bank.accountId}/register?from=2026-01-05`) return json({ openingBalance: 100, rows: [] });
       if (call.method === 'POST') return json({ ok: true });
       return json({ vendors: [] });
@@ -426,12 +426,12 @@ describe('Post all', () => {
 
   it('applies the bulk category to money-out lines only, and Cancel posts nothing', async () => {
     const calls = install((call) => {
-      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 1 }]);
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
       if (call.url === '/api/ledger/balances') return json([bank, account]);
       if (call.url === '/api/imports/batch-1/rows') {
         return json([
-          { row: { id: 'out-1', rowNumber: 1, date: '2026-01-05', description: 'Coffee shop', amount: -4.5, balance: null, status: 0, isExperimental: false, balanceCheckFailed: false }, suggestedCategoryAccountId: null },
-          { row: { id: 'in-1', rowNumber: 2, date: '2026-01-06', description: 'Client refund', amount: 500, balance: null, status: 0, isExperimental: false, balanceCheckFailed: false }, suggestedCategoryAccountId: null },
+          { row: { id: 'out-1', rowNumber: 1, date: '2026-01-05', description: 'Coffee shop', amount: -4.5, balance: null, status: 'pending', isExperimental: false, balanceCheckFailed: false }, suggestedCategoryAccountId: null },
+          { row: { id: 'in-1', rowNumber: 2, date: '2026-01-06', description: 'Client refund', amount: 500, balance: null, status: 'pending', isExperimental: false, balanceCheckFailed: false }, suggestedCategoryAccountId: null },
         ]);
       }
       if (call.method === 'POST') return json({ ok: true });
@@ -451,15 +451,15 @@ describe('Post all', () => {
   });
   it('shows the layout and the preview direction in words, never as raw code names', async () => {
     install((call) => {
-      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 0 }]);
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'queued' }]);
       if (call.url === '/api/ledger/balances') return json([bank, account]);
       if (call.url === '/api/imports/batch-1/layout-preview') {
         return json({
-          layout: { amountLayout: 'SignedReversed', debitsCarryMinus: false },
-          balanceCheck: 'Passed',
+          layout: { amountLayout: 'signedReversed', debitsCarryMinus: false },
+          balanceCheck: 'passed',
           balanceBacksIt: true,
           rows: [{ date: '2026-01-05', description: 'Coffee', direction: 'MoneyOut', amount: 4.5 }],
-          balanceMeaning: 'Available',
+          balanceMeaning: 'available',
         });
       }
       return json({ error: 'unexpected' }, 500);
@@ -476,7 +476,7 @@ describe('Post all', () => {
 
     // No code name reaches a person: not the layout, not the direction, not a trip log tag.
     const shown = document.body.textContent ?? '';
-    for (const token of ['SignedReversed', 'DebitCredit', 'trip-log', 'MoneyOut', 'MoneyIn', 'Signed']) {
+    for (const token of ['signedReversed', 'debitCredit', 'trip-log', 'MoneyOut', 'MoneyIn', 'signed']) {
       expect(shown).not.toContain(token);
     }
   });

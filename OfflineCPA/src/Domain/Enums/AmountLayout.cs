@@ -1,9 +1,7 @@
-using System.Text.Json.Serialization;
 
 namespace Domain.Enums;
 
 /// <summary>How a bank's CSV says whether money came in or went out.</summary>
-[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum AmountLayout
 {
     /// <summary>One amount column, minus is money out.</summary>

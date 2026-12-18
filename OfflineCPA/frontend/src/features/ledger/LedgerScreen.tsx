@@ -37,7 +37,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'add', label: 'Add account' },
 ];
 
-const TYPE_ORDER = ['Asset', 'Liability', 'Equity', 'Revenue', 'Expense'];
+const TYPE_ORDER = ['asset', 'liability', 'equity', 'revenue', 'expense'];
 
 interface BookSettings {
   current: { kind: string; taxYear: number } | null;
@@ -402,11 +402,11 @@ function AccountsTab({
     const shown = displayBalance(account.type, signed);
     totals.set(account.type, round2((totals.get(account.type) ?? 0) + shown));
   }
-  const asset = totals.get('Asset') ?? 0;
-  const liability = totals.get('Liability') ?? 0;
-  const equity = totals.get('Equity') ?? 0;
-  const income = totals.get('Revenue') ?? 0;
-  const expense = totals.get('Expense') ?? 0;
+  const asset = totals.get('asset') ?? 0;
+  const liability = totals.get('liability') ?? 0;
+  const equity = totals.get('equity') ?? 0;
+  const income = totals.get('revenue') ?? 0;
+  const expense = totals.get('expense') ?? 0;
   const difference = round2(asset - liability - equity - income + expense);
 
   return (
@@ -882,7 +882,7 @@ function OpeningTab({
   const start = bookYear ? formatBookDate(`${bookYear}-01-01`, bookYear) : '';
   const entryIso = bookYear ? openingEntryIso(bookYear) : '';
   const entryLabel = entryIso ? formatBookDate(entryIso, bookYear) : '';
-  const items = accounts.filter((account) => account.isActive && (account.type === 'Asset' || account.type === 'Liability'));
+  const items = accounts.filter((account) => account.isActive && (account.type === 'asset' || account.type === 'liability'));
   const draft = equity ? openingDraft(accounts, amounts, equity.accountId) : null;
   const byId = new Map(accounts.map((account) => [account.accountId, account]));
 
@@ -932,7 +932,7 @@ function OpeningTab({
               ))}
               <tr className="total">
                 <td>{equity ? `Equity · ${equity.name}` : 'Opening balance equity'}</td>
-                <td className="num">{money(displayBalance('Equity', draft?.lines.find((line) => line.accountId === equity?.accountId)?.amount ?? 0) || 0)}</td>
+                <td className="num">{money(displayBalance('equity', draft?.lines.find((line) => line.accountId === equity?.accountId)?.amount ?? 0) || 0)}</td>
               </tr>
             </tbody>
           </table>
@@ -986,14 +986,14 @@ function OpeningTab({
 function AddAccountTab({ accounts, onSaved }: { accounts: readonly ChartAccount[]; onSaved: () => Promise<void> }) {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
-  const [type, setType] = useState('Asset');
+  const [type, setType] = useState('asset');
   const [taxLine, setTaxLine] = useState('');
   const [taxLines, setTaxLines] = useState<readonly { id: string; label: string }[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
   const holder = accounts.find((account) => account.code === code.trim());
-  const needsLine = (type === 'Revenue' || type === 'Expense') && taxLines.length > 0;
+  const needsLine = (type === 'revenue' || type === 'expense') && taxLines.length > 0;
 
   useEffect(() => {
     api<{ id: string; label: string }[]>('/ledger/tax-lines')
@@ -1038,11 +1038,11 @@ function AddAccountTab({ accounts, onSaved }: { accounts: readonly ChartAccount[
         <label className="ledger-field">
           Type
           <select value={type} onChange={(e) => setType(e.target.value)}>
-            <option>Asset</option>
-            <option>Liability</option>
-            <option>Equity</option>
-            <option value="Revenue">Income</option>
-            <option>Expense</option>
+            <option value="asset">Asset</option>
+            <option value="liability">Liability</option>
+            <option value="equity">Equity</option>
+            <option value="revenue">Income</option>
+            <option value="expense">Expense</option>
           </select>
         </label>
         {needsLine && (

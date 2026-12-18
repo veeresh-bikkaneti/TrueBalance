@@ -1,7 +1,10 @@
 import { api } from '../../shared/api';
 import type { SplitLine } from '../../shared/splits';
 
-export type PaidWith = 'BusinessCard' | 'Cash' | 'PersonalCard' | 'NotKnown';
+export type PaidWith = 'businessCard' | 'cash' | 'personalCard' | 'notKnown';
+export type PersonalCardChoice = 'payMeBackLater' | 'moneyIPutIn';
+export type ExpenseStatus = 'needsDetails' | 'needsPaidWith' | 'matched' | 'readyToPost' | 'posted';
+export type AccountType = 'asset' | 'liability' | 'equity' | 'revenue' | 'expense';
 
 export interface ExpenseRow {
   id: string;
@@ -16,9 +19,9 @@ export interface ExpenseRow {
   creditAccountId: string | null;
   matchedStagedRowId: string | null;
   matchedEntryId: string | null;
-  personalCardChoice: 'PayMeBackLater' | 'MoneyIPutIn' | null;
+  personalCardChoice: PersonalCardChoice | null;
   sourcePaperId: string | null;
-  status: 'NeedsDetails' | 'NeedsPaidWith' | 'Matched' | 'ReadyToPost' | 'Posted';
+  status: ExpenseStatus;
   postedEntryId: string | null;
 }
 
@@ -26,7 +29,7 @@ export interface Account {
   accountId: string;
   code: string;
   name: string;
-  type: string;
+  type: AccountType;
   isActive: boolean;
 }
 
@@ -40,7 +43,7 @@ export const updateExpense = (
   body: {
     categoryAccountId?: string | null;
     purpose?: string | null;
-    personalCardChoice?: 'PayMeBackLater' | 'MoneyIPutIn' | null;
+    personalCardChoice?: PersonalCardChoice | null;
     creditAccountId?: string | null;
     paidWith?: PaidWith | null;
   },

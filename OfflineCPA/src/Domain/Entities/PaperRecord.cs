@@ -1,9 +1,7 @@
-using System.Text.Json.Serialization;
 using Domain.Enums;
 
 namespace Domain.Entities;
 
-[JsonConverter(typeof(JsonStringEnumConverter<PaperStageState>))]
 public enum PaperStageState
 {
     NotReached,

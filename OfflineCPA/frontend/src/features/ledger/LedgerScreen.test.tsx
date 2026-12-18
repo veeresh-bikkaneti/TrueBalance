@@ -27,7 +27,7 @@ const books = {
 };
 
 const checking = {
-  accountId: 'a1', code: '1010', name: 'Checking', type: 'Asset', isActive: true,
+  accountId: 'a1', code: '1010', name: 'Checking', type: 'asset', isActive: true,
 };
 
 describe('LedgerScreen', () => {
@@ -97,7 +97,7 @@ describe('LedgerScreen', () => {
 
   it('posts a manual entry without a period id, so the server picks the period', async () => {
     const sent: string[] = [];
-    const sales = { accountId: 'a2', code: '4000', name: 'Sales', type: 'Revenue', isActive: true };
+    const sales = { accountId: 'a2', code: '4000', name: 'Sales', type: 'revenue', isActive: true };
     install((call) => {
       if (call.url === '/api/ledger/entries' && call.method === 'POST') {
         sent.push(call.body ?? '');
@@ -220,7 +220,7 @@ describe('LedgerScreen', () => {
   });
 
   it('loads the posted opening figures, signs as typed', async () => {
-    const card = { accountId: 'a2', code: '2300', name: 'Card', type: 'Liability', isActive: true };
+    const card = { accountId: 'a2', code: '2300', name: 'Card', type: 'liability', isActive: true };
     install((call) => {
       if (call.url === '/api/ledger/opening-balances') {
         return json({ lines: [{ accountId: 'a1', amount: -40 }, { accountId: 'a2', amount: -25.5 }] });
@@ -263,9 +263,9 @@ describe('Add account', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save account' }));
 
     expect(await screen.findByText('Added 1020 Savings.')).toBeTruthy();
-    expect(JSON.parse(sent)).toEqual({ code: '1020', name: 'Savings', type: 'Asset', taxLineId: '' });
+    expect(JSON.parse(sent)).toEqual({ code: '1020', name: 'Savings', type: 'asset', taxLineId: '' });
 
-    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'Expense' } });
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'expense' } });
     fireEvent.change(screen.getByLabelText('Code'), { target: { value: '6000' } });
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Supplies' } });
     const saveButton = screen.getByRole('button', { name: 'Save account' }) as HTMLButtonElement;
