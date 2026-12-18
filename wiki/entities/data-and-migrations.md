@@ -1,24 +1,26 @@
 ---
 checked:
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: e9b59631ad8008d4927c476303b8fb446fe80fcc
+  OfflineCPA/src/Domain/Entities/BookSettings.cs: f8f1bf7d62b8ef47bb5079af47f2a7b8c389cc80
+  OfflineCPA/src/Infrastructure/Data/EfBookSettingsStore.cs: a411f3430bcc6128d6816cef4acfa067294a8036
+  OfflineCPA/src/Infrastructure/Data/ImportConfigurations.cs: dcab12a9e4ec604cd77ac8fa57b7892344848e0d
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c61efb620e2001b465fc51ef21fa4160cd12dd22
-  docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
+  OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261203175831_Release2.cs: 85296f733f2be8d5070a2f733f1b1003d4c46f9f
+  OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261203190404_BackupSettings.cs: 3a72271cad1f717bc8d4c306738bb24016d79068
+  OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261218014314_BusinessName.cs: 6b2806f4739167ae26220d23e506884f2238b5bc
   OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs: eb9d9a85324ec58feec91a70cb926d375c48342b
   OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs: e9a88657b2bea914a76921239982eba4df689c19
-  OfflineCPA/src/Infrastructure/Migrations/20261127135749_CardBalanceAndDiscard.cs: f722d2f1aa50070d35441554477d14bcda624505
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 225e9f7f80cfc2f35b9735d79cc82121acbfae04
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: e9b59631ad8008d4927c476303b8fb446fe80fcc
   OfflineCPA/src/Infrastructure/Migrations/20261127054233_StatementImport.cs: b1a5dc047d31c5c85b864e2fddc5f23f3cf8d2c4
-  OfflineCPA/src/Infrastructure/Data/ImportConfigurations.cs: dcab12a9e4ec604cd77ac8fa57b7892344848e0d
+  OfflineCPA/src/Infrastructure/Migrations/20261127135749_CardBalanceAndDiscard.cs: f722d2f1aa50070d35441554477d14bcda624505
+  OfflineCPA/src/Infrastructure/Migrations/20261127185050_TaxLineIds.cs: 02788d132741c47b24d2ac28336dfd1dfb4ff246
+  OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs: c450984054e681bdd8bc27c348be7cd0d5ac91e8
   OfflineCPA/src/Infrastructure/Migrations/20261203023143_PaperTemplates.cs: 90f27f8d1d235e945f7215cc4a6d67c95d147e80
   OfflineCPA/src/Infrastructure/Migrations/20261203124912_TripsAndExpenses.cs: dc14c58c005df8fd658bc2b81872053f6b43efa9
-  OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs: c450984054e681bdd8bc27c348be7cd0d5ac91e8
   OfflineCPA/src/Infrastructure/Migrations/20261203175819_Release2.cs: 72d405f7f903a9cbd1bed424f3de7aabe4d26af8
-  OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261203175831_Release2.cs: 85296f733f2be8d5070a2f733f1b1003d4c46f9f
-  OfflineCPA/src/Infrastructure/Migrations/20261127185050_TaxLineIds.cs: 02788d132741c47b24d2ac28336dfd1dfb4ff246
-  OfflineCPA/src/Domain/Entities/BookSettings.cs: a79a2d6f09451f6ab2c32ce14b8a6c64bf29dbfd
-  OfflineCPA/src/Infrastructure/Data/EfBookSettingsStore.cs: a411f3430bcc6128d6816cef4acfa067294a8036
   OfflineCPA/src/Infrastructure/Migrations/20261203190359_BackupSettings.cs: 3b4235d2e2a4d096407ce4459992ad2d92ca5f87
-  OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261203190404_BackupSettings.cs: 3a72271cad1f717bc8d4c306738bb24016d79068
+  OfflineCPA/src/Infrastructure/Migrations/20261218014308_BusinessName.cs: 590486c8d99c27886550c2f5cb5da054ad36f888
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 225e9f7f80cfc2f35b9735d79cc82121acbfae04
+  docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   docs/ledger.md: 51282d21d02c112e038c86c4ca368e27d437e53e
 ---
 # Data and migrations
@@ -31,7 +33,7 @@ Two stores can sit behind this model. With `ConnectionStrings:DefaultConnection`
 
 ## Migrations
 
-`InitialCreate` is the migration class in `20261124120000_InitialCreate.cs` (repo: OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs#L9). `LedgerCore` drops the old line-level `JournalEntries` table and creates `LedgerAuditRecords`, `Periods`, `JournalEntries`, and `Postings` (repo: OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs#L27-L88). It then adds three triggers: postings of a non-draft entry cannot be changed or deleted, a non-draft header freezes date, memo, and period, and audit rows reject update and delete (repo: OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs#L137-L205).
+`BusinessName` adds the setup business name as one string column with an empty default, to both providers' migrations, so existing books open unchanged (repo: OfflineCPA/src/Infrastructure/Migrations/20261218014308_BusinessName.cs#L1-L29) (repo: OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261218014314_BusinessName.cs#L1-L29). `InitialCreate` is the migration class in `20261124120000_InitialCreate.cs` (repo: OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs#L9). `LedgerCore` drops the old line-level `JournalEntries` table and creates `LedgerAuditRecords`, `Periods`, `JournalEntries`, and `Postings` (repo: OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs#L27-L88). It then adds three triggers: postings of a non-draft entry cannot be changed or deleted, a non-draft header freezes date, memo, and period, and audit rows reject update and delete (repo: OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs#L137-L205).
 
 `CardBalanceAndDiscard` only adds columns: the balance meaning on a bank profile (0 is `FromAccountType`, so old profiles keep working) and the reset count and time on an import batch (repo: OfflineCPA/src/Infrastructure/Migrations/20261127135749_CardBalanceAndDiscard.cs#L12-L31).
 

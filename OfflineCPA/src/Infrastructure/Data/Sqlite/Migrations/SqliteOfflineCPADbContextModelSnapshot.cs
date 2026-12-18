@@ -85,6 +85,10 @@ namespace Infrastructure.Data.Sqlite.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("BusinessName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Chart")
                         .IsRequired()
                         .HasMaxLength(50)

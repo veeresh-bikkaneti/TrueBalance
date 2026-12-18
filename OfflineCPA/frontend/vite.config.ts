@@ -2,9 +2,21 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+import { readBuildVersion } from './scripts/version.mjs'
+import { shouldInlineAsset } from './src/shared/assets'
+
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // The Settings About tab shows this. It is the release tag the build was made from.
+  define: {
+    __APP_VERSION__: JSON.stringify(readBuildVersion()),
+  },
+  build: {
+    // A font inlined as a base64 data URL is blocked by the strict CSP (font-src 'self'),
+    // so every font ships as its own file served from this app.
+    assetsInlineLimit: (filePath: string, content: Uint8Array) => shouldInlineAsset(filePath, content.length),
+  },
   server: {
     proxy: {
       '/api': {

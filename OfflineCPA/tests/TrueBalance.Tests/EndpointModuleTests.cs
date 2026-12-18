@@ -35,6 +35,8 @@ public class EndpointModuleTests
     {
         var builder = WebApplication.CreateBuilder();
         builder.Services.AddSingleton<IChartOfAccountsSeeder>(new TwoKindSeeder());
+        // Setup now records the business name, so the route needs the one settings row.
+        builder.Services.AddSingleton<IBookSettingsStore>(new RecordingSettings());
         builder.Services.AddSingleton<IPiiMasker>(new TrueBalance.Tests.Pii.MaskingPiiMasker());
         builder.Services.AddSingleton<IReportExporter>(_ => throw new NotSupportedException());
         builder.Services.AddSingleton<ICpaPacketExporter>(_ => throw new NotSupportedException());
@@ -66,6 +68,8 @@ public class EndpointModuleTests
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         builder.Services.AddSingleton<IChartOfAccountsSeeder>(new TwoKindSeeder());
+        // Setup now records the business name, so the route needs the one settings row.
+        builder.Services.AddSingleton<IBookSettingsStore>(new RecordingSettings());
         builder.Services.AddSingleton<IPiiMasker>(new TrueBalance.Tests.Pii.MaskingPiiMasker());
         await using var app = builder.Build();
         new BookEndpoints().Map(app);
@@ -83,6 +87,20 @@ public class EndpointModuleTests
         app.DataSources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>();
 
     private sealed record ErrorBody(string Error);
+
+    private sealed class RecordingSettings : IBookSettingsStore
+    {
+        public Domain.Entities.BookSettings? Book { get; private set; }
+
+        public Task<Domain.Entities.BookSettings?> GetAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(Book);
+
+        public Task SaveAsync(Domain.Entities.BookSettings settings, CancellationToken cancellationToken = default)
+        {
+            Book = settings;
+            return Task.CompletedTask;
+        }
+    }
 
     private sealed class TwoKindSeeder : IChartOfAccountsSeeder
     {

@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -13,6 +14,10 @@ public sealed class MainForm : Form
 {
     private const double MinZoom = 0.8; // 80 percent
     private const double MaxZoom = 1.5; // 150 percent
+
+    // ShowWindow: show the window in the size and state it already has. SW_RESTORE is not
+    // used on purpose, because it would shrink a maximized window.
+    private const int SwShow = 5;
 
     private readonly NavigationGuard _guard;
     private readonly Uri _home;
@@ -46,31 +51,52 @@ public sealed class MainForm : Form
         Shown += async (_, _) => await OpenBooksAsync();
     }
 
-    /// <summary>Starts listening so a second start can bring this window forward.</summary>
-    public void AttachBringToFront(EventWaitHandle bringToFront)
+    /// <summary>
+    /// Starts listening so a second start can bring this window forward. The handle belongs
+    /// to the caller; this window only waits on it.
+    /// </summary>
+    public void AttachBringToFront(EventWaitHandle bringToFront, EventWaitHandle cameForward)
     {
+        // The listener starts before the window is shown, and BeginInvoke needs a handle,
+        // so the handle is made now rather than on the first signal.
+        _ = Handle;
+
         var listener = new Thread(() =>
         {
-            while (bringToFront.WaitOne())
+            try
             {
-                try
+                while (bringToFront.WaitOne())
                 {
-                    BeginInvoke((MethodInvoker)ComeForward);
+                    try
+                    {
+                        // The second start waits on this, so it can keep its right to hand
+                        // the foreground over until the window is actually up.
+                        BeginInvoke((MethodInvoker)(() =>
+                        {
+                            ComeForward();
+                            cameForward.Set();
+                        }));
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        return; // the window is gone
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        return; // the window is closing
+                    }
                 }
-                catch (ObjectDisposedException)
-                {
-                    return; // the window is gone
-                }
-                catch (InvalidOperationException)
-                {
-                    return; // the window is closing
-                }
+            }
+            catch (ObjectDisposedException)
+            {
+                return; // the handle went away with the app
             }
         });
         listener.IsBackground = true;
         listener.Start();
     }
 
+    /// <summary>Restores and raises the window, the way a click on its taskbar button does.</summary>
     internal void ComeForward()
     {
         if (WindowState == FormWindowState.Minimized)
@@ -78,9 +104,24 @@ public sealed class MainForm : Form
             WindowState = FormWindowState.Normal;
         }
 
+        Show();
+        ShowWindow(Handle, SwShow);
         BringToFront();
         Activate();
+
+        // Activate works inside this process only; Windows needs the explicit call to lift
+        // the window over whatever app the person is looking at.
+        SetForegroundWindow(Handle);
     }
+
+    // DllImport, not LibraryImport: this project does not compile unsafe code.
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ShowWindow(IntPtr window, int command);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(IntPtr window);
 
     private void LoadIcon()
     {

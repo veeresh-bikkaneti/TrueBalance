@@ -8,7 +8,7 @@ checked:
   OfflineCPA/src/Backend/Backend.csproj: 9f226b909dc2abd86fc156988ec0f401c9737257
   OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs: 64ea0d433d717f99fda6bfc21be80e8cb85dd809
   OfflineCPA/src/Backend/Endpoints/EndpointModuleRegistration.cs: 09be4350fefe20e05976b9d3535c01b3978e9306
-  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 1b52f1a55cbe3490415cc8019973ae2b4cd74584
+  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: af2c6ececd2812c2080ab80416a92ca61156b9ca
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 693d43ca41e8efd659c5651bf0f54e64d706fffb
   OfflineCPA/src/Infrastructure/Reporting/ReportFileExporter.cs: 3291554599adb1ed5e74f5f4ab82d6a87d02f14c
   OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 2d2c75aa591dc109bda4e7f47f370f7bc4321bca

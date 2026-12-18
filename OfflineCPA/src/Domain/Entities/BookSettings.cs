@@ -9,6 +9,9 @@ public class BookSettings
     public string Chart { get; set; } = string.Empty;
     public int TaxYear { get; set; }
 
+    /// <summary>The name the owner typed at setup. Empty when they left it out; shown back on the books summary.</summary>
+    public string BusinessName { get; set; } = string.Empty;
+
     /// <summary>"cash" or "accrual". A recordkeeping label stated on reports and the CPA packet; it does not change any number.</summary>
     public string AccountingBasis { get; set; } = "cash";
 

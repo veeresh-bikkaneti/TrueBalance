@@ -7,7 +7,7 @@ import { VaultScreen } from './VaultScreen';
 export const route: Route = {
   path: '/vault',
   label: 'Lock and privacy',
-  order: 200,
+  order: 120,
   section: 'setup',
   icon: LockIcon,
   lockScreen: true,

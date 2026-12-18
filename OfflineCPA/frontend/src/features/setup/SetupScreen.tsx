@@ -20,6 +20,8 @@ export interface CurrentBooks {
   taxYear: number;
   /** The tax-form map name, or null when the chart has none. */
   taxFormMap: string | null;
+  /** The name typed at setup. Empty when it was left out. */
+  businessName?: string;
 }
 
 export interface BookSettings {
@@ -72,6 +74,8 @@ function BooksSummary({ routes, kinds, current }: { routes: readonly Route[]; ki
       <h2 id="setup-heading">Your books are set up</h2>
       <p>These stay fixed once entries are posted. To start over, make new books.</p>
       <dl>
+        <dt>Business name</dt>
+        <dd>{current.businessName ? current.businessName : 'Not set'}</dd>
         <dt>Books for</dt>
         <dd>{forLabel}</dd>
         <dt>Chart of accounts</dt>
@@ -93,6 +97,7 @@ function SetupForm({ routes, kinds, onSetUp }: { routes: readonly Route[]; kinds
   const years = selected?.taxYears ?? [];
   // The latest year is the default, matching what the server picks with no year.
   const [year, setYear] = useState<number | undefined>(years[years.length - 1]);
+  const [businessName, setBusinessName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -107,7 +112,9 @@ function SetupForm({ routes, kinds, onSetUp }: { routes: readonly Route[]; kinds
     setError(null);
     setSaving(true);
     try {
-      await api('/books/setup', { method: 'POST', body: year === undefined ? { kind } : { kind, taxYear: year } });
+      const name = businessName.trim();
+      const body = year === undefined ? { kind, businessName: name } : { kind, taxYear: year, businessName: name };
+      await api('/books/setup', { method: 'POST', body });
       onSetUp(await api<BookSettings>('/books/settings'));
     } catch (failure) {
       setError(errorText(failure));
@@ -140,6 +147,23 @@ function SetupForm({ routes, kinds, onSetUp }: { routes: readonly Route[]; kinds
           </label>
         ))}
       </fieldset>
+
+      <div className="setup-field">
+        <label htmlFor="books-name">Business name</label>
+        <input
+          id="books-name"
+          type="text"
+          autoComplete="off"
+          maxLength={120}
+          placeholder="Your business name"
+          value={businessName}
+          aria-describedby="books-name-hint"
+          onChange={(event) => setBusinessName(event.target.value)}
+        />
+        <p id="books-name-hint" className="setup-hint">
+          Optional. Your books summary shows it back to you, and it stays on this PC.
+        </p>
+      </div>
 
       {years.length > 0 ? (
         <div className="setup-field">

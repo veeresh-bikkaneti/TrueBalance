@@ -1,22 +1,24 @@
 ---
 checked:
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 2f2dedae5149f3e44792a094fe5dc88ff0b6c9d6
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: acd2201f83d28b0e07e852532562c7aae7b87bea
+  OfflineCPA/frontend/src/features/papers/api.ts: b201e11a6aa1bdd9f28d4c12cb60de6ff09c2b8e
+  OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
+  OfflineCPA/src/Application/Papers/MapGuesser.cs: 4b0da720b8ba0d2494f760fabe9a2c938cc3c932
   OfflineCPA/src/Application/Papers/Model/PaperModel.cs: 12df1a9279fb440fc5417106a9049bb8c50de206
-  OfflineCPA/src/Application/Papers/Ports/IPaperReader.cs: 61e3897ab9d8cbe88939906ba30fb0e17d4e9668
-  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: ffbc93116d1e5256279fe3b19d1056ea6b2a7270
   OfflineCPA/src/Application/Papers/PaperUseCases.cs: b96a6c801b5a7c17e71a98fc89a445cf8ad4bc85
   OfflineCPA/src/Application/Papers/PapersFingerprint.cs: d01a6844498056be253b31acd2627138bd9aa9bd
-  OfflineCPA/src/Application/Papers/MapGuesser.cs: 4b0da720b8ba0d2494f760fabe9a2c938cc3c932
-  OfflineCPA/src/Domain/Entities/PaperTemplate.cs: 660357cff25bf64cf3d6e8b109774ef97706c0a0
-  OfflineCPA/src/Domain/Entities/PaperRecord.cs: b89512c30340c712877510edeefc641eb45b31b3
-  OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
-  OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: eeef6674485033a8311fd0f18f460b4b51c898f4
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 7a48f6ef658d8e33817dfeeae8b1ad78b32b81d3
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 19874a17c8fac916da4314a107fca9e8c3a20447
+  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: ffbc93116d1e5256279fe3b19d1056ea6b2a7270
+  OfflineCPA/src/Application/Papers/Ports/IPaperReader.cs: 61e3897ab9d8cbe88939906ba30fb0e17d4e9668
   OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs: 1e66c04c6264b7d64f259dc8aba501b569ca0349
   OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: 8db701c70665c8355d6d57d15630f360699719fa
-  OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
+  OfflineCPA/src/Domain/Entities/PaperRecord.cs: b89512c30340c712877510edeefc641eb45b31b3
+  OfflineCPA/src/Domain/Entities/PaperTemplate.cs: 660357cff25bf64cf3d6e8b109774ef97706c0a0
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 19874a17c8fac916da4314a107fca9e8c3a20447
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 7a48f6ef658d8e33817dfeeae8b1ad78b32b81d3
+  OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
+  OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: eeef6674485033a8311fd0f18f460b4b51c898f4
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: f61f86dd3bc43321f6f81de460803f3d0bcf661e
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 4b6f80f79496205dc44e505129a5676086f68a6e
 ---
 
 # Paper inbox
@@ -61,4 +63,4 @@ New formats go in a new reader plus one `ReaderStatementImporter` registration; 
 
 ## Readable stages
 
-Every stage of the bar carries its name as text, so the bar is not colour alone, and the amount layout picker shows words while the stored code name sent to the API is unchanged (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L293-L303).
+The screen never trusts a list to be on the payload: `normalisePreview` and `normaliseReview` fill every list at the API boundary, so a preview with no suggestions or no table still draws instead of throwing during render (repo: OfflineCPA/frontend/src/features/papers/api.ts#L1-L140) (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L108-L120). A test opens every card in the inbox, and again with a list left out (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx#L1-L60). Every stage of the bar carries its name as text, so the bar is not colour alone, and the amount layout picker shows words while the stored code name sent to the API is unchanged (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L293-L303).

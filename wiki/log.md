@@ -43,3 +43,6 @@ Parse recent entries with: `grep "^## \[" wiki/log.md | tail -5`
 
 ## [2026-12-17] update | S2 and S4 finished (expense splits, payroll, dark mode, steps)
 - Expense splits post one entry with a debit per category through the ledger namespace; payroll records keep gross to net with tests and a mockup; theme text reaches 4.5:1 with a contrast test; axe runs in the frontend job; Escape, step counts, year pickers and screen labels fixed.
+
+## [2026-12-18] analysis | W1 Windows-check blockers closed
+- Setup now ends on the passphrase and recovery-code step, with the business name the approved mockup draws and the guard letting the lock route stay reachable; the paper inbox hands the screen total lists and an app-level error boundary keeps one screen's error inside that screen; the build ships every font as a file so the strict CSP allows it; a second launch brings the open window forward; and the version comes from the release tag. Pages touched: [[frontend-shell]], [[paper-inbox]], [[charts-of-accounts]], [[data-and-migrations]], [[windows-app]], [[overview]].
