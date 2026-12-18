@@ -95,6 +95,24 @@ const preview = {
   ],
 };
 
+const layoutPaper = {
+  ...paperRow,
+  id: 'p2',
+  fileName: 'layout.csv',
+  identify: 'done',
+  layout: 'needsYou',
+  ready: 'notReached',
+};
+
+const readyPaper = {
+  ...paperRow,
+  id: 'p3',
+  fileName: 'ready.csv',
+  identify: 'done',
+  layout: 'done',
+  ready: 'needsYou',
+};
+
 const review = {
   templateName: 'My bank',
   matchedTemplate: false,
@@ -264,6 +282,72 @@ describe('PapersScreen', () => {
     const bar = await screen.findByLabelText('Stages');
     const segments = Array.from(bar.querySelectorAll('.seg'));
     expect(segments.map((seg) => seg.textContent)).toEqual(['Read', 'Mask', 'Identify', 'Layout', 'Ready']);
+  });
+
+  it('opens every paper in the inbox, and each card draws its own step', async () => {
+    // Each card is served a payload with one list left out, because the wire can do that.
+    // Every card must still draw its own step rather than blank the window.
+    const cards = [
+      {
+        paper: paperRow,
+        preview: { lines: preview.lines, tables: preview.tables, warnings: preview.warnings },
+        step: 'What is it?',
+      },
+      {
+        paper: layoutPaper,
+        preview: { lines: preview.lines, warnings: preview.warnings, suggestions: preview.suggestions },
+        step: 'Save template and read',
+      },
+      {
+        paper: readyPaper,
+        preview,
+        review: { ...review, checks: undefined },
+        step: 'Add 3 entries to the ledger',
+      },
+    ];
+    for (const card of cards) {
+      // The inbox holds all three papers; each pass opens one of them.
+      install((call) => {
+        if (call.url === '/api/papers') return json([paperRow, layoutPaper, readyPaper]);
+        if (call.url.startsWith(`/api/papers/${card.paper.id}/preview`)) return json(card.preview);
+        if (card.review && call.url === `/api/papers/${card.paper.id}/review`) return json(card.review);
+        if (call.url === '/api/ledger/balances') return json([{ accountId: 'a1', code: '1000', name: 'Checking' }]);
+        return json({ error: 'unexpected' }, 500);
+      });
+      const view = render(<PapersScreen />);
+      fireEvent.click(await screen.findByText(card.paper.fileName));
+      expect(await screen.findByText(card.step)).toBeTruthy();
+      expect(view.container.textContent).not.toBe('');
+      view.unmount();
+    }
+  });
+
+  it('draws the kind step when the preview leaves suggestions out', async () => {
+    // A payload without the key at all: the screen must not try to read it.
+    const noSuggestions = { lines: preview.lines, tables: preview.tables, warnings: preview.warnings };
+    install((call) => {
+      if (call.url === '/api/papers') return json([paperRow]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(noSuggestions);
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+    expect(await screen.findByText('What is it?')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Confirm: this kind' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('draws the layout step when the preview leaves tables out', async () => {
+    const noTables = { lines: preview.lines, warnings: preview.warnings, suggestions: preview.suggestions };
+    install((call) => {
+      if (call.url === '/api/papers') return json([layoutPaper]);
+      if (call.url.startsWith('/api/papers/p2/preview')) return json(noTables);
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('layout.csv'));
+    expect(await screen.findByRole('button', { name: 'Save template and read' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('shows the amount layout in words, never as the stored code name', async () => {

@@ -1,21 +1,23 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Security/LaunchPage.cs: 6fa27a0f8a10eedb62c148690f1a5d44442a6732
-  OfflineCPA/frontend/src/shared/api.ts: eee7f548a1d46fee90d6b0613dc12d78cb8f863c
-  OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs: 69a9a580a08baf7aec2591a4022c2edc420f1c46
-  docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
-  OfflineCPA/src/Desktop/Core/AppArgs.cs: 4a9e760f08cc09f4f4baff6e684d015158ad4113
-  OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
-  docs/trust.md: 58f85d439132e90aa30e44019aefed905b98e45f
-  OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
-  OfflineCPA/src/Desktop/SelfTestRunner.cs: 86acdc371fdc7ff4f7f5285b94352f3d50dd02aa
-  OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: a108251ef27a672e8d1a37b240027dcd3a884d8b
-  OfflineCPA/src/Desktop/AppHost.cs: 43830c8213b9bec06df240e7dee025ede8798d34
+  .agent/scripts/check_release_workflow.py: 86333003ae9ef87f908ff06ada9a37529e338e8b
   .github/workflows/ci.yml: 777dce4f9e63a2ef846d2fcf59fcd7b6168ba2a6
-  .github/workflows/release.yml: c2f3ac250b9d4cc0b8ccc6b2d916eb90c5261505
+  .github/workflows/release.yml: 08319e6fe87b64fb4bf18cc313c4710e95d7ddf3
+  OfflineCPA/frontend/scripts/version.mjs: aa46f017be9806903d984e2a5db6e6852cb84740
+  OfflineCPA/frontend/src/shared/api.ts: eee7f548a1d46fee90d6b0613dc12d78cb8f863c
+  OfflineCPA/frontend/src/shared/version.ts: 8c85672e16473ac28ca501d171a4a8b0f4231c55
+  OfflineCPA/src/Backend/Security/LaunchPage.cs: 6fa27a0f8a10eedb62c148690f1a5d44442a6732
   OfflineCPA/src/Backend/Security/LaunchToken.cs: 4b321fb3e9fca2c1104820546941ed8d470b128e
+  OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs: 69a9a580a08baf7aec2591a4022c2edc420f1c46
+  OfflineCPA/src/Desktop/AppHost.cs: 43830c8213b9bec06df240e7dee025ede8798d34
+  OfflineCPA/src/Desktop/Core/AppArgs.cs: 4a9e760f08cc09f4f4baff6e684d015158ad4113
+  OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: a108251ef27a672e8d1a37b240027dcd3a884d8b
   OfflineCPA/src/Desktop/Desktop.csproj: a920a82efc5f0f4979c74375f61652c1913d0087
-  .agent/scripts/check_release_workflow.py: fc4f3ca0531cf42719a7636a34f44fa965bfc45d
+  OfflineCPA/src/Desktop/SelfTestRunner.cs: 86acdc371fdc7ff4f7f5285b94352f3d50dd02aa
+  OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
+  OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
+  docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
+  docs/trust.md: 58f85d439132e90aa30e44019aefed905b98e45f
 ---
 # Windows app
 
@@ -47,7 +49,7 @@ WebView2's user data folder lives under the data folder. Dev tools, the default 
 
 CI runs the whole backend suite (the Windows-only tests, such as the DPAPI and named-event ones, run only in this job), builds the frontend, restores from the lock files in locked mode, publishes with `dotnet publish OfflineCPA/src/Desktop -c Release --no-restore` (`Desktop.csproj` itself fixes win-x64, self-contained and single-file, so the locked restore and the publish see the same packages) (repo: OfflineCPA/src/Desktop/Desktop.csproj#L1-L30), runs the self-test, signs only when a signing secret is configured (the job summary says "unsigned" otherwise), and uploads `TrueBalance.exe` as an artifact kept 14 days. The job summary prints the exe's SHA-256 after signing, so it matches the uploaded file; the plain-words version for readers is (repo: docs/trust.md#L79-L89). [Inferred] The job lives in `.github/workflows/ci.yml`.
 
-A tag that matches `v*` (for example `v1.2.3`) is the only trigger for a second workflow (repo: .github/workflows/release.yml#L7-L10). That job reads the version field from `OfflineCPA/frontend/package.json` and does not write the number into the workflow (repo: .github/workflows/release.yml#L31-L39). Before the build it checks that the tag is `v` plus that version and that `CHANGELOG.md` has a non-empty section for it, and it fails if not (repo: .github/workflows/release.yml#L40-L62). It publishes the Windows exe, zips that exe, and writes a SHA-256 file for the exe and for the zip and one `SHA256SUMS` file that covers both (repo: .github/workflows/release.yml#L106-L119). It uploads the exe, the zip and the three hash files as an artifact (repo: .github/workflows/release.yml#L120-L129), then creates a draft GitHub release with the exe, the zip and `SHA256SUMS` attached and the changelog section as its notes (repo: .github/workflows/release.yml#L130-L136). Only that job has `contents: write`; the workflow default stays read-only (repo: .github/workflows/release.yml#L12-L13, #L19-L20). It does not push a commit and it does not publish the release or send it to a store. The text check fails when the tag filter, the checksum step, the `SHA256SUMS` file, the draft step, the changelog check, the copy-the-exe-alone step, an unpinned action, or a `dotnet restore` that is not locked is missing (repo: .agent/scripts/check_release_workflow.py#L62-L89).
+A tag that matches `v*` (for example `v1.2.3`) is the only trigger for a second workflow (repo: .github/workflows/release.yml#L7-L10). That job takes the version from the tag it ran for and writes no number of its own: a non-`vMAJOR.MINOR.PATCH` tag is refused by name, and `CHANGELOG.md` must have a non-empty section for it (repo: .github/workflows/release.yml#L31-L62). The build passes the tag through `TB_APP_VERSION`, the screens carry it as `__APP_VERSION__`, and Settings About reads it, so a `v1.0.0` tag gives 1.0.0 and a build from anywhere else says so instead of borrowing a release number (repo: OfflineCPA/frontend/scripts/version.mjs#L1-L49) (repo: OfflineCPA/frontend/src/shared/version.ts#L1-L8). It publishes the Windows exe, zips that exe, and writes a SHA-256 file for the exe and for the zip and one `SHA256SUMS` file that covers both (repo: .github/workflows/release.yml#L106-L119). It uploads the exe, the zip and the three hash files as an artifact (repo: .github/workflows/release.yml#L120-L129), then creates a draft GitHub release with the exe, the zip and `SHA256SUMS` attached and the changelog section as its notes (repo: .github/workflows/release.yml#L130-L136). Only that job has `contents: write`; the workflow default stays read-only (repo: .github/workflows/release.yml#L12-L13, #L19-L20). It does not push a commit and it does not publish the release or send it to a store. The text check fails when the tag filter, the checksum step, the `SHA256SUMS` file, the draft step, the changelog check, the copy-the-exe-alone step, an unpinned action, or a `dotnet restore` that is not locked is missing (repo: .agent/scripts/check_release_workflow.py#L62-L89).
 
 ## Change it safely
 

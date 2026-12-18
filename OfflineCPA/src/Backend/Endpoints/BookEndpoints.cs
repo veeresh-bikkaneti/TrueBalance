@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Backend.Endpoints;
 
-public sealed record SetupBooksRequest(string Kind, int? TaxYear = null);
+public sealed record SetupBooksRequest(string Kind, int? TaxYear = null, string? BusinessName = null);
 
 public sealed record BasisRequest(string? Basis);
 
@@ -37,7 +37,7 @@ public sealed class BookEndpoints : IEndpointModule
             .WithName("SetAccountingBasis")
             .WithOpenApi();
 
-        app.MapPost("/api/books/setup", async (SetupBooksRequest request, HttpContext http, IChartOfAccountsSeeder seeder, IPiiMasker masker) =>
+        app.MapPost("/api/books/setup", async (SetupBooksRequest request, HttpContext http, IChartOfAccountsSeeder seeder, IBookSettingsStore store, IPiiMasker masker, CancellationToken ct) =>
         {
             // While an interrupted restore's roll back has not finished, creating new books is refused.
             var backupPaths = http.RequestServices.GetService<Application.Backups.IBackupPaths>();
@@ -52,9 +52,23 @@ public sealed class BookEndpoints : IEndpointModule
                 return Results.BadRequest(new { error = masker.Mask($"Unknown books kind '{request.Kind}'. Supported kinds: {string.Join(", ", seeder.SupportedKinds)}.") });
             }
 
+            // The name is the owner's own words, so a refusal never repeats it back.
+            var businessName = (request.BusinessName ?? string.Empty).Trim();
+            if (businessName.Length > MaxBusinessNameLength)
+            {
+                return Results.BadRequest(new { error = $"Keep the business name to {MaxBusinessNameLength} characters or fewer." });
+            }
+
             try
             {
                 var added = await seeder.SeedAsync(request.Kind, request.TaxYear);
+                var book = await store.GetAsync(ct);
+                if (book is not null && !string.Equals(book.BusinessName, businessName, StringComparison.Ordinal))
+                {
+                    book.BusinessName = businessName;
+                    await store.SaveAsync(book, ct);
+                }
+
                 return Results.Ok(new { kind = request.Kind.Trim().ToLowerInvariant(), accountsAdded = added });
             }
             catch (ArgumentException ex)
@@ -65,4 +79,7 @@ public sealed class BookEndpoints : IEndpointModule
         .WithName("SetupBooks")
         .WithOpenApi();
     }
+
+    /// <summary>Long enough for a real trading name, short enough to stay in a title or a report header.</summary>
+    public const int MaxBusinessNameLength = 120;
 }

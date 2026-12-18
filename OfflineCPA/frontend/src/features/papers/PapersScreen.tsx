@@ -198,7 +198,16 @@ export function PapersScreen() {
     }
   };
 
-  const suggestion: Suggestion | undefined = preview?.suggestions.find((s) => s.kindId === kind);
+  // The API module hands these over with every list a real array; the locals make each
+  // render site total, so a list the wire left out can only empty a panel.
+  const lines = preview?.lines ?? [];
+  const suggestions = preview?.suggestions ?? [];
+  const tables = preview?.tables ?? [];
+  const records = review?.records ?? [];
+  const checks = review?.checks ?? [];
+  const rowNotes = review?.rowNotes ?? [];
+
+  const suggestion: Suggestion | undefined = suggestions.find((s) => s.kindId === kind);
   const visible = papers.filter((p) => filter === 'all' || p.status === filter);
   const counts = {
     ready: papers.filter((p) => p.status === 'Ready').length,
@@ -206,7 +215,7 @@ export function PapersScreen() {
     cant: papers.filter((p) => p.status === "Can't read").length,
   };
 
-  const table = preview?.tables[0];
+  const table = tables[0];
   const sampleRow = table?.rows[1] ?? [];
 
   return (
@@ -327,7 +336,7 @@ export function PapersScreen() {
           <h2>What is it?</h2>
           <div className="kind-cols">
             <div className="preview-pane">
-              {preview.lines.map((l) => (
+              {lines.map((l) => (
                 <p key={`${l.page}:${l.line}`} className="mono pline">
                   {l.text}
                 </p>
@@ -359,7 +368,7 @@ export function PapersScreen() {
               aria-label="Kind of paper"
               onKeyDown={(e) => {
                 const n = Number(e.key);
-                const s = preview.suggestions[n - 1];
+                const s = suggestions[n - 1];
                 if (s && s.enabled) setKindState(s.kindId);
               }}
             >
@@ -374,7 +383,7 @@ export function PapersScreen() {
                   </ul>
                 </div>
               )}
-              {preview.suggestions.map((s, i) => (
+              {suggestions.map((s, i) => (
                 <button
                   key={s.kindId}
                   type="button"
@@ -410,7 +419,7 @@ export function PapersScreen() {
         </div>
       )}
 
-      {step === 'layout' && preview && suggestion && table && (
+      {step === 'layout' && preview && suggestion && (
         <div className="layout-step">
           <p className="banner accent">
             {review?.matchedTemplate
@@ -419,49 +428,51 @@ export function PapersScreen() {
           </p>
           <div className="layout-cols">
             <div className="preview-pane sheet">
-              {preview.lines.map((l) => (
+              {lines.map((l) => (
                 <p key={`${l.page}:${l.line}`} className="mono pline">
                   {l.text}
                 </p>
               ))}
-              <table className="preview-table">
-                <thead>
-                  <tr>
-                    {table.headers.map((h, i) => (
-                      <th
-                        key={i}
-                        className={activeField && map[activeField]?.column === i ? 'lit-head' : ''}
-                        style={
-                          (activeField && map[activeField]?.column === i
-                            ? { '--fcol': `var(--f${(i % 7) + 1})` }
-                            : undefined) as React.CSSProperties | undefined
-                        }
-                      >
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {table.rows.slice(0, 12).map((row, ri) => (
-                    <tr key={ri}>
-                      {row.map((c) => (
-                        <td
-                          key={c.column}
-                          className={activeField && map[activeField]?.column === c.column ? 'lit' : ''}
+              {table && (
+                <table className="preview-table">
+                  <thead>
+                    <tr>
+                      {table.headers.map((h, i) => (
+                        <th
+                          key={i}
+                          className={activeField && map[activeField]?.column === i ? 'lit-head' : ''}
                           style={
-                            (activeField && map[activeField]?.column === c.column
-                              ? { '--fcol': `var(--f${(c.column % 7) + 1})` }
+                            (activeField && map[activeField]?.column === i
+                              ? { '--fcol': `var(--f${(i % 7) + 1})` }
                               : undefined) as React.CSSProperties | undefined
                           }
                         >
-                          {c.text}
-                        </td>
+                          {h}
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {table.rows.slice(0, 12).map((row, ri) => (
+                      <tr key={ri}>
+                        {row.map((c) => (
+                          <td
+                            key={c.column}
+                            className={activeField && map[activeField]?.column === c.column ? 'lit' : ''}
+                            style={
+                              (activeField && map[activeField]?.column === c.column
+                                ? { '--fcol': `var(--f${(c.column % 7) + 1})` }
+                                : undefined) as React.CSSProperties | undefined
+                            }
+                          >
+                            {c.text}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </div>
             <div className="field-list">
               {suggestion.fields.map((f, fi) => (
@@ -491,7 +502,7 @@ export function PapersScreen() {
                       }
                     >
                       <option value="">Not on this paper</option>
-                      {table.headers.map((h, i) => (
+                      {(table?.headers ?? []).map((h, i) => (
                         <option key={i} value={i}>
                           {i}: {h}
                         </option>
@@ -546,7 +557,7 @@ export function PapersScreen() {
       {step === 'review' && review && (
         <div className="review-step">
           <div className="check-cards">
-            {review.checks.map((c) => (
+            {checks.map((c) => (
               <div key={c.title} className={c.status === 'Passed' ? 'check-card' : 'check-card warn'}>
                 <strong>{c.title}</strong>
                 <span className={`status-pill ${c.status === 'Passed' ? 'ok' : 'warn'}`}>{c.status}</span>
@@ -557,7 +568,7 @@ export function PapersScreen() {
           {(() => {
             // One column per field of the confirmed kind, in the kind's field order.
             const fields = suggestion?.fields ?? [];
-            const columns = fields.length > 0 ? fields.map((f) => f.name) : Object.keys(review.records[0]?.values ?? {});
+            const columns = fields.length > 0 ? fields.map((f) => f.name) : Object.keys(records[0]?.values ?? {});
             return (
               <table className="data-grid">
                 <thead>
@@ -568,12 +579,12 @@ export function PapersScreen() {
                   </tr>
                 </thead>
                 <tbody>
-                  {review.records.map((r, i) => (
+                  {records.map((r, i) => (
                     <tr key={i}>
                       {columns.map((c, ci) => (
                         <td key={c} className="mono">
-                          {ci === 0 && review.rowNotes?.[i] && (
-                            <span className="status-pill warn">{review.rowNotes[i]}</span>
+                          {ci === 0 && rowNotes[i] && (
+                            <span className="status-pill warn">{rowNotes[i]}</span>
                           )}
                           {c === 'purpose' && kind === 'trip-log' ? (
                             <span className="choice-row">
@@ -610,7 +621,7 @@ export function PapersScreen() {
                     <tr className="total-row">
                       <td colSpan={columns.indexOf('amount')}>Total</td>
                       <td className="mono">
-                        {review.records
+                        {records
                           .reduce((sum, r) => sum + Number(r.values.amount ?? 0), 0)
                           .toFixed(2)}
                       </td>

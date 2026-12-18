@@ -10,6 +10,12 @@ public sealed class SingleInstanceGate : IDisposable
     public const string MutexName = @"Local\TrueBalance.App.SingleInstance";
     public const string BringToFrontEventName = @"Local\TrueBalance.App.BringToFront";
 
+    // The running instance opens the event before its slow startup, but the very first
+    // moment of a launch can still be too early, so the asking side keeps trying for a
+    // short while and then gives up quietly.
+    private const int SignalWindowMilliseconds = 3000;
+    private const int SignalRetryMilliseconds = 100;
+
     private readonly string _mutexName;
     private readonly string _bringToFrontEventName;
     private Mutex? _mutex;
@@ -42,20 +48,45 @@ public sealed class SingleInstanceGate : IDisposable
         }
     }
 
-    /// <summary>Asks the running window to come forward. Safe to call when nothing listens.</summary>
+    /// <summary>
+    /// Asks the running window to come forward. It retries for a short while, so a launch
+    /// that lands while the other instance is still starting is not lost. Safe to call when
+    /// nothing ever listens.
+    /// </summary>
     public void SignalExisting()
+    {
+        var giveUpAt = Environment.TickCount64 + SignalWindowMilliseconds;
+        while (true)
+        {
+            if (TrySignal())
+            {
+                return;
+            }
+
+            if (Environment.TickCount64 >= giveUpAt)
+            {
+                return; // nothing picked it up; there is no window to raise
+            }
+
+            Thread.Sleep(SignalRetryMilliseconds);
+        }
+    }
+
+    /// <summary>True when the running instance took the signal.</summary>
+    private bool TrySignal()
     {
         try
         {
             using var bringToFront = EventWaitHandle.OpenExisting(_bringToFrontEventName);
             bringToFront.Set();
+            return true;
         }
         catch (Exception ex) when (
             ex is WaitHandleCannotBeOpenedException
                 or IOException
                 or UnauthorizedAccessException)
         {
-            // No window is listening (for example it is still starting); nothing to do.
+            return false; // no window is listening yet (it is still starting)
         }
     }
 

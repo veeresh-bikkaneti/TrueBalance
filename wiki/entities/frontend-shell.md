@@ -1,35 +1,41 @@
 ---
 checked:
-  OfflineCPA/frontend/src/main.tsx: 3d7150da80e43e3650342aa4758fa8b74e95d6d6
-  OfflineCPA/frontend/src/features/home/Home.tsx: cbcb39aaf351a88743f9a877d5cc993a43b0d8c8
-  OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
   AGENTS.md: 563d6ae8364a4c13f5b2eedc3540e00847dd4c25
-  OfflineCPA/frontend/src/shared/route.ts: ba48b9129749341940f4626605722e3f5012d1a8
-  OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
-  OfflineCPA/frontend/src/features/setup/route.tsx: 983b396b7c5cd9b6ef83ea77cd17623a23b2cc4b
-  OfflineCPA/frontend/src/shell/Shell.tsx: 7e8eba9c3d5b2eacbf414643d566b2b339da2638
-  OfflineCPA/frontend/src/shell/useHashPath.ts: 10cd8757d2da966c2282cc5f5398ee38a244e586
-  OfflineCPA/frontend/src/shared/api.ts: eee7f548a1d46fee90d6b0613dc12d78cb8f863c
-  OfflineCPA/frontend/vite.config.ts: 951e75222113e0d31523c078e517ead190074877
   OfflineCPA/frontend/.eslintrc.cjs: ce2ca463a55b5470104563a55db8ef1b3e1fa13e
   OfflineCPA/frontend/package.json: fbf0aac92fc860b168c9c4cc0c99df0f7e904b01
-  OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
-  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 693d43ca41e8efd659c5651bf0f54e64d706fffb
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 64601a9b74058f0cd8fbc77d463b429ceae39daf
-  OfflineCPA/frontend/src/features/ledger/route.tsx: b02d08dcd6385f335f8de74d6830374af05f5038
-  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 78d81fcf43c9bfbf3b9a397d28c9d6b744dec43a
-  docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
-  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 553a527da14b731b547fff88b898cb414a469f1b
-  OfflineCPA/src/Application/Reports/BuildReport.cs: aab0c939e788d61222a0b7d2bd10ba79b44850f2
-  OfflineCPA/frontend/src/shared/steps.ts: 625ec246e816334b4dd2ec1d50d0621f41ef8f1a
-  OfflineCPA/frontend/src/shared/StepEyebrow.tsx: 33bbf074def5468bc8892eb9a9b9291eb405e921
+  OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 5ad27a833b14acadce794a22d288d012919bc228
+  OfflineCPA/frontend/src/features/home/Home.tsx: cbcb39aaf351a88743f9a877d5cc993a43b0d8c8
+  OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 78d81fcf43c9bfbf3b9a397d28c9d6b744dec43a
+  OfflineCPA/frontend/src/features/ledger/route.tsx: b02d08dcd6385f335f8de74d6830374af05f5038
+  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 553a527da14b731b547fff88b898cb414a469f1b
+  OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
+  OfflineCPA/frontend/src/features/setup/SetupScreen.tsx: 785fe0780d32cb57a761b873c3495682f7c109ef
+  OfflineCPA/frontend/src/features/setup/route.tsx: 983b396b7c5cd9b6ef83ea77cd17623a23b2cc4b
+  OfflineCPA/frontend/src/features/vault/route.tsx: f605972044707e2e13156a801043b2bd2a9c6394
+  OfflineCPA/frontend/src/main.tsx: 22500dd20253d76885167fa8fed46b45e2db7770
+  OfflineCPA/frontend/src/setup-walkthrough.test.tsx: a8bc456fab2cb4c239b2aff7d8d88918fa0ec3ba
+  OfflineCPA/frontend/src/shared/StepEyebrow.tsx: 33bbf074def5468bc8892eb9a9b9291eb405e921
+  OfflineCPA/frontend/src/shared/api.ts: eee7f548a1d46fee90d6b0613dc12d78cb8f863c
+  OfflineCPA/frontend/src/shared/assets.ts: a94a45eac44167b3219c71a1fad38229085c51ea
   OfflineCPA/frontend/src/shared/contrast.test.ts: 643b09b336b5d80a65fcce9802abb7478a4b0a16
+  OfflineCPA/frontend/src/shared/route.ts: ba48b9129749341940f4626605722e3f5012d1a8
+  OfflineCPA/frontend/src/shared/steps.ts: 625ec246e816334b4dd2ec1d50d0621f41ef8f1a
   OfflineCPA/frontend/src/shared/theme.css: 05a44db4d2ee1f3a87f7cec1ff0f063daa58e124
+  OfflineCPA/frontend/src/shell/ErrorBoundary.tsx: abe7776773a438be43c33f09a264e0d372fed7ec
+  OfflineCPA/frontend/src/shell/Shell.tsx: 3511e054bd8653fbdff6737f549c4bf0a5dd494b
+  OfflineCPA/frontend/src/shell/useHashPath.ts: 10cd8757d2da966c2282cc5f5398ee38a244e586
+  OfflineCPA/frontend/vite.config.ts: 52eac5977b1a4fea6c882acf796094afa12a0111
+  OfflineCPA/src/Application/Reports/BuildReport.cs: aab0c939e788d61222a0b7d2bd10ba79b44850f2
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 64601a9b74058f0cd8fbc77d463b429ceae39daf
+  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 693d43ca41e8efd659c5651bf0f54e64d706fffb
+  OfflineCPA/src/Backend/Security/SecurityHeadersMiddleware.cs: ecb0ca04ab03af661475d5a3deda00575c6fef45
+  docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
 ---
 # Frontend shell
 
-The app is a small shell with a place for every screen. `main.tsx` mounts `App` (repo: OfflineCPA/frontend/src/main.tsx#L1-L10). Home shows the backup reminders, a first-run list until opening balances and a statement are in, counts of what is waiting (statement lines, including a line whose other side is booked but not matched yet; expenses, including a ready one with no "came out of" account; papers), and links to six screens (repo: OfflineCPA/frontend/src/features/home/Home.tsx#L1-L60). `App` collects the screens and hands them to `Shell` (repo: OfflineCPA/frontend/src/App.tsx#L1-L10). The shell draws the six-step path, a header and one sheet. Home has no step, so it stays off the path. Step 1, set up books, is the setup screen. Steps 3 and 4 share one feature folder, so that folder exports `routes` and `App` reads the list.
+The app is a small shell with a place for every screen. `main.tsx` mounts `App` inside an error boundary, so one screen's render error shows a plain-words panel with a way back instead of an empty root (repo: OfflineCPA/frontend/src/main.tsx#L1-L13) (repo: OfflineCPA/frontend/src/shell/ErrorBoundary.tsx#L1-L40). Home shows the backup reminders, a first-run list until opening balances and a statement are in, counts of what is waiting (statement lines, including a line whose other side is booked but not matched yet; expenses, including a ready one with no "came out of" account; papers), and links to six screens (repo: OfflineCPA/frontend/src/features/home/Home.tsx#L1-L60). `App` collects the screens and hands them to `Shell` (repo: OfflineCPA/frontend/src/App.tsx#L1-L10). The shell draws the six-step path, a header and one sheet. Home has no step, so it stays off the path. Step 1, set up books, is the setup screen. Steps 3 and 4 share one feature folder, so that folder exports `routes` and `App` reads the list.
 
 ## Add a screen
 
@@ -43,7 +49,7 @@ Make a folder. Shared files and the shell stay as they are. A folder with one sc
 
 ## Shell
 
-`Shell` draws the modern app window: a title bar with the app mark, the business name and year, an offline chip and the Books lock chip, then a 212px left menu built from the routes (`section` main or setup, `icon`, optional `badge`) and the work canvas with step pills, a Fraunces page heading and a sticky action bar (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L36-L188). First-run order holds: the lowest-order setup route (Books) until the books are created, the highest (Lock and privacy) while they are locked. The look is in `shared/theme.css` per `docs/design/app-theme.md`; motion runs only when reduced motion is not requested. The Paper inbox screen and the pipeline behind it are in [[paper-inbox]]. Addresses look like `#/accounts`, read by `useHashPath`, so there is no router library and no server fallback to set up (repo: OfflineCPA/frontend/src/shell/useHashPath.ts#L1-L9).
+`Shell` draws the modern app window: a title bar with the app mark, the business name and year, an offline chip and the Books lock chip, then a 212px left menu built from the routes (`section` main or setup, `icon`, optional `badge`) and the work canvas with step pills, a Fraunces page heading and a sticky action bar (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L36-L188). First-run order holds: the lowest-order setup route (Books) until the books are created, and the lock route while they are locked. The lock route also stays reachable while no vault exists yet, because setup is one path that ends on the passphrase and recovery-code step, and that step now sits right after Books in the flow (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L76-L88) (repo: OfflineCPA/frontend/src/features/vault/route.tsx#L6-L14). The Books step asks for an optional business name, as the approved setup mockup draws it, and the summary reads it back (repo: OfflineCPA/frontend/src/features/setup/SetupScreen.tsx#L140-L170). The look is in `shared/theme.css` per `docs/design/app-theme.md`; motion runs only when reduced motion is not requested. The Paper inbox screen and the pipeline behind it are in [[paper-inbox]]. Addresses look like `#/accounts`, read by `useHashPath`, so there is no router library and no server fallback to set up (repo: OfflineCPA/frontend/src/shell/useHashPath.ts#L1-L9).
 
 ## Talking to the backend
 
@@ -55,7 +61,7 @@ ESLint's `no-restricted-imports` keeps features apart: inside a feature, import 
 
 ## Tests
 
-`npm test` runs Vitest with React Testing Library in jsdom (repo: OfflineCPA/frontend/package.json#L6-L11) (repo: OfflineCPA/frontend/vite.config.ts#L16-L19). CI runs it after lint.
+The build never inlines a font: `assetsInlineLimit` refuses every font file, because the strict CSP allows `font-src 'self'` and a base64 data URL is blocked, which drew blank dashes on the paper inbox (repo: OfflineCPA/frontend/src/shared/assets.ts#L1-L19) (repo: OfflineCPA/frontend/vite.config.ts#L15-L20) (repo: OfflineCPA/src/Backend/Security/SecurityHeadersMiddleware.cs#L9-L12). `npm test` runs Vitest with React Testing Library in jsdom (repo: OfflineCPA/frontend/package.json#L6-L11) (repo: OfflineCPA/frontend/vite.config.ts#L24-L27). CI runs it after lint. A fresh install is walked end to end from the Books step to the unlock screen with no API shortcut (repo: OfflineCPA/frontend/src/setup-walkthrough.test.tsx#L1-L120).
 
 ## Reports
 

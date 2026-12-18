@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace TrueBalance.Desktop;
 
 /// <summary>
@@ -31,14 +33,30 @@ internal static class Program
         using var gate = new SingleInstanceGate();
         if (!gate.TryAcquire())
         {
-            gate.SignalExisting(); // bring the running window forward
+            // Windows lets a window lift itself over other apps only when the process that
+            // asked it to has the right to hand over the foreground. Nobody clicked this
+            // copy's window, so grant that right first, then ask the running copy to come
+            // forward.
+            AllowSetForegroundWindow(AsfwAny);
+            gate.SignalExisting();
             return ExitOk;
         }
 
-        return RunWindow(gate, dataFolder, logFolder);
+        // The window is seconds away while the server starts, so the handle a second start
+        // signals is opened here, not with the window. A signal that arrives in the meantime
+        // stays set until the window listens for it. This process owns the handle.
+        using var bringToFront = gate.ListenForBringToFront();
+        return RunWindow(bringToFront, dataFolder, logFolder);
     }
 
-    private static int RunWindow(SingleInstanceGate gate, string dataFolder, string logFolder)
+    /// <summary>ASFW_ANY: let whichever process is listening take the foreground.</summary>
+    private const int AsfwAny = -1;
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AllowSetForegroundWindow(int processId);
+
+    private static int RunWindow(EventWaitHandle bringToFront, string dataFolder, string logFolder)
     {
         AppHost? host = null;
         try
@@ -64,12 +82,9 @@ internal static class Program
             // (unlock the books) instead of home.
             var startRoute = host.BooksAreLockedAsync().GetAwaiter().GetResult() ? "/#/vault" : "/";
 
-            using (var bringToFront = gate.ListenForBringToFront())
-            {
-                var form = new MainForm(host.Port, AppFolders.WebView2Folder(dataFolder), startRoute);
-                form.AttachBringToFront(bringToFront);
-                System.Windows.Forms.Application.Run(form);
-            }
+            var form = new MainForm(host.Port, AppFolders.WebView2Folder(dataFolder), startRoute);
+            form.AttachBringToFront(bringToFront);
+            System.Windows.Forms.Application.Run(form);
 
             return ExitOk;
         }

@@ -214,6 +214,20 @@ describe('Shell status and first run', () => {
     expect(await screen.findByRole('heading', { name: 'Books screen' })).toBeTruthy();
   });
 
+  it('keeps the lock screen reachable before the books are set up, so setup can finish', async () => {
+    // Setup is one path: pick the books, then set the passphrase. While the vault does not
+    // exist yet the guard must let the person stand on the lock screen, or the passphrase
+    // step can never be reached and setup can never finish.
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => vaultResponse(false, false)));
+    render(<Shell routes={routes} />);
+
+    await waitFor(() => expect(window.location.hash).toBe('#/books'));
+    goTo('#/lock');
+
+    expect(await screen.findByRole('heading', { name: 'Lock and privacy screen' })).toBeTruthy();
+    expect(window.location.hash).toBe('#/lock');
+  });
+
   it('opens on the flagged lock screen while the books exist but are locked, even with a later setup route', async () => {
     vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => vaultResponse(true, false)));
     render(<Shell routes={routes} />);

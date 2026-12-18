@@ -29,6 +29,43 @@ export interface FieldMapEntryDto {
   range?: string;
 }
 
+/** One line of read text, as the wire sends it. */
+export interface PaperLineDto {
+  text: string;
+  page: number;
+  line: number;
+}
+
+/** One cell of a read table, as the wire sends it. */
+export interface PaperCellDto {
+  text: string;
+  page: number;
+  row: number;
+  column: number;
+}
+
+export interface PaperTableDto {
+  headers?: string[];
+  rows?: PaperCellDto[][];
+}
+
+export interface PaperTable {
+  headers: string[];
+  rows: PaperCellDto[][];
+}
+
+/** A guess about what the paper is. The wire can leave its lists out, so screens see only `Suggestion`. */
+export interface SuggestionDto {
+  kindId: string;
+  displayName: string;
+  enabled: boolean;
+  score: number;
+  evidence?: string[];
+  destinationLabel: string;
+  fields?: PaperFieldDto[];
+  guessedMap?: Record<string, FieldMapEntryDto | null> | null;
+}
+
 export interface Suggestion {
   kindId: string;
   displayName: string;
@@ -40,13 +77,34 @@ export interface Suggestion {
   guessedMap: Record<string, FieldMapEntryDto | null>;
 }
 
+/** The read-back a screen draws. Any list can be missing from the wire. */
+export interface PreviewDto {
+  lines?: PaperLineDto[];
+  tables?: PaperTableDto[];
+  warnings?: string[];
+  suggestions?: SuggestionDto[];
+}
+
+/** The read-back with every list a screen reads as a real array. */
 export interface Preview {
-  lines: { text: string; page: number; line: number }[];
-  tables: { headers: string[]; rows: { text: string; page: number; row: number; column: number }[][] }[];
+  lines: PaperLineDto[];
+  tables: PaperTable[];
   warnings: string[];
   suggestions: Suggestion[];
 }
 
+export interface ReviewDto {
+  templateName?: string;
+  matchedTemplate?: boolean;
+  records?: { values?: Record<string, string> }[];
+  checks?: { title: string; status: string; detail: string }[];
+  addCount?: number;
+  destinationLabel?: string;
+  primaryLabel?: string;
+  rowNotes?: (string | null)[];
+}
+
+/** The check screen's data with every list a screen reads as a real array. */
 export interface Review {
   templateName: string;
   matchedTemplate: boolean;
@@ -69,15 +127,52 @@ export interface SetKindResult {
 export const STAGES = ['read', 'mask', 'identify', 'layout', 'ready'] as const;
 export const STAGE_LABELS = ['Read', 'Mask', 'Identify', 'Layout', 'Ready'] as const;
 
+const list = <T,>(value: T[] | null | undefined): T[] => (Array.isArray(value) ? value : []);
+
+function normaliseSuggestion(dto: SuggestionDto): Suggestion {
+  return {
+    ...dto,
+    enabled: dto.enabled === true,
+    evidence: list(dto.evidence),
+    fields: list(dto.fields),
+    guessedMap: dto.guessedMap ?? {},
+  };
+}
+
+/** A read-back whose every list is a real array, so a screen can draw it without asking. */
+export function normalisePreview(dto: PreviewDto | null | undefined): Preview {
+  return {
+    lines: list(dto?.lines),
+    tables: list(dto?.tables).map((t) => ({ headers: list(t?.headers), rows: list(t?.rows) })),
+    warnings: list(dto?.warnings),
+    suggestions: list(dto?.suggestions).map(normaliseSuggestion),
+  };
+}
+
+/** The check screen's data with every list filled in, so a screen can draw it without asking. */
+export function normaliseReview(dto: ReviewDto | null | undefined): Review {
+  return {
+    templateName: dto?.templateName ?? '',
+    matchedTemplate: dto?.matchedTemplate === true,
+    records: list(dto?.records).map((r) => ({ values: r?.values ?? {} })),
+    checks: list(dto?.checks),
+    addCount: dto?.addCount ?? 0,
+    destinationLabel: dto?.destinationLabel ?? '',
+    primaryLabel: dto?.primaryLabel ?? '',
+    rowNotes: list(dto?.rowNotes),
+  };
+}
+
 export const listPapers = () => api<PaperRow[]>('/papers');
-export const previewPaper = (id: string, rows = 12) => api<Preview>(`/papers/${id}/preview?rows=${rows}`);
+export const previewPaper = async (id: string, rows = 12) =>
+  normalisePreview(await api<PreviewDto>(`/papers/${id}/preview?rows=${rows}`));
 export const setKind = (id: string, kindId: string) =>
   api<SetKindResult>(`/papers/${id}/kind`, { method: 'POST', body: { kindId } });
 export const saveTemplate = (
   id: string,
   body: { templateId?: string; name?: string; fieldMap?: Record<string, FieldMapEntryDto | null>; options?: unknown },
 ) => api<{ id: string; templateId: string | null }>(`/papers/${id}/template`, { method: 'POST', body });
-export const reviewPaper = (id: string) => api<Review>(`/papers/${id}/review`);
+export const reviewPaper = async (id: string) => normaliseReview(await api<ReviewDto>(`/papers/${id}/review`));
 export const addPaper = (
   id: string,
   bankAccountId: string | null,

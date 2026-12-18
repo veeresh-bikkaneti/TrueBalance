@@ -1,7 +1,7 @@
 name: Release
 
-# Runs only when a tag like v1.2.3 is pushed. The version string is read from
-# OfflineCPA/frontend/package.json. This file does not copy that string.
+# Runs only when a tag like v1.2.3 is pushed. The tag is the version: v1.2.3
+# gives 1.2.3, and this file copies no version string of its own.
 # It creates a DRAFT GitHub release that a maintainer must publish by hand.
 # No commit is pushed, and nothing goes to a store.
 on:
@@ -36,24 +36,21 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 20
-      - name: Read the version
+      - name: Read the version from the tag
         id: version
         shell: pwsh
         run: |
-          $version = (Get-Content -Raw OfflineCPA/frontend/package.json | ConvertFrom-Json).version
-          if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
-            throw "OfflineCPA/frontend/package.json version must be major.minor.patch."
+          $ref = $env:GITHUB_REF_NAME
+          if ($ref -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') {
+            throw "The tag $ref is not vMAJOR.MINOR.PATCH. Tag a release like v1.0.0."
           }
-          Add-Content -Path $env:GITHUB_OUTPUT -Value "version=$version" -Encoding utf8NoBOM
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "version=$($ref.Substring(1))" -Encoding utf8NoBOM
       - name: Write the release notes from CHANGELOG.md
         shell: pwsh
         env:
           APP_VERSION: ${{ steps.version.outputs.version }}
         run: |
-          # Fails before the build when the tag or the changelog section is wrong.
-          if ($env:GITHUB_REF_NAME -ne "v$env:APP_VERSION") {
-            throw "The tag $env:GITHUB_REF_NAME does not match the package.json version $env:APP_VERSION."
-          }
+          # Fails before the build when the changelog section is missing or empty.
           $lines = @(Get-Content -Path CHANGELOG.md -Encoding utf8)
           $start = -1
           for ($i = 0; $i -lt $lines.Count; $i++) {
@@ -75,6 +72,8 @@ jobs:
           npm run build
         env:
           CYPRESS_INSTALL_BINARY: "0"
+          # The About tab shows this. It is the tag, never a number written into the source.
+          TB_APP_VERSION: ${{ github.ref_name }}
       - name: Copy the screens into the app
         shell: pwsh
         run: |
@@ -88,7 +87,7 @@ jobs:
           APP_VERSION: ${{ steps.version.outputs.version }}
         run: |
           if ($env:APP_VERSION -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
-            throw "Refusing to publish without the version from package.json."
+            throw "Refusing to publish without the version from the tag."
           }
           # The win-x64, self-contained and single-file settings live in Desktop.csproj.
           dotnet publish OfflineCPA/src/Desktop -c Release --no-restore -p:Version=$env:APP_VERSION -p:InformationalVersion=$env:APP_VERSION -p:IncludeSourceRevisionInInformationalVersion=false

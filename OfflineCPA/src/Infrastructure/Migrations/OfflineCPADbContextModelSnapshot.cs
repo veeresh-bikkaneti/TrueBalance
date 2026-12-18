@@ -90,6 +90,10 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<string>("BusinessName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Chart")
                         .IsRequired()
                         .HasMaxLength(50)

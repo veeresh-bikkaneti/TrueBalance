@@ -75,10 +75,13 @@ export function Shell({ routes }: { routes: readonly Route[] }) {
 
   useEffect(() => {
     if (!books.loaded || !booksRoute) return;
-    if (!books.created && current?.path !== booksRoute.path) {
+    // Setup is one path: pick the books, then lock them with a passphrase and write the
+    // recovery code down. The lock screen has to stay reachable before the vault exists,
+    // or the passphrase could never be set and setup could never finish.
+    if (!books.created && current?.path !== booksRoute.path && current?.path !== lockRoute?.path) {
       window.location.hash = booksRoute.path;
-    } else if (books.created && !books.unlocked && current?.path !== lockRoute.path) {
-      window.location.hash = lockRoute.path;
+    } else if (books.created && !books.unlocked && current?.path !== lockRoute?.path) {
+      window.location.hash = lockRoute?.path;
     }
   }, [books, booksRoute, lockRoute, current]);
 

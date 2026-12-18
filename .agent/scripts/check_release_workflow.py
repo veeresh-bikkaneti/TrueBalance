@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fail when the Windows release workflow drops its tag filter, its checksum step, its SHA256SUMS file,
 its draft release step, its changelog check, its copy-the-exe-alone step, an action SHA pin, or a dotnet restore that is not locked.
+Also fail when the release version stops coming from the tag, or when the About tab shows a number written into the source.
 
     python3 .agent/scripts/check_release_workflow.py
     python3 .agent/scripts/check_release_workflow.py --self-test
@@ -13,9 +14,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "release.yml"
 CI_WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
-PACKAGE = ROOT / "OfflineCPA" / "frontend" / "package.json"
 APP_VERSION = ROOT / "OfflineCPA" / "frontend" / "src" / "shared" / "version.ts"
 TAG_ITEM = re.compile(r"""(?m)^[ \t]*-[ \t]+(?:"v\*"|'v\*')[ \t]*$""")
+TAG_SHAPE = re.compile(r"\^v\[0-9\]\+")
 SHA_PIN = re.compile(r"@[0-9a-f]{40}$")
 OTHER_TRIGGERS = ("pull_request:", "workflow_dispatch:", "schedule:", "workflow_call:", "branches:")
 DRAFT_PERMISSION = re.compile(r"(?m)^    permissions:[ \t]*\n      contents: write[ \t]*$")
@@ -74,6 +75,8 @@ def problems(text: str) -> list[str]:
         found.append("draft")
     if "CHANGELOG.md" not in text:
         found.append("changelog")
+    if "GITHUB_REF_NAME" not in text or "package.json" in text or not TAG_SHAPE.search(text):
+        found.append("version-from-tag")
     for ref in action_refs(text):
         if ref.startswith("./"):
             continue
@@ -101,6 +104,8 @@ def self_test(good: str) -> int:
     no_draft = good.replace("--draft", "")
     no_changelog = good.replace("CHANGELOG.md", "NOTES.md")
     unlocked = good.replace("--locked-mode", "")
+    no_tag_version = good.replace("GITHUB_REF_NAME", "GITHUB_REF")
+    loose_tag = good.replace("^v[0-9]+", "^v")
     failed = False
     samples = (
         ("tag-filter", no_tag),
@@ -111,6 +116,8 @@ def self_test(good: str) -> int:
         ("draft", no_draft),
         ("changelog", no_changelog),
         ("locked", unlocked),
+        ("version-from-tag", no_tag_version),
+        ("version-from-tag", loose_tag),
     )
     for code, sample in samples:
         got = problems(sample)
@@ -124,11 +131,10 @@ def self_test(good: str) -> int:
 
 
 def version_problem() -> str | None:
-    """The Settings screen and the release workflow must read the same string."""
-    package = re.search(r'"version"\s*:\s*"([^"]+)"', PACKAGE.read_text(encoding="utf-8"))
-    shown = re.search(r"APP_VERSION\s*=\s*['\"]([^'\"]+)['\"]", APP_VERSION.read_text(encoding="utf-8"))
-    if package is None or shown is None or package.group(1) != shown.group(1):
-        return "version"
+    """The About tab shows the value the build injects. No release number is written into the source."""
+    shown = APP_VERSION.read_text(encoding="utf-8")
+    if "__APP_VERSION__" not in shown or re.search(r"""['"]\d+\.\d+\.\d+['"]""", shown):
+        return "version-literal"
     return None
 
 
@@ -147,9 +153,9 @@ def main() -> int:
             found.append("ci-alone")
         if locked_missing(ci_text):
             found.append("ci-locked")
-    mismatch = version_problem()
-    if mismatch:
-        found.append(mismatch)
+    problem = version_problem()
+    if problem:
+        found.append(problem)
     if found:
         print("release workflow check failed:", ", ".join(found))
         return 1

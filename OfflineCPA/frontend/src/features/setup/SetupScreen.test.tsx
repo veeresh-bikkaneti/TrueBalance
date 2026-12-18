@@ -66,6 +66,45 @@ describe('SetupScreen', () => {
     fireEvent.change(screen.getByLabelText('Tax year'), { target: { value: '2025' } });
     fireEvent.click(screen.getByRole('button', { name: 'Set up books' }));
 
-    await waitFor(() => expect(posted).toEqual([{ kind: 'sole-proprietor', taxYear: 2025 }]));
+    await waitFor(() =>
+      expect(posted).toEqual([{ kind: 'sole-proprietor', taxYear: 2025, businessName: '' }]),
+    );
+  });
+
+  it('sends the business name typed at setup, trimmed, and reads it back on the summary', async () => {
+    const posted: unknown[] = [];
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url, init) => {
+      if (init?.method === 'POST' && url === '/api/books/setup') {
+        posted.push(JSON.parse(String(init.body)));
+        return json({ kind: 'sole-proprietor', accountsAdded: 3 });
+      }
+      if (url === '/api/books/settings' && posted.length > 0) {
+        return json({
+          kinds,
+          current: {
+            kind: 'sole-proprietor',
+            chartName: 'Sole proprietor chart',
+            accountCount: 3,
+            taxYear: 2026,
+            taxFormMap: 'Schedule C',
+            businessName: 'Example Studio',
+          },
+        });
+      }
+      return json({ kinds, current: null });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<SetupScreen routes={routes} />);
+    fireEvent.click(await screen.findByLabelText(/Sole proprietor or single-member LLC/));
+    fireEvent.change(screen.getByLabelText('Business name'), { target: { value: '  Example Studio  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Set up books' }));
+
+    await waitFor(() =>
+      expect(posted).toEqual([
+        { kind: 'sole-proprietor', taxYear: 2026, businessName: 'Example Studio' },
+      ]),
+    );
+    expect(await screen.findByText('Example Studio')).toBeTruthy();
   });
 });
