@@ -64,7 +64,10 @@ public sealed class PaperEndpoints : IEndpointModule
         app.MapGet("/api/papers", async (GetPaperInbox useCase, CancellationToken ct)
             => Results.Ok(await useCase.HandleAsync(ct))).WithName("GetPapers");
 
-        app.MapGet("/api/papers/{id:guid}/preview", async (Guid id, int rows, GetPaperPreview useCase, IPiiMasker masker,
+        // No `async` on this lambda: it hands back RunAsync's task as it is. An `async` here
+        // returns Task<Task<IResult>>, which ASP.NET serializes as {"result":{},"status":5,...}
+        // instead of the rows, so the paper detail panel never fills (BG-127).
+        app.MapGet("/api/papers/{id:guid}/preview", (Guid id, int rows, GetPaperPreview useCase, IPiiMasker masker,
                 CancellationToken ct) => RunAsync(masker, () => useCase.HandleAsync(id, rows, ct)))
             .WithName("GetPaperPreview");
 

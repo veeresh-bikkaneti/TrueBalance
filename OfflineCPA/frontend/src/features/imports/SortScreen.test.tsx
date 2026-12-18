@@ -481,3 +481,25 @@ describe('Post all', () => {
     }
   });
 });
+
+describe('the empty sort screen', () => {
+  // BG-128: Home said two papers waited while this screen said nothing was waiting and named the wrong step.
+  it('names the paper inbox as the step that fills the list', async () => {
+    install((call) => {
+      if (call.url === '/api/imports') return json([]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    const withInbox: Route[] = [
+      ...routes,
+      { path: '/papers', label: 'Paper inbox', order: 25, section: 'main', icon: () => null, component: () => null },
+    ];
+    render(<SortScreen routes={withInbox} />);
+
+    const link = await screen.findByRole('link', { name: 'Paper inbox' });
+    expect(link.getAttribute('href')).toBe('#/papers');
+    expect(screen.getByText(/once you check it and press Add/)).toBeTruthy();
+    expect(screen.queryByText(/Bring your papers in on step 3/)).toBeNull();
+  });
+});
