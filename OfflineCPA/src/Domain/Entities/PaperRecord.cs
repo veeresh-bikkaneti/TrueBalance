@@ -1,9 +1,7 @@
-using System.Text.Json.Serialization;
 using Domain.Enums;
 
 namespace Domain.Entities;
 
-[JsonConverter(typeof(JsonStringEnumConverter<PaperStageState>))]
 public enum PaperStageState
 {
     NotReached,
@@ -33,7 +31,7 @@ public class PaperRecord
     public string SuggestedEvidenceJson { get; set; } = "[]";
     public string? KindId { get; set; }
     public Guid? TemplateId { get; set; }
-    /// <summary>All, Needs you, Ready, Can't read.</summary>
+    /// <summary>All, Needs you, Ready, Can't read, Duplicate.</summary>
     public string Status { get; set; } = "Needs you";
     /// <summary>A fixed sentence, or one naming a page or row only. Never a value from the file.</summary>
     public string? ErrorMessage { get; set; }

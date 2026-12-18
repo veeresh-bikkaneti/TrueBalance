@@ -51,7 +51,7 @@ public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, ICl
                 new DraftPostingLine(command.CategoryAccountId, -row.Amount, null)
             }, command.LocalUserId), ct);
 
-        await new PostEntry(once, clock, dispatcher).HandleAsync(new PostEntryCommand(entryId, command.LocalUserId), ct);
+        await new PostEntry(once, clock, new AlreadyMasked(), dispatcher).HandleAsync(new PostEntryCommand(entryId, command.LocalUserId), ct);
         row.MarkPosted(entryId, command.CategoryAccountId, clock.UtcNow);
         // Money out (a negative row) can pay a vendor; money in never links.
         if (command.VendorId is { } vendorId && row.Amount < 0m)

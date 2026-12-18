@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest';
 import household from '../../../../src/Infrastructure/Seed/household.json';
 import sCorporation from '../../../../src/Infrastructure/Seed/s-corporation.json';
 import soleProprietor from '../../../../src/Infrastructure/Seed/sole-proprietor.json';
-import { openingAmountsFrom, openingDraft, TEMPLATES, type ChartAccount } from './format';
+import { blankLines, openingAmountsFrom, openingDraft, parseBookDate, TEMPLATES, type ChartAccount } from './format';
 
 const account = (accountId: string, type: string): ChartAccount => ({ accountId, code: accountId, name: accountId, type, isActive: true });
-const chart = [account('bank', 'Asset'), account('card', 'Liability'), account('equity', 'Equity')];
+const chart = [account('bank', 'asset'), account('card', 'liability'), account('equity', 'equity')];
 const amountsOf = (amounts: Record<string, string>) =>
   Object.fromEntries(openingDraft(chart, amounts, 'equity').lines.map((line) => [line.accountId, line.amount]));
 
@@ -73,5 +73,40 @@ describe('journal templates', () => {
       expect(byKind.household).toBeUndefined();
       for (const kind of Object.keys(byKind)) expect(names(id as keyof typeof TEMPLATES, kind)).not.toContain(undefined);
     }
+  });
+});
+
+describe('blank journal lines', () => {
+  it('carries no pre-filled amount, so a fresh form starts empty', () => {
+    const lines = blankLines();
+    expect(lines.length).toBeGreaterThanOrEqual(2);
+    for (const line of lines) {
+      expect(line.accountId).toBe('');
+      expect(line.debit).toBe('');
+      expect(line.credit).toBe('');
+      expect(line.memo).toBe('');
+    }
+  });
+});
+
+describe('parseBookDate', () => {
+  it('reads an ISO date the same as the long form', () => {
+    expect(parseBookDate('2026-01-31', 2026)).toBe('2026-01-31');
+    expect(parseBookDate('2026-01-31', null)).toBe('2026-01-31');
+    expect(parseBookDate('2026-01-31', 2026)).toBe(parseBookDate('Jan 31, 2026', 2026));
+    expect(parseBookDate('2026-01-31', 2026)).toBe(parseBookDate('Jan 31', 2026));
+  });
+
+  it('reads the long form with or without the comma before the year', () => {
+    expect(parseBookDate('Jan 31 2026', 2026)).toBe('2026-01-31');
+    expect(parseBookDate('Jan 31, 2026', 2026)).toBe('2026-01-31');
+  });
+
+  it('still returns null for garbage and impossible dates', () => {
+    expect(parseBookDate('not a date', 2026)).toBeNull();
+    expect(parseBookDate('', 2026)).toBeNull();
+    expect(parseBookDate('2026-02-30', 2026)).toBeNull();
+    expect(parseBookDate('2026-13-01', 2026)).toBeNull();
+    expect(parseBookDate('2026-1-5', 2026)).toBeNull();
   });
 });

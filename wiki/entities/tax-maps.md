@@ -14,6 +14,11 @@ checked:
   .github/workflows/ci.yml: 777dce4f9e63a2ef846d2fcf59fcd7b6168ba2a6
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   OfflineCPA/src/Backend/Dockerfile: 4291a2bdceb5a78cc6b42bf0379ff01ab31da483
+  OfflineCPA/src/Application/Reports/ReportModels.cs: 3ed3ad0a72e0442765e6ee8de9e5a43057d38acb
+  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: ab2cf8ae6930e6d6ba6c079baf6701fb50e28b44
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 55d068a023714c4473e6765cd6f8092ab0d9fdc8
+  docs/mockups/schedule-c-map.html: cc5dec010fde0e4625fc72f0441b262869fe9cf1
+  OfflineCPA/tests/TrueBalance.Tests/Reports/ScheduleCMapTests.cs: 57f1dd3675948e58e5b27121c3b9e786fd38795d
 ---
 # Tax maps
 
@@ -34,6 +39,10 @@ Books seeded before this change have no book settings row until setup records th
 ## Checks and packaging
 
 The catalog reads the maps from `tax-maps` under `ContentFolder.Root`, so the desktop exe, which has no loose folders, unpacks them from inside itself (repo: OfflineCPA/src/Infrastructure/Services/ServicesModule.cs#L13) (repo: OfflineCPA/src/Infrastructure/Services/ContentFolder.cs#L1-L11). CI runs the schema check as its own step (repo: .github/workflows/ci.yml#L20-L21). The container build reads the repo-root maps through a second build context (repo: OfflineCPA/docker-compose.yml#L24-L25) (repo: OfflineCPA/src/Backend/Dockerfile#L9).
+
+## Schedule C mapping report (BG-136)
+
+A new report kind `ScheduleCMap` answers `GET /api/reports/schedule-c-map`: one row per income or expense account with activity — the account, the tax line it feeds, what was Recorded and the Deductible share (meals at 50%, IRS Pub 463, Schedule C line 24b) — then a total per line, with accounts still not on a line named apart so the totals never pass for the profit and loss (repo: OfflineCPA/src/Application/Reports/ReportModels.cs#L10-L10) (repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L163-L163) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L293-L345). The mockup is `docs/mockups/schedule-c-map.html` (repo: docs/mockups/schedule-c-map.html#L1-L5); the screen waits for the owner's OK. `ScheduleCMapTests` holds the rows, the meals share and the unmapped accounts (repo: OfflineCPA/tests/TrueBalance.Tests/Reports/ScheduleCMapTests.cs#L16-L20).
 
 ## Change it safely
 

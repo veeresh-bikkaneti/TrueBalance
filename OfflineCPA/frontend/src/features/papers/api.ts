@@ -1,14 +1,18 @@
 import { ApiError, api } from '../../shared/api';
 
+/** Wire enum values (BG-134): every enum on the wire is a camelCase string, see shared/wire-enums.json. */
+export type PaperFormat = 'pdf' | 'word' | 'html' | 'text' | 'csv' | 'ofx';
+export type PaperStageState = 'notReached' | 'done' | 'needsYou' | 'failed';
+
 export interface PaperRow {
   id: string;
   fileName: string;
-  format: string;
-  read: string;
-  mask: string;
-  identify: string;
-  layout: string;
-  ready: string;
+  format: PaperFormat;
+  read: PaperStageState;
+  mask: PaperStageState;
+  identify: PaperStageState;
+  layout: PaperStageState;
+  ready: PaperStageState;
   suggestedKindId: string | null;
   suggestedScore: number;
   matchedTemplateName: string | null;
@@ -119,8 +123,8 @@ export interface Review {
 export interface SetKindResult {
   id: string;
   kindId: string | null;
-  layoutStage: string;
-  readyStage: string;
+  layoutStage: PaperStageState;
+  readyStage: PaperStageState;
   templateId: string | null;
 }
 

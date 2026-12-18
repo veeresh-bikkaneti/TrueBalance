@@ -51,7 +51,7 @@ public sealed class ReceiptDestination(IExpenseStore expenses, IImportStore impo
             if (existing is not null)
             {
                 existing.AttachReceipt(paper.Id);
-                await ExpenseTripAudit.ExpenseChangedAsync(ledger, clock, existing.Id, new[] { "receipt" }, ct);
+                await ExpenseTripAudit.ExpenseChangedAsync(ledger, clock, existing, new[] { "receipt" }, ct);
                 await expenses.SaveChangesAsync(ct);
                 added++;
                 continue;

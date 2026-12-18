@@ -99,7 +99,11 @@ public static class Papers
 
     public static readonly JsonSerializerOptions ModelJsonOptions = new()
     {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        // Stored masked models write the same camelCase enum names the wire uses (BG-134).
+        // Enum reads are case-insensitive, so models stored with the old PascalCase
+        // names still open.
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
     };
 
     public static string SerializeModel(Model.PaperDocument document)

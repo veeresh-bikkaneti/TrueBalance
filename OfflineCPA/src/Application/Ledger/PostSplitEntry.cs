@@ -27,7 +27,7 @@ public sealed class PostSplitEntry(ILedgerStore store, IClock clock, IPiiMasker 
         var postings = command.Lines.Select(line => new DraftPostingLine(line.AccountId, line.Amount, line.Memo)).ToList();
         var entryId = await new CreateDraftEntry(store, clock, masker, dispatcher).HandleAsync(
             new CreateDraftEntryCommand(command.Date, command.Memo, period.Id, postings, command.LocalUserId, command.Reference), ct);
-        await new PostEntry(store, clock, dispatcher).HandleAsync(new PostEntryCommand(entryId, command.LocalUserId), ct);
+        await new PostEntry(store, clock, masker, dispatcher).HandleAsync(new PostEntryCommand(entryId, command.LocalUserId), ct);
         return entryId;
     }
 }

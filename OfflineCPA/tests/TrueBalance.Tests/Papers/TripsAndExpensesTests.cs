@@ -177,7 +177,7 @@ public class TripsAndExpensesTests
     {
         var kind = new TripLogKind();
         var mileage = new FakeMileageLogStore();
-        var destination = new TripDestination(mileage, LedgerTestData.StoreWith(LedgerTestData.YearPeriod()), new FakeClock());
+        var destination = new TripDestination(mileage, LedgerTestData.StoreWith(LedgerTestData.YearPeriod()), new FakeClock(), new FakeBookSettingsStore());
         var paper = new PaperRecord { Id = Guid.NewGuid(), KindId = TripLogKind.KindId };
         var template = Template(TripLogKind.KindId, CsvMap(
             ("date", 0), ("destination", 1), ("purpose", 2), ("miles", 3),
@@ -223,11 +223,37 @@ public class TripsAndExpensesTests
         var mixedTemplate = Template(TripLogKind.KindId, CsvMap(
             ("date", 0), ("destination", 1), ("purpose", 2), ("miles", 3), ("odometerStart", 4), ("odometerEnd", 5)));
         var freshMileage = new FakeMileageLogStore();
-        var freshDestination = new TripDestination(freshMileage, LedgerTestData.StoreWith(LedgerTestData.YearPeriod()), new FakeClock());
+        var freshDestination = new TripDestination(freshMileage, LedgerTestData.StoreWith(LedgerTestData.YearPeriod()), new FakeClock(), new FakeBookSettingsStore());
         var leftOut = freshDestination.DeliverAsync(kind, paper, mixedTemplate, kind.BuildRecords(mixedDoc, mixedTemplate), null, new[] { 1 }).Result;
         Assert.Equal(1, leftOut.Added);
         Assert.Single(freshMileage.Entries);
         Assert.DoesNotContain(freshMileage.Entries, e => e.Destination == "Airport");
+    }
+
+    // BG-142: a trip-log paper carrying a trip outside the book's tax year is refused with the same
+    // message the by-hand add uses, and nothing is saved — not the trip, not its audit row.
+    [Fact]
+    public void Trip_destination_refuses_a_trip_outside_the_books_tax_year_and_saves_nothing()
+    {
+        var kind = new TripLogKind();
+        var mileage = new FakeMileageLogStore();
+        var ledger = LedgerTestData.StoreWith(LedgerTestData.YearPeriod());
+        var destination = new TripDestination(mileage, ledger, new FakeClock(), new FakeBookSettingsStore());
+        var paper = new PaperRecord { Id = Guid.NewGuid(), KindId = TripLogKind.KindId };
+        var template = Template(TripLogKind.KindId, CsvMap(
+            ("date", 0), ("destination", 1), ("purpose", 2), ("miles", 3),
+            ("odometerStart", 4), ("odometerEnd", 5), ("vehicle", 6)));
+        var oldDoc = Doc("""
+            Date,Destination,Purpose,Miles,Odometer Start,Odometer End,Vehicle
+            01/03/2025,Client office,Client meeting,12.5,10000.0,10012.5,Sedan
+            """);
+
+        var ex = Assert.Throws<LedgerRuleException>(() =>
+            destination.DeliverAsync(kind, paper, template, kind.BuildRecords(oldDoc, template), null).GetAwaiter().GetResult());
+
+        Assert.Equal("That trip is outside the 2026 books.", ex.Message);
+        Assert.Empty(mileage.Entries);
+        Assert.Empty(ledger.GetAuditRecordsAsync(Enum.GetValues<LedgerAction>(), 100).GetAwaiter().GetResult());
     }
 
     [Fact]
@@ -744,7 +770,7 @@ public class TripsAndExpensesTests
     {
         var ledger = LedgerTestData.StoreWith(LedgerTestData.YearPeriod());
         var kind = new TripLogKind();
-        var destination = new TripDestination(new FakeMileageLogStore(), ledger, new FakeClock());
+        var destination = new TripDestination(new FakeMileageLogStore(), ledger, new FakeClock(), new FakeBookSettingsStore());
         var template = Template(TripLogKind.KindId, CsvMap(
             ("date", 0), ("destination", 1), ("purpose", 2), ("miles", 3),
             ("odometerStart", 4), ("odometerEnd", 5), ("vehicle", 6)));
@@ -827,9 +853,9 @@ public class TripsAndExpensesTests
         Assert.Equal(51.5m, sedan.TotalMiles);
 
         var tripLedger = LedgerTestData.StoreWith(LedgerTestData.YearPeriod());
-        await Assert.ThrowsAsync<ArgumentException>(() => new AddTrip(mileage, Masker, tripLedger, clock).HandleAsync(
+        await Assert.ThrowsAsync<ArgumentException>(() => new AddTrip(mileage, Masker, tripLedger, clock, new FakeBookSettingsStore()).HandleAsync(
             new AddTripCommand(new DateOnly(2026, 3, 1), "  ", 10m, 0m, 10m, "X", "Y", "Sedan")));
-        var id = await new AddTrip(mileage, Masker, tripLedger, clock).HandleAsync(
+        var id = await new AddTrip(mileage, Masker, tripLedger, clock, new FakeBookSettingsStore()).HandleAsync(
             new AddTripCommand(new DateOnly(2026, 3, 1), "Client call", 10m, 10051.5m, 10061.5m, "Client", "Home", "Sedan"));
         Assert.NotEqual(Guid.Empty, id);
     }

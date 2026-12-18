@@ -1,0 +1,113 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Backend.Hosting;
+using Backend.Security;
+using Infrastructure.Options;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace TrueBalance.Tests.Contract;
+
+/// <summary>
+/// The full backend on a throwaway encrypted database for the wire contract tests: no fakes,
+/// no shortcuts past the wire. Same shape as the host the paper route tests use.
+/// </summary>
+internal sealed class TestHost : IAsyncDisposable
+{
+    private readonly WebApplication _app;
+    private readonly HttpClient _client;
+
+    private TestHost(WebApplication app, HttpClient client)
+    {
+        _app = app;
+        _client = client;
+    }
+
+    public static async Task<TestHost> OpenAsync(string root)
+    {
+        var args = new[]
+        {
+            "--contentRoot", root,
+            "--Uploads:Directory", Path.Combine(root, "data", "user-assets"),
+            "--Bookkeeping:InputDirectory", Path.Combine(root, "data", "input"),
+            "--ConnectionStrings:DefaultConnection=",
+        };
+        var app = BackendHost.Build(args, HostMode.Server, dataFolder: null);
+        await app.StartAsync();
+        var port = app.Services.GetRequiredService<LocalServerOptions>().Port;
+        var token = app.Services.GetRequiredService<LaunchToken>();
+        var client = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{port}/") };
+        client.DefaultRequestHeaders.Add(LocalRequestGuardMiddleware.TokenHeader, token.Value);
+        var host = new TestHost(app, client);
+        await host.PostAsync("/api/books/setup", new { kind = "sole-proprietor" });
+        await host.PostAsync("/api/vault/setup", new { passphrase = "fake passphrase for tests" });
+        return host;
+    }
+
+    public async Task<JsonElement> GetAsync(string route) => await Read(await _client.GetAsync(route), route);
+
+    public async Task<JsonElement> PostAsync(string route, object? body = null)
+        => await Read(await _client.PostAsJsonAsync(route, body ?? new { }), route);
+
+    public async Task<Guid> FirstAccountAsync(string type)
+        => (await GetAsync("/api/ledger/accounts")).EnumerateArray()
+            .First(a => a.GetProperty("type").GetString() == type).GetProperty("accountId").GetGuid();
+
+    public async Task<Guid> UploadAsync(string csv, string fileName)
+    {
+        using var content = new MultipartFormDataContent();
+        var file = new ByteArrayContent(Encoding.UTF8.GetBytes(csv));
+        file.Headers.ContentType = new MediaTypeHeaderValue("text/csv");
+        content.Add(file, "files", fileName);
+        var ids = (await Read(await _client.PostAsync("/api/papers", content), "/api/papers")).GetProperty("ids");
+        return ids.EnumerateArray().Single().GetGuid();
+    }
+
+    /// <summary>A statement paper taken all the way to a staged batch, and the batch id back.</summary>
+    public async Task<Guid> AddStatementAsync(Guid paper, Guid bank)
+    {
+        await PostAsync($"/api/papers/{paper}/kind", new { kindId = "statement" });
+        var preview = await GetAsync($"/api/papers/{paper}/preview?rows=50");
+        var table = preview.GetProperty("tables").EnumerateArray()
+            .OrderByDescending(t => t.GetProperty("rows").GetArrayLength())
+            .Select(t => t.GetProperty("headers").EnumerateArray().Select(h => (h.GetString() ?? "").ToLowerInvariant()).ToList())
+            .First();
+        var fieldMap = new Dictionary<string, object?>();
+        foreach (var (field, words) in new[]
+                 {
+                     ("date", new[] { "date" }),
+                     ("description", new[] { "description", "details" }),
+                     ("amount", new[] { "amount" }),
+                 })
+        {
+            var column = table.FindIndex(header => words.Any(word => header.Contains(word)));
+            Assert.True(column >= 0, $"no {field} column among [{string.Join(", ", table)}]");
+            fieldMap[field] = new { column };
+        }
+        await PostAsync($"/api/papers/{paper}/template", new
+        {
+            templateId = (Guid?)null,
+            name = "Fake layout",
+            fieldMap,
+            options = (object?)null,
+        });
+        var added = await PostAsync($"/api/papers/{paper}/add", new { bankAccountId = bank });
+        Assert.Equal("import", added.GetProperty("destination").GetString());
+        return added.GetProperty("batchId").GetGuid();
+    }
+
+    private static async Task<JsonElement> Read(HttpResponseMessage response, string route)
+    {
+        var text = await response.Content.ReadAsStringAsync();
+        Assert.True(response.IsSuccessStatusCode, $"{route} answered {(int)response.StatusCode}: {text}");
+        return JsonDocument.Parse(text).RootElement.Clone();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _client.Dispose();
+        await _app.DisposeAsync();
+    }
+}

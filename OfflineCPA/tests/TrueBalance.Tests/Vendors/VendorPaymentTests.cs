@@ -7,6 +7,7 @@ using Application.Ledger;
 using Application.Vendors;
 
 using Backend.Endpoints;
+using Backend.Hosting;
 
 using Domain.Entities;
 using Domain.Enums;
@@ -607,6 +608,7 @@ public sealed class VendorPaymentTests
 
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
+        builder.Services.AddWireEnumPolicy();
         builder.Services.AddSingleton<IVendorStore>(rig.Vendors);
         builder.Services.AddSingleton<IVendorPaymentStore>(rig.Payments);
         builder.Services.AddSingleton<ILedgerStore>(rig.Ledger);

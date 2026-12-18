@@ -10,6 +10,7 @@ import {
   type Account,
   type ExpenseRow,
   type PaidWith,
+  type PersonalCardChoice,
 } from './api';
 
 import { listVendorRefs, vendorMatchesPayee, type VendorRef } from '../../shared/vendors';
@@ -33,29 +34,29 @@ type Filter = 'all' | 'needs a category' | 'needs paid with' | 'no receipt' | 'm
 const FILTERS: Filter[] = ['all', 'needs a category', 'needs paid with', 'no receipt', 'matched', 'posted'];
 
 const PAID_WITH: Record<PaidWith, string> = {
-  BusinessCard: 'Business card',
-  Cash: 'Cash',
-  PersonalCard: 'Personal card',
-  NotKnown: 'Not known',
+  businessCard: 'Business card',
+  cash: 'Cash',
+  personalCard: 'Personal card',
+  notKnown: 'Not known',
 };
 
-const PAID_WITH_ORDER: PaidWith[] = ['NotKnown', 'BusinessCard', 'Cash', 'PersonalCard'];
+const PAID_WITH_ORDER: PaidWith[] = ['notKnown', 'businessCard', 'cash', 'personalCard'];
 
 const STATUS_LABEL: Record<ExpenseRow['status'], string> = {
-  NeedsDetails: 'Needs details',
-  NeedsPaidWith: 'Needs paid with',
-  Matched: 'Matches a card line already in your books',
-  ReadyToPost: 'Ready to post',
-  Posted: 'Posted',
+  needsDetails: 'Needs details',
+  needsPaidWith: 'Needs paid with',
+  matched: 'Matches a card line already in your books',
+  readyToPost: 'Ready to post',
+  posted: 'Posted',
 };
 
 /** The account the money came out of: cash from asset accounts; a business card from liability accounts; a personal card from the type the person's choice implies. */
 const creditAccountOptions = (r: ExpenseRow, accounts: Account[]): Account[] => {
-  if (r.paidWith === 'Cash') return accounts.filter((a) => a.type === 'Asset' && a.isActive);
-  if (r.paidWith === 'BusinessCard') return accounts.filter((a) => a.type === 'Liability' && a.isActive);
-  if (r.paidWith === 'PersonalCard') {
-    if (r.personalCardChoice === 'PayMeBackLater') return accounts.filter((a) => a.type === 'Liability' && a.isActive);
-    if (r.personalCardChoice === 'MoneyIPutIn') return accounts.filter((a) => a.type === 'Equity' && a.isActive);
+  if (r.paidWith === 'cash') return accounts.filter((a) => a.type === 'asset' && a.isActive);
+  if (r.paidWith === 'businessCard') return accounts.filter((a) => a.type === 'liability' && a.isActive);
+  if (r.paidWith === 'personalCard') {
+    if (r.personalCardChoice === 'payMeBackLater') return accounts.filter((a) => a.type === 'liability' && a.isActive);
+    if (r.personalCardChoice === 'moneyIPutIn') return accounts.filter((a) => a.type === 'equity' && a.isActive);
   }
   return [];
 };
@@ -121,7 +122,7 @@ export function ExpensesScreen() {
     }
   };
 
-  const onChoice = async (id: string, personalCardChoice: 'PayMeBackLater' | 'MoneyIPutIn') => {
+  const onChoice = async (id: string, personalCardChoice: PersonalCardChoice) => {
     try {
       await updateExpense(id, { personalCardChoice });
       await load();
@@ -200,16 +201,16 @@ export function ExpensesScreen() {
     }
   };
 
-  const needsPaidWith = (r: ExpenseRow) => r.status === 'NeedsPaidWith';
-  const needsCategory = (r: ExpenseRow) => r.status !== 'Posted' && !r.categoryAccountId && r.status !== 'Matched';
+  const needsPaidWith = (r: ExpenseRow) => r.status === 'needsPaidWith';
+  const needsCategory = (r: ExpenseRow) => r.status !== 'posted' && !r.categoryAccountId && r.status !== 'matched';
 
   /** Post stays off until the plain details are there and either one category is picked or the split lines add up. */
   const canPost = (r: ExpenseRow) => {
     const ready =
-      r.status !== 'Posted' &&
-      r.status !== 'Matched' &&
+      r.status !== 'posted' &&
+      r.status !== 'matched' &&
       !!r.purpose &&
-      r.paidWith !== 'NotKnown' &&
+      r.paidWith !== 'notKnown' &&
       !!r.creditAccountId;
     if (!ready) return false;
     const lines = splits[r.id];
@@ -225,9 +226,9 @@ export function ExpensesScreen() {
       case 'no receipt':
         return !r.receiptKept;
       case 'matched':
-        return r.status === 'Matched';
+        return r.status === 'matched';
       case 'posted':
-        return r.status === 'Posted';
+        return r.status === 'posted';
       default:
         return true;
     }
@@ -238,8 +239,8 @@ export function ExpensesScreen() {
     'needs a category': rows.filter(needsCategory).length,
     'needs paid with': rows.filter(needsPaidWith).length,
     'no receipt': rows.filter((r) => !r.receiptKept).length,
-    matched: rows.filter((r) => r.status === 'Matched').length,
-    posted: rows.filter((r) => r.status === 'Posted').length,
+    matched: rows.filter((r) => r.status === 'matched').length,
+    posted: rows.filter((r) => r.status === 'posted').length,
   };
 
   return (
@@ -282,7 +283,7 @@ export function ExpensesScreen() {
             const lines = splits[r.id];
             const leftCents = lines ? leftToSplitCents(toCents(r.amount), lines) : 0;
             const categoryOptions = accounts.filter(
-              (a) => (a.type === 'Expense' && a.isActive) || a.accountId === r.categoryAccountId,
+              (a) => (a.type === 'expense' && a.isActive) || a.accountId === r.categoryAccountId,
             );
             return (
             <tr key={r.id}>
@@ -301,7 +302,7 @@ export function ExpensesScreen() {
                 />
               </td>
               <td>
-                {r.status === 'Posted' || r.status === 'Matched' ? (
+                {r.status === 'posted' || r.status === 'matched' ? (
                   PAID_WITH[r.paidWith]
                 ) : (
                   <select
@@ -316,21 +317,21 @@ export function ExpensesScreen() {
                     ))}
                   </select>
                 )}
-                {r.paidWith === 'PersonalCard' && r.status !== 'Posted' && (
+                {r.paidWith === 'personalCard' && r.status !== 'posted' && (
                   <span className="choice-row">
                     <button
                       type="button"
-                      className={r.personalCardChoice === 'PayMeBackLater' ? 'fchip active' : 'fchip'}
-                      aria-pressed={r.personalCardChoice === 'PayMeBackLater'}
-                      onClick={() => void onChoice(r.id, 'PayMeBackLater')}
+                      className={r.personalCardChoice === 'payMeBackLater' ? 'fchip active' : 'fchip'}
+                      aria-pressed={r.personalCardChoice === 'payMeBackLater'}
+                      onClick={() => void onChoice(r.id, 'payMeBackLater')}
                     >
                       Pay me back later
                     </button>
                     <button
                       type="button"
-                      className={r.personalCardChoice === 'MoneyIPutIn' ? 'fchip active' : 'fchip'}
-                      aria-pressed={r.personalCardChoice === 'MoneyIPutIn'}
-                      onClick={() => void onChoice(r.id, 'MoneyIPutIn')}
+                      className={r.personalCardChoice === 'moneyIPutIn' ? 'fchip active' : 'fchip'}
+                      aria-pressed={r.personalCardChoice === 'moneyIPutIn'}
+                      onClick={() => void onChoice(r.id, 'moneyIPutIn')}
                     >
                       Count it as money I put in
                     </button>
@@ -338,16 +339,16 @@ export function ExpensesScreen() {
                 )}
               </td>
               <td>
-                {r.status !== 'Posted' && (r.paidWith === 'BusinessCard' || (r.paidWith !== 'NotKnown' && r.status !== 'Matched')) ? (
+                {r.status !== 'posted' && (r.paidWith === 'businessCard' || (r.paidWith !== 'notKnown' && r.status !== 'matched')) ? (
                   <select
                     aria-label={`Account for ${r.paidTo}`}
                     value={r.creditAccountId ?? ''}
                     onChange={(e) => void onCreditAccount(r.id, e.target.value)}
                   >
                     <option value="">
-                      {r.paidWith === 'PersonalCard' && !r.personalCardChoice
+                      {r.paidWith === 'personalCard' && !r.personalCardChoice
                         ? 'Pick a choice first…'
-                        : r.paidWith === 'BusinessCard'
+                        : r.paidWith === 'businessCard'
                           ? 'Which card account?'
                           : 'Pick the account…'}
                     </option>
@@ -395,13 +396,13 @@ export function ExpensesScreen() {
                     </button>
                     <p className="muted">Left to split: {money(fromCents(leftCents))}</p>
                   </div>
-                ) : r.status === 'Matched' ? (
+                ) : r.status === 'matched' ? (
                   <span className="muted">attaches to the card line</span>
                 ) : (
                   <select
                     aria-label={`Category for ${r.paidTo}`}
                     value={r.categoryAccountId ?? ''}
-                    disabled={r.status === 'Posted'}
+                    disabled={r.status === 'posted'}
                     onChange={(e) => void onCategory(r.id, e.target.value)}
                   >
                     <option value="">Pick a category…</option>
@@ -414,7 +415,7 @@ export function ExpensesScreen() {
                 )}
               </td>
               <td>
-                {r.status === 'Posted' || r.status === 'Matched' ? (
+                {r.status === 'posted' || r.status === 'matched' ? (
                   <span className="muted">
                     {vendors.find((v) => v.id === (vendorPick[r.id] ?? suggestedVendorId(r)))?.name ?? '-'}
                   </span>
@@ -434,14 +435,14 @@ export function ExpensesScreen() {
               <td>
                 <span
                   className={`status-pill ${
-                    r.status === 'Posted' ? 'ok' : r.status === 'Matched' ? 'warn' : r.status === 'ReadyToPost' ? '' : 'warn'
+                    r.status === 'posted' ? 'ok' : r.status === 'matched' ? 'warn' : r.status === 'readyToPost' ? '' : 'warn'
                   }`}
                 >
                   {STATUS_LABEL[r.status]}
                 </span>
               </td>
               <td>
-                {r.status !== 'Posted' && r.status !== 'Matched' && (
+                {r.status !== 'posted' && r.status !== 'matched' && (
                   <div className="choice-row">
                     {lines ? (
                       <button type="button" className="btn btn-quiet btn-sm" onClick={() => closeSplit(r.id)}>

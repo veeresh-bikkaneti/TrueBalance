@@ -40,9 +40,9 @@ public sealed class PostingOnNewBooksHttpTests : SqliteStoreTestBase
         var accounts = (await client.GetFromJsonAsync<JsonElement>("/api/ledger/accounts")).EnumerateArray().ToList();
         Guid First(string type) => accounts.First(a => a.GetProperty("type").GetString() == type)
             .GetProperty("accountId").GetGuid();
-        var bank = First("Asset");
-        var income = First("Revenue");
-        var expense = First("Expense");
+        var bank = First("asset");
+        var income = First("revenue");
+        var expense = First("expense");
 
         // Manual entry, sent the way the journal screen sends it: no period id.
         var draft = await PostJson(client, "/api/ledger/entries", new

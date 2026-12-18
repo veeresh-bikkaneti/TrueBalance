@@ -5,7 +5,7 @@ checked:
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c61efb620e2001b465fc51ef21fa4160cd12dd22
   OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs: e45c087ac019534dbcbb296dc9a2ac759f2c0513
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: e9b59631ad8008d4927c476303b8fb446fe80fcc
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 136e1292d7f0a128e12a624b2a6bf1ee9b27f165
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: af2c6ececd2812c2080ab80416a92ca61156b9ca
   OfflineCPA/src/Infrastructure/Services/ServicesModule.cs: 410217432b6871b0d41edb2b43e9a2b63aa5d98f
   OfflineCPA/src/Application/Charts/GetBookSettings.cs: 97a0741208df2fb6ed160a8da94784ace788fb5c
@@ -16,7 +16,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/ChartSeedTests.cs: f06ea15a8b2a75b8c225293500c74003d0b6bac8
   OfflineCPA/tests/TrueBalance.Tests/Charts/BookSettingsTests.cs: a90f2be4e91f78688bfb4ab1018727595d76ba75
   OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json: cf59b5e79900012e3fca2210170f67dd1ac382cf
-  OfflineCPA/frontend/src/features/ledger/format.ts: b176af38367316d2595e214647462c1938566df6
+  OfflineCPA/frontend/src/features/ledger/format.ts: 39a85c754be1b529737c4409e2e2da7382266edd
   OfflineCPA/src/Domain/Entities/Account.cs: 5b21ac6013a9220715e09ff0d27c2f1d48372295
   OfflineCPA/src/Infrastructure/Seed/s-corporation.json: 6913ae7c5284a7d347d1de2397378c05c7f684a8
 ---
@@ -28,7 +28,7 @@ Three seed files ship with the app: `household.json`, `sole-proprietor.json`, an
 
 `JsonChartOfAccountsSeeder` loads `Seed/<kind>.json` from `ContentFolder.Root`, which is the program folder by default and, in the desktop app, the folder where the exe unpacked its embedded copy at start (repo: OfflineCPA/src/Infrastructure/Services/ContentFolder.cs#L1-L11) with a case-insensitive JSON reader (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L30-L42). `SeedAsync` takes the tax year from the book settings. For a new set of books it takes the year given, which must have a map, or the newest map when none is given. It refuses a year with no map, and a second year for books already set up, before anything is written. It skips codes that already exist, refuses a line ID that the map does not have, and writes the book settings once (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L1-L148). Account codes are unique in the database (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L31-L36).
 
-When book settings already exist, the next open adds seed codes that are missing and does not rewrite an account row or a posted entry. SQLite does that after migrate, and skips it when there are no settings yet (repo: OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs#L34-L46). Postgres does the same just after its startup migrate (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L208-L215).
+When book settings already exist, the next open adds seed codes that are missing and does not rewrite an account row or a posted entry. SQLite does that after migrate, and skips it when there are no settings yet (repo: OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs#L34-L46). Postgres does the same just after its startup migrate (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L232-L248).
 
 `POST /api/books/setup` takes an optional `taxYear` and an optional `businessName`. It rejects an unknown kind, a year with no map, and a name over 120 characters, with a 400 in plain words that changes nothing and never repeats the name back. Otherwise it returns the kind plus `accountsAdded` and saves the name on the one settings row, which the summary reads back as `businessName` (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L1-L85) (repo: OfflineCPA/src/Application/Charts/GetBookSettings.cs#L7-L9). The seeder is registered as `IChartOfAccountsSeeder` (repo: OfflineCPA/src/Infrastructure/Services/ServicesModule.cs#L1-L17).
 

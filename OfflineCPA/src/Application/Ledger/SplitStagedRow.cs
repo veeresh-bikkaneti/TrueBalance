@@ -45,7 +45,7 @@ public sealed class SplitStagedRow(IImportStore store, ILedgerStore ledger, IClo
         var dispatcher = new DomainEventDispatcher(once);
         var entryId = await new CreateDraftEntry(once, clock, new AlreadyMasked(), dispatcher).HandleAsync(
             new CreateDraftEntryCommand(row.Date, memo, period.Id, postings, localUserId), ct);
-        await new PostEntry(once, clock, dispatcher).HandleAsync(new PostEntryCommand(entryId, localUserId), ct);
+        await new PostEntry(once, clock, new AlreadyMasked(), dispatcher).HandleAsync(new PostEntryCommand(entryId, localUserId), ct);
         row.MarkPosted(entryId, lines[0].CategoryAccountId, clock.UtcNow);
         if (row.Amount != keptTotal)
             throw new LedgerRuleException("The row total cannot change.");

@@ -29,34 +29,34 @@ function install(handler: (call: Call) => Response) {
 const rows = [
   {
     id: 'e1', date: '2026-01-04', paidTo: 'Office supplies store', amount: 45.2, purpose: 'Printer paper',
-    paidWith: 'BusinessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: null, creditAccountId: null,
+    paidWith: 'businessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: null, creditAccountId: null,
     matchedStagedRowId: 'r1', matchedEntryId: null, personalCardChoice: null, sourcePaperId: 'p1',
-    status: 'Matched', postedEntryId: null,
+    status: 'matched', postedEntryId: null,
   },
   {
     id: 'e2', date: '2026-01-09', paidTo: 'Taxi', amount: 23, purpose: 'Airport ride',
-    paidWith: 'Cash', receiptKept: false, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: null,
+    paidWith: 'cash', receiptKept: false, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: null,
     matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: 'p2',
-    status: 'ReadyToPost', postedEntryId: null,
+    status: 'readyToPost', postedEntryId: null,
   },
   {
     id: 'e3', date: '2026-01-10', paidTo: 'Dinner place', amount: 60, purpose: 'Client dinner',
-    paidWith: 'PersonalCard', receiptKept: true, receiptPaperId: 'p3', categoryAccountId: 'a2', creditAccountId: null,
+    paidWith: 'personalCard', receiptKept: true, receiptPaperId: 'p3', categoryAccountId: 'a2', creditAccountId: null,
     matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: null,
-    status: 'ReadyToPost', postedEntryId: null,
+    status: 'readyToPost', postedEntryId: null,
   },
   {
     id: 'e4', date: '2026-01-11', paidTo: 'Parking', amount: 8, purpose: 'City parking',
-    paidWith: 'NotKnown', receiptKept: false, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: null,
+    paidWith: 'notKnown', receiptKept: false, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: null,
     matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: null,
-    status: 'NeedsPaidWith', postedEntryId: null,
+    status: 'needsPaidWith', postedEntryId: null,
   },
 ];
 
 const accounts = [
-  { accountId: 'a1', code: '1000', name: 'Checking', type: 'Asset', isActive: true },
-  { accountId: 'a2', code: '5000', name: 'Office supplies', type: 'Expense', isActive: true },
-  { accountId: 'a3', code: '2000', name: 'Card payable', type: 'Liability', isActive: true },
+  { accountId: 'a1', code: '1000', name: 'Checking', type: 'asset', isActive: true },
+  { accountId: 'a2', code: '5000', name: 'Office supplies', type: 'expense', isActive: true },
+  { accountId: 'a3', code: '2000', name: 'Card payable', type: 'liability', isActive: true },
 ];
 
 describe('ExpensesScreen', () => {
@@ -64,7 +64,7 @@ describe('ExpensesScreen', () => {
     install((call) => {
       if (call.url === '/api/expenses' && call.method === 'GET') return json(rows);
       if (call.url === '/api/ledger/accounts') {
-        return json([...accounts, { accountId: 'a9', code: '5900', name: 'Old supplies', type: 'Expense', isActive: false }]);
+        return json([...accounts, { accountId: 'a9', code: '5900', name: 'Old supplies', type: 'expense', isActive: false }]);
       }
       return json({ error: 'nope' }, 400);
     });
@@ -125,7 +125,7 @@ describe('ExpensesScreen', () => {
   });
 
   it('shows the two personal-card choices and sends the picked one, then the liability account', async () => {
-    let e3Choice: 'PayMeBackLater' | 'MoneyIPutIn' | null = null;
+    let e3Choice: 'payMeBackLater' | 'moneyIPutIn' | null = null;
     const calls = install((call) => {
       if (call.url === '/api/expenses' && call.method === 'GET')
         return json(rows.map((r) => (r.id === 'e3' ? { ...r, personalCardChoice: e3Choice } : r)));
@@ -144,7 +144,7 @@ describe('ExpensesScreen', () => {
     await waitFor(() =>
       expect(
         calls.some(
-          (c) => c.url === '/api/expenses/e3' && c.method === 'PUT' && (c.body as { personalCardChoice: string }).personalCardChoice === 'PayMeBackLater',
+          (c) => c.url === '/api/expenses/e3' && c.method === 'PUT' && (c.body as { personalCardChoice: string }).personalCardChoice === 'payMeBackLater',
         ),
       ).toBe(true),
     );
@@ -160,7 +160,7 @@ describe('ExpensesScreen', () => {
 
     // The server clears the picked account when either choice changes, so the picker empties on reload.
     let e2Credit: string | null = 'a1';
-    let e2PaidWith = 'Cash';
+    let e2PaidWith = 'cash';
     let e2Choice: string | null = null;
     const calls = install((call) => {
 
@@ -187,10 +187,10 @@ describe('ExpensesScreen', () => {
     expect(accountSelect.value).toBe('a1');
 
     // Changing how it was paid empties the picker.
-    fireEvent.change(screen.getByLabelText('Paid with for Taxi'), { target: { value: 'PersonalCard' } });
+    fireEvent.change(screen.getByLabelText('Paid with for Taxi'), { target: { value: 'personalCard' } });
     await waitFor(() =>
       expect(
-        calls.some((c) => c.url === '/api/expenses/e2' && c.method === 'PUT' && (c.body as { paidWith: string }).paidWith === 'PersonalCard'),
+        calls.some((c) => c.url === '/api/expenses/e2' && c.method === 'PUT' && (c.body as { paidWith: string }).paidWith === 'personalCard'),
       ).toBe(true),
     );
     await waitFor(() => expect((screen.getByLabelText('Account for Taxi') as HTMLSelectElement).value).toBe(''));
@@ -216,19 +216,19 @@ describe('ExpensesScreen', () => {
     render(<ExpensesScreen />);
     await waitFor(() => expect(screen.getByText('Parking')).toBeTruthy());
 
-    fireEvent.change(screen.getByLabelText('Paid with for Parking'), { target: { value: 'Cash' } });
+    fireEvent.change(screen.getByLabelText('Paid with for Parking'), { target: { value: 'cash' } });
     await waitFor(() =>
       expect(
         calls.some(
-          (c) => c.url === '/api/expenses/e4' && c.method === 'PUT' && (c.body as { paidWith: string }).paidWith === 'Cash',
+          (c) => c.url === '/api/expenses/e4' && c.method === 'PUT' && (c.body as { paidWith: string }).paidWith === 'cash',
         ),
       ).toBe(true),
     );
   });
   it('offers a vendor suggestion only on a name match and sends the picked vendorId with the post', async () => {
     const expenseRows = [
-      { id: 'e5', date: '2026-02-02', paidTo: 'ACME DESIGN LLC', amount: 1200, purpose: 'Design work', paidWith: 'BusinessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: 'a3', matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: 'p5', status: 'ReadyToPost', postedEntryId: null },
-      { id: 'e6', date: '2026-02-03', paidTo: 'Coffee shop', amount: 9, purpose: 'Snack', paidWith: 'BusinessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: 'a3', matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: 'p6', status: 'ReadyToPost', postedEntryId: null },
+      { id: 'e5', date: '2026-02-02', paidTo: 'ACME DESIGN LLC', amount: 1200, purpose: 'Design work', paidWith: 'businessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: 'a3', matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: 'p5', status: 'readyToPost', postedEntryId: null },
+      { id: 'e6', date: '2026-02-03', paidTo: 'Coffee shop', amount: 9, purpose: 'Snack', paidWith: 'businessCard', receiptKept: true, receiptPaperId: null, categoryAccountId: 'a2', creditAccountId: 'a3', matchedStagedRowId: null, matchedEntryId: null, personalCardChoice: null, sourcePaperId: 'p6', status: 'readyToPost', postedEntryId: null },
     ];
     const calls = install((call) => {
       if (call.url === '/api/expenses' && call.method === 'GET') return json(expenseRows);
@@ -285,10 +285,10 @@ describe('ExpensesScreen', () => {
   it('posts an expense split across three categories as one entry', async () => {
     const splitAccounts = [
       ...accounts,
-      { accountId: 'a4', code: '5100', name: 'Meals', type: 'Expense', isActive: true },
-      { accountId: 'a5', code: '5200', name: 'Parking', type: 'Expense', isActive: true },
+      { accountId: 'a4', code: '5100', name: 'Meals', type: 'expense', isActive: true },
+      { accountId: 'a5', code: '5200', name: 'Parking', type: 'expense', isActive: true },
     ];
-    const taxi = { ...rows[1], creditAccountId: 'a1', status: 'ReadyToPost' };
+    const taxi = { ...rows[1], creditAccountId: 'a1', status: 'readyToPost' };
     const calls = install((call) => {
       if (call.url === '/api/expenses' && call.method === 'GET') return json([rows[0], taxi, rows[2], rows[3]]);
       if (call.url === '/api/ledger/accounts') return json(splitAccounts);
@@ -328,9 +328,9 @@ describe('ExpensesScreen', () => {
   it('keeps post off while the split lines do not add up to the expense', async () => {
     const splitAccounts = [
       ...accounts,
-      { accountId: 'a4', code: '5100', name: 'Meals', type: 'Expense', isActive: true },
+      { accountId: 'a4', code: '5100', name: 'Meals', type: 'expense', isActive: true },
     ];
-    const taxi = { ...rows[1], creditAccountId: 'a1', status: 'ReadyToPost' };
+    const taxi = { ...rows[1], creditAccountId: 'a1', status: 'readyToPost' };
     const calls = install((call) => {
       if (call.url === '/api/expenses' && call.method === 'GET') return json([rows[0], taxi, rows[2], rows[3]]);
       if (call.url === '/api/ledger/accounts') return json(splitAccounts);

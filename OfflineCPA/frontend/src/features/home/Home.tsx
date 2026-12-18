@@ -33,15 +33,24 @@ export function Home({ routes }: { routes: readonly Route[] }) {
 
   useEffect(() => {
     let active = true;
-    backupStatus()
-      .then((next) => {
-        if (active) setStatus(next);
-      })
-      .catch(() => {
-        // Home still works without the backup status; the banner just stays hidden.
-      });
+    const load = () => {
+      backupStatus()
+        .then((next) => {
+          if (active) setStatus(next);
+        })
+        .catch(() => {
+          // Home still works without the backup status; the banner just stays hidden.
+        });
+    };
+    load();
+    // A lock or reopen happens on another screen (Reports > Close the year). Refetch when the
+    // window regains focus or the route hash changes, so the banner never shows a stale lock.
+    window.addEventListener('focus', load);
+    window.addEventListener('hashchange', load);
     return () => {
       active = false;
+      window.removeEventListener('focus', load);
+      window.removeEventListener('hashchange', load);
     };
   }, []);
 

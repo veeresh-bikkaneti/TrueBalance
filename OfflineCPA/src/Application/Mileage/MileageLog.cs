@@ -29,12 +29,12 @@ public sealed class GetMileageLog(IMileageLogStore store)
         var byVehicle = trips
             .GroupBy(t => t.Vehicle.Length == 0 ? "(no vehicle named)" : t.Vehicle)
             .Select(g => new VehicleTotal(g.Key,
-                Math.Round(g.Where(t => !t.IsPersonal).Sum(t => t.Miles), 1),
-                Math.Round(g.Sum(t => t.Miles), 1)))
+                g.Where(t => !t.IsPersonal).Sum(t => t.Miles),
+                g.Sum(t => t.Miles)))
             .OrderByDescending(v => v.BusinessMiles)
             .ToList();
-        return new MileageYearDto(y, trips, Math.Round(business.Sum(t => t.Miles), 1),
-            Math.Round(trips.Sum(t => t.Miles), 1), byVehicle);
+        return new MileageYearDto(y, trips, business.Sum(t => t.Miles),
+            trips.Sum(t => t.Miles), byVehicle);
     }
 }
 
@@ -42,11 +42,13 @@ public sealed record AddTripCommand(
     DateOnly Date, string Purpose, decimal Miles, decimal StartOdometer, decimal EndOdometer,
     string Destination, string StartingPoint, string Vehicle);
 
-/// <summary>Adds one trip by hand with the same rules as a trip-log paper: a business trip needs a purpose.</summary>
-public sealed class AddTrip(IMileageLogStore store, IPiiMasker masker, ILedgerStore ledger, IClock clock)
+/// <summary>Adds one trip by hand with the same rules as a trip-log paper: a business trip needs a purpose,
+/// and the trip's date must fall in the book's tax year, or it would be saved and then hidden by the year filter.</summary>
+public sealed class AddTrip(IMileageLogStore store, IPiiMasker masker, ILedgerStore ledger, IClock clock, IBookSettingsStore settings)
 {
     public async Task<Guid> HandleAsync(AddTripCommand command, CancellationToken ct = default)
     {
+        await TripYearGuard.EnsureInTaxYearAsync(settings, command.Date, ct);
         var entry = MileageLogEntry.Record(command.Date, masker.Mask(command.Purpose), command.Miles,
             command.StartOdometer, command.EndOdometer, masker.Mask(command.Destination),
             masker.Mask(command.StartingPoint), masker.Mask(command.Vehicle), null, isPersonal: false);

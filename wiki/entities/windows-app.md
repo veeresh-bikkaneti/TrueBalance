@@ -1,26 +1,29 @@
 ---
 checked:
-  .agent/scripts/check_release_workflow.py: 86333003ae9ef87f908ff06ada9a37529e338e8b
+  OfflineCPA/src/Backend/Security/LaunchPage.cs: 6fa27a0f8a10eedb62c148690f1a5d44442a6732
+  OfflineCPA/frontend/src/shared/api.ts: eee7f548a1d46fee90d6b0613dc12d78cb8f863c
+  OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs: 69a9a580a08baf7aec2591a4022c2edc420f1c46
+  OfflineCPA/src/Desktop/Core/SingleInstanceGate.cs: 565fb31ff3ef6fdbd68bafaa0702b7ac7570dcc7
+  OfflineCPA/src/Desktop/Program.cs: dca261e8da685a295d478f56f5632b57847064e8
+  OfflineCPA/src/Desktop/MainForm.cs: a40c8a32b03130118237add02f4a5a912c192f05
+  docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
+  OfflineCPA/src/Desktop/Core/AppArgs.cs: 4a9e760f08cc09f4f4baff6e684d015158ad4113
+  OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
+  docs/trust.md: d4437681e73f94aadee14b5b49da3b8cc7bd9b76
+  OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
+  OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs: 7cbe4a89bc1b3c35c0eeed4c459198baad56f209
+  OfflineCPA/frontend/src/shell/Shell.tsx: f3bf5c05fa6a27fceaefe2b4b8cf04b065589977
+  OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 1fa250dd3fb4d3fbcea039e7ccff87c2836021f4
+  OfflineCPA/src/Desktop/SelfTestRunner.cs: 86acdc371fdc7ff4f7f5285b94352f3d50dd02aa
+  OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: a108251ef27a672e8d1a37b240027dcd3a884d8b
+  OfflineCPA/src/Desktop/AppHost.cs: 43830c8213b9bec06df240e7dee025ede8798d34
   .github/workflows/ci.yml: 777dce4f9e63a2ef846d2fcf59fcd7b6168ba2a6
   .github/workflows/release.yml: 08319e6fe87b64fb4bf18cc313c4710e95d7ddf3
-  OfflineCPA/frontend/scripts/version.mjs: aa46f017be9806903d984e2a5db6e6852cb84740
-  OfflineCPA/frontend/src/shared/api.ts: eee7f548a1d46fee90d6b0613dc12d78cb8f863c
-  OfflineCPA/frontend/src/shared/version.ts: 8c85672e16473ac28ca501d171a4a8b0f4231c55
-  OfflineCPA/src/Backend/Security/LaunchPage.cs: 6fa27a0f8a10eedb62c148690f1a5d44442a6732
   OfflineCPA/src/Backend/Security/LaunchToken.cs: 4b321fb3e9fca2c1104820546941ed8d470b128e
-  OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs: 69a9a580a08baf7aec2591a4022c2edc420f1c46
-  OfflineCPA/src/Desktop/AppHost.cs: 43830c8213b9bec06df240e7dee025ede8798d34
-  OfflineCPA/src/Desktop/Core/AppArgs.cs: 4a9e760f08cc09f4f4baff6e684d015158ad4113
-  OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: a108251ef27a672e8d1a37b240027dcd3a884d8b
-  OfflineCPA/src/Desktop/Core/SingleInstanceGate.cs: 565fb31ff3ef6fdbd68bafaa0702b7ac7570dcc7
   OfflineCPA/src/Desktop/Desktop.csproj: a920a82efc5f0f4979c74375f61652c1913d0087
-  OfflineCPA/src/Desktop/MainForm.cs: 5e7bf321f772839c9e69c1b729ae52f4cc555c9d
-  OfflineCPA/src/Desktop/Program.cs: dca261e8da685a295d478f56f5632b57847064e8
-  OfflineCPA/src/Desktop/SelfTestRunner.cs: 86acdc371fdc7ff4f7f5285b94352f3d50dd02aa
-  OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
-  OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
-  docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
-  docs/trust.md: 58f85d439132e90aa30e44019aefed905b98e45f
+  OfflineCPA/frontend/scripts/version.mjs: aa46f017be9806903d984e2a5db6e6852cb84740
+  OfflineCPA/frontend/src/shared/version.ts: 8c85672e16473ac28ca501d171a4a8b0f4231c55
+  .agent/scripts/check_release_workflow.py: 86333003ae9ef87f908ff06ada9a37529e338e8b
 ---
 # Windows app
 
@@ -42,7 +45,11 @@ Backups write into the backup folder the user picks plus `safety-copies/` and a 
 
 ## Lockdown
 
-WebView2's user data folder lives under the data folder. Dev tools, the default context menu, zoom shortcuts outside 80 to 150 percent, password autofill, general autofill and the status bar are turned off. Navigation away from `http://127.0.0.1:<port>` is cancelled, new-window requests are cancelled, and a link the app marks as external is not opened at all. Downloads (reports, the CPA packet) are allowed and go through the Windows save dialog. [Inferred]
+WebView2's user data folder lives under the data folder. Dev tools, the default context menu, zoom shortcuts outside 80 to 150 percent, password autofill, general autofill and the status bar are turned off. Navigation away from `http://127.0.0.1:<port>` is cancelled, new-window requests are cancelled, and a link the app marks as external is not opened at all. Downloads (reports, the CPA packet) are allowed: a `DownloadStarting` handler opens a `SaveFileDialog`, and cancelling the dialog cancels the download (repo: OfflineCPA/src/Desktop/MainForm.cs#L205-L228); `DesktopStoreTests.Downloads_ask_where_to_save` pins the handler (repo: OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs#L271-L276). [Inferred]
+
+## The offline claim says only what is measured (BG-135)
+
+The shell chip reads "Offline · books stay on this PC" (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L116-L119). What that claim covers is stated, not implied: the app's own code is loopback-only, while the Microsoft WebView2 runtime that draws the window may send Microsoft its own diagnostic data — `docs/trust.md` says exactly this (repo: docs/trust.md#L64-L67), and the Settings network tab repeats it (repo: OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx#L72-L72). `DesktopStoreTests.Reputation_checking_is_off_before_the_first_navigation` guards the settings order, so reputation checking is off before the first navigation (repo: OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs#L248-L262).
 
 ## Self-test
 

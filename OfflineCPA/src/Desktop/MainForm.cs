@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
@@ -201,8 +202,30 @@ public sealed class MainForm : Form
         settings.IsGeneralAutofillEnabled = false;
         settings.IsReputationCheckingRequired = false;
 
-        // Downloads (reports, the CPA packet) stay allowed: the runtime shows the
-        // Windows save dialog for them, which is exactly what this slice wants.
+        // BG-139: without a DownloadStarting handler the runtime's save UI never appears in this
+        // window and a download (the CPA packet, report CSV/XLSX) silently goes nowhere. Ask where
+        // to save, then let the runtime write the file there.
+        core.DownloadStarting += DownloadStarting;
+    }
+
+    private void DownloadStarting(object? sender, CoreWebView2DownloadStartingEventArgs e)
+    {
+        using var dialog = new SaveFileDialog
+        {
+            FileName = string.IsNullOrWhiteSpace(e.ResultFilePath)
+                ? "TrueBalance export"
+                : Path.GetFileName(e.ResultFilePath),
+            Filter = "All files (*.*)|*.*",
+        };
+        if (dialog.ShowDialog(this) == DialogResult.OK)
+        {
+            e.ResultFilePath = dialog.FileName;
+            e.Handled = true;
+        }
+        else
+        {
+            e.Cancel = true;
+        }
     }
 
     private void NavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)

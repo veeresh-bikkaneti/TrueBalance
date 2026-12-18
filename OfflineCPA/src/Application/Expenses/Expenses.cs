@@ -95,7 +95,7 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
 
         // The audit row joins the same unit of work, so one save writes the change and its row.
         if (changed.Count > 0)
-            await ExpenseTripAudit.ExpenseChangedAsync(ledger, clock, expense.Id, changed, ct);
+            await ExpenseTripAudit.ExpenseChangedAsync(ledger, clock, expense, changed, ct);
         await expenses.SaveChangesAsync(ct);
         return GetExpenses.ToDto(expense);
     }

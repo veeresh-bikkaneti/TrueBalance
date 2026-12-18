@@ -17,12 +17,12 @@ checked:
   OfflineCPA/src/Infrastructure/Pii/Detectors/EmailDetector.cs: 0d40ef03c2d9715aa534baf01fcb72cfe17a55f8
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 232f2f6fae84496f2bbadfd75ca35309b5397b02
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: 1953d828955b13dae0a285de27168cbbfae89ad4
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 64601a9b74058f0cd8fbc77d463b429ceae39daf
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 72fca227edde5bcd1df5c1b06cb55f208aba340e
   OfflineCPA/src/Backend/Extensions/PiiRedactionLoggerProvider.cs: 50ff20605e62fc05011c5f6a16392eeb23aeb600
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: e9b59631ad8008d4927c476303b8fb446fe80fcc
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 136e1292d7f0a128e12a624b2a6bf1ee9b27f165
   OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 8eebefad33f134ade84e8f918dda3c647dbe3be3
   OfflineCPA/tests/TrueBalance.Tests/Pii/Fixtures/FakePii.cs: 862083bc55b6f480ea7f19694bc08750f2eaacf4
-  OfflineCPA/tests/TrueBalance.Tests/Pii/PiiNoLeakTests.cs: ac1d182fb92ad0f54d6a619a25c4cdafc655936c
+  OfflineCPA/tests/TrueBalance.Tests/Pii/PiiNoLeakTests.cs: e939b4f7c9ca4a96cd3f24164abd9197f26eef63
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
 ---
 # PII masking core
@@ -41,7 +41,7 @@ Prompt 06 adds card numbers (Luhn-checked), dates of birth (only after a birth l
 
 ## Logs and errors
 
-Every console log line is masked before the provider writes it; every message on the exception chain is checked, and a chain that changes under masking is rebuilt from type names and masked messages (repo: OfflineCPA/src/Backend/Extensions/PiiRedactionLoggerProvider.cs#L14-L142). `BackendHost` clears the default providers and wraps the console provider (Server mode) or the rolling Desktop file (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L71-L85). Upload errors quote input, so the route masks the message before returning it (repo: OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs#L47-L48).
+Every console log line is masked before the provider writes it; every message on the exception chain is checked, and a chain that changes under masking is rebuilt from type names and masked messages (repo: OfflineCPA/src/Backend/Extensions/PiiRedactionLoggerProvider.cs#L14-L142). `BackendHost` clears the default providers and wraps the console provider (Server mode) or the rolling Desktop file (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L91-L108). Upload errors quote input, so the route masks the message before returning it (repo: OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs#L47-L48).
 
 ## Tests and fixtures
 

@@ -1,0 +1,17 @@
+{
+  "_comment": "BG-134 contract: the one enum naming policy for the whole API. Every enum on the wire serializes as a camelCase string, set once in BackendHost.Build. Backend test WireEnumContractTests asserts the real serializer produces exactly these values; frontend tests import this file for their mocks so a mocked casing cannot drift from the backend again.",
+  "PaperStageState": ["notReached", "done", "needsYou", "failed"],
+  "PaperFormat": ["pdf", "word", "html", "text", "csv", "ofx"],
+  "AmountLayout": ["signed", "signedReversed", "debitCredit", "indicator"],
+  "BalanceCheck": ["notAvailable", "passed", "failed"],
+  "BalanceMeaning": ["fromAccountType", "available", "owed"],
+  "PaidBy": ["bankOrCash", "card", "notKnown"],
+  "ImportBatchStatus": ["queued", "staged", "failed"],
+  "StagedRowStatus": ["pending", "duplicate", "posted", "discarded"],
+  "ExpenseStatus": ["needsDetails", "needsPaidWith", "matched", "readyToPost", "posted"],
+  "PaidWith": ["businessCard", "cash", "personalCard", "notKnown"],
+  "PersonalCardChoice": ["payMeBackLater", "moneyIPutIn"],
+  "JournalEntryStatus": ["draft", "posted", "reversed"],
+  "AccountType": ["asset", "liability", "equity", "revenue", "expense"],
+  "PaperCheckStatus": ["passed", "warning"]
+}

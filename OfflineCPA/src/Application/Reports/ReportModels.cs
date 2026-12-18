@@ -7,6 +7,7 @@ public enum ReportKind
     BalanceSheet,
     GeneralLedger,
     TaxLineSummary,
+    ScheduleCMap,
     ReceiptsIndex,
     MileageLog,
     ExpenseList,

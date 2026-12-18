@@ -20,6 +20,19 @@ public sealed class PeriodReopenConflictException : Exception
     }
 }
 
+public sealed record ReopenYearCommand(int Year, string Confirmation, string LocalUserId);
+
+public sealed record ReopenYearResult(int Year, int Reopened);
+
+/// <summary>Wrong year reopen phrase. Every period is left as it was. Mapped to HTTP 409.</summary>
+public sealed class YearReopenConflictException : Exception
+{
+    public YearReopenConflictException()
+        : base("Type UNLOCK and the year to reopen this year.")
+    {
+    }
+}
+
 /// <summary>
 /// Locks each calendar month of one year that is not already locked. A month with no period gets one first.
 /// Refuses when posted debits and credits through 31 December do not match.
@@ -128,9 +141,51 @@ public sealed class ReopenPeriod
     }
 }
 
+/// <summary>
+/// Reopens every locked period whose start date falls in one calendar year, when the caller
+/// types UNLOCK plus the year. Each period goes through ReopenPeriod, so every reopen writes
+/// its own PeriodReopened audit row. The typed phrase is the safety gate, exactly as for one period.
+/// </summary>
+public sealed class ReopenYear
+{
+    private readonly ILedgerStore _store;
+    private readonly IClock _clock;
+    private readonly IDomainEventDispatcher _dispatcher;
+
+    public ReopenYear(ILedgerStore store, IClock clock, IDomainEventDispatcher dispatcher)
+    {
+        _store = store;
+        _clock = clock;
+        _dispatcher = dispatcher;
+    }
+
+    public static string PhraseFor(int year) => "UNLOCK " + year;
+
+    public async Task<ReopenYearResult> HandleAsync(ReopenYearCommand command, CancellationToken ct = default)
+    {
+        if (command.Year is < 1 or > 9999)
+            throw new LedgerRuleException("The reopen year must be a calendar year.");
+        if (!string.Equals(command.Confirmation, PhraseFor(command.Year), StringComparison.Ordinal))
+            throw new YearReopenConflictException();
+
+        var reopen = new ReopenPeriod(_store, _clock, _dispatcher);
+        var reopened = 0;
+        foreach (var period in await _store.ListPeriodsAsync(ct))
+        {
+            if (!period.IsLocked || period.StartDate.Year != command.Year)
+                continue;
+            await reopen.HandleAsync(
+                new ReopenPeriodCommand(period.Id, ReopenPeriod.PhraseFor(period.Name), command.LocalUserId), ct);
+            reopened++;
+        }
+
+        return new ReopenYearResult(command.Year, reopened);
+    }
+}
+
 public sealed record PeriodView(Guid Id, string Name, DateOnly StartDate, DateOnly EndDate, bool IsLocked);
 
-public sealed record AuditLogRow(DateTime OccurredAtUtc, string Action, string Details);
+public sealed record AuditLogRow(DateTime OccurredAtUtc, string Action, string Details, Guid? JournalEntryId, Guid? PeriodId);
 
 /// <summary>Stored periods, earliest first. Read only.</summary>
 public sealed class ListPeriods

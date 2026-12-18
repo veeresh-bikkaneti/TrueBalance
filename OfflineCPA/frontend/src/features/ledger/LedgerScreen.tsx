@@ -37,7 +37,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'add', label: 'Add account' },
 ];
 
-const TYPE_ORDER = ['Asset', 'Liability', 'Equity', 'Revenue', 'Expense'];
+const TYPE_ORDER = ['asset', 'liability', 'equity', 'revenue', 'expense'];
 
 interface BookSettings {
   current: { kind: string; taxYear: number } | null;
@@ -62,6 +62,61 @@ interface SearchHit {
 const errorText = (error: unknown) =>
   error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
 
+const DRAFT_KEY = 'truebalance.journal.draft';
+
+interface JournalDraft {
+  template: TemplateId;
+  entryDate: string;
+  reference: string;
+  memo: string;
+  lines: JournalLine[];
+}
+
+/** The journal form keeps its draft in sessionStorage, so a nav-away or a reload loses nothing. */
+function loadDraft(): JournalDraft | null {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<JournalDraft> | null;
+    if (!parsed || !Array.isArray(parsed.lines)) return null;
+    const lines = parsed.lines.filter(
+      (line): line is JournalLine =>
+        Boolean(line) &&
+        typeof line.key === 'string' &&
+        typeof line.accountId === 'string' &&
+        typeof line.debit === 'string' &&
+        typeof line.credit === 'string' &&
+        typeof line.memo === 'string',
+    );
+    if (lines.length === 0) return null;
+    return {
+      template:
+        parsed.template === 'payroll' || parsed.template === 'owner' || parsed.template === 'depreciation'
+          ? parsed.template
+          : 'blank',
+      entryDate: typeof parsed.entryDate === 'string' ? parsed.entryDate : '',
+      reference: typeof parsed.reference === 'string' ? parsed.reference : '',
+      memo: typeof parsed.memo === 'string' ? parsed.memo : '',
+      lines,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** A draft with nothing typed in it is not stored; dropping the key is how a posted entry clears it. */
+function isBlankDraft(draft: JournalDraft): boolean {
+  return (
+    draft.template === 'blank' &&
+    draft.entryDate.trim() === '' &&
+    draft.reference.trim() === '' &&
+    draft.memo.trim() === '' &&
+    draft.lines.every(
+      (line) => line.accountId === '' && line.debit.trim() === '' && line.credit.trim() === '' && line.memo.trim() === '',
+    )
+  );
+}
+
 export function LedgerScreen() {
   const [tab, setTab] = useState<Tab>('accounts');
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -81,13 +136,23 @@ export function LedgerScreen() {
   const [reversalDate, setReversalDate] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [actionError, setActionError] = useState('');
-  const [template, setTemplate] = useState<TemplateId>('blank');
-  const [entryDate, setEntryDate] = useState('');
-  const [reference, setReference] = useState('');
-  const [memo, setMemo] = useState('');
-  const [lines, setLines] = useState<JournalLine[]>(blankLines);
+  const [savedDraft] = useState(loadDraft);
+  const [template, setTemplate] = useState<TemplateId>(savedDraft?.template ?? 'blank');
+  const [entryDate, setEntryDate] = useState(savedDraft?.entryDate ?? '');
+  const [reference, setReference] = useState(savedDraft?.reference ?? '');
+  const [memo, setMemo] = useState(savedDraft?.memo ?? '');
+  const [lines, setLines] = useState<JournalLine[]>(savedDraft?.lines ?? blankLines);
   const [openingAmounts, setOpeningAmounts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const draft: JournalDraft = { template, entryDate, reference, memo, lines };
+    if (isBlankDraft(draft)) {
+      sessionStorage.removeItem(DRAFT_KEY);
+      return;
+    }
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  }, [template, entryDate, reference, memo, lines]);
 
   useEffect(() => {
     let active = true;
@@ -179,6 +244,7 @@ export function LedgerScreen() {
       await api(`/ledger/entries/${created.id}/post`, { method: 'POST' });
       setLines(blankLines());
       setTemplate('blank');
+      setEntryDate('');
       setReference('');
       setMemo('');
       await reloadBalances();
@@ -402,11 +468,11 @@ function AccountsTab({
     const shown = displayBalance(account.type, signed);
     totals.set(account.type, round2((totals.get(account.type) ?? 0) + shown));
   }
-  const asset = totals.get('Asset') ?? 0;
-  const liability = totals.get('Liability') ?? 0;
-  const equity = totals.get('Equity') ?? 0;
-  const income = totals.get('Revenue') ?? 0;
-  const expense = totals.get('Expense') ?? 0;
+  const asset = totals.get('asset') ?? 0;
+  const liability = totals.get('liability') ?? 0;
+  const equity = totals.get('equity') ?? 0;
+  const income = totals.get('revenue') ?? 0;
+  const expense = totals.get('expense') ?? 0;
   const difference = round2(asset - liability - equity - income + expense);
 
   return (
@@ -780,6 +846,9 @@ function JournalTab({
         <label className="ledger-field">
           Date
           <input type="text" value={entryDate} onChange={(event) => onDate(event.target.value)} placeholder="Jan 3" />
+          {entryDate.trim() !== '' && !dateOk && (
+            <span className="ledger-note">Use a date like Jan 31 2026 or 2026-01-31</span>
+          )}
         </label>
         <label className="ledger-field">
           Reference (source document)
@@ -882,7 +951,7 @@ function OpeningTab({
   const start = bookYear ? formatBookDate(`${bookYear}-01-01`, bookYear) : '';
   const entryIso = bookYear ? openingEntryIso(bookYear) : '';
   const entryLabel = entryIso ? formatBookDate(entryIso, bookYear) : '';
-  const items = accounts.filter((account) => account.isActive && (account.type === 'Asset' || account.type === 'Liability'));
+  const items = accounts.filter((account) => account.isActive && (account.type === 'asset' || account.type === 'liability'));
   const draft = equity ? openingDraft(accounts, amounts, equity.accountId) : null;
   const byId = new Map(accounts.map((account) => [account.accountId, account]));
 
@@ -932,7 +1001,7 @@ function OpeningTab({
               ))}
               <tr className="total">
                 <td>{equity ? `Equity · ${equity.name}` : 'Opening balance equity'}</td>
-                <td className="num">{money(displayBalance('Equity', draft?.lines.find((line) => line.accountId === equity?.accountId)?.amount ?? 0) || 0)}</td>
+                <td className="num">{money(displayBalance('equity', draft?.lines.find((line) => line.accountId === equity?.accountId)?.amount ?? 0) || 0)}</td>
               </tr>
             </tbody>
           </table>
@@ -986,14 +1055,14 @@ function OpeningTab({
 function AddAccountTab({ accounts, onSaved }: { accounts: readonly ChartAccount[]; onSaved: () => Promise<void> }) {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
-  const [type, setType] = useState('Asset');
+  const [type, setType] = useState('asset');
   const [taxLine, setTaxLine] = useState('');
   const [taxLines, setTaxLines] = useState<readonly { id: string; label: string }[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
   const holder = accounts.find((account) => account.code === code.trim());
-  const needsLine = (type === 'Revenue' || type === 'Expense') && taxLines.length > 0;
+  const needsLine = (type === 'revenue' || type === 'expense') && taxLines.length > 0;
 
   useEffect(() => {
     api<{ id: string; label: string }[]>('/ledger/tax-lines')
@@ -1038,11 +1107,11 @@ function AddAccountTab({ accounts, onSaved }: { accounts: readonly ChartAccount[
         <label className="ledger-field">
           Type
           <select value={type} onChange={(e) => setType(e.target.value)}>
-            <option>Asset</option>
-            <option>Liability</option>
-            <option>Equity</option>
-            <option value="Revenue">Income</option>
-            <option>Expense</option>
+            <option value="asset">Asset</option>
+            <option value="liability">Liability</option>
+            <option value="equity">Equity</option>
+            <option value="revenue">Income</option>
+            <option value="expense">Expense</option>
           </select>
         </label>
         {needsLine && (

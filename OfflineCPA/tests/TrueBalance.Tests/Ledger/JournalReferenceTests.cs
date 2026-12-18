@@ -224,7 +224,7 @@ public sealed class JournalReferenceTests : SqliteStoreTestBase
         var dispatcher = new DomainEventDispatcher(store);
         return (
             new CreateDraftEntry(store, clock, masker, dispatcher),
-            new PostEntry(store, clock, dispatcher),
+            new PostEntry(store, clock, masker, dispatcher),
             new ReverseEntry(store, clock, masker, dispatcher),
             new LockPeriod(store, clock, dispatcher),
             store);

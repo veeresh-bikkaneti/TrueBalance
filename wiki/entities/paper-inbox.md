@@ -1,25 +1,26 @@
 ---
 checked:
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 2f2dedae5149f3e44792a094fe5dc88ff0b6c9d6
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: acd2201f83d28b0e07e852532562c7aae7b87bea
-  OfflineCPA/frontend/src/features/papers/api.ts: b201e11a6aa1bdd9f28d4c12cb60de6ff09c2b8e
-  OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
-  OfflineCPA/src/Application/Papers/MapGuesser.cs: 4b0da720b8ba0d2494f760fabe9a2c938cc3c932
-  OfflineCPA/src/Application/Papers/Model/PaperModel.cs: 12df1a9279fb440fc5417106a9049bb8c50de206
-  OfflineCPA/src/Application/Papers/PaperUseCases.cs: b96a6c801b5a7c17e71a98fc89a445cf8ad4bc85
-  OfflineCPA/src/Application/Papers/PapersFingerprint.cs: d01a6844498056be253b31acd2627138bd9aa9bd
-  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: ffbc93116d1e5256279fe3b19d1056ea6b2a7270
   OfflineCPA/src/Application/Papers/Ports/IPaperReader.cs: 61e3897ab9d8cbe88939906ba30fb0e17d4e9668
-  OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs: 093f312e45d3696351811f9cc7b609f100e7bdaa
-  OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: c406947cc6e7744a2b53804ed85856a76468b10f
-  OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: 8db701c70665c8355d6d57d15630f360699719fa
-  OfflineCPA/src/Domain/Entities/PaperRecord.cs: b89512c30340c712877510edeefc641eb45b31b3
-  OfflineCPA/src/Domain/Entities/PaperTemplate.cs: 660357cff25bf64cf3d6e8b109774ef97706c0a0
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 19874a17c8fac916da4314a107fca9e8c3a20447
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 7a48f6ef658d8e33817dfeeae8b1ad78b32b81d3
+  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: ffbc93116d1e5256279fe3b19d1056ea6b2a7270
+  OfflineCPA/src/Application/Papers/Model/PaperModel.cs: 12df1a9279fb440fc5417106a9049bb8c50de206
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
   OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: eeef6674485033a8311fd0f18f460b4b51c898f4
+  OfflineCPA/src/Application/Papers/PaperUseCases.cs: 8866e846e6fe8a885907a83128835a29dbb41213
+  OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs: 6e0ea49817dfb5fefeae9dd4fbaa32e02025f675
+  OfflineCPA/src/Application/Papers/PaperTemplateMap.cs: 315d3993f1145b714edda4d5b5d16aa2771aa134
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 7a48f6ef658d8e33817dfeeae8b1ad78b32b81d3
+  OfflineCPA/src/Domain/Entities/PaperTemplate.cs: 660357cff25bf64cf3d6e8b109774ef97706c0a0
+  OfflineCPA/src/Application/Papers/PapersFingerprint.cs: d01a6844498056be253b31acd2627138bd9aa9bd
+  OfflineCPA/src/Application/Papers/MapGuesser.cs: 4b0da720b8ba0d2494f760fabe9a2c938cc3c932
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 19874a17c8fac916da4314a107fca9e8c3a20447
+  OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs: 093f312e45d3696351811f9cc7b609f100e7bdaa
+  OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: 89ed292b0a483e66d6cbd4e04faa5bf68d728a17
+  OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: 32f12893360a7e4fe2f1734ffcd32305afb82cb2
+  OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: f61f86dd3bc43321f6f81de460803f3d0bcf661e
+  OfflineCPA/frontend/src/features/papers/api.ts: ad54ae4143258f56ad2bb24be0c4f71e3fde3a49
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 237143e11e6febdbfb335e3af279775388b5bb42
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 8dc47f90c2640edaeb4cf9e0cb796261d62be757
 ---
 
 # Paper inbox
@@ -36,7 +37,7 @@ One `IPaperReader` per format, chosen by extension and checked against first byt
 
 ## Mask before saving
 
-`IngestPapers` stores the file through the existing vault upload path, reads it, then runs `IPiiMasker` over every line, table header and cell before anything is stored; only the masked model's JSON sits on the `PaperRecord`. Originals stay sealed in the vault (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L30-L110).
+`IngestPapers` stores the file through the existing vault upload path, reads it, then runs `IPiiMasker` over every line, table header and cell before anything is stored; only the masked model's JSON sits on the `PaperRecord`. Originals stay sealed in the vault (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L46-L132). A file whose content matches an earlier inbox paper is still stored and read, but flagged before anyone builds a second batch from it: each upload is hashed (SHA-256) and compared against the stored content of every earlier paper, papers from the same call are compared by the hash taken at ingest, and a match sets Status `Duplicate` with an ErrorMessage naming the earliest earlier file (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L58-L62) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L75-L76) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L122-L127) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L137-L163). `DuplicateInboxTests` holds the flag (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs#L21-L25). The stored masked model writes the same camelCase enum names the wire uses and still reads models stored with the old PascalCase names, because enum reads are case-insensitive (repo: OfflineCPA/src/Application/Papers/PaperTemplateMap.cs#L100-L107); the wire contract itself is on [[backend-host]].
 
 ## Kinds and detectors
 

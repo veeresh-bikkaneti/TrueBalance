@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using Application.Interfaces;
 using Application.Papers.Model;
@@ -38,7 +39,9 @@ public sealed record PaperReviewDto(
 /// <summary>
 /// Stores each dropped file in the vault through the existing upload path, then runs
 /// Read and Mask. The masked neutral model is all that is ever stored on the record;
-/// originals stay sealed in the vault.
+/// originals stay sealed in the vault. A file whose content matches an earlier inbox
+/// paper is stored but flagged Duplicate, naming the earlier file, so a second drop of
+/// the same paper cannot silently build a second batch.
 /// </summary>
 public sealed class IngestPapers(
     IDocumentVault vault, IEnumerable<IPaperReader> readers, IPiiMasker masker, IPaperStore papers, IClock clock)
@@ -47,10 +50,18 @@ public sealed class IngestPapers(
     {
         vault.EnsureUnlocked();
         var ids = new List<Guid>();
+        // Papers stored earlier in this same call: the store cannot list them before SaveChanges.
+        var ingested = new List<(string Hash, PaperRecord Paper)>();
         foreach (var file in files)
         {
             await using var content = file.Content;
-            var stored = await vault.SaveAsync(content, file.Length, file.FileName, file.ContentType, ct);
+            // Buffer once so the content can be hashed before it is sealed in the vault.
+            using var buffer = new MemoryStream();
+            await content.CopyToAsync(buffer, ct);
+            var bytes = buffer.ToArray();
+            var hash = Convert.ToHexString(SHA256.HashData(bytes));
+            using var replay = new MemoryStream(bytes);
+            var stored = await vault.SaveAsync(replay, file.Length, file.FileName, file.ContentType, ct);
             var paper = new PaperRecord
             {
                 Id = stored.Id,
@@ -58,6 +69,11 @@ public sealed class IngestPapers(
                 Format = Papers.FormatFromExtension(stored.Extension) ?? PaperFormat.Text,
                 CreatedUtc = clock.UtcNow
             };
+
+            // The same content dropped twice is a double-posting risk: the row is still read
+            // and masked like any other, but the inbox flags it and names the earlier file.
+            var duplicateOf = await FindDuplicateAsync(papers, vault, hash, ingested, ct);
+            ingested.Add((hash, paper));
             var reader = readers.FirstOrDefault(r => r.SupportsExtension(stored.Extension));
             if (reader is null || Papers.FormatFromExtension(stored.Extension) is null)
             {
@@ -103,12 +119,47 @@ public sealed class IngestPapers(
             paper.MaskedModelJson = Papers.SerializeModel(masked);
             paper.IdentifyStage = PaperStageState.NeedsYou;
             paper.Status = "Needs you";
+            if (duplicateOf is not null)
+            {
+                // Flag it before anyone builds a second batch from the same content.
+                paper.Status = "Duplicate";
+                paper.ErrorMessage = $"Same content as {duplicateOf.FileName}.";
+            }
             await papers.AddAsync(paper, ct);
             ids.Add(paper.Id);
         }
 
         await papers.SaveChangesAsync(ct);
         return ids;
+    }
+
+    /// <summary>
+    /// The earliest earlier inbox paper whose stored content hashes the same, or null.
+    /// Each stored paper is read back through the vault and hashed; the inbox is small.
+    /// Papers from this same call are compared by the hash taken at ingest, because the
+    /// store cannot list them before SaveChanges.
+    /// </summary>
+    private static async Task<PaperRecord?> FindDuplicateAsync(
+        IPaperStore papers, IDocumentVault vault, string hash,
+        List<(string Hash, PaperRecord Paper)> ingested, CancellationToken ct)
+    {
+        var candidates = new List<(DateTime CreatedUtc, string Hash, PaperRecord Paper)>();
+        candidates.AddRange(ingested.Select(e => (e.Paper.CreatedUtc, e.Hash, e.Paper)));
+        var seen = ingested.Select(e => e.Paper.Id).ToHashSet();
+        foreach (var existing in await papers.ListAsync(ct))
+        {
+            if (seen.Contains(existing.Id))
+                continue;
+            await using var stream = await vault.OpenReadAsync(existing.Id, Papers.ExtensionOf(existing.Format), ct);
+            if (stream is null)
+                continue;
+            candidates.Add((existing.CreatedUtc, Convert.ToHexString(SHA256.HashData(stream)), existing));
+        }
+
+        foreach (var candidate in candidates.OrderBy(c => c.CreatedUtc))
+            if (candidate.Hash == hash)
+                return candidate.Paper;
+        return null;
     }
 
     /// <summary>Masks every text in the neutral model, headers included. Originals stay sealed in the vault.</summary>

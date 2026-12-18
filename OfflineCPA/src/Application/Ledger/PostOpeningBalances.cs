@@ -62,7 +62,7 @@ public sealed class PostOpeningBalances(
         var create = new CreateDraftEntry(store, clock, masker, dispatcher);
         var entryId = await create.HandleAsync(
             new CreateDraftEntryCommand(entryDate, Memo, period.Id, drafts, command.LocalUserId, Reference), ct);
-        await new PostEntry(store, clock, dispatcher).HandleAsync(new PostEntryCommand(entryId, command.LocalUserId), ct);
+        await new PostEntry(store, clock, masker, dispatcher).HandleAsync(new PostEntryCommand(entryId, command.LocalUserId), ct);
         return new OpeningBalancePosted(entryId, entryDate, reversedId);
     }
 

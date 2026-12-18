@@ -207,7 +207,7 @@ public sealed class RegisterSearchTests : SqliteStoreTestBase
         var dispatcher = new DomainEventDispatcher(store);
         return (
             new CreateDraftEntry(store, clock, masker, dispatcher),
-            new PostEntry(store, clock, dispatcher),
+            new PostEntry(store, clock, masker, dispatcher),
             new ReverseEntry(store, clock, masker, dispatcher));
     }
 
@@ -226,6 +226,7 @@ public sealed class RegisterSearchTests : SqliteStoreTestBase
         builder.Services.AddScoped<LockPeriod>();
         builder.Services.AddScoped<CloseYear>();
         builder.Services.AddScoped<ReopenPeriod>();
+        builder.Services.AddScoped<ReopenYear>();
         builder.Services.AddScoped<ListPeriods>();
         builder.Services.AddScoped<GetAuditLog>();
         builder.Services.AddScoped<IImportStore, EfImportStore>();

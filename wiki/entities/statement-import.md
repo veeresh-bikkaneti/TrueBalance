@@ -1,22 +1,24 @@
 ---
 checked:
+  OfflineCPA/frontend/src/shared/wire-enums.json: e5faa87f0975884e55e8e5014740d5021a9e3476
+  OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 9cafdef1ab1aca032102c9af66ceab3c50289111
   OfflineCPA/src/Application/Imports/ImportUseCases.cs: ebf042aa23c3d06c4bc0876ef6687a4ff6c544f5
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Domain/Entities/StagedRow.cs: 91574c6e614ccd01d4f1652519029cbdd8999542
-  OfflineCPA/src/Application/Imports/TransferGuard.cs: 65d4e5d235fb6684869f1065dac7320a6da6bc8d
   OfflineCPA/src/Application/Imports/ImportReview.cs: 8b84ca5d00ba5ba8fd5fd628e09499b4fa59fcce
-  OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: 4cad5c0b21ddd77ab3e218d8fc89d76122fbd052
+  OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: dba36691ef517d4d44d82041922d76859c0dd49e
   OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: 7aae563be6acb9cb4bc7c39264c1ffd7d1ba424e
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: 7a503963374e18376d00fbeebd049f72a72bd08c
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: 05d1968589c9e9fbbce4a99cc5316a406f19063e
-  OfflineCPA/src/Infrastructure/Services/CsvStatementImporter.cs: 694dde98371cc72074c90d97a415fe5f7d300d80
-  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: b4e94212f3ea5146867097a5fa3f06677bdc4807
+  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 27a68a0f529f44aa6c5f05e8f3194de7c8d24210
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportFlowTests.cs: 8cb8c2d1c61d0424a664f17a6aedbb75630adc45
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 57546c1bf1bc6f85b08de4b221693a6d9130a86f
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 9221a42ae7ce127a61f1fd2325f093beadf92845
-  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 6e13f8e2bc8363f7c5590a7390730dbebdb7354e
+  OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 3735dad2238ef6c6aaaaa64d00bb96b51114cd47
+  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 67db5ed255f8356f4289f754ec796b085cbcdf3c
+  OfflineCPA/src/Application/Imports/TransferGuard.cs: 65d4e5d235fb6684869f1065dac7320a6da6bc8d
 ---
 # Statement import
 
@@ -24,7 +26,7 @@ Think of it as a waiting room: a statement file is queued, parsed into staged ro
 
 ## Flow
 
-A batch goes Queued, then Staged or Failed; a Failed batch can be tried again, and a discarded one returns to Queued. A row starts Pending or Duplicate and ends Posted or Discarded.
+A batch goes Queued, then Staged or Failed; a Failed batch can be tried again, and a discarded one returns to Queued. A row starts Pending or Duplicate and ends Posted or Discarded. Batch and row statuses cross the wire as camelCase enum strings (`queued`/`staged`/`failed`, `pending`/`duplicate`/`posted`/`discarded`) under the one API enum policy, held against the shared fixture by `WireEnumContractTests` over HTTP (repo: OfflineCPA/frontend/src/shared/wire-enums.json#L9-L10) (repo: OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs#L92-L120); see [[backend-host]].
 
 `QueueImport` records a stored document. `ImportStatement` parses it, masks each description, and stages rows without touching the ledger (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L9-L89). A parse failure marks the batch Failed with a reason that holds no file value (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L45-L63). A bank's CSV column mapping is saved by `SaveCsvProfile` (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L133-L200).
 
@@ -56,13 +58,15 @@ A row is flagged when an earlier batch on the same account has the same date, am
 
 ## Posting
 
-`PostStagedRow` creates one two-line entry, bank account against the chosen category; money in debits the bank. The draft, the post and the row are saved in one call (repo: OfflineCPA/src/Application/Ledger/PostStagedRow.cs#L14-L44). Routes live under `/api/imports` (repo: OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs#L22-L71).
+`PostStagedRow` creates one two-line entry, bank account against the chosen category; money in debits the bank. The draft, the post and the row are saved in one call (repo: OfflineCPA/src/Application/Ledger/PostStagedRow.cs#L18-L65). Routes live under `/api/imports` (repo: OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs#L22-L71).
 
 ## Tests
 
 `ImportFlowTests` covers signs and decimals, duplicates, single posting, and parse errors (repo: OfflineCPA/tests/TrueBalance.Tests/Imports/ImportFlowTests.cs#L58-L170). `ImportNoLeakTests` runs fake values through the real importers (repo: OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs#L14-L19). They use the EF in-memory provider, so Postgres behavior is not covered.
 
 `CardBalanceDiscardTests` covers balance meaning and discard (repo: OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs#L66-L199). `SignLayoutTests` covers the layouts, preview, refusal and balance check (repo: OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs#L17-L60).
+
+`MoneyPathTests` walks the whole money path end to end over HTTP on the real host: a CSV paper lands in the inbox with the camelCase stages the screen compares, previews, adds to a staged batch, posts every clean row (what Post all does), lands in the bank register, and the trial balance balances (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs#L6-L11) (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs#L29-L29).
 
 ## Parser limits
 
@@ -79,7 +83,8 @@ Mask any new text field before it is stored or logged ([[pii-masking]]). A new f
 ## A transfer reaches the books once
 The second side of a transfer is refused, and can be matched to the first entry without writing a new one. A side already filed somewhere else also blocks, until the user says these are two payments. Reversed entries don't count (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L24-L90).
 
-A released row loses its entry and category and is flagged as a duplicate again if an earlier batch holds the same date, amount and text (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L74-L82).
+A released row loses its entry and category and is flagged as a duplicate again if an earlier batch holds the same date, amount and text (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L74-L82).
+
 
 ## Words on the screen
 

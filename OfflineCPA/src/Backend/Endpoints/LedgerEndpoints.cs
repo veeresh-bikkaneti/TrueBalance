@@ -86,6 +86,19 @@ public static class LedgerEndpoints
         .WithName("ReopenLedgerPeriod")
         .WithOpenApi();
 
+        app.MapPost("/api/ledger/years/{year:int}/reopen", async (int year, ReopenYearRequest request, ReopenYear useCase, IPiiMasker masker, CancellationToken ct) =>
+        {
+            try
+            {
+                var result = await useCase.HandleAsync(new ReopenYearCommand(year, request.Phrase ?? string.Empty, LocalUserId), ct);
+                return Results.Ok(new { reopened = result.Reopened });
+            }
+            catch (YearReopenConflictException ex) { return Results.Conflict(new { error = masker.Mask(ex.Message) }); }
+            catch (LedgerRuleException ex) { return Results.BadRequest(new { error = masker.Mask(ex.Message) }); }
+        })
+        .WithName("ReopenLedgerYear")
+        .WithOpenApi();
+
         app.MapGet("/api/ledger/periods", async (ListPeriods useCase, CancellationToken ct) =>
             Results.Ok(await useCase.HandleAsync(ct)))
         .WithName("GetLedgerPeriods")

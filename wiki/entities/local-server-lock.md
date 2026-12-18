@@ -1,6 +1,6 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: e9b59631ad8008d4927c476303b8fb446fe80fcc
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 136e1292d7f0a128e12a624b2a6bf1ee9b27f165
   OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
   OfflineCPA/src/Backend/Security/LaunchToken.cs: 4b321fb3e9fca2c1104820546941ed8d470b128e
   OfflineCPA/src/Backend/Security/LaunchPage.cs: 6fa27a0f8a10eedb62c148690f1a5d44442a6732
@@ -16,15 +16,15 @@ The server runs on the user's PC and must answer only TrueBalance's own screens.
 
 ## What the code does
 
-- **Loopback only.** Kestrel listens on `IPAddress.Loopback` with the configured port (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L55-L59). Port zero lets the system pick one. The real port is read back once the server has started, and the guard uses it from then on (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L160-L168).
-- **Order of checks.** `SecurityHeadersMiddleware` runs first, so every answer carries the headers, including refusals (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L177-L178). Then `LocalRequestGuardMiddleware` runs the checks in this order:
+- **Loopback only.** Kestrel listens on `IPAddress.Loopback` with the configured port (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L69-L69). Port zero lets the system pick one. The real port is read back once the server has started, and the guard uses it from then on (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L199-L203).
+- **Order of checks.** `SecurityHeadersMiddleware` runs first, so every answer carries the headers, including refusals (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L218-L219). Then `LocalRequestGuardMiddleware` runs the checks in this order:
   1. The `Host` header must be `127.0.0.1:<port>`, otherwise 421 and no endpoint runs (repo: OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs#L1-L123).
   2. A POST, PUT, PATCH or DELETE with an `Origin` header other than the server's own gets 403.
   3. An `/api` request without the `X-TrueBalance-Token` header that matches gets 401, with one plain message. The token is never logged.
-- **No CORS.** No CORS policy is registered, so a browser refuses cross-origin reads by default (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L156).
+- **No CORS.** No CORS policy is registered, so a browser refuses cross-origin reads by default (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L187).
 - **Launch token.** `LaunchToken.Generate` makes 32 random bytes as URL-safe base64, 43 characters, in memory only. The comparison is constant-time (repo: OfflineCPA/src/Backend/Security/LaunchToken.cs#L1-L40). `LaunchPage.InjectToken` writes it into a page's `<head>` as `<meta name="tb-token">` (repo: OfflineCPA/src/Backend/Security/LaunchPage.cs#L1-L20). Nothing serves that page on `main`; the Windows app slice serves it at `/` in both host modes, and the desktop window is another front door behind the same lock: it loads `http://127.0.0.1:<port>/` and the shell sends the token on every call (repo: OfflineCPA/frontend/src/shared/api.ts#L1-L57). See [[windows-app]]. [Inferred]
 - **Headers.** Every response gets `Content-Security-Policy`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. Responses under `/api` also get `Cache-Control: no-store` (repo: OfflineCPA/src/Backend/Security/SecurityHeadersMiddleware.cs#L1-L34).
-- **Logs.** The framework's request-diagnostics log is kept at warning level only, because its normal line writes the query string (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L88). The guard writes nothing to the log.
+- **Logs.** The framework's request-diagnostics log is kept at warning level only, because its normal line writes the query string (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L108). The guard writes nothing to the log.
 - **Development.** `LocalServer:DevServerOrigin` is honoured only in the Development environment. Its host is accepted in place of the loopback host, and a request from it may skip the token. Outside Development the value is ignored (repo: OfflineCPA/src/Backend/Security/LocalServerOptions.cs#L1-L16) (repo: OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs#L94-L121).
 - **Client.** `shared/api.ts` reads the meta tag once and sends the token on every call (repo: OfflineCPA/frontend/src/shared/api.ts#L1-L57).
 

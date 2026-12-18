@@ -235,6 +235,50 @@ public sealed class DesktopStoreTests : IDisposable
         Assert.Contains("TrueBalance.exe SHA-256:", workflow, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// BG-135: SmartScreen must be off before the first navigation, not after. Microsoft documents
+    /// that SmartScreen is on by default in the WebView2 runtime and sends user information to
+    /// Microsoft unless the app turns it off, so a late assignment would leave the first page load
+    /// checked. The window applies its settings in the CoreWebView2InitializationCompleted handler,
+    /// which fires during EnsureCoreWebView2Async, before the Navigate call that follows it. This
+    /// source check fails if the assignment leaves that handler, or if the handler is subscribed
+    /// after the ensure, or if a navigation ever precedes the ensure.
+    /// </summary>
+    [Fact]
+    public void Reputation_checking_is_off_before_the_first_navigation()
+    {
+        var mainForm = File.ReadAllText(Path.Combine(Path.GetDirectoryName(DesktopProject())!, "MainForm.cs"));
+        var subscribe = mainForm.IndexOf("CoreWebView2InitializationCompleted += ViewReady", StringComparison.Ordinal);
+        var ensure = mainForm.IndexOf("EnsureCoreWebView2Async", StringComparison.Ordinal);
+        var firstNavigate = mainForm.IndexOf(".Navigate(", StringComparison.Ordinal);
+        var handler = mainForm.IndexOf("private void ViewReady", StringComparison.Ordinal);
+        var setting = mainForm.IndexOf("settings.IsReputationCheckingRequired = false;", StringComparison.Ordinal);
+        Assert.True(subscribe >= 0 && ensure >= 0 && firstNavigate >= 0 && handler >= 0 && setting >= 0,
+            "MainForm.cs lost one of: the ViewReady subscription, the ensure, the first navigation, the handler, the setting");
+        Assert.True(subscribe < ensure, "the settings handler is subscribed after EnsureCoreWebView2Async");
+        Assert.True(ensure < firstNavigate, "a navigation happens before EnsureCoreWebView2Async returns");
+        Assert.True(handler < setting, "IsReputationCheckingRequired is not set inside the ViewReady handler");
+        var nextMethod = mainForm.IndexOf("private void NavigationStarting", StringComparison.Ordinal);
+        Assert.True(nextMethod < 0 || setting < nextMethod,
+            "IsReputationCheckingRequired is set outside the ViewReady handler");
+    }
+
+    /// <summary>
+    /// BG-139: the CPA packet button was a silent no-op partly because the window had no
+    /// DownloadStarting handler, so the runtime's save UI never appeared and the file went nowhere.
+    /// The window must ask where to save and then hand the path to the runtime.
+    /// </summary>
+    [Fact]
+    public void Downloads_ask_where_to_save()
+    {
+        var mainForm = File.ReadAllText(Path.Combine(Path.GetDirectoryName(DesktopProject())!, "MainForm.cs"));
+        Assert.Contains("core.DownloadStarting += DownloadStarting;", mainForm, StringComparison.Ordinal);
+        Assert.Contains("new SaveFileDialog", mainForm, StringComparison.Ordinal);
+        Assert.Contains("e.ResultFilePath = dialog.FileName;", mainForm, StringComparison.Ordinal);
+        Assert.Contains("e.Handled = true;", mainForm, StringComparison.Ordinal);
+        Assert.Contains("e.Cancel = true;", mainForm, StringComparison.Ordinal);
+    }
+
     private static int ListeningPort(WebApplication app)
     {
         var port = app.Services.GetRequiredService<LocalServerOptions>().Port;

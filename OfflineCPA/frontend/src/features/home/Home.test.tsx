@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -83,13 +83,45 @@ describe('Home', () => {
     render(<Home routes={routes} />);
     expect(await screen.findByText(/You locked Fake Period 2026/)).toBeTruthy();
   });
+
+  it('refreshes the lock banner when the window regains focus or the hash changes, without a reload (BG-140)', async () => {
+    let locked: string | null = 'February 2026';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).startsWith('/api/backups/status')) {
+          return json({
+            folder: 'D:\\Backups', lastBackupAtUtc: '2026-12-01T08:00:00Z', reminderDays: 14,
+            remindAfterUtc: null, daysSinceBackup: 1, reminderDue: false, lockedPeriodPending: locked,
+            sameVolumeAsBooks: false, tipDismissed: false, passphraseChangedSinceBackup: false,
+          });
+        }
+        return json({ error: 'unexpected' }, 500);
+      }),
+    );
+
+    render(<Home routes={routes} />);
+
+    // The first read answers with a pending lock, so the banner names it.
+    expect(await screen.findByText(/You locked February 2026/)).toBeTruthy();
+
+    // The period is reopened on another screen (Reports > Close the year); the next read answers null.
+    locked = null;
+    fireEvent.focus(window);
+    await waitFor(() => expect(screen.queryByText(/You locked/)).toBeNull());
+
+    // A new lock elsewhere shows on the next hash change, still without a page reload.
+    locked = 'March 2026';
+    fireEvent(window, new Event('hashchange'));
+    expect(await screen.findByText(/You locked March 2026/)).toBeTruthy();
+  });
 });
 
 describe('Home, what needs you', () => {
   const answers: Record<string, unknown> = {
-    '/api/imports': [{ id: 'b1', extension: '.csv', status: 'Staged' }],
-    '/api/imports/b1/rows': [{ row: { id: 'r1', status: 'Pending' } }, { row: { id: 'r2', status: 'Posted' } }],
-    '/api/expenses': [{ id: 'e1', status: 'NeedsPaidWith', categoryAccountId: null }],
+    '/api/imports': [{ id: 'b1', extension: '.csv', status: 'staged' }],
+    '/api/imports/b1/rows': [{ row: { id: 'r1', status: 'pending' } }, { row: { id: 'r2', status: 'posted' } }],
+    '/api/expenses': [{ id: 'e1', status: 'needsPaidWith', categoryAccountId: null }],
     '/api/papers': [{ id: 'p1', status: 'Ready' }],
     '/api/ledger/opening-balances': { lines: [] },
   };
@@ -119,17 +151,17 @@ describe('Home, what needs you', () => {
 
 describe('countWaiting matches what Sort and post and Expenses still ask for', () => {
   const answers: Record<string, unknown> = {
-    '/api/imports': [{ id: 'b1', extension: '.csv', status: 'Staged' }],
+    '/api/imports': [{ id: 'b1', extension: '.csv', status: 'staged' }],
     '/api/imports/b1/rows': [
-      { row: { id: 'r1', status: 'Pending' } },
+      { row: { id: 'r1', status: 'pending' } },
       // The other side of a transfer: booked already, but it still waits for the Match click.
-      { row: { id: 'r2', status: 'Pending' }, bookedEntryId: 'entry-1' },
-      { row: { id: 'r3', status: 'Posted' } },
+      { row: { id: 'r2', status: 'pending' }, bookedEntryId: 'entry-1' },
+      { row: { id: 'r3', status: 'posted' } },
     ],
     '/api/expenses': [
-      { id: 'e1', status: 'ReadyToPost', categoryAccountId: 'c1', creditAccountId: null },
-      { id: 'e2', status: 'ReadyToPost', categoryAccountId: 'c1', creditAccountId: 'a1' },
-      { id: 'e3', status: 'Posted', categoryAccountId: 'c1', creditAccountId: 'a1' },
+      { id: 'e1', status: 'readyToPost', categoryAccountId: 'c1', creditAccountId: null },
+      { id: 'e2', status: 'readyToPost', categoryAccountId: 'c1', creditAccountId: 'a1' },
+      { id: 'e3', status: 'posted', categoryAccountId: 'c1', creditAccountId: 'a1' },
     ],
     '/api/papers': [],
     '/api/ledger/opening-balances': { lines: [] },

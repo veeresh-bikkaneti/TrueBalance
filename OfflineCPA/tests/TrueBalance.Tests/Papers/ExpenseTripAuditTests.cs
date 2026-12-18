@@ -35,7 +35,7 @@ public sealed class ExpenseTripAuditTests : SqliteStoreTestBase
         var ledger = StoreWith(YearPeriod());
         var mileage = new FakeMileageLogStore();
 
-        var id = await new AddTrip(mileage, Masker, ledger, new FakeClock())
+        var id = await new AddTrip(mileage, Masker, ledger, new FakeClock(), new FakeBookSettingsStore())
             .HandleAsync(new AddTripCommand(Day, "Fake client call", 10m, 100m, 110m, "Fake Place", "Fake Start", "Fake Car"));
 
         var row = Assert.Single(await RowsAsync(ledger));
@@ -49,7 +49,7 @@ public sealed class ExpenseTripAuditTests : SqliteStoreTestBase
     public async Task A_refused_trip_writes_no_audit_row()
     {
         var ledger = StoreWith(YearPeriod());
-        var useCase = new AddTrip(new FakeMileageLogStore(), Masker, ledger, new FakeClock());
+        var useCase = new AddTrip(new FakeMileageLogStore(), Masker, ledger, new FakeClock(), new FakeBookSettingsStore());
 
         await Assert.ThrowsAsync<ArgumentException>(() => useCase.HandleAsync(
             new AddTripCommand(Day, "  ", 10m, 0m, 10m, "X", "Y", "Z")));
@@ -117,7 +117,7 @@ public sealed class ExpenseTripAuditTests : SqliteStoreTestBase
         {
             using var scope = new Scope(provider);
             var db = scope.Db;
-            tripId = await new AddTrip(new EfMileageLogStore(db), Masker, new EfLedgerStore(db), new SystemClock())
+            tripId = await new AddTrip(new EfMileageLogStore(db), Masker, new EfLedgerStore(db), new SystemClock(), new FakeBookSettingsStore())
                 .HandleAsync(new AddTripCommand(Day, "Fake client call", 10m, 100m, 110m, "Fake Place", "Fake Start", "Fake Car"));
         }
 

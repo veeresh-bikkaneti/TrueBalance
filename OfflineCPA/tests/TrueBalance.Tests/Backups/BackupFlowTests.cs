@@ -276,4 +276,31 @@ public class BackupFlowTests
         status = await h.Status().HandleAsync();
         Assert.Null(status.LockedPeriodPending);
     }
+
+    [Fact]
+    public async Task Reopening_the_period_after_the_backup_clears_the_home_lock_banner()
+    {
+        using var h = new BackupHarness();
+        var (entryId, periodId) = await h.SeedEntryAsync();
+        await h.SetBackupFolderAsync();
+        await h.MakeBackup().HandleAsync(null);
+
+        h.Db.Periods.First().Lock(h.Clock.UtcNow.AddHours(1));
+        h.Db.LedgerAuditRecords.Add(Domain.Entities.LedgerAuditRecord.For(
+            LedgerAction.PeriodLocked, "PeriodLocked", "local", h.Clock.UtcNow.AddHours(1), periodId: periodId));
+        await h.Db.SaveChangesAsync();
+
+        var status = await h.Status().HandleAsync();
+        Assert.Equal("Fake Period 2026", status.LockedPeriodPending);
+
+        // The reopen is the newest lock-related event after the last backup, so the
+        // banner clears even though the lock itself is still after that backup (BG-140).
+        h.Db.Periods.First().Reopen();
+        h.Db.LedgerAuditRecords.Add(Domain.Entities.LedgerAuditRecord.For(
+            LedgerAction.PeriodReopened, "PeriodReopened", "local", h.Clock.UtcNow.AddHours(2), periodId: periodId));
+        await h.Db.SaveChangesAsync();
+
+        status = await h.Status().HandleAsync();
+        Assert.Null(status.LockedPeriodPending);
+    }
 }

@@ -109,14 +109,22 @@ export const TEMPLATES: Record<Exclude<TemplateId, 'blank'>, Partial<Record<stri
   },
 };
 
+/** The words a person reads for each account type the wire sends. */
+const TYPE_LABELS: Record<string, string> = {
+  asset: 'Asset',
+  liability: 'Liability',
+  equity: 'Equity',
+  revenue: 'Income',
+  expense: 'Expense',
+};
+
 export function typeLabel(type: string): string {
-  if (type === 'Revenue') return 'Income';
-  return type;
+  return TYPE_LABELS[type] ?? type;
 }
 
 /** Credit-normal types show a positive number when the signed balance is a credit. */
 export function displayBalance(type: string, signed: number): number {
-  if (type === 'Liability' || type === 'Equity' || type === 'Revenue') return -signed;
+  if (type === 'liability' || type === 'equity' || type === 'revenue') return -signed;
   return signed;
 }
 
@@ -144,7 +152,17 @@ export function formatBookDate(iso: string, bookYear: number | null): string {
 
 /** Text the person typed. Returns ISO for the API, or null when it is not a real date. */
 export function parseBookDate(text: string, bookYear: number | null): string | null {
-  const match = /^([A-Za-z]+)\s+(\d{1,2})(?:,\s*(\d{4}))?$/.exec(text.trim());
+  const trimmed = text.trim();
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (iso) {
+    const year = Number(iso[1]);
+    const month = Number(iso[2]) - 1;
+    const day = Number(iso[3]);
+    const check = new Date(Date.UTC(year, month, day));
+    if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month || check.getUTCDate() !== day) return null;
+    return trimmed;
+  }
+  const match = /^([A-Za-z]+)\s+(\d{1,2})(?:,?\s*(\d{4}))?$/.exec(trimmed);
   if (!match) return null;
   const monthName = match[1].toLowerCase();
   const month = FULL_MONTHS.findIndex((name) => name.startsWith(monthName) && monthName.length >= 3);
@@ -183,9 +201,10 @@ export function equityCodeFor(kind: string | null): string | null {
   return null;
 }
 
+/** A fresh journal form: two empty lines. Unlike the named templates it carries no sample figures. */
 export function blankLines(): JournalLine[] {
   return [
-    { key: 'b1', accountId: '', debit: '25.00', credit: '', memo: '' },
+    { key: 'b1', accountId: '', debit: '', credit: '', memo: '' },
     { key: 'b2', accountId: '', debit: '', credit: '', memo: '' },
   ];
 }
@@ -261,11 +280,11 @@ export function openingDraft(
   let sumCents = 0;
   for (const account of accounts) {
     if (account.accountId === equityId) continue;
-    if (account.type !== 'Asset' && account.type !== 'Liability') continue;
+    if (account.type !== 'asset' && account.type !== 'liability') continue;
     const parsed = amounts[account.accountId]?.trim() ? parseMoney(amounts[account.accountId]) : 0;
     if (parsed === null) unreadable.push(account.accountId);
     if (parsed === null || parsed === 0) continue;
-    const signed = account.type === 'Liability' ? -parsed : parsed;
+    const signed = account.type === 'liability' ? -parsed : parsed;
     sumCents += Math.round(signed * 100);
     lines.push({ accountId: account.accountId, amount: signed });
   }
@@ -291,8 +310,8 @@ export function openingAmountsFrom(accounts: readonly ChartAccount[], posted: re
   const amounts: Record<string, string> = {};
   for (const line of posted) {
     const type = accounts.find((account) => account.accountId === line.accountId)?.type;
-    if (type !== 'Asset' && type !== 'Liability') continue;
-    amounts[line.accountId] = (type === 'Liability' ? -line.amount : line.amount).toFixed(2);
+    if (type !== 'asset' && type !== 'liability') continue;
+    amounts[line.accountId] = (type === 'liability' ? -line.amount : line.amount).toFixed(2);
   }
   return amounts;
 }

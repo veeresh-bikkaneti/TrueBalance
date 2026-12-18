@@ -97,7 +97,7 @@ describe('VendorsScreen 1099 summary tab', () => {
     limit: 2000,
     limitSource: 'https://www.irs.gov/pub/irs-pdf/i1099mec.pdf',
     vendors: [
-      { vendorId: 'v1', name: 'Acme Design', issue1099: true, taxIdType: 'ein', taxIdLastFour: '4821', countedTotal: 2000, cardTotal: 0, hasNotKnown: false, payments: [{ entryId: 'e9', date: '2026-02-01', amount: 2000, paidBy: 'NotKnown', reversed: false }] },
+      { vendorId: 'v1', name: 'Acme Design', issue1099: true, taxIdType: 'ein', taxIdLastFour: '4821', countedTotal: 2000, cardTotal: 0, hasNotKnown: false, payments: [{ entryId: 'e9', date: '2026-02-01', amount: 2000, paidBy: 'notKnown', reversed: false }] },
       { vendorId: 'v2', name: 'Pat Example', issue1099: true, taxIdType: null, taxIdLastFour: null, countedTotal: 500.5, cardTotal: 300, hasNotKnown: true },
       { vendorId: 'v3', name: 'Card Only Co', issue1099: true, taxIdType: 'ssn', taxIdLastFour: '6789', countedTotal: 0, cardTotal: 450, hasNotKnown: false },
       { vendorId: 'v4', name: 'Not Marked Ltd', issue1099: false, taxIdType: null, taxIdLastFour: null, countedTotal: 9000, cardTotal: 0, hasNotKnown: false },
@@ -211,9 +211,9 @@ describe('VendorsScreen 1099 summary tab', () => {
   it('lists suggestions for the selected vendor and posts the exact ticked count', async () => {
     const suggestions = {
       suggestions: [
-        { entryId: 'e1', date: '2026-03-02', memo: 'ACME DESIGN LLC', amount: 1200, paidBy: 'BankOrCash', reversed: false },
-        { entryId: 'e2', date: '2026-04-10', memo: 'Acme Design', amount: 800, paidBy: 'Card', reversed: false },
-        { entryId: 'e3', date: '2026-05-01', memo: 'ACME DESIGN old', amount: 0, paidBy: 'NotKnown', reversed: true },
+        { entryId: 'e1', date: '2026-03-02', memo: 'ACME DESIGN LLC', amount: 1200, paidBy: 'bankOrCash', reversed: false },
+        { entryId: 'e2', date: '2026-04-10', memo: 'Acme Design', amount: 800, paidBy: 'card', reversed: false },
+        { entryId: 'e3', date: '2026-05-01', memo: 'ACME DESIGN old', amount: 0, paidBy: 'notKnown', reversed: true },
       ],
     };
     const calls = installSummary((call) => {
@@ -238,15 +238,15 @@ describe('VendorsScreen 1099 summary tab', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Link payment on 2026-04-10 to Acme Design' }));
     expect((screen.getByRole('button', { name: 'Link 2 payments' }) as HTMLButtonElement).disabled).toBe(false);
 
-    fireEvent.change(screen.getByLabelText('Paid from for ACME DESIGN LLC'), { target: { value: 'Card' } });
+    fireEvent.change(screen.getByLabelText('Paid from for ACME DESIGN LLC'), { target: { value: 'card' } });
     fireEvent.click(screen.getByRole('button', { name: 'Link 2 payments' }));
 
     await waitFor(() => expect(calls.some((c) => c.url.includes('/vendors/v1/payments') && c.method === 'POST')).toBe(true));
     const post = calls.find((c) => c.url.includes('/vendors/v1/payments'));
     expect(post?.body).toEqual({
       payments: [
-        { entryId: 'e1', paidBy: 'Card' },
-        { entryId: 'e2', paidBy: 'Card' },
+        { entryId: 'e1', paidBy: 'card' },
+        { entryId: 'e2', paidBy: 'card' },
       ],
     });
     // The summary reloads after linking.
@@ -256,7 +256,7 @@ describe('VendorsScreen 1099 summary tab', () => {
   it('keeps the panel open with the error when linking fails, and Cancel closes it', async () => {
     installSummary((call) => {
       if (call.url.includes('/payment-suggestions')) {
-        return json({ suggestions: [{ entryId: 'e1', date: '2026-03-02', memo: 'ACME DESIGN LLC', amount: 1200, paidBy: 'NotKnown', reversed: false }] });
+        return json({ suggestions: [{ entryId: 'e1', date: '2026-03-02', memo: 'ACME DESIGN LLC', amount: 1200, paidBy: 'notKnown', reversed: false }] });
       }
       if (call.url.includes('/payments') && call.method === 'POST') return json({ error: 'The entry is already linked.' }, 400);
       return null;
@@ -276,7 +276,7 @@ describe('VendorsScreen 1099 summary tab', () => {
 
   it("opens a vendor's linked payments, corrects how paid with a PUT and unlinks with a DELETE", async () => {
     const calls = installSummary((call) => {
-      if (call.url.includes('/vendors/v1/payments/e9') && call.method === 'PUT') return json({ entryId: 'e9', paidBy: 'Card' });
+      if (call.url.includes('/vendors/v1/payments/e9') && call.method === 'PUT') return json({ entryId: 'e9', paidBy: 'card' });
       if (call.url.includes('/vendors/v1/payments/e9') && call.method === 'DELETE') return json({ unlinked: 'e9' });
       return null;
     });
@@ -288,9 +288,9 @@ describe('VendorsScreen 1099 summary tab', () => {
 
     expect(await screen.findByText('Linked payments for Acme Design')).toBeTruthy();
     const picker = screen.getByLabelText('How paid for payment on 2026-02-01') as HTMLSelectElement;
-    expect(picker.value).toBe('NotKnown');
-    fireEvent.change(picker, { target: { value: 'Card' } });
-    await waitFor(() => expect(calls.some((c) => c.url.includes('/vendors/v1/payments/e9') && c.method === 'PUT' && (c.body as { paidBy: string }).paidBy === 'Card')).toBe(true));
+    expect(picker.value).toBe('notKnown');
+    fireEvent.change(picker, { target: { value: 'card' } });
+    await waitFor(() => expect(calls.some((c) => c.url.includes('/vendors/v1/payments/e9') && c.method === 'PUT' && (c.body as { paidBy: string }).paidBy === 'card')).toBe(true));
 
     // After the change the summary reloads; open the panel again and unlink.
     await waitFor(() => expect(calls.filter((c) => c.url.includes('/vendors/1099')).length).toBeGreaterThan(1));

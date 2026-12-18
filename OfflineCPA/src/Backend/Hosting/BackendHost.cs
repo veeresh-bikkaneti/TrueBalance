@@ -1,4 +1,6 @@
 using System.Net;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Application.Interfaces;
 using Application.Ledger;
 using Backend.Configuration;
@@ -30,6 +32,14 @@ namespace Backend.Hosting;
 /// </summary>
 public static class BackendHost
 {
+    /// <summary>
+    /// The one enum naming policy for the whole API (BG-134): every enum on the wire is a
+    /// camelCase string. BackendHost.Build calls this; a host built by hand calls it too.
+    /// </summary>
+    public static IServiceCollection AddWireEnumPolicy(this IServiceCollection services)
+        => services.ConfigureHttpJsonOptions(options =>
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
+
     public static WebApplication Build(string[] args, HostMode mode, string? dataFolder)
     {
         if (mode == HostMode.Desktop && string.IsNullOrWhiteSpace(dataFolder))
@@ -63,6 +73,16 @@ public static class BackendHost
         builder.Services.AddSwaggerGen();
 #endif
         builder.Services.AddSecureErrorHandling();
+
+        // One enum policy for the whole API (BG-134): every enum on the wire is a camelCase
+        // string, set here once. The per-enum JsonConverter attributes were removed because
+        // they overrode this policy with PascalCase (Done, NeedsYou, Csv) while the frontend
+        // compared camelCase, and the frontend tests mocked camelCase, so CI stayed green while
+        // the paper inbox was dead. WireEnumContractTests holds this policy against the shared
+        // fixture the frontend tests import. Enum reads stay case-insensitive, so older
+        // clients posting PascalCase names still bind. Hosts built by hand (tests) call the
+        // same extension so the policy cannot drift between hosts.
+        builder.Services.AddWireEnumPolicy();
 
         // Every log line passes the PII masker before it reaches a sink, so a
         // developer mistake cannot leak a raw account number into the logs.
@@ -108,6 +128,7 @@ public static class BackendHost
         builder.Services.AddScoped<LockPeriod>();
         builder.Services.AddScoped<CloseYear>();
         builder.Services.AddScoped<ReopenPeriod>();
+        builder.Services.AddScoped<ReopenYear>();
         builder.Services.AddScoped<ListPeriods>();
         builder.Services.AddScoped<GetAuditLog>();
         builder.Services.AddScoped<GetAccountBalances>();

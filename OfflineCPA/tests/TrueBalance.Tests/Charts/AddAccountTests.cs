@@ -45,7 +45,7 @@ public sealed class AddAccountTests
     {
         var chart = new Chart();
         var added = await Sut(chart).HandleAsync(new(" 1020 ", " Savings ", "Asset", ""));
-        Assert.Equal(("1020", "Savings", "Asset"), (added.Code, added.Name, added.Type));
+        Assert.Equal(("1020", "Savings", AccountType.Asset), (added.Code, added.Name, added.Type));
         Assert.Null(chart.Accounts[^1].TaxLineId);
     }
 
