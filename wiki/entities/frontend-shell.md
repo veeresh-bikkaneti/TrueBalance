@@ -11,7 +11,7 @@ checked:
   OfflineCPA/frontend/src/features/ledger/route.tsx: b02d08dcd6385f335f8de74d6830374af05f5038
   OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 553a527da14b731b547fff88b898cb414a469f1b
   OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
-  OfflineCPA/frontend/src/features/setup/SetupScreen.tsx: 785fe0780d32cb57a761b873c3495682f7c109ef
+  OfflineCPA/frontend/src/features/setup/SetupScreen.tsx: 2275e1749a1b31cf8db68e21f687a8134a9901a6
   OfflineCPA/frontend/src/features/setup/route.tsx: 983b396b7c5cd9b6ef83ea77cd17623a23b2cc4b
   OfflineCPA/frontend/src/features/vault/route.tsx: f605972044707e2e13156a801043b2bd2a9c6394
   OfflineCPA/frontend/src/main.tsx: 22500dd20253d76885167fa8fed46b45e2db7770

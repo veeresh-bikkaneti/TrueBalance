@@ -55,7 +55,7 @@ public sealed class MainForm : Form
     /// Starts listening so a second start can bring this window forward. The handle belongs
     /// to the caller; this window only waits on it.
     /// </summary>
-    public void AttachBringToFront(EventWaitHandle bringToFront)
+    public void AttachBringToFront(EventWaitHandle bringToFront, EventWaitHandle cameForward)
     {
         // The listener starts before the window is shown, and BeginInvoke needs a handle,
         // so the handle is made now rather than on the first signal.
@@ -69,7 +69,13 @@ public sealed class MainForm : Form
                 {
                     try
                     {
-                        BeginInvoke((MethodInvoker)ComeForward);
+                        // The second start waits on this, so it can keep its right to hand
+                        // the foreground over until the window is actually up.
+                        BeginInvoke((MethodInvoker)(() =>
+                        {
+                            ComeForward();
+                            cameForward.Set();
+                        }));
                     }
                     catch (ObjectDisposedException)
                     {

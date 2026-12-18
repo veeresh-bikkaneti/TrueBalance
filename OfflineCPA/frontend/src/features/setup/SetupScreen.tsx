@@ -161,7 +161,7 @@ function SetupForm({ routes, kinds, onSetUp }: { routes: readonly Route[]; kinds
           onChange={(event) => setBusinessName(event.target.value)}
         />
         <p id="books-name-hint" className="setup-hint">
-          Optional. It goes on your reports and the CPA packet, and nothing else.
+          Optional. Your books summary shows it back to you, and it stays on this PC.
         </p>
       </div>
 

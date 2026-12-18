@@ -46,7 +46,8 @@ internal static class Program
         // signals is opened here, not with the window. A signal that arrives in the meantime
         // stays set until the window listens for it. This process owns the handle.
         using var bringToFront = gate.ListenForBringToFront();
-        return RunWindow(bringToFront, dataFolder, logFolder);
+        using var cameForward = gate.ReportCameForward();
+        return RunWindow(bringToFront, cameForward, dataFolder, logFolder);
     }
 
     /// <summary>ASFW_ANY: let whichever process is listening take the foreground.</summary>
@@ -56,7 +57,8 @@ internal static class Program
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool AllowSetForegroundWindow(int processId);
 
-    private static int RunWindow(EventWaitHandle bringToFront, string dataFolder, string logFolder)
+    private static int RunWindow(
+        EventWaitHandle bringToFront, EventWaitHandle cameForward, string dataFolder, string logFolder)
     {
         AppHost? host = null;
         try
@@ -83,7 +85,7 @@ internal static class Program
             var startRoute = host.BooksAreLockedAsync().GetAwaiter().GetResult() ? "/#/vault" : "/";
 
             var form = new MainForm(host.Port, AppFolders.WebView2Folder(dataFolder), startRoute);
-            form.AttachBringToFront(bringToFront);
+            form.AttachBringToFront(bringToFront, cameForward);
             System.Windows.Forms.Application.Run(form);
 
             return ExitOk;

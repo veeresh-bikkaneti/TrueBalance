@@ -106,4 +106,39 @@ public class SingleInstanceGateTests
             clock.Elapsed < TimeSpan.FromSeconds(5),
             $"the second start waited {clock.Elapsed.TotalSeconds:0.0}s with nothing listening");
     }
+
+    /// <summary>
+    /// The second start keeps the right to hand the foreground over only while it is alive,
+    /// so it must not leave until the window says it is up. Without the report, the raise can
+    /// happen after this process has gone and Windows drops it.
+    /// </summary>
+    [WindowsFact]
+    public void The_second_start_waits_until_the_window_says_it_is_up()
+    {
+        using var gate = NewGate();
+        Assert.True(gate.TryAcquire());
+
+        using var listener = gate.ListenForBringToFront();
+        using var cameForward = gate.ReportCameForward();
+        var raised = false;
+
+        var window = new Thread(() =>
+        {
+            if (!listener.WaitOne(TimeSpan.FromSeconds(5)))
+            {
+                return; // the signal never arrived
+            }
+
+            // Stand in for ComeForward, which runs on the window's own thread.
+            Thread.Sleep(200);
+            raised = true;
+            cameForward.Set();
+        });
+        window.Start();
+
+        gate.SignalExisting();
+
+        Assert.True(raised, "the second start left before the window reported that it was up");
+        window.Join(TimeSpan.FromSeconds(5));
+    }
 }

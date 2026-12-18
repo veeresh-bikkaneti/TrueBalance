@@ -12,7 +12,10 @@ checked:
   OfflineCPA/src/Desktop/AppHost.cs: 43830c8213b9bec06df240e7dee025ede8798d34
   OfflineCPA/src/Desktop/Core/AppArgs.cs: 4a9e760f08cc09f4f4baff6e684d015158ad4113
   OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: a108251ef27a672e8d1a37b240027dcd3a884d8b
+  OfflineCPA/src/Desktop/Core/SingleInstanceGate.cs: 565fb31ff3ef6fdbd68bafaa0702b7ac7570dcc7
   OfflineCPA/src/Desktop/Desktop.csproj: a920a82efc5f0f4979c74375f61652c1913d0087
+  OfflineCPA/src/Desktop/MainForm.cs: 5e7bf321f772839c9e69c1b729ae52f4cc555c9d
+  OfflineCPA/src/Desktop/Program.cs: dca261e8da685a295d478f56f5632b57847064e8
   OfflineCPA/src/Desktop/SelfTestRunner.cs: 86acdc371fdc7ff4f7f5285b94352f3d50dd02aa
   OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
@@ -29,7 +32,7 @@ Both doors start the same host: `BackendHost.Build(args, mode, dataFolder)` in `
 
 ## One instance, one window
 
-A second start does not open a second app; it brings the first window forward. The host starts on `127.0.0.1` port 0, the real port is read back, and one window titled "TrueBalance" opens with an "Opening your books…" splash until the page loads. Closing the window stops the host and waits for it, up to 10 seconds; if the host fails to start, a plain message names the log folder and the process exits with a non-zero code. [Inferred]
+A second start does not open a second app; it brings the first window forward. The bring-to-front handle is created before the server starts, so a start that lands while the window is still coming up is not lost, the signal is retried for three seconds, and the second copy keeps the right to hand over the foreground until the window reports that it has raised itself (repo: OfflineCPA/src/Desktop/Core/SingleInstanceGate.cs#L52-L130) (repo: OfflineCPA/src/Desktop/Program.cs#L44-L50) (repo: OfflineCPA/src/Desktop/MainForm.cs#L58-L112). The host starts on `127.0.0.1` port 0, the real port is read back, and one window titled "TrueBalance" opens with an "Opening your books…" splash until the page loads. Closing the window stops the host and waits for it, up to 10 seconds; if the host fails to start, a plain message names the log folder and the process exits with a non-zero code. [Inferred]
 
 ## Data folder
 
