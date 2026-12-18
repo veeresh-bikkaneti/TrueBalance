@@ -185,7 +185,7 @@ public class LedgerTests
         var store = StoreWith(period, accounts);
         var clock = new FakeClock();
         var create = new CreateDraftEntry(store, clock, new MaskingPiiMasker(), new DomainEventDispatcher(store));
-        var post = new PostEntry(store, clock, new DomainEventDispatcher(store));
+        var post = new PostEntry(store, clock, new MaskingPiiMasker(), new DomainEventDispatcher(store));
         var rng = new Random(20261125);
         var expected = accounts.ToDictionary(a => a.Id, _ => 0m);
 
@@ -241,7 +241,7 @@ public class LedgerTests
         var id = await new CreateDraftEntry(store, clock, new MaskingPiiMasker(), new DomainEventDispatcher(store))
             .HandleAsync(new CreateDraftEntryCommand(Day, "Fake Vendor 1 purchase", period.Id, lines, user));
         clock.Advance(TimeSpan.FromMinutes(1));
-        await new PostEntry(store, clock, new DomainEventDispatcher(store)).HandleAsync(new PostEntryCommand(id, user));
+        await new PostEntry(store, clock, new MaskingPiiMasker(), new DomainEventDispatcher(store)).HandleAsync(new PostEntryCommand(id, user));
         clock.Advance(TimeSpan.FromMinutes(1));
         var reverseId = await new ReverseEntry(store, clock, new MaskingPiiMasker(), new DomainEventDispatcher(store))
             .HandleAsync(new ReverseEntryCommand(id, Day, "Fake reversal", user));
@@ -266,9 +266,10 @@ public class LedgerTests
         Assert.True(audit[1].OccurredAtUtc <= audit[2].OccurredAtUtc);
     }
 
-    // A failed post must not leave an EntryPosted row. The draft row from create stays.
+    // A failed post must not leave an EntryPosted row. The draft row from create stays,
+    // and the refusal leaves a PostRefused row of its own (BG-141).
     [Fact]
-    public async Task Failed_post_writes_no_event_row()
+    public async Task Failed_post_writes_a_refused_row_and_no_posted_event()
     {
         var period = YearPeriod();
         var store = StoreWith(period);
@@ -283,12 +284,17 @@ public class LedgerTests
             .HandleAsync(new CreateDraftEntryCommand(Day, "Fake Vendor 1 purchase", period.Id, lines, "fake-user"));
 
         await Assert.ThrowsAsync<LedgerRuleException>(() =>
-            new PostEntry(store, clock, new DomainEventDispatcher(store)).HandleAsync(new PostEntryCommand(id, "fake-user")));
+            new PostEntry(store, clock, new MaskingPiiMasker(), new DomainEventDispatcher(store)).HandleAsync(new PostEntryCommand(id, "fake-user")));
 
         var audit = store.AuditRecords;
-        Assert.Single(audit);
+        Assert.Equal(2, audit.Count);
         Assert.Equal(LedgerAction.DraftCreated.ToEventName(), audit[0].EventType);
         Assert.Equal("draft created", audit[0].Details);
+        var refused = Assert.Single(audit, r => r.Action == LedgerAction.PostRefused);
+        Assert.Equal("PostRefused", refused.EventType);
+        Assert.Equal(id, refused.JournalEntryId);
+        Assert.Contains("unbalanced", refused.Details, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(audit, r => r.Action == LedgerAction.Posted);
     }
 
     // Lock writes one PeriodLocked row and nothing else.

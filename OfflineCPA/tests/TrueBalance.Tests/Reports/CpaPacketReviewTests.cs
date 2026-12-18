@@ -105,7 +105,7 @@ public class CpaPacketReviewTests
         // The label and the date range are on the .xlsx and the screen; the .csv stays a plain table.
         Assert.Contains("Each .xlsx carries the title, the date range and the basis label; each .csv is the table only.", readme);
         Assert.Equal(1, readme.Split("not reconciled", StringSplitOptions.None).Length - 1);
-        Assert.Contains("Date,Action,Details", log);
+        Assert.Contains("Date,Entry date,Period,Action,Details", log);
         Assert.Contains("PeriodLocked", log);
         Assert.Contains("2026-06-15 12:00", log);
         Assert.NotNull(archive.GetEntry("event-log.xlsx"));

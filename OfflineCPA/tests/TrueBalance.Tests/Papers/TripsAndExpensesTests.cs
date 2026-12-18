@@ -827,9 +827,9 @@ public class TripsAndExpensesTests
         Assert.Equal(51.5m, sedan.TotalMiles);
 
         var tripLedger = LedgerTestData.StoreWith(LedgerTestData.YearPeriod());
-        await Assert.ThrowsAsync<ArgumentException>(() => new AddTrip(mileage, Masker, tripLedger, clock).HandleAsync(
+        await Assert.ThrowsAsync<ArgumentException>(() => new AddTrip(mileage, Masker, tripLedger, clock, new FakeBookSettingsStore()).HandleAsync(
             new AddTripCommand(new DateOnly(2026, 3, 1), "  ", 10m, 0m, 10m, "X", "Y", "Sedan")));
-        var id = await new AddTrip(mileage, Masker, tripLedger, clock).HandleAsync(
+        var id = await new AddTrip(mileage, Masker, tripLedger, clock, new FakeBookSettingsStore()).HandleAsync(
             new AddTripCommand(new DateOnly(2026, 3, 1), "Client call", 10m, 10051.5m, 10061.5m, "Client", "Home", "Sedan"));
         Assert.NotEqual(Guid.Empty, id);
     }

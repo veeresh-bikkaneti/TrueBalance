@@ -399,14 +399,14 @@ public sealed class BuildReport(
             var vehicle = e.Vehicle.Length == 0 ? "(no vehicle named)" : e.Vehicle;
             byVehicle[vehicle] = byVehicle.TryGetValue(vehicle, out var v) ? v + e.Miles : e.Miles;
             rows.Add(Row(e.Date.ToString("yyyy-MM-dd"), masker.Mask(e.Destination), masker.Mask(e.Purpose),
-                e.Miles.ToString("0.0", CultureInfo.InvariantCulture), masker.Mask(e.Vehicle),
+                e.Miles.ToString("0.###", CultureInfo.InvariantCulture), masker.Mask(e.Vehicle),
                 e.SourcePaperId?.ToString() ?? string.Empty));
         }
         foreach (var v in byVehicle.OrderByDescending(kv => kv.Value))
-            rows.Add(Row(string.Empty, $"Total — {masker.Mask(v.Key)}", string.Empty, v.Value.ToString("0.0", CultureInfo.InvariantCulture), string.Empty, string.Empty));
-        rows.Add(Row(string.Empty, "Total business miles", string.Empty, total.ToString("0.0", CultureInfo.InvariantCulture), string.Empty, string.Empty));
+            rows.Add(Row(string.Empty, $"Total — {masker.Mask(v.Key)}", string.Empty, v.Value.ToString("0.###", CultureInfo.InvariantCulture), string.Empty, string.Empty));
+        rows.Add(Row(string.Empty, "Total business miles", string.Empty, total.ToString("0.###", CultureInfo.InvariantCulture), string.Empty, string.Empty));
         var milesLabel = query.IsCalendarYear ? "Total miles for the year" : "Total miles in the range";
-        rows.Add(Row(string.Empty, milesLabel, string.Empty, totalAll.ToString("0.0", CultureInfo.InvariantCulture), string.Empty, string.Empty));
+        rows.Add(Row(string.Empty, milesLabel, string.Empty, totalAll.ToString("0.###", CultureInfo.InvariantCulture), string.Empty, string.Empty));
         return new ReportData("mileage-log", "Mileage log", PeriodLabel(query),
             Cols("Date", "Destination", "Business purpose", "Miles", "Vehicle", "Source paper"), rows);
     }
@@ -433,20 +433,29 @@ public sealed class BuildReport(
             Cols("Date", "Paid to", "Business purpose", "Amount", "Category", "Receipt kept", "Status", "Matched line"), rows);
     }
 
-    /// <summary>The audit trail for the range, oldest first. Details are masked; the local user id is left out.</summary>
+    /// <summary>The audit trail for the range, oldest first. Details are masked; the local user id is left out.
+    /// A row that carries an entry also shows that entry's own date, and a row that carries a period names it.</summary>
     private async Task<ReportData> EventLogAsync(ReportQuery query, CancellationToken ct)
     {
         var from = query.Range.From;
         var to = query.Range.To;
         // Newest first from the store; reversing before the stable sort keeps same-minute rows in write order.
-        var records = (await ledger.AuditRowsAsync(int.MaxValue, ct)).Reverse();
-        var rows = records
-            .Where(r => DateOnly.FromDateTime(r.OccurredAtUtc) >= from && DateOnly.FromDateTime(r.OccurredAtUtc) <= to)
-            .OrderBy(r => r.OccurredAtUtc)
-            .Select(r => Row(r.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
-                r.Action, masker.Mask(r.Details)))
-            .ToList();
-        return new ReportData("event-log", "Event log", PeriodLabel(query), Cols("Date", "Action", "Details"), rows);
+        var records = (await ledger.EventLogRowsAsync(ct)).Reverse();
+        var rows = new List<IReadOnlyList<string>>();
+        foreach (var r in records
+                     .Where(r => DateOnly.FromDateTime(r.OccurredAtUtc) >= from && DateOnly.FromDateTime(r.OccurredAtUtc) <= to)
+                     .OrderBy(r => r.OccurredAtUtc))
+        {
+            // The action time is when the row was written; the entry's own date is a separate fact.
+            var entryDate = r.EntryDate is { } d
+                ? d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                : string.Empty;
+            var period = r.PeriodName.Length == 0 ? string.Empty : masker.Mask(r.PeriodName);
+            rows.Add(Row(r.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
+                entryDate, period, r.Action, masker.Mask(r.Details)));
+        }
+        return new ReportData("event-log", "Event log", PeriodLabel(query),
+            Cols("Date", "Entry date", "Period", "Action", "Details"), rows);
     }
 
     /// <summary>The 1099 vendor summary for the range. Tax IDs are last four only; recordkeeping support only, not tax advice.</summary>

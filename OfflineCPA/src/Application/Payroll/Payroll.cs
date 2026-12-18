@@ -53,7 +53,7 @@ public sealed class PostPayroll(
         // The pay date is the last day of the period, so the entry lands in the period that covers it.
         var entryId = await new CreateDraftEntry(ledger, clock, masker, dispatcher).HandleAsync(
             new CreateDraftEntryCommand(record.PeriodEnd, memo, Guid.Empty, postings, command.LocalUserId), ct);
-        await new PostEntry(ledger, clock, dispatcher).HandleAsync(new PostEntryCommand(entryId, command.LocalUserId), ct);
+        await new PostEntry(ledger, clock, masker, dispatcher).HandleAsync(new PostEntryCommand(entryId, command.LocalUserId), ct);
 
         record.MarkPosted(entryId, clock.UtcNow);
         await payroll.AddAsync(record, ct);

@@ -130,7 +130,7 @@ public sealed class ReopenPeriod
 
 public sealed record PeriodView(Guid Id, string Name, DateOnly StartDate, DateOnly EndDate, bool IsLocked);
 
-public sealed record AuditLogRow(DateTime OccurredAtUtc, string Action, string Details);
+public sealed record AuditLogRow(DateTime OccurredAtUtc, string Action, string Details, Guid? JournalEntryId, Guid? PeriodId);
 
 /// <summary>Stored periods, earliest first. Read only.</summary>
 public sealed class ListPeriods

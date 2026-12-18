@@ -24,7 +24,7 @@ public sealed class PostSimpleEntry(ILedgerStore store, IClock clock, IPiiMasker
                 new DraftPostingLine(command.DebitAccountId, command.Amount, command.LineMemo),
                 new DraftPostingLine(command.CreditAccountId, -command.Amount, command.LineMemo)
             }, command.LocalUserId, command.Reference), ct);
-        await new PostEntry(store, clock, dispatcher).HandleAsync(new PostEntryCommand(entryId, command.LocalUserId), ct);
+        await new PostEntry(store, clock, masker, dispatcher).HandleAsync(new PostEntryCommand(entryId, command.LocalUserId), ct);
         return entryId;
     }
 }

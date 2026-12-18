@@ -142,7 +142,7 @@ public class NetworkSentinelTests
             store.AddAccount(account);
 
         var create = new CreateDraftEntry(store, clock, new TrueBalance.Tests.Pii.MaskingPiiMasker(), new DomainEventDispatcher(store));
-        var post = new PostEntry(store, clock, new DomainEventDispatcher(store));
+        var post = new PostEntry(store, clock, new TrueBalance.Tests.Pii.MaskingPiiMasker(), new DomainEventDispatcher(store));
         var balances = new GetAccountBalances(store);
         var gateLog = new LedgerNetworkAttemptLog(store);
 

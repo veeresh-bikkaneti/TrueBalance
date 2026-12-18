@@ -34,6 +34,7 @@ public class LedgerActionPinningTests
     [InlineData(LedgerAction.ExpenseChanged, 14, "ExpenseChanged")]
     [InlineData(LedgerAction.ExpensePosted, 15, "ExpensePosted")]
     [InlineData(LedgerAction.TripCreated, 16, "TripCreated")]
+    [InlineData(LedgerAction.PostRefused, 17, "PostRefused")]
     public void Every_action_value_and_event_name_is_pinned(LedgerAction action, int value, string eventName)
     {
         Assert.Equal(value, (int)action);
@@ -41,9 +42,9 @@ public class LedgerActionPinningTests
     }
 
     [Fact]
-    public void The_enum_has_exactly_these_seventeen_values()
+    public void The_enum_has_exactly_these_eighteen_values()
     {
-        Assert.Equal(17, Enum.GetValues<LedgerAction>().Length);
+        Assert.Equal(18, Enum.GetValues<LedgerAction>().Length);
         Assert.Equal(
             new[]
             {
@@ -52,7 +53,8 @@ public class LedgerActionPinningTests
                 LedgerAction.VendorPaymentLinked, LedgerAction.VendorPaymentUnlinked, LedgerAction.VendorPaymentChanged,
                 LedgerAction.BackupMade, LedgerAction.BackupRestored, LedgerAction.BackupOpenFailed,
                 LedgerAction.PeriodReopened,
-                LedgerAction.ExpenseCreated, LedgerAction.ExpenseChanged, LedgerAction.ExpensePosted, LedgerAction.TripCreated
+                LedgerAction.ExpenseCreated, LedgerAction.ExpenseChanged, LedgerAction.ExpensePosted, LedgerAction.TripCreated,
+                LedgerAction.PostRefused
             },
             Enum.GetValues<LedgerAction>());
     }
@@ -76,6 +78,7 @@ public class LedgerActionPinningTests
     [InlineData(LedgerAction.ExpenseChanged, "ExpenseChanged")]
     [InlineData(LedgerAction.ExpensePosted, "ExpensePosted")]
     [InlineData(LedgerAction.TripCreated, "TripCreated")]
+    [InlineData(LedgerAction.PostRefused, "PostRefused")]
     public void Audit_row_written_with_literal_strings_reads_the_same(LedgerAction action, string literalEventName)
     {
         var row = LedgerAuditRecord.For(action, literalEventName, "fake-user", Now, details: "seeded before the change");
@@ -193,7 +196,7 @@ public class LedgerActionPinningTests
 
         var id = await new CreateDraftEntry(store, clock, new MaskingPiiMasker(), recording)
             .HandleAsync(new CreateDraftEntryCommand(Day, "Fake Vendor 1 purchase", period.Id, lines, "fake-user"));
-        await new PostEntry(store, clock, recording).HandleAsync(new PostEntryCommand(id, "fake-user"));
+        await new PostEntry(store, clock, new MaskingPiiMasker(), recording).HandleAsync(new PostEntryCommand(id, "fake-user"));
         await new ReverseEntry(store, clock, new MaskingPiiMasker(), recording)
             .HandleAsync(new ReverseEntryCommand(id, Day, "Fake reversal", "fake-user"));
         await new LockPeriod(store, clock, recording).HandleAsync(new LockPeriodCommand(period.Id, "fake-user"));

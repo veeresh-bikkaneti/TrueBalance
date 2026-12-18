@@ -65,3 +65,15 @@ public sealed class FakeExpenseStore : IExpenseStore
 
     public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
 }
+
+/// <summary>In-memory book settings: one row with a fixed chart and tax year, or none when Book is set to null.</summary>
+public sealed class FakeBookSettingsStore : IBookSettingsStore
+{
+    public FakeBookSettingsStore(int taxYear = 2026) =>
+        Book = new BookSettings { Chart = "s-corporation", TaxYear = taxYear };
+
+    public BookSettings? Book { get; set; }
+
+    public Task<BookSettings?> GetAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult(Book);
+}
