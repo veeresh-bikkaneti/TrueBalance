@@ -62,6 +62,61 @@ interface SearchHit {
 const errorText = (error: unknown) =>
   error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
 
+const DRAFT_KEY = 'truebalance.journal.draft';
+
+interface JournalDraft {
+  template: TemplateId;
+  entryDate: string;
+  reference: string;
+  memo: string;
+  lines: JournalLine[];
+}
+
+/** The journal form keeps its draft in sessionStorage, so a nav-away or a reload loses nothing. */
+function loadDraft(): JournalDraft | null {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<JournalDraft> | null;
+    if (!parsed || !Array.isArray(parsed.lines)) return null;
+    const lines = parsed.lines.filter(
+      (line): line is JournalLine =>
+        Boolean(line) &&
+        typeof line.key === 'string' &&
+        typeof line.accountId === 'string' &&
+        typeof line.debit === 'string' &&
+        typeof line.credit === 'string' &&
+        typeof line.memo === 'string',
+    );
+    if (lines.length === 0) return null;
+    return {
+      template:
+        parsed.template === 'payroll' || parsed.template === 'owner' || parsed.template === 'depreciation'
+          ? parsed.template
+          : 'blank',
+      entryDate: typeof parsed.entryDate === 'string' ? parsed.entryDate : '',
+      reference: typeof parsed.reference === 'string' ? parsed.reference : '',
+      memo: typeof parsed.memo === 'string' ? parsed.memo : '',
+      lines,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** A draft with nothing typed in it is not stored; dropping the key is how a posted entry clears it. */
+function isBlankDraft(draft: JournalDraft): boolean {
+  return (
+    draft.template === 'blank' &&
+    draft.entryDate.trim() === '' &&
+    draft.reference.trim() === '' &&
+    draft.memo.trim() === '' &&
+    draft.lines.every(
+      (line) => line.accountId === '' && line.debit.trim() === '' && line.credit.trim() === '' && line.memo.trim() === '',
+    )
+  );
+}
+
 export function LedgerScreen() {
   const [tab, setTab] = useState<Tab>('accounts');
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -81,13 +136,23 @@ export function LedgerScreen() {
   const [reversalDate, setReversalDate] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [actionError, setActionError] = useState('');
-  const [template, setTemplate] = useState<TemplateId>('blank');
-  const [entryDate, setEntryDate] = useState('');
-  const [reference, setReference] = useState('');
-  const [memo, setMemo] = useState('');
-  const [lines, setLines] = useState<JournalLine[]>(blankLines);
+  const [savedDraft] = useState(loadDraft);
+  const [template, setTemplate] = useState<TemplateId>(savedDraft?.template ?? 'blank');
+  const [entryDate, setEntryDate] = useState(savedDraft?.entryDate ?? '');
+  const [reference, setReference] = useState(savedDraft?.reference ?? '');
+  const [memo, setMemo] = useState(savedDraft?.memo ?? '');
+  const [lines, setLines] = useState<JournalLine[]>(savedDraft?.lines ?? blankLines);
   const [openingAmounts, setOpeningAmounts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const draft: JournalDraft = { template, entryDate, reference, memo, lines };
+    if (isBlankDraft(draft)) {
+      sessionStorage.removeItem(DRAFT_KEY);
+      return;
+    }
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  }, [template, entryDate, reference, memo, lines]);
 
   useEffect(() => {
     let active = true;
@@ -179,6 +244,7 @@ export function LedgerScreen() {
       await api(`/ledger/entries/${created.id}/post`, { method: 'POST' });
       setLines(blankLines());
       setTemplate('blank');
+      setEntryDate('');
       setReference('');
       setMemo('');
       await reloadBalances();
@@ -780,6 +846,9 @@ function JournalTab({
         <label className="ledger-field">
           Date
           <input type="text" value={entryDate} onChange={(event) => onDate(event.target.value)} placeholder="Jan 3" />
+          {entryDate.trim() !== '' && !dateOk && (
+            <span className="ledger-note">Use a date like Jan 31 2026 or 2026-01-31</span>
+          )}
         </label>
         <label className="ledger-field">
           Reference (source document)

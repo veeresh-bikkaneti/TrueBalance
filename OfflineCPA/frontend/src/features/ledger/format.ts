@@ -152,7 +152,17 @@ export function formatBookDate(iso: string, bookYear: number | null): string {
 
 /** Text the person typed. Returns ISO for the API, or null when it is not a real date. */
 export function parseBookDate(text: string, bookYear: number | null): string | null {
-  const match = /^([A-Za-z]+)\s+(\d{1,2})(?:,\s*(\d{4}))?$/.exec(text.trim());
+  const trimmed = text.trim();
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (iso) {
+    const year = Number(iso[1]);
+    const month = Number(iso[2]) - 1;
+    const day = Number(iso[3]);
+    const check = new Date(Date.UTC(year, month, day));
+    if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month || check.getUTCDate() !== day) return null;
+    return trimmed;
+  }
+  const match = /^([A-Za-z]+)\s+(\d{1,2})(?:,?\s*(\d{4}))?$/.exec(trimmed);
   if (!match) return null;
   const monthName = match[1].toLowerCase();
   const month = FULL_MONTHS.findIndex((name) => name.startsWith(monthName) && monthName.length >= 3);
@@ -191,9 +201,10 @@ export function equityCodeFor(kind: string | null): string | null {
   return null;
 }
 
+/** A fresh journal form: two empty lines. Unlike the named templates it carries no sample figures. */
 export function blankLines(): JournalLine[] {
   return [
-    { key: 'b1', accountId: '', debit: '25.00', credit: '', memo: '' },
+    { key: 'b1', accountId: '', debit: '', credit: '', memo: '' },
     { key: 'b2', accountId: '', debit: '', credit: '', memo: '' },
   ];
 }

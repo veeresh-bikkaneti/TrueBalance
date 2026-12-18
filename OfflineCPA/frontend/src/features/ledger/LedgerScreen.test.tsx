@@ -7,6 +7,7 @@ const json = (body: unknown, status = 200) =>
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  window.sessionStorage.clear();
 });
 
 interface Call {
@@ -60,6 +61,29 @@ describe('LedgerScreen', () => {
     expect(alert.textContent).toContain('Error.');
   });
 
+  it('starts the journal form empty, with no pre-filled figures', async () => {
+    install((call) => {
+      if (call.url === '/api/ledger/accounts') return json([checking]);
+      if (call.url === '/api/ledger/balances') return json([{ accountId: 'a1', code: '1010', name: 'Checking', balance: 0 }]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url.includes('/register')) return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Journal entry' }));
+    const post = screen.getByRole('button', { name: 'Post' }) as HTMLButtonElement;
+    expect(post.disabled).toBe(true);
+    expect(screen.queryByDisplayValue('25.00')).toBeNull();
+    for (const input of screen.getAllByLabelText('Debit')) {
+      expect((input as HTMLInputElement).value).toBe('');
+    }
+    for (const input of screen.getAllByLabelText('Credit')) {
+      expect((input as HTMLInputElement).value).toBe('');
+    }
+    expect(screen.getByText(/Debits \$0\.00 · Credits \$0\.00 · Difference \$0\.00/)).toBeTruthy();
+  });
+
   it('keeps Post disabled while the journal difference is not $0.00', async () => {
     install((call) => {
       if (call.url === '/api/ledger/accounts') return json([checking]);
@@ -73,8 +97,10 @@ describe('LedgerScreen', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Journal entry' }));
     const post = screen.getByRole('button', { name: 'Post' }) as HTMLButtonElement;
     expect(post.disabled).toBe(true);
+    fireEvent.change(screen.getAllByLabelText('Debit')[0], { target: { value: '25.00' } });
     expect(screen.getByText(/Difference \$25\.00/)).toBeTruthy();
     expect(screen.getByText(/Post stays off until the difference is \$0\.00/)).toBeTruthy();
+    expect(post.disabled).toBe(true);
   });
 
   it('shows the year on an opening date before the book year', async () => {
@@ -234,6 +260,116 @@ describe('LedgerScreen', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Opening balances' }));
     expect((screen.getByLabelText('Amount for Checking') as HTMLInputElement).value).toBe('-40.00');
     expect((screen.getByLabelText('Amount for Card') as HTMLInputElement).value).toBe('25.50');
+  });
+
+  it('accepts an ISO date in the journal date field', async () => {
+    const sales = { accountId: 'a2', code: '4000', name: 'Sales', type: 'revenue', isActive: true };
+    install((call) => {
+      if (call.url === '/api/ledger/accounts') return json([checking, sales]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url.includes('/register')) return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Journal entry' }));
+    fireEvent.change(await screen.findByPlaceholderText('Jan 3'), { target: { value: '2026-01-31' } });
+    const accounts = screen.getAllByLabelText('Account');
+    fireEvent.change(accounts[0], { target: { value: 'a1' } });
+    fireEvent.change(accounts[1], { target: { value: 'a2' } });
+    fireEvent.change(screen.getAllByLabelText('Debit')[0], { target: { value: '25.00' } });
+    fireEvent.change(screen.getAllByLabelText('Credit')[1], { target: { value: '25.00' } });
+    const post = screen.getByRole('button', { name: 'Post' }) as HTMLButtonElement;
+    expect(post.disabled).toBe(false);
+    expect(screen.queryByText(/Use a date like/)).toBeNull();
+  });
+
+  it('shows a hint next to the date when the typed date cannot be read', async () => {
+    install((call) => {
+      if (call.url === '/api/ledger/accounts') return json([checking]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url.includes('/register')) return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Journal entry' }));
+    const date = await screen.findByPlaceholderText('Jan 3');
+    expect(screen.queryByText(/Use a date like Jan 31 2026 or 2026-01-31/)).toBeNull();
+    fireEvent.change(date, { target: { value: 'not a date' } });
+    expect(screen.getByText(/Use a date like Jan 31 2026 or 2026-01-31/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Post' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(date, { target: { value: '2026-01-31' } });
+    expect(screen.queryByText(/Use a date like/)).toBeNull();
+  });
+
+  it('keeps a typed journal draft across an unmount and remount', async () => {
+    install((call) => {
+      if (call.url === '/api/ledger/accounts') return json([checking]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url.includes('/register')) return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      return json({ error: 'unexpected' }, 500);
+    });
+    const first = render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Journal entry' }));
+    fireEvent.change(await screen.findByLabelText('Entry memo'), { target: { value: 'March sale' } });
+    fireEvent.change(screen.getByPlaceholderText('Jan 3'), { target: { value: 'Mar 5' } });
+    fireEvent.change(screen.getAllByLabelText('Debit')[0], { target: { value: '25.00' } });
+    first.unmount();
+
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Journal entry' }));
+    expect((await screen.findByLabelText('Entry memo') as HTMLInputElement).value).toBe('March sale');
+    expect((screen.getByPlaceholderText('Jan 3') as HTMLInputElement).value).toBe('Mar 5');
+    expect((screen.getAllByLabelText('Debit')[0] as HTMLInputElement).value).toBe('25.00');
+  });
+
+  it('clears the saved draft after a successful post', async () => {
+    const sent: string[] = [];
+    const sales = { accountId: 'a2', code: '4000', name: 'Sales', type: 'revenue', isActive: true };
+    install((call) => {
+      if (call.url === '/api/ledger/entries' && call.method === 'POST') {
+        sent.push(call.body ?? '');
+        return json({ id: 'e1' });
+      }
+      if (call.url === '/api/ledger/entries/e1/post') return json({ id: 'e1' });
+      if (call.url === '/api/ledger/accounts') return json([checking, sales]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url.includes('/register')) return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      return json({ error: 'unexpected' }, 500);
+    });
+    const first = render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Journal entry' }));
+    fireEvent.change(await screen.findByPlaceholderText('Jan 3'), { target: { value: 'Mar 5' } });
+    const accounts = screen.getAllByLabelText('Account');
+    fireEvent.change(accounts[0], { target: { value: 'a1' } });
+    fireEvent.change(accounts[1], { target: { value: 'a2' } });
+    fireEvent.change(screen.getAllByLabelText('Debit')[0], { target: { value: '25.00' } });
+    fireEvent.change(screen.getAllByLabelText('Credit')[1], { target: { value: '25.00' } });
+    fireEvent.change(screen.getByLabelText('Entry memo'), { target: { value: 'March sale' } });
+    await vi.waitFor(() => expect(window.sessionStorage.getItem('truebalance.journal.draft')).not.toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }));
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    await vi.waitFor(() => expect(window.sessionStorage.getItem('truebalance.journal.draft')).toBeNull());
+
+    first.unmount();
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Journal entry' }));
+    expect((await screen.findByLabelText('Entry memo') as HTMLInputElement).value).toBe('');
+    expect((screen.getByPlaceholderText('Jan 3') as HTMLInputElement).value).toBe('');
+    for (const input of screen.getAllByLabelText('Debit')) {
+      expect((input as HTMLInputElement).value).toBe('');
+    }
+    for (const input of screen.getAllByLabelText('Credit')) {
+      expect((input as HTMLInputElement).value).toBe('');
+    }
   });
 });
 
