@@ -15,10 +15,11 @@ using static TrueBalance.Tests.Ledger.LedgerTestData;
 namespace TrueBalance.Tests.Reports;
 
 /// <summary>
-/// BG-136 / SC1: the Schedule C map report. Sole-proprietor books get the form layout
-/// (Header, Status, To do, Excluded on purpose, Part I, Part II, Part V, computed lines
-/// 7/28/29, tie-out); every other chart keeps the PR 159 layout. Meals are recorded at
-/// 100% and deductible at the 50% share (IRS Pub 463, Schedule C line 24b).
+/// BG-136 / SC1 + SC1b: the Schedule C map report. Sole-proprietor books get the form layout
+/// (Header, Headline, Status, To do, Excluded on purpose, Part I with the computed lines
+/// 3/5/7, Part II, Part V, computed lines 28/29, tie-out, Warning and Note rows); every other
+/// chart keeps the PR 159 layout. Meals are recorded at 100% and deductible at the 50% share
+/// (IRS Pub 463, Schedule C line 24b).
 /// </summary>
 public class ScheduleCMapTests
 {
@@ -26,17 +27,18 @@ public class ScheduleCMapTests
     private static readonly DateTime Now = new(Year, 6, 15, 12, 0, 0, DateTimeKind.Utc);
 
     private static readonly string[] DefaultOrder =
-        { "SCHC-1", "SCHC-2", "SCHC-COGS", "SCHC-8", "SCHC-22", "SCHC-24B", "SCHC-27B", "SCHC-NONE" };
+        { "SCHC-1", "SCHC-2", "SCHC-COGS", "SCHC-6", "SCHC-8", "SCHC-22", "SCHC-24B", "SCHC-27B", "SCHC-NONE" };
 
     private static readonly Dictionary<string, string> DefaultLabels = new()
     {
         ["SCHC-1"] = "Line 1: Gross receipts or sales",
         ["SCHC-2"] = "Line 2: Returns and allowances",
         ["SCHC-COGS"] = "Line 4: Cost of goods sold",
+        ["SCHC-6"] = "Line 6: Other income, including federal and state gasoline or fuel tax credit or refund",
         ["SCHC-8"] = "Line 8: Advertising",
-        ["SCHC-22"] = "Line 22: Supplies",
+        ["SCHC-22"] = "Line 22: Supplies (not included in Part III)",
         ["SCHC-24B"] = "Line 24b: Deductible meals",
-        ["SCHC-27B"] = "Line 27b: Other expenses",
+        ["SCHC-27B"] = "Line 27b: Other expenses (from line 48)",
         ["SCHC-NONE"] = "Not on a Schedule C line",
     };
 
@@ -105,7 +107,7 @@ public class ScheduleCMapTests
         // An account with no line is named apart from the totals, in the To do section.
         var unmappedRow = Assert.Single(rows, r => r[0] == "5200");
         Assert.Equal("", unmappedRow[2]);
-        Assert.Equal("Not on a tax line - assign a line", unmappedRow[3]);
+        Assert.Equal("See what's in Fake Unmapped, then pick a line", unmappedRow[3]);
         Assert.Equal("40.00", unmappedRow[4]);
         Assert.Equal("", unmappedRow[5]);
         Assert.Equal("To do", unmappedRow[6]);
@@ -117,18 +119,41 @@ public class ScheduleCMapTests
         Assert.Equal("40.00", mealsSubtotal[5]);
         // An unmapped account means the book is not ready for the CPA.
         Assert.Equal("Not ready for your CPA", Assert.Single(rows, r => r[6] == "Status")[1]);
-        // Computed form lines: 7 = 500 - 0 - 0; 28 = 100 + 40; 29 = 500 - 140.
+        // Computed form lines: 3 = 500 - 0; 5 = 500 - 0; 7 = 500 + 0; 28 = 100 + 40; 29 = 500 - 140.
+        Assert.Equal("500.00", Assert.Single(rows, r => r[2] == "SCHC-3")[5]);
+        Assert.Equal("500.00", Assert.Single(rows, r => r[2] == "SCHC-5")[5]);
         var line7 = Assert.Single(rows, r => r[2] == "SCHC-7");
         Assert.Equal("500.00", line7[4]);
         Assert.Equal("500.00", line7[5]);
-        Assert.Equal("140.00", Assert.Single(rows, r => r[2] == "SCHC-28")[5]);
-        Assert.Equal("360.00", Assert.Single(rows, r => r[2] == "SCHC-29")[5]);
-        // The tie-out agrees with the form path even with an unmapped account present.
+        var line28Row = Assert.Single(rows, r => r[2] == "SCHC-28");
+        var line29Row = Assert.Single(rows, r => r[2] == "SCHC-29");
+        Assert.Equal("140.00", line28Row[5]);
+        Assert.Equal("360.00", line29Row[5]);
+        // While unmapped, the headline is a draft and lines 28/29 carry the not-final marker.
+        var headline = Assert.Single(rows, r => r[6] == "Headline");
+        Assert.Equal("Draft line 29, before 1 unmapped account(s) ($40.00)", headline[3]);
+        Assert.EndsWith(" (not final)", line28Row[3]);
+        Assert.EndsWith(" (not final)", line29Row[3]);
+        // The tie-out agrees with the form path even with an unmapped account present, and opens
+        // with one plain sentence built from the real numbers.
         Assert.Equal("0.00", Assert.Single(rows, r => r[3] == "Difference")[4]);
+        Assert.Contains(rows, r => r[6] == "Tie-out" && r[3] ==
+            "Your books show $280.00 profit; the form shows $360.00 because half of meals don't count (+$40.00) and 1 account(s) aren't on a line yet (+$40.00).");
+        // Note rows sit under their lines; the excluded list sums by category.
+        Assert.Contains(rows, r => r[6] == "Note" && r[1] == "Compare with the 1099-NEC and 1099-K forms you received.");
+        Assert.Contains(rows, r => r[6] == "Note" && r[1] == "Usually 50%; 80% for DOT hours-of-service workers; preparer confirms.");
+        Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Money you took out or put in" && r[4] == "none found");
+        Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Loan money received" && r[4] == "none found");
+        Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Loan principal" && r[4] == "none found");
+        // The checking account is a bank account, not depreciable equipment.
+        Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Money in your bank accounts - not income or expense" && r[4] == "280.00");
+        Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Equipment and other asset purchases - goes to depreciation, preparer to handle" && r[4] == "none found");
         // Header rows and the meals footnote keep their places.
         Assert.Contains(rows, r => r[6] == "Header" && r[1] == "Business name" && r[3] == "Fake Business");
+        Assert.Contains(rows, r => r[6] == "Header" && r[1] == "Basis as recorded; your preparer confirms line F." && r[3] == "cash");
         Assert.Contains(rows, r => r[6] == "Header" && r[3] == "Numbers can still change until you lock the year");
         Assert.Contains(rows, r => r[6] == "Note" && r[1].StartsWith("Meals are recorded at 100%", StringComparison.Ordinal));
+        Assert.Contains(rows, r => r[6] == "Final Note" && r[1] == "Keep receipts, invoices, deposit slips and canceled checks, generally for 3 years (IRS Pub 583).");
     }
 
     [Fact]
@@ -156,13 +181,16 @@ public class ScheduleCMapTests
 
         int IndexOf(Func<IReadOnlyList<string>, bool> pick) => rows.FindIndex(r => pick(r));
 
-        // Part I walks the map order: account rows, then that line's subtotal, then line 7.
+        // Part I walks the map order: account rows, then that line's subtotal, with the computed
+        // lines 3, 5 and 7 interleaved in form order, then line 7 before Part II.
         var salesRow = IndexOf(r => r[0] == "4000");
         var salesSubtotal = IndexOf(r => r[1] == "Subtotal" && r[2] == "SCHC-1");
         var returnsRow = IndexOf(r => r[0] == "4900");
         var returnsSubtotal = IndexOf(r => r[1] == "Subtotal" && r[2] == "SCHC-2");
+        var line3 = IndexOf(r => r[2] == "SCHC-3");
         var cogsRow = IndexOf(r => r[0] == "5000");
         var cogsSubtotal = IndexOf(r => r[1] == "Subtotal" && r[2] == "SCHC-COGS");
+        var line5 = IndexOf(r => r[2] == "SCHC-5");
         var line7 = IndexOf(r => r[2] == "SCHC-7");
         var adsRow = IndexOf(r => r[0] == "5100");
         var adsSubtotal = IndexOf(r => r[1] == "Subtotal" && r[2] == "SCHC-8");
@@ -173,10 +201,10 @@ public class ScheduleCMapTests
         var line28 = IndexOf(r => r[2] == "SCHC-28");
         var line29 = IndexOf(r => r[2] == "SCHC-29");
         Assert.True(salesRow < salesSubtotal && salesSubtotal < returnsRow && returnsRow < returnsSubtotal
-            && returnsSubtotal < cogsRow && cogsRow < cogsSubtotal && cogsSubtotal < line7
-            && line7 < adsRow && adsRow < adsSubtotal && adsSubtotal < suppliesRow && suppliesRow < suppliesSubtotal
+            && returnsSubtotal < line3 && line3 < cogsRow && cogsRow < cogsSubtotal && cogsSubtotal < line5
+            && line5 < line7 && line7 < adsRow && adsRow < adsSubtotal && adsSubtotal < suppliesRow && suppliesRow < suppliesSubtotal
             && suppliesSubtotal < mealsRow && mealsRow < mealsSubtotal && mealsSubtotal < line28 && line28 < line29,
-            "rows must follow the map line order with one subtotal per line");
+            "rows must follow the map line order with one subtotal per line and the computed lines in form order");
 
         // One subtotal per line with activity; SCHC-27B has none, so it shows dimmed with no subtotal.
         Assert.Equal(6, rows.Count(r => r[1] == "Subtotal"));
@@ -190,15 +218,28 @@ public class ScheduleCMapTests
         Assert.Equal("50.00", contraRow[5]);
         Assert.Equal("50.00", rows[returnsSubtotal][4]);
 
-        // Line 7 = 1000 - 50 - 200; line 28 = 30 + 100 + 40 (meals at the half share); line 29 = 750 - 170.
+        // Line 3 = 1000 - 50; line 5 = 950 - 200; line 7 = 750 + 0;
+        // line 28 = 30 + 100 + 40 (meals at the half share); line 29 = 750 - 170.
+        Assert.Equal("950.00", rows[line3][4]);
+        Assert.Equal("950.00", rows[line3][5]);
+        Assert.Equal("Line 3: Subtract line 2 from line 1", rows[line3][3]);
+        Assert.Equal("750.00", rows[line5][4]);
+        Assert.Equal("750.00", rows[line5][5]);
+        Assert.Equal("Line 5: Gross profit. Subtract line 4 from line 3", rows[line5][3]);
         Assert.Equal("750.00", rows[line7][4]);
         Assert.Equal("750.00", rows[line7][5]);
+        Assert.Equal("Line 7: Gross income. Add lines 5 and 6", rows[line7][3]);
         Assert.Equal("170.00", rows[line28][5]);
         Assert.Equal("580.00", rows[line29][5]);
 
-        // Fully mapped books tie out to the penny.
+        // Fully mapped books tie out to the penny, show the plain headline and no not-final marker.
         Assert.Equal("Ready for your CPA", Assert.Single(rows, r => r[6] == "Status")[1]);
         Assert.Equal("0.00", Assert.Single(rows, r => r[3] == "Difference")[4]);
+        Assert.Equal("Line 29: $580.00", Assert.Single(rows, r => r[6] == "Headline")[3]);
+        Assert.DoesNotContain(rows, r => r[2] is "SCHC-28" or "SCHC-29" && r[3].EndsWith(" (not final)", StringComparison.Ordinal));
+        // The tie-out sentence drops the zero-amount unmapped clause.
+        Assert.Contains(rows, r => r[6] == "Tie-out" && r[3] ==
+            "Your books show $540.00 profit; the form shows $580.00 because half of meals don't count (+$40.00).");
     }
 
     [Fact]
@@ -225,8 +266,9 @@ public class ScheduleCMapTests
         var rows = report.Report.Rows.ToList();
 
         // Mockup rev 3, OK'd by the owner: each note sits directly under its line's subtotal.
+        // SC1b: the line 4 note now names the line 42 equality; the line 13 Form 4562 note is unchanged.
         var cogsSubtotal = rows.FindIndex(r => r[1] == "Subtotal" && r[2] == "SCHC-COGS");
-        var cogsNote = rows.FindIndex(r => r[1] == "Part III detail is completed by your preparer for now (TD-084).");
+        var cogsNote = rows.FindIndex(r => r[1] == "Line 4 equals line 42; Part III detail is completed by your preparer for now (TD-084).");
         var depSubtotal = rows.FindIndex(r => r[1] == "Subtotal" && r[2] == "SCHC-13");
         var depNote = rows.FindIndex(r => r[1] == "Book depreciation from your books; your preparer figures tax depreciation on Form 4562.");
         Assert.True(cogsSubtotal >= 0 && cogsNote == cogsSubtotal + 1, "the line 4 note follows the line 4 subtotal");
@@ -260,8 +302,8 @@ public class ScheduleCMapTests
         Assert.Equal("40.00", Assert.Single(rows, r => r[0] == "6250" && r[6] == "Part V")[4]);
         Assert.DoesNotContain(rows, r => (r[0] == "6200" || r[0] == "6250") && r[6] == "Part II");
 
-        // The Part V total feeds the SCHC-27B subtotal row inside Part II.
-        var partVTotal = Assert.Single(rows, r => r[1] == "Part V total - feeds line 27b");
+        // The Part V total is line 48 and feeds the SCHC-27B subtotal row inside Part II.
+        var partVTotal = Assert.Single(rows, r => r[1] == "Part V total (line 48) - feeds line 27b");
         Assert.Equal("100.00", partVTotal[4]);
         Assert.Equal("100.00", partVTotal[5]);
         Assert.Equal("Part V", partVTotal[6]);
@@ -274,6 +316,9 @@ public class ScheduleCMapTests
         Assert.Equal("100.00", Assert.Single(rows, r => r[2] == "SCHC-28")[5]);
         Assert.Equal("400.00", Assert.Single(rows, r => r[2] == "SCHC-29")[5]);
         Assert.Equal("0.00", Assert.Single(rows, r => r[3] == "Difference")[4]);
+        // With no meals and nothing unmapped, both sentence clauses drop out.
+        Assert.Equal("Line 29: $400.00", Assert.Single(rows, r => r[6] == "Headline")[3]);
+        Assert.Contains(rows, r => r[6] == "Tie-out" && r[3] == "Your books show $400.00 profit; the form shows $400.00.");
     }
 
     [Fact]
@@ -283,7 +328,7 @@ public class ScheduleCMapTests
         var checking = Acct("1000", "Fake Checking", AccountType.Asset);
         var sales = Acct("4000", "Fake Sales", AccountType.Revenue, "SCHC-1");
         var unmappedExpense = Acct("5900", "Fake Unmapped Expense", AccountType.Expense);
-        var unmappedIncome = Acct("4100", "Fake Unmapped Income", AccountType.Revenue);
+        var unmappedIncome = Acct("4950", "Fake Unmapped Income", AccountType.Revenue);
         var store = StoreWith(period, new[] { checking, sales, unmappedExpense, unmappedIncome });
 
         await Post(store, period, (checking, 500m), (sales, -500m));
@@ -304,8 +349,15 @@ public class ScheduleCMapTests
 
         // Both unmapped accounts are named in To do and the book is not ready.
         Assert.Single(rows, r => r[0] == "5900" && r[6] == "To do");
-        Assert.Single(rows, r => r[0] == "4100" && r[6] == "To do");
+        Assert.Single(rows, r => r[0] == "4950" && r[6] == "To do");
         Assert.Equal("Not ready for your CPA", Assert.Single(rows, r => r[6] == "Status")[1]);
+        // The draft headline uses the same add-back sign convention as the tie-out sentence
+        // (unmapped expenses minus unmapped income); the sentence drops the zero-amount meals
+        // clause and signs the unmapped clause explicitly.
+        Assert.Equal("Draft line 29, before 2 unmapped account(s) ($-60.00)",
+            Assert.Single(rows, r => r[6] == "Headline")[3]);
+        Assert.Contains(rows, r => r[6] == "Tie-out" && r[3] ==
+            "Your books show $560.00 profit; the form shows $500.00 because 2 account(s) aren't on a line yet (-$60.00).");
     }
 
     [Fact]
@@ -323,19 +375,27 @@ public class ScheduleCMapTests
         var before = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
         Assert.Single(before.Report.Rows, r => r[0] == "5000" && r[6] == "To do");
         Assert.Equal("Not ready for your CPA", Assert.Single(before.Report.Rows, r => r[6] == "Status")[1]);
+        // Draft state: headline names the unmapped count and net amount, lines 28/29 are marked.
+        Assert.Equal("Draft line 29, before 1 unmapped account(s) ($100.00)",
+            Assert.Single(before.Report.Rows, r => r[6] == "Headline")[3]);
+        Assert.EndsWith(" (not final)", Assert.Single(before.Report.Rows, r => r[2] == "SCHC-28")[3]);
+        Assert.EndsWith(" (not final)", Assert.Single(before.Report.Rows, r => r[2] == "SCHC-29")[3]);
 
         // Assigning a line resolves the account: no To do row, ready status, Part II row and subtotal.
         supplies.TaxLineId = "SCHC-22";
         var after = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
         Assert.DoesNotContain(after.Report.Rows, r => r[0] == "5000" && r[6] == "To do");
         Assert.Equal("Ready for your CPA", Assert.Single(after.Report.Rows, r => r[6] == "Status")[1]);
+        // Ready state: plain headline, no not-final marker.
+        Assert.Equal("Line 29: $400.00", Assert.Single(after.Report.Rows, r => r[6] == "Headline")[3]);
+        Assert.DoesNotContain(after.Report.Rows, r => r[2] is "SCHC-28" or "SCHC-29" && r[3].EndsWith(" (not final)", StringComparison.Ordinal));
         var suppliesRow = Assert.Single(after.Report.Rows, r => r[0] == "5000" && r[6] == "Part II");
         Assert.Equal("SCHC-22", suppliesRow[2]);
         Assert.Equal("100.00", Assert.Single(after.Report.Rows, r => r[1] == "Subtotal" && r[2] == "SCHC-22")[5]);
     }
 
     [Fact]
-    public async Task Balance_sheet_accounts_are_excluded_on_purpose_with_their_own_labels()
+    public async Task Balance_sheet_accounts_are_excluded_on_purpose_as_one_summed_row_per_category()
     {
         var period = YearPeriod();
         var checking = Acct("1000", "Fake Checking", AccountType.Asset);
@@ -353,20 +413,252 @@ public class ScheduleCMapTests
         var report = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
         var rows = report.Report.Rows;
 
-        var equityRow = Assert.Single(rows, r => r[0] == "3000" && r[6] == "Excluded on purpose");
-        Assert.Equal("Owner draws and contributions - not on Schedule C", equityRow[3]);
+        // One row per category with the absolute value of its summed signed movement.
+        var equityRow = Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Money you took out or put in");
         Assert.Equal("200.00", equityRow[4]);
-        var loanRow = Assert.Single(rows, r => r[0] == "2000" && r[6] == "Excluded on purpose");
-        Assert.Equal("Loan principal and borrowing - not an expense", loanRow[3]);
-        Assert.Equal("-300.00", loanRow[4]);
-        var assetRow = Assert.Single(rows, r => r[0] == "1500" && r[6] == "Excluded on purpose");
-        Assert.Equal("Equipment and other asset purchases - goes to depreciation, preparer to handle", assetRow[3]);
+        var receivedRow = Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Loan money received");
+        Assert.Equal("300.00", receivedRow[4]);
+        var principalRow = Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Loan principal");
+        Assert.Equal("none found", principalRow[4]);
+        // Bank accounts get their own row; only the remaining assets keep the equipment label.
+        var bankRow = Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Money in your bank accounts - not income or expense");
+        Assert.Equal("450.00", bankRow[4]);
+        var assetRow = Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Equipment and other asset purchases - goes to depreciation, preparer to handle");
         Assert.Equal("150.00", assetRow[4]);
         Assert.Contains(rows, r => r[1] == "Transfers between your own accounts are not income or expense.");
+        // No per-account rows remain in the excluded list.
+        Assert.DoesNotContain(rows, r => r[6] == "Excluded on purpose" && r[0] is "3000" or "2000" or "1500" or "1000");
 
         // Balance-sheet accounts are never unmapped, so they never block readiness.
         Assert.Equal("Ready for your CPA", Assert.Single(rows, r => r[6] == "Status")[1]);
         Assert.DoesNotContain(rows, r => r[6] == "To do");
+    }
+
+    [Fact]
+    public async Task Excluded_category_shows_its_net_amount_even_when_movements_net_to_zero()
+    {
+        var period = YearPeriod();
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset);
+        var draws = Acct("3200", "Fake Owner Draws", AccountType.Equity);
+        var contributions = Acct("3300", "Fake Owner Contributions", AccountType.Equity);
+        var store = StoreWith(period, new[] { checking, draws, contributions });
+
+        await Post(store, period, (draws, 200m), (checking, -200m));           // owner draw
+        await Post(store, period, (checking, 200m), (contributions, -200m));  // owner contribution
+
+        var report = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        var rows = report.Report.Rows;
+
+        // Draws and contributions net to zero, but the category had movement, so it shows the
+        // net 0.00 rather than "none found".
+        var equityRow = Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Money you took out or put in");
+        Assert.Equal("0.00", equityRow[4]);
+        // Checking also nets to zero, so no bank account moved and the bank row says "none found".
+        Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Money in your bank accounts - not income or expense" && r[4] == "none found");
+        Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Equipment and other asset purchases - goes to depreciation, preparer to handle" && r[4] == "none found");
+        Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Loan money received" && r[4] == "none found");
+        Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Loan principal" && r[4] == "none found");
+    }
+
+    [Fact]
+    public async Task Computed_lines_3_5_and_7_follow_the_form_math_with_other_income()
+    {
+        var period = YearPeriod();
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset);
+        var sales = Acct("4000", "Fake Sales", AccountType.Revenue, "SCHC-1");
+        var returns = Acct("4900", "Fake Returns", AccountType.Revenue, "SCHC-2");
+        var cogs = Acct("5000", "Fake COGS", AccountType.Expense, "SCHC-COGS");
+        var otherIncome = Acct("4100", "Fake Other Income", AccountType.Revenue, "SCHC-6");
+        var store = StoreWith(period, new[] { checking, sales, returns, cogs, otherIncome });
+
+        await Post(store, period, (checking, 1000m), (sales, -1000m));
+        await Post(store, period, (returns, 50m), (checking, -50m));
+        await Post(store, period, (cogs, 200m), (checking, -200m));
+        await Post(store, period, (checking, 75m), (otherIncome, -75m));
+
+        var report = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        var rows = report.Report.Rows.ToList();
+
+        int IndexOf(Func<IReadOnlyList<string>, bool> pick) => rows.FindIndex(r => pick(r));
+
+        // Line 6 renders its own account rows and subtotal inside Part I, in form order.
+        var otherRow = IndexOf(r => r[0] == "4100");
+        var otherSubtotal = IndexOf(r => r[1] == "Subtotal" && r[2] == "SCHC-6");
+        Assert.True(otherRow >= 0 && otherSubtotal == otherRow + 1, "the line 6 account row is followed by its subtotal");
+        Assert.Equal("Part I", rows[otherRow][6]);
+        Assert.Equal("75.00", rows[otherSubtotal][5]);
+        Assert.Equal(DefaultLabels["SCHC-6"], rows[otherRow][3]);
+
+        // Line 3 = line 1 - line 2 = 1000 - 50; line 5 = line 3 - line 4 = 950 - 200;
+        // line 7 = line 5 + line 6 = 750 + 75.
+        var line3 = Assert.Single(rows, r => r[2] == "SCHC-3");
+        Assert.Equal("Line 3: Subtract line 2 from line 1", line3[3]);
+        Assert.Equal("950.00", line3[4]);
+        Assert.Equal("950.00", line3[5]);
+        var line5 = Assert.Single(rows, r => r[2] == "SCHC-5");
+        Assert.Equal("Line 5: Gross profit. Subtract line 4 from line 3", line5[3]);
+        Assert.Equal("750.00", line5[4]);
+        Assert.Equal("750.00", line5[5]);
+        var line7 = Assert.Single(rows, r => r[2] == "SCHC-7");
+        Assert.Equal("Line 7: Gross income. Add lines 5 and 6", line7[3]);
+        Assert.Equal("825.00", line7[4]);
+        Assert.Equal("825.00", line7[5]);
+
+        // Form order: 3 after the line 2 subtotal, 5 after the line 4 subtotal, 7 after line 6.
+        Assert.True(IndexOf(r => r[1] == "Subtotal" && r[2] == "SCHC-2") < IndexOf(r => r[2] == "SCHC-3"));
+        Assert.True(IndexOf(r => r[2] == "SCHC-3") < IndexOf(r => r[0] == "5000"));
+        Assert.True(IndexOf(r => r[1] == "Subtotal" && r[2] == "SCHC-COGS") < IndexOf(r => r[2] == "SCHC-5"));
+        Assert.True(IndexOf(r => r[2] == "SCHC-5") < otherRow);
+        Assert.True(otherSubtotal < IndexOf(r => r[2] == "SCHC-7"));
+
+        // Line 28 = 0 here, line 29 = 825; the tie-out still agrees to the penny.
+        Assert.Equal("0.00", Assert.Single(rows, r => r[2] == "SCHC-28")[5]);
+        Assert.Equal("825.00", Assert.Single(rows, r => r[2] == "SCHC-29")[5]);
+        Assert.Equal("0.00", Assert.Single(rows, r => r[3] == "Difference")[4]);
+        Assert.Equal("Line 29: $825.00", Assert.Single(rows, r => r[6] == "Headline")[3]);
+        Assert.Contains(rows, r => r[6] == "Tie-out" && r[3] == "Your books show $825.00 profit; the form shows $825.00.");
+    }
+
+    [Fact]
+    public async Task Note_rows_sit_under_their_lines_with_the_council_wording()
+    {
+        var period = YearPeriod();
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset);
+        var sales = Acct("4000", "Fake Sales", AccountType.Revenue, "SCHC-1");
+        var cogs = Acct("5000", "Fake COGS", AccountType.Expense, "SCHC-COGS");
+        var car = Acct("5200", "Fake Car and Truck", AccountType.Expense, "SCHC-9");
+        var depreciation = Acct("5400", "Fake Depreciation", AccountType.Expense, "SCHC-13");
+        var meals = Acct("6000", "Fake Meals", AccountType.Expense, "SCHC-24B", isMeals: true);
+        var wages = Acct("6410", "Fake Wages", AccountType.Expense, "SCHC-26");
+        var energy = Acct("6420", "Fake Energy Deduction", AccountType.Expense, "SCHC-27A");
+        var store = StoreWith(period, new[] { checking, sales, cogs, car, depreciation, meals, wages, energy });
+
+        await Post(store, period, (checking, 1000m), (sales, -1000m));
+        await Post(store, period, (cogs, 200m), (checking, -200m));
+        await Post(store, period, (car, 30m), (checking, -30m));
+        await Post(store, period, (depreciation, 60m), (checking, -60m));
+        await Post(store, period, (meals, 80m), (checking, -80m));
+        await Post(store, period, (wages, 500m), (checking, -500m));
+        await Post(store, period, (energy, 25m), (checking, -25m));
+
+        var order = new[] { "SCHC-1", "SCHC-2", "SCHC-COGS", "SCHC-6", "SCHC-9", "SCHC-13", "SCHC-24B", "SCHC-26", "SCHC-27A", "SCHC-NONE" };
+        var labels = new Dictionary<string, string>
+        {
+            ["SCHC-1"] = "Line 1: Gross receipts or sales",
+            ["SCHC-2"] = "Line 2: Returns and allowances",
+            ["SCHC-COGS"] = "Line 4: Cost of goods sold",
+            ["SCHC-6"] = "Line 6: Other income, including federal and state gasoline or fuel tax credit or refund",
+            ["SCHC-9"] = "Line 9: Car and truck expenses",
+            ["SCHC-13"] = "Line 13: Depreciation and section 179 expense deduction (not included in Part III)",
+            ["SCHC-24B"] = "Line 24b: Deductible meals",
+            ["SCHC-26"] = "Line 26: Wages (less employment credits)",
+            ["SCHC-27A"] = "Line 27a: Energy efficient commercial buildings deduction (attach Form 7205)",
+            ["SCHC-NONE"] = "Not on a Schedule C line",
+        };
+        var report = await UseCase(store, new SolePropTaxMaps(order, labels))
+            .HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        var rows = report.Report.Rows.ToList();
+
+        void NoteUnder(string lineId, string text)
+        {
+            var subtotal = rows.FindIndex(r => r[1] == "Subtotal" && r[2] == lineId);
+            Assert.True(subtotal >= 0, $"line {lineId} has a subtotal");
+            Assert.Equal(text, rows[subtotal + 1][1]);
+            Assert.Equal("Note", rows[subtotal + 1][6]);
+        }
+
+        NoteUnder("SCHC-1", "Compare with the 1099-NEC and 1099-K forms you received.");
+        NoteUnder("SCHC-COGS", "Line 4 equals line 42; Part III detail is completed by your preparer for now (TD-084).");
+        NoteUnder("SCHC-9", "Needs Part IV or Form 4562; your preparer completes it.");
+        NoteUnder("SCHC-13", "Book depreciation from your books; your preparer figures tax depreciation on Form 4562.");
+        NoteUnder("SCHC-24B", "Usually 50%; 80% for DOT hours-of-service workers; preparer confirms.");
+        NoteUnder("SCHC-26", "Don't include pay to yourself.");
+        NoteUnder("SCHC-27A", "Needs Form 7205.");
+    }
+
+    private static readonly string[] PayrollOrder = { "SCHC-1", "SCHC-23", "SCHC-26", "SCHC-NONE" };
+
+    private static readonly Dictionary<string, string> PayrollLabels = new()
+    {
+        ["SCHC-1"] = "Line 1: Gross receipts or sales",
+        ["SCHC-23"] = "Line 23: Taxes and licenses",
+        ["SCHC-26"] = "Line 26: Wages (less employment credits)",
+        ["SCHC-NONE"] = "Not on a Schedule C line",
+    };
+
+    [Fact]
+    public async Task Payroll_warning_appears_when_line_26_has_wages_and_line_23_is_empty()
+    {
+        var period = YearPeriod();
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset);
+        var wages = Acct("6410", "Fake Wages", AccountType.Expense, "SCHC-26");
+        var store = StoreWith(period, new[] { checking, wages });
+        await Post(store, period, (wages, 500m), (checking, -500m));
+
+        var report = await UseCase(store, new SolePropTaxMaps(PayrollOrder, PayrollLabels))
+            .HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        var rows = report.Report.Rows.ToList();
+
+        // The warning sits directly under the line 26 note.
+        var note = rows.FindIndex(r => r[1] == "Don't include pay to yourself.");
+        Assert.True(note >= 0, "the line 26 note is present");
+        Assert.Equal("Warning", rows[note + 1][6]);
+        Assert.Equal("Employer payroll taxes usually go on line 23; check with your CPA.", rows[note + 1][1]);
+        Assert.Single(rows, r => r[6] == "Warning");
+    }
+
+    [Fact]
+    public async Task Payroll_warning_is_absent_when_line_23_has_activity()
+    {
+        var period = YearPeriod();
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset);
+        var wages = Acct("6410", "Fake Wages", AccountType.Expense, "SCHC-26");
+        var taxes = Acct("6400", "Fake Taxes and Licenses", AccountType.Expense, "SCHC-23");
+        var store = StoreWith(period, new[] { checking, wages, taxes });
+        await Post(store, period, (wages, 500m), (checking, -500m));
+        await Post(store, period, (taxes, 50m), (checking, -50m));
+
+        var report = await UseCase(store, new SolePropTaxMaps(PayrollOrder, PayrollLabels))
+            .HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        var rows = report.Report.Rows;
+
+        Assert.Contains(rows, r => r[1] == "Don't include pay to yourself.");
+        Assert.DoesNotContain(rows, r => r[6] == "Warning");
+    }
+
+    [Fact]
+    public async Task Payroll_warning_is_absent_when_line_26_is_zero()
+    {
+        var period = YearPeriod();
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset);
+        var sales = Acct("4000", "Fake Sales", AccountType.Revenue, "SCHC-1");
+        var wages = Acct("6410", "Fake Wages", AccountType.Expense, "SCHC-26");
+        var store = StoreWith(period, new[] { checking, sales, wages });
+        await Post(store, period, (checking, 100m), (sales, -100m));
+
+        var report = await UseCase(store, new SolePropTaxMaps(PayrollOrder, PayrollLabels))
+            .HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        var rows = report.Report.Rows;
+
+        Assert.DoesNotContain(rows, r => r[6] == "Warning");
+        Assert.DoesNotContain(rows, r => r[1] == "Don't include pay to yourself.");
+    }
+
+    [Fact]
+    public async Task Tie_out_sentence_reads_loss_when_the_books_show_a_loss()
+    {
+        var period = YearPeriod();
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset);
+        var supplies = Acct("5800", "Fake Supplies", AccountType.Expense, "SCHC-22");
+        var store = StoreWith(period, new[] { checking, supplies });
+        await Post(store, period, (supplies, 100m), (checking, -100m));
+
+        var report = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        var rows = report.Report.Rows;
+
+        // A negative book net reads as a loss at its absolute value; both zero clauses drop out.
+        Assert.Contains(rows, r => r[6] == "Tie-out" && r[3] == "Your books show $100.00 loss; the form shows $-100.00.");
+        Assert.Equal("0.00", Assert.Single(rows, r => r[3] == "Difference")[4]);
     }
 
     [Fact]
@@ -550,8 +842,30 @@ public class ScheduleCMapTests
             Assert.Contains("Ready for your CPA", csv);
             Assert.Contains("Books P&L net income for the same period", csv);
             Assert.Contains("Difference", csv);
+            // The SC1b rows ride along in the same export: headline, basis label, tie-out
+            // sentence and the records footer.
+            Assert.Contains("Headline", csv);
+            Assert.Contains("Line 29: $-100.00", csv);
+            Assert.Contains("Basis as recorded; your preparer confirms line F.", csv);
+            Assert.Contains("Your books show $100.00 loss; the form shows $-100.00.", csv);
+            Assert.Contains("Keep receipts, invoices, deposit slips and canceled checks, generally for 3 years (IRS Pub 583).", csv);
             // OWASP CSV injection: a cell starting with = gets the leading single-quote prefix.
             Assert.Contains("'=Fake Business", csv);
+            // No cell that a spreadsheet would read as a formula survives unneutralized; plain
+            // numbers such as -100.00 stay numeric by design.
+            foreach (var line in csv.Split('\n'))
+            {
+                foreach (var cell in line.Split(','))
+                {
+                    var trimmed = cell.Trim().Trim('"');
+                    if (trimmed.Length > 0 && trimmed[0] is '=' or '+' or '-' or '@'
+                        && !decimal.TryParse(trimmed, System.Globalization.NumberStyles.Number,
+                            System.Globalization.CultureInfo.InvariantCulture, out _))
+                    {
+                        Assert.StartsWith("'", trimmed);
+                    }
+                }
+            }
         }
         finally
         {

@@ -8,32 +8,33 @@ Checked 2026-12-12. Schedule C line numbers are from the 2026 form and its 2026 
 | --- | --- | --- | --- | --- | --- |
 | Schedule C (Form 1040) | SCHC-1 | Line 1: Gross receipts or sales | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-2 | Line 2: Returns and allowances | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
-| Schedule C (Form 1040) | SCHC-COGS | Line 4: Cost of goods sold (from line 42) | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
+| Schedule C (Form 1040) | SCHC-COGS | Line 4: Cost of goods sold | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
+| Schedule C (Form 1040) | SCHC-6 | Line 6: Other income, including federal and state gasoline or fuel tax credit or refund | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-8 | Line 8: Advertising | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-9 | Line 9: Car and truck expenses | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-10 | Line 10: Commissions and fees | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-11 | Line 11: Contract labor | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-12 | Line 12: Depletion | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
-| Schedule C (Form 1040) | SCHC-13 | Line 13: Depreciation and section 179 expense deduction | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
+| Schedule C (Form 1040) | SCHC-13 | Line 13: Depreciation and section 179 expense deduction (not included in Part III) | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-14 | Line 14: Employee benefit programs (other than on line 19) | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-15 | Line 15: Insurance (other than health) | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
-| Schedule C (Form 1040) | SCHC-16A | Line 16a: Mortgage interest paid to banks | https://www.irs.gov/instructions/i1040sc | 2026 | [Moderate 1/1] |
-| Schedule C (Form 1040) | SCHC-16B | Line 16b: Vehicle loan interest | https://www.irs.gov/instructions/i1040sc | 2026 | [Moderate 1/1] |
-| Schedule C (Form 1040) | SCHC-16C | Line 16c: Other interest | https://www.irs.gov/instructions/i1040sc | 2026 | [Moderate 1/1] |
+| Schedule C (Form 1040) | SCHC-16A | Line 16a: Mortgage (paid to banks, etc.) | https://www.irs.gov/instructions/i1040sc | 2026 | [Moderate 1/1] |
+| Schedule C (Form 1040) | SCHC-16B | Line 16b: Vehicle loan | https://www.irs.gov/instructions/i1040sc | 2026 | [Moderate 1/1] |
+| Schedule C (Form 1040) | SCHC-16C | Line 16c: Other | https://www.irs.gov/instructions/i1040sc | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-17 | Line 17: Legal and professional services | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-18 | Line 18: Office expense | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-19 | Line 19: Pension and profit-sharing plans | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-20A | Line 20a: Rent or lease of vehicles, machinery, and equipment | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-20B | Line 20b: Rent or lease of other business property | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-21 | Line 21: Repairs and maintenance | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
-| Schedule C (Form 1040) | SCHC-22 | Line 22: Supplies | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
+| Schedule C (Form 1040) | SCHC-22 | Line 22: Supplies (not included in Part III) | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-23 | Line 23: Taxes and licenses. The 2026 instructions name the employer share of Social Security and Medicare, federal unemployment tax, and state unemployment contributions on this line. | https://www.irs.gov/instructions/i1040sc | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-24A | Line 24a: Travel | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-24B | Line 24b: Deductible meals | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-25 | Line 25: Utilities | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-26 | Line 26: Wages (less employment credits) | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
-| Schedule C (Form 1040) | SCHC-27A | Line 27a: Energy efficient commercial buildings deduction | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
-| Schedule C (Form 1040) | SCHC-27B | Line 27b: Other expenses | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
+| Schedule C (Form 1040) | SCHC-27A | Line 27a: Energy efficient commercial buildings deduction (attach Form 7205) | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
+| Schedule C (Form 1040) | SCHC-27B | Line 27b: Other expenses (from line 48) | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | [Moderate 1/1] |
 | Schedule C (Form 1040) | SCHC-NONE | Needs source. Fixed assets, accumulated depreciation, a credit card, owner draws, and owner contributions are not lines on Schedule C. | https://www.irs.gov/pub/irs-access/f1040sc_accessible.pdf | 2026 | needs source |
 | Form 1120-S | 1120S-1A | Line 1a: Gross receipts or sales | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Form 1120-S | 1120S-1B | Line 1b: Returns and allowances | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |

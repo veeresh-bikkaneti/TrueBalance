@@ -30,7 +30,7 @@ interface ScheduleCMapPanelProps {
 const READY_TEXT = 'Ready for your CPA';
 const NOT_READY_TEXT = 'Not ready for your CPA';
 const NOT_LOCKED_SENTENCE = 'Numbers can still change until you lock the year';
-const COMPUTED_LINES = new Set(['SCHC-7', 'SCHC-28', 'SCHC-29']);
+const COMPUTED_LINES = new Set(['SCHC-3', 'SCHC-5', 'SCHC-7', 'SCHC-28', 'SCHC-29']);
 const LEDGER_PATH = '/ledger';
 const DRILL_REGION_ID = 'scm-drill-region';
 const DRILL_CLOSE_ID = 'scm-drill-close';
@@ -86,13 +86,17 @@ interface MapModel {
   facts: Fact[];
   lockValue: string;
   readiness: string | null;
+  headline: string | null;
+  warningRows: string[];
   todos: TodoRow[];
   excluded: ExcludedRow[];
   transfersNote: string | null;
+  tieSentence: string | null;
   tieSteps: TieStep[];
   tieCauses: TieCause[];
   difference: string | null;
   line29: string | null;
+  recordsFooter: string | null;
   worksheet: { cells: string[]; index: number }[];
 }
 
@@ -106,21 +110,34 @@ function parseModel(rows: string[][]): MapModel {
     facts: [],
     lockValue: '',
     readiness: null,
+    headline: null,
+    warningRows: [],
     todos: [],
     excluded: [],
     transfersNote: null,
+    tieSentence: null,
     tieSteps: [],
     tieCauses: [],
     difference: null,
     line29: null,
+    recordsFooter: null,
     worksheet: [],
   };
   rows.forEach((cells, index) => {
     const section = cells[6] ?? '';
+    // Label text sits in cell 3 per the row contract; cell 1 is the fallback so a row
+    // shaped the old way (text in the name cell) still renders instead of disappearing.
+    const labelText = (cells[3] ?? '') !== '' ? cells[3] : (cells[1] ?? '');
     if (section === 'Header') {
       model.facts.push({ field: cells[1] ?? '', value: cells[3] ?? '' });
     } else if (section === 'Status') {
       model.readiness = cells[1] ?? null;
+    } else if (section === 'Headline') {
+      model.headline = labelText;
+    } else if (section === 'Warning') {
+      model.warningRows.push(labelText);
+    } else if (section === 'Final Note') {
+      model.recordsFooter = labelText;
     } else if (section === 'To do') {
       model.todos.push({
         code: cells[0] ?? '',
@@ -144,6 +161,9 @@ function parseModel(rows: string[][]): MapModel {
       if ((cells[0] ?? '') !== '') {
         // A non-zero difference names the accounts causing it.
         model.tieCauses.push({ code: cells[0] ?? '', name: cells[1] ?? '', amount: cells[4] ?? '' });
+      } else if ((cells[4] ?? '') === '' && model.tieSentence === null) {
+        // The first amount-less tie-out row is the plain sentence that tops the box.
+        model.tieSentence = labelText;
       } else {
         const step = cells[3] ?? '';
         model.tieSteps.push({ step, amount: cells[4] ?? '' });
@@ -164,6 +184,11 @@ interface DrillState {
   kind: 'line' | 'account';
   id: string;
   label: string;
+  /**
+   * True for a to-do row trigger: the drill-down opens first, and closing it continues
+   * to the existing mapping flow (the ledger screen hash route) instead of stopping here.
+   */
+  continueToMapping?: boolean;
 }
 
 /**
@@ -250,13 +275,18 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
     };
   }, [query, rangeReady, onError]);
 
-  const closeDrill = useCallback((domId: string) => {
+  const closeDrill = useCallback((current: DrillState) => {
     setDrill(null);
     setDrillData(null);
     setDrillError('');
     setDrillLoading(false);
     // The trigger row is always rendered, so focus can go back to it right away.
-    document.getElementById(domId)?.focus();
+    document.getElementById(current.domId)?.focus();
+    if (current.continueToMapping) {
+      // A to-do row shows its drill-down first; closing it continues to the existing
+      // mapping flow — the ledger screen hash route, where the tax-line picker lives.
+      window.location.hash = LEDGER_PATH;
+    }
   }, []);
 
   // Escape closes the drill-down from anywhere, and stops the shell's Escape-to-go-back
@@ -266,7 +296,7 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.stopPropagation();
-      closeDrill(drill.domId);
+      closeDrill(drill);
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -302,7 +332,7 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
 
   const toggleDrill = (next: DrillState) => {
     if (drill?.domId === next.domId) {
-      closeDrill(next.domId);
+      closeDrill(drill);
       return;
     }
     setDrillData(null);
@@ -325,19 +355,20 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
     }
   };
 
-  const assignLine = () => {
-    // The ledger screen keeps its tab in local state, so the hash reaches the screen rather
-    // than the Add account tab itself; the tax-line picker lives on that tab.
-    window.location.hash = LEDGER_PATH;
-  };
-
   const model = useMemo(() => parseModel(result?.report.rows ?? []), [result]);
-  const basis = model.facts.find((fact) => fact.field === 'Basis')?.value ?? '';
+  // The basis row's label cell carries the preparer sentence now, so match the field by
+  // prefix rather than the old exact "Basis" wording; the value cell is what the pill shows.
+  const basis = model.facts.find((fact) => fact.field.startsWith('Basis'))?.value ?? '';
   const differenceIsZero = model.difference !== null && Number.parseFloat(model.difference) === 0;
   const sumAmounts = (amounts: string[]) =>
     amounts.reduce((total, amount) => total + (Number.parseFloat(amount) || 0), 0).toFixed(2);
   const todoTotal = sumAmounts(model.todos.map((todo) => todo.amount));
-  const excludedTotal = sumAmounts(model.excluded.map((item) => item.amount));
+  // Excluded category rows carry an amount or the text "none found"; only rows with a real
+  // amount count toward the left-out total and the item count.
+  const excludedWithAmounts = model.excluded.filter(
+    (item) => item.amount !== '' && !Number.isNaN(Number.parseFloat(item.amount)),
+  );
+  const excludedTotal = sumAmounts(excludedWithAmounts.map((item) => item.amount));
 
   /** The read-only drill-down region, rendered as a worksheet row right under its trigger. */
   const drillRow = (labelledBy: string): ReactNode => (
@@ -350,7 +381,7 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
               type="button"
               id={DRILL_CLOSE_ID}
               className="btn btn-quiet scm-btn-sm"
-              onClick={() => drill && closeDrill(drill.domId)}
+              onClick={() => drill && closeDrill(drill)}
             >
               Close
             </button>
@@ -403,9 +434,12 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
     for (const { cells, index } of model.worksheet) {
       const rowSection = cells[6] ?? '';
       if (rowSection === 'Note') {
+        // Note rows render under their line in API row order; the text is cell 3 per the
+        // contract, with cell 1 as the fallback for rows shaped the old way.
+        const noteText = (cells[3] ?? '') !== '' ? cells[3] : (cells[1] ?? '');
         worksheetRows.push(
           <tr key={`note-${index}`} className="scm-note">
-            <td colSpan={5}>{cells[1] ?? ''}</td>
+            <td colSpan={5}>{noteText}</td>
           </tr>,
         );
         continue;
@@ -431,8 +465,11 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
 
       if (isComputed) {
         line = lineId;
+        // Lines 28 and 29 carry " (not final)" in the label while the year is draft;
+        // the backend owns the wording, the panel only adds the muted draft styling.
+        const isDraft = label.includes('(not final)');
         worksheetRows.push(
-          <tr key={index} className="scm-calc">
+          <tr key={index} className={isDraft ? 'scm-calc scm-draft' : 'scm-calc'}>
             <td colSpan={3}>{label}</td>
             <td className="num">{cells[4] ?? ''}</td>
             <td className="num">{cells[5] ?? ''}</td>
@@ -539,6 +576,19 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
         )}
       </div>
 
+      {model.headline !== null && (
+        // Draft headline (text starts with "Draft") renders muted; the ready line 29 renders plain.
+        <p className={model.headline.startsWith('Draft') ? 'scm-headline scm-muted' : 'scm-headline'}>
+          {model.headline}
+        </p>
+      )}
+
+      {model.warningRows.map((warning) => (
+        <p key={warning} className="reports-warn">
+          {warning}
+        </p>
+      ))}
+
       {model.lockValue === NOT_LOCKED_SENTENCE && (
         <div className="scm-banner" role="status">
           <span>
@@ -575,7 +625,8 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
             <div>
               <b>{excludedTotal}</b>
               <span>
-                Left out on purpose ({model.excluded.length} {model.excluded.length === 1 ? 'item' : 'items'})
+                Left out on purpose ({excludedWithAmounts.length}{' '}
+                {excludedWithAmounts.length === 1 ? 'item' : 'items'})
               </span>
             </div>
           </div>
@@ -583,7 +634,7 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
           <div className="scm-panel">
             <div className="scm-panel-head">
               <h3>Report header</h3>
-              {basis !== '' && <span className="scm-pill info">{basis}</span>}
+              {basis !== '' && <span className="scm-pill info scm-wrap">{basis}</span>}
             </div>
             <div className="scm-panel-body">
               <dl className="scm-kv">
@@ -626,33 +677,58 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
                       </tr>
                     </thead>
                     <tbody>
-                      {model.todos.map((todo) => (
-                        <tr key={todo.code}>
-                          <td className="mono">{todo.code}</td>
-                          <td>{todo.name}</td>
-                          <td>
-                            <span className="scm-pill warn">{todo.status}</span>
-                          </td>
-                          <td className="num">{todo.amount}</td>
-                          <td className="scm-actioncell">
-                            <button
-                              type="button"
-                              className="btn btn-quiet scm-btn-sm"
-                              aria-label={`Assign a line — ${todo.name} (${todo.code})`}
-                              onClick={assignLine}
-                            >
-                              Assign a line
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                      {model.todos.map((todo) => {
+                        // A to-do row opens its own account drill-down first; closing the
+                        // drill-down continues to the existing mapping flow (ledger hash route).
+                        const domId = `scm-trigger-todo-${todo.code}`;
+                        const expanded = drill?.domId === domId;
+                        const openTodoDrill = () =>
+                          toggleDrill({
+                            domId,
+                            kind: 'account',
+                            id: todo.code,
+                            label: todo.name,
+                            continueToMapping: true,
+                          });
+                        return (
+                          <Fragment key={todo.code}>
+                            <tr>
+                              <td className="mono">{todo.code}</td>
+                              <td>
+                                <DrillTrigger
+                                  id={domId}
+                                  expanded={expanded}
+                                  className="scm-rowbtn"
+                                  onOpen={openTodoDrill}
+                                >
+                                  {todo.name}
+                                </DrillTrigger>
+                              </td>
+                              <td>{todo.status}</td>
+                              <td className="num">{todo.amount}</td>
+                              <td className="scm-actioncell">
+                                <button
+                                  type="button"
+                                  className="btn btn-quiet scm-btn-sm"
+                                  aria-label={`Assign a line — ${todo.name} (${todo.code})`}
+                                  onClick={openTodoDrill}
+                                >
+                                  Assign a line
+                                </button>
+                              </td>
+                            </tr>
+                            {expanded && drillRow(domId)}
+                          </Fragment>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
               )}
               <p className="reports-note">
-                "Assign a line" opens the existing account mapping on the ledger screen — no new mapping screen. The
-                report shows <b>Not ready for your CPA</b> until none are left, and <b>Ready for your CPA</b> after.
+                A to-do row opens its drill-down first — see what is in the account — and closing the drill-down
+                continues to the existing account mapping on the ledger screen; no new mapping screen. The report
+                shows <b>Not ready for your CPA</b> until none are left, and <b>Ready for your CPA</b> after.
               </p>
             </div>
           </div>
@@ -660,7 +736,7 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
           <div className="scm-panel">
             <div className="scm-panel-head">
               <h3>Left out on purpose</h3>
-              <span className="reports-note">with amounts, so nothing disappears silently</span>
+              <span className="reports-note">each with an amount or "none found", so nothing disappears silently</span>
             </div>
             <div className="scm-panel-body">
               {model.excluded.length > 0 && (
@@ -677,14 +753,27 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
                       </tr>
                     </thead>
                     <tbody>
-                      {model.excluded.map((item) => (
-                        <tr key={item.code}>
-                          <td className="mono">{item.code}</td>
-                          <td>{item.name}</td>
-                          <td>{item.label}</td>
-                          <td className="num">{item.amount}</td>
-                        </tr>
-                      ))}
+                      {model.excluded.map((item, itemIndex) => {
+                        const hasAmount = item.amount !== '' && !Number.isNaN(Number.parseFloat(item.amount));
+                        if (item.code === '') {
+                          // A category row: no account behind it, just the category text and
+                          // its amount or the text "none found".
+                          return (
+                            <tr key={`category-${itemIndex}`}>
+                              <td colSpan={3}>{item.label !== '' ? item.label : item.name}</td>
+                              <td className={hasAmount ? 'num' : undefined}>{item.amount}</td>
+                            </tr>
+                          );
+                        }
+                        return (
+                          <tr key={item.code}>
+                            <td className="mono">{item.code}</td>
+                            <td>{item.name}</td>
+                            <td>{item.label}</td>
+                            <td className="num">{item.amount}</td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -715,7 +804,7 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
             </div>
           )}
 
-          {model.tieSteps.length > 0 && (
+          {(model.tieSteps.length > 0 || model.tieSentence !== null) && (
             <div className="scm-panel">
               <div className="scm-panel-head">
                 <h3>Tie-out — the books prove line 29</h3>
@@ -726,6 +815,7 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
                 )}
               </div>
               <div className="scm-panel-body">
+                {model.tieSentence !== null && <p className="scm-tiesentence">{model.tieSentence}</p>}
                 <div className="scm-table-wrap">
                   <table className="scm-table scm-fit">
                     <thead>
@@ -773,6 +863,8 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
           )}
         </>
       )}
+
+      {model.recordsFooter !== null && <p className="reports-note">{model.recordsFooter}</p>}
 
       <div className="scm-actionbar">
         <p className="reports-note">Recordkeeping support only, not tax advice.</p>

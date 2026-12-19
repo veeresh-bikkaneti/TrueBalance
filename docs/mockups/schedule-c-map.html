@@ -34,6 +34,9 @@ body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:14.5p
 h1,h2,h3{margin:0;text-wrap:balance}
 p{margin:0}
 .note{color:var(--muted);font-size:.84rem}
+.headline{font-size:1.05rem;font-weight:600;color:var(--ink)}
+.headline.dim{color:var(--muted);font-weight:500}
+.tiesentence{color:var(--ink);font-size:.92rem}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button{font:inherit;color:inherit}
@@ -98,6 +101,7 @@ button{font:inherit;color:inherit}
 .grid tr.ln td{font-weight:600;color:var(--ink)}
 .grid tr.sub td{font-weight:600;background:var(--surface2)}
 .grid tr.calc td{font-weight:600;background:var(--accent-soft);color:var(--ink)}
+.grid tr.calc.dim td{color:var(--muted);background:var(--surface2)}
 .grid tr.empty td{color:var(--muted)}
 .grid td.ind{padding-left:28px}
 
@@ -124,7 +128,7 @@ button{font:inherit;color:inherit}
 </style>
 <div class="page">
   <div class="review-bar">
-    <span><b>Mockup rev 3 — OK'd by Veeresh</b> (rev 2 plus the line 13 Form 4562 note and the line 4 Part III / TD-084 note; add-back tie-out wording approved). Every name, date and figure here is made-up example data (one bakery-style business). The screen code on this branch builds to this page.</span>
+    <span><b>Mockup rev 4</b> — reflects the council fixes the owner approved on Dec 18 (exact form labels with lines 3/5/6, the draft/ready headline, the payroll warning row, preparer notes under active lines, the tie-out sentence, the plain to-do and excluded lists, the basis label and the records footer). Every name, date and figure here is made-up example data (one bakery-style business). The screen code on this branch builds to this page.</span>
     <span class="note">BG-136: Schedule C map screen · backend extended on this branch · screen code starts after the OK</span>
   </div>
 
@@ -161,24 +165,30 @@ button{font:inherit;color:inherit}
           <span class="pill warn">Not ready for your CPA</span>
         </div>
 
+        <p class="headline dim">Draft line 29, before 1 unmapped account(s) ($240.00)</p>
+        <!-- Ready state (no unmapped accounts left): <p class="headline">Line 29: $9,240.00</p> — plain, not dimmed. Lines 28 and 29 also drop their " (not final)" suffix. -->
+        <div class="banner">
+          <span>Employer payroll taxes usually go on line 23; check with your CPA.</span>
+        </div>
+
         <div class="banner" role="status">
           <span><b>This year is not locked.</b> Numbers can still change until you lock the year.</span>
           <button class="btn sm ghost" type="button">Lock and privacy</button>
         </div>
 
         <div class="stat">
-          <div><b class="mono">$8,240.00</b><span>Line 29 · tentative profit</span></div>
+          <div><b class="mono">$9,240.00</b><span>Line 29 · tentative profit</span></div>
           <div><b class="mono">$240.00</b><span>Not on a tax line yet (1 account)</span></div>
           <div><b class="mono">$5,500.00</b><span>Left out on purpose (3 items)</span></div>
         </div>
 
         <div class="panel">
-          <header><h3>Report header</h3><span class="pill info">Cash basis</span></header>
+          <header><h3>Report header</h3><span class="pill info">Cash</span></header>
           <div class="pb">
             <dl class="kv">
               <dt>Business</dt><dd>Pretend Bakery LLC <span class="note">(made-up example)</span></dd>
               <dt>Tax year</dt><dd class="mono">2026</dd>
-              <dt>Basis</dt><dd>Cash <span class="note">(a recordkeeping label; it never changes a number)</span></dd>
+              <dt>Basis as recorded; your preparer confirms line F.</dt><dd>Cash</dd>
               <dt>Year status</dt><dd><span class="pill warn">Not locked</span> <span class="note">Numbers can still change until you lock the year.</span></dd>
             </dl>
           </div>
@@ -191,24 +201,26 @@ button{font:inherit;color:inherit}
               <table style="min-width:0">
                 <thead><tr><th scope="col">Account</th><th scope="col">Account name</th><th scope="col">Status</th><th scope="col" class="num">Recorded</th><th scope="col"></th></tr></thead>
                 <tbody>
-                  <tr><td class="mono">5999</td><td>Miscellaneous</td><td><span class="pill warn">Not on a tax line</span></td><td class="num">240.00</td><td style="text-align:right"><button class="btn sm" type="button">Assign a line</button></td></tr>
+                  <tr><td class="mono">5999</td><td>Miscellaneous</td><td class="note">See what's in Miscellaneous, then pick a line</td><td class="num">240.00</td><td style="text-align:right"><button class="btn sm" type="button">Assign a line</button></td></tr>
                 </tbody>
               </table>
             </div>
-            <p class="note">"Assign a line" opens the existing account or template mapping — no new mapping screen. The report shows <b>Not ready for your CPA</b> until none are left, and <b>Ready for your CPA</b> after.</p>
+            <p class="note">Clicking a to-do row opens its drill-down first — see what is in the account — and closing the drill-down continues to the existing account or template mapping on the ledger screen; no new mapping screen. The report shows <b>Not ready for your CPA</b> until none are left, and <b>Ready for your CPA</b> after.</p>
           </div>
         </div>
 
         <div class="panel">
-          <header><h3>Left out on purpose</h3><span class="note">with amounts, so nothing disappears silently</span></header>
+          <header><h3>Left out on purpose</h3><span class="note">each with an amount or "none found", so nothing disappears silently</span></header>
           <div class="pb">
             <div class="grid" style="border:0">
               <table style="min-width:0">
-                <thead><tr><th scope="col">What</th><th scope="col">Account</th><th scope="col" class="num">Amount</th><th scope="col">Note</th></tr></thead>
+                <thead><tr><th scope="col">What</th><th scope="col" class="num">Amount</th></tr></thead>
                 <tbody>
-                  <tr><td>Owner draws and contributions</td><td class="mono">3000 · Owner equity</td><td class="num">2,000.00</td><td class="note">Not on Schedule C</td></tr>
-                  <tr><td>Equipment and other asset purchases</td><td class="mono">1500 · Fixed assets</td><td class="num">3,000.00</td><td class="note">Goes to depreciation, preparer to handle</td></tr>
-                  <tr><td>Loan principal</td><td class="mono">2400 · Business loan</td><td class="num">500.00</td><td class="note">Not an expense</td></tr>
+                  <tr><td>Money you took out or put in (owner draws and contributions)</td><td class="num">2,000.00</td></tr>
+                  <tr><td>Money in your bank accounts - not income or expense</td><td class="note">none found</td></tr>
+                  <tr><td>Loan money received</td><td class="note">none found</td></tr>
+                  <tr><td>Loan principal</td><td class="num">500.00</td></tr>
+                  <tr><td>Equipment and other asset purchases - goes to depreciation, preparer to handle</td><td class="num">3,000.00</td></tr>
                 </tbody>
               </table>
             </div>
@@ -233,13 +245,20 @@ button{font:inherit;color:inherit}
               <tr class="ln"><td colspan="5">Line 1: Gross receipts or sales</td></tr>
               <tr><td></td><td class="mono">4000</td><td class="ind">Sales</td><td class="num">48,000.00</td><td class="num">48,000.00</td></tr>
               <tr class="sub"><td colspan="3">Line 1 subtotal</td><td class="num">48,000.00</td><td class="num">48,000.00</td></tr>
-              <tr class="ln"><td colspan="5">Line 2: Returns and allowances (sales returns)</td></tr>
+              <tr class="dim"><td colspan="5">Compare with the 1099-NEC and 1099-K forms you received.</td></tr>
+              <tr class="ln"><td colspan="5">Line 2: Returns and allowances</td></tr>
               <tr><td></td><td class="mono">4900</td><td class="ind">Sales returns and allowances</td><td class="num">600.00</td><td class="num">600.00</td></tr>
               <tr class="sub"><td colspan="3">Line 2 subtotal</td><td class="num">600.00</td><td class="num">600.00</td></tr>
-              <tr class="ln"><td colspan="5">Line 4: Cost of goods sold (from line 42) <span class="note">— Part III detail is completed by your preparer for now (TD-084).</span></td></tr>
+              <tr class="calc"><td colspan="3">Line 3: Subtract line 2 from line 1</td><td class="num">47,400.00</td><td class="num">47,400.00</td></tr>
+              <tr class="ln"><td colspan="5">Line 4: Cost of goods sold (from line 42)</td></tr>
               <tr><td></td><td class="mono">5000</td><td class="ind">Cost of goods sold</td><td class="num">12,000.00</td><td class="num">12,000.00</td></tr>
               <tr class="sub"><td colspan="3">Line 4 subtotal</td><td class="num">12,000.00</td><td class="num">12,000.00</td></tr>
-              <tr class="calc"><td colspan="3">Line 7: Gross income (line 1 − line 2 − line 4)</td><td class="num">35,400.00</td><td class="num">35,400.00</td></tr>
+              <tr class="dim"><td colspan="5">Line 4 equals line 42; Part III detail is completed by your preparer for now (TD-084).</td></tr>
+              <tr class="calc"><td colspan="3">Line 5: Gross profit. Subtract line 4 from line 3</td><td class="num">35,400.00</td><td class="num">35,400.00</td></tr>
+              <tr class="ln"><td colspan="5">Line 6: Other income, including federal and state gasoline or fuel tax credit or refund</td></tr>
+              <tr><td></td><td class="mono">4100</td><td class="ind">Fuel tax credit refund</td><td class="num">1,000.00</td><td class="num">1,000.00</td></tr>
+              <tr class="sub"><td colspan="3">Line 6 subtotal</td><td class="num">1,000.00</td><td class="num">1,000.00</td></tr>
+              <tr class="calc"><td colspan="3">Line 7: Gross income. Add lines 5 and 6</td><td class="num">36,400.00</td><td class="num">36,400.00</td></tr>
 
               <tr class="sec"><td colspan="5">Part II · Expenses, in form order (lines 8 to 27b)</td></tr>
               <tr class="ln"><td colspan="5">Line 8: Advertising</td></tr>
@@ -248,21 +267,23 @@ button{font:inherit;color:inherit}
               <tr class="ln"><td colspan="5">Line 9: Car and truck expenses</td></tr>
               <tr><td></td><td class="mono">5200</td><td class="ind">Car and truck expenses</td><td class="num">900.00</td><td class="num">900.00</td></tr>
               <tr class="sub"><td colspan="3">Line 9 subtotal</td><td class="num">900.00</td><td class="num">900.00</td></tr>
+              <tr class="dim"><td colspan="5">Needs Part IV or Form 4562; your preparer completes it.</td></tr>
               <tr class="empty"><td colspan="3">Line 10: Commissions and fees</td><td class="num">—</td><td class="num">—</td></tr>
               <tr class="ln"><td colspan="5">Line 11: Contract labor</td></tr>
               <tr><td></td><td class="mono">5300</td><td class="ind">Contract labor</td><td class="num">2,400.00</td><td class="num">2,400.00</td></tr>
               <tr class="sub"><td colspan="3">Line 11 subtotal</td><td class="num">2,400.00</td><td class="num">2,400.00</td></tr>
               <tr class="empty"><td colspan="3">Line 12: Depletion</td><td class="num">—</td><td class="num">—</td></tr>
-              <tr class="ln"><td colspan="5">Line 13: Depreciation and section 179 expense deduction <span class="note">— Book depreciation from your books; your preparer figures tax depreciation on Form 4562.</span></td></tr>
+              <tr class="ln"><td colspan="5">Line 13: Depreciation and section 179 expense deduction (not included in Part III)</td></tr>
               <tr><td></td><td class="mono">5400</td><td class="ind">Depreciation</td><td class="num">1,800.00</td><td class="num">1,800.00</td></tr>
               <tr class="sub"><td colspan="3">Line 13 subtotal</td><td class="num">1,800.00</td><td class="num">1,800.00</td></tr>
+              <tr class="dim"><td colspan="5">Book depreciation from your books; your preparer figures tax depreciation on Form 4562.</td></tr>
               <tr class="empty"><td colspan="3">Line 14: Employee benefit programs</td><td class="num">—</td><td class="num">—</td></tr>
               <tr class="ln"><td colspan="5">Line 15: Insurance (other than health)</td></tr>
               <tr><td></td><td class="mono">5500</td><td class="ind">Insurance</td><td class="num">1,500.00</td><td class="num">1,500.00</td></tr>
               <tr class="sub"><td colspan="3">Line 15 subtotal</td><td class="num">1,500.00</td><td class="num">1,500.00</td></tr>
-              <tr class="empty"><td colspan="3">Line 16a: Mortgage interest</td><td class="num">—</td><td class="num">—</td></tr>
-              <tr class="empty"><td colspan="3">Line 16b: Vehicle loan interest</td><td class="num">—</td><td class="num">—</td></tr>
-              <tr class="empty"><td colspan="3">Line 16c: Other interest</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr class="empty"><td colspan="3">Line 16a: Mortgage (paid to banks, etc.)</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr class="empty"><td colspan="3">Line 16b: Vehicle loan</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr class="empty"><td colspan="3">Line 16c: Other</td><td class="num">—</td><td class="num">—</td></tr>
               <tr class="empty"><td colspan="3">Line 17: Legal and professional services</td><td class="num">—</td><td class="num">—</td></tr>
               <tr class="ln"><td colspan="5">Line 18: Office expense</td></tr>
               <tr><td></td><td class="mono">5600</td><td class="ind">Office expense</td><td class="num">600.00</td><td class="num">600.00</td></tr>
@@ -273,7 +294,7 @@ button{font:inherit;color:inherit}
               <tr><td></td><td class="mono">5700</td><td class="ind">Rent</td><td class="num">6,000.00</td><td class="num">6,000.00</td></tr>
               <tr class="sub"><td colspan="3">Line 20b subtotal</td><td class="num">6,000.00</td><td class="num">6,000.00</td></tr>
               <tr class="empty"><td colspan="3">Line 21: Repairs and maintenance</td><td class="num">—</td><td class="num">—</td></tr>
-              <tr class="ln"><td colspan="5">Line 22: Supplies</td></tr>
+              <tr class="ln"><td colspan="5">Line 22: Supplies (not included in Part III)</td></tr>
               <tr><td></td><td class="mono">5800</td><td class="ind">Flour and baking supplies</td><td class="num">1,500.00</td><td class="num">1,500.00</td></tr>
               <tr class="sub"><td colspan="3">Line 22 subtotal</td><td class="num">1,500.00</td><td class="num">1,500.00</td></tr>
               <tr><td colspan="5">
@@ -294,20 +315,22 @@ button{font:inherit;color:inherit}
               <tr class="ln"><td colspan="5">Line 24a: Travel</td></tr>
               <tr><td></td><td class="mono">5900</td><td class="ind">Travel</td><td class="num">750.00</td><td class="num">750.00</td></tr>
               <tr class="sub"><td colspan="3">Line 24a subtotal</td><td class="num">750.00</td><td class="num">750.00</td></tr>
-              <tr class="ln"><td colspan="5">Line 24b: Deductible meals <span class="note">(recorded at 100%; 50% deductible, IRS Pub 463; preparer to confirm)</span></td></tr>
+              <tr class="ln"><td colspan="5">Line 24b: Deductible meals</td></tr>
               <tr><td></td><td class="mono">6000</td><td class="ind">Client meals</td><td class="num">1,000.00</td><td class="num">500.00</td></tr>
               <tr class="sub"><td colspan="3">Line 24b subtotal</td><td class="num">1,000.00</td><td class="num">500.00</td></tr>
+              <tr class="dim"><td colspan="5">Usually 50%; 80% for DOT hours-of-service workers; preparer confirms.</td></tr>
               <tr class="ln"><td colspan="5">Line 25: Utilities</td></tr>
               <tr><td></td><td class="mono">6100</td><td class="ind">Utilities</td><td class="num">1,800.00</td><td class="num">1,800.00</td></tr>
               <tr class="sub"><td colspan="3">Line 25 subtotal</td><td class="num">1,800.00</td><td class="num">1,800.00</td></tr>
-              <tr class="ln"><td colspan="5">Line 26: Wages</td></tr>
+              <tr class="ln"><td colspan="5">Line 26: Wages (less employment credits)</td></tr>
               <tr><td></td><td class="mono">6410</td><td class="ind">Wages</td><td class="num">8,000.00</td><td class="num">8,000.00</td></tr>
               <tr class="sub"><td colspan="3">Line 26 subtotal</td><td class="num">8,000.00</td><td class="num">8,000.00</td></tr>
-              <tr class="empty"><td colspan="3">Line 27a: Energy efficient commercial buildings deduction</td><td class="num">—</td><td class="num">—</td></tr>
-              <tr class="ln"><td colspan="5">Line 27b: Other expenses <span class="note">(itemized in Part V below)</span></td></tr>
+              <tr class="dim"><td colspan="5">Don't include pay to yourself.</td></tr>
+              <tr class="empty"><td colspan="3">Line 27a: Energy efficient commercial buildings deduction (attach Form 7205)</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr class="ln"><td colspan="5">Line 27b: Other expenses (from line 48)</td></tr>
               <tr class="sub"><td colspan="3">Line 27b subtotal — the Part V total</td><td class="num">210.00</td><td class="num">210.00</td></tr>
-              <tr class="calc"><td colspan="3">Line 28: Total expenses (lines 8 through 27b)</td><td class="num">27,160.00</td><td class="num">27,160.00</td></tr>
-              <tr class="calc"><td colspan="3">Line 29: Tentative profit or (loss) (line 7 − line 28)</td><td class="num">8,240.00</td><td class="num">8,240.00</td></tr>
+              <tr class="calc dim"><td colspan="3">Line 28: Total expenses before expenses for business use of home. Add lines 8 through 27b (not final)</td><td class="num">27,160.00</td><td class="num">27,160.00</td></tr>
+              <tr class="calc dim"><td colspan="3">Line 29: Tentative profit or (loss). Subtract line 28 from line 7 (not final)</td><td class="num">9,240.00</td><td class="num">9,240.00</td></tr>
               <tr class="dim"><td colspan="5">Line 30 (home office) and line 31 are completed on the return by your preparer.</td></tr>
 
               <tr class="sec"><td colspan="5">Part V · Other expenses, itemized — the list feeds line 27b</td></tr>
@@ -321,15 +344,16 @@ button{font:inherit;color:inherit}
         <div class="panel">
           <header><h3>Tie-out — the books prove line 29</h3><span class="pill ok">Difference $0.00</span></header>
           <div class="pb">
+            <p class="tiesentence">Your books show $8,500.00 profit; the form shows $9,240.00 because half of meals don't count (+$500.00) and 1 account(s) aren't on a line yet (+$240.00).</p>
             <div class="grid" style="border:0">
               <table style="min-width:0">
                 <thead><tr><th scope="col">Step</th><th scope="col" class="num">Amount</th></tr></thead>
                 <tbody>
-                  <tr><td>Books P&amp;L net income, same period and basis (all income and expense accounts, recorded at 100%)</td><td class="num">7,500.00</td></tr>
-                  <tr><td>Add back meals recorded but not deductible (the 50% share, IRS Pub 463)</td><td class="num">500.00</td></tr>
+                  <tr><td>Books P&amp;L net income, same period and basis (all income and expense accounts, recorded at 100%)</td><td class="num">8,500.00</td></tr>
+                  <tr><td>Add back meals recorded but not deductible (usually 50%; 80% for DOT hours-of-service workers; preparer confirms)</td><td class="num">500.00</td></tr>
                   <tr><td>Add back items not on a Schedule C line yet (unmapped accounts)</td><td class="num">240.00</td></tr>
-                  <tr class="total"><td>Line 29 per this tie-out</td><td class="num">8,240.00</td></tr>
-                  <tr><td>Line 29 on the report above (form path)</td><td class="num">8,240.00</td></tr>
+                  <tr class="total"><td>Line 29 per this tie-out</td><td class="num">9,240.00</td></tr>
+                  <tr><td>Line 29 on the report above (form path)</td><td class="num">9,240.00</td></tr>
                   <tr class="total"><td>Difference</td><td class="num">0.00</td></tr>
                 </tbody>
               </table>
@@ -337,6 +361,8 @@ button{font:inherit;color:inherit}
             <p class="note">Each step shows its amount. If the difference is not $0.00 it shows in red with the accounts causing it. A test proves the tie-out equals zero on seeded books.</p>
           </div>
         </div>
+
+        <p class="note">Keep receipts, invoices, deposit slips and canceled checks, generally for 3 years (IRS Pub 583).</p>
 
         <div class="actionbar">
           <span class="note">Recordkeeping support only, not tax advice.</span>

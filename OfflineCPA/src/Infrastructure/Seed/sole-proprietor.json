@@ -6,6 +6,7 @@
     { "code": "2000", "name": "Accounts Payable", "type": "Liability", "taxLineId": "SCHC-NONE" },
     { "code": "3000", "name": "Owner Equity", "type": "Equity", "taxLineId": "SCHC-NONE" },
     { "code": "4000", "name": "Business Income", "type": "Revenue", "taxLineId": "SCHC-1", "description": "Gross receipts from sales or services" },
+    { "code": "4100", "name": "Other Income", "type": "Revenue", "taxLineId": "SCHC-6", "description": "Other income not from sales, such as credits or refunds" },
     { "code": "4900", "name": "Sales Returns and Allowances", "type": "Revenue", "taxLineId": "SCHC-2", "description": "Customer refunds and allowances post here" },
     { "code": "5000", "name": "Cost of Goods Sold", "type": "Expense", "taxLineId": "SCHC-COGS" },
     { "code": "5100", "name": "Advertising", "type": "Expense", "taxLineId": "SCHC-8" },
