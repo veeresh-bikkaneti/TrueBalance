@@ -446,6 +446,12 @@ public sealed class BuildReport(
                 var sum = (Recorded: sign * onLine.Sum(Recorded), Deductible: sign * onLine.Sum(Deductible));
                 lineSums[lineId] = sum;
                 rows.Add(Row(string.Empty, "Subtotal", lineId, Label(lineId), Fmt(sum.Recorded), Fmt(sum.Deductible), "Part I"));
+                if (lineId == "SCHC-COGS")
+                {
+                    // Mockup rev 3 note, OK'd by the owner: the Part III detail stays the preparer's for now.
+                    rows.Add(Row(string.Empty, "Part III detail is completed by your preparer for now (TD-084).",
+                        string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
+                }
             }
         }
 
@@ -486,6 +492,12 @@ public sealed class BuildReport(
                 var sum = (Recorded: onLine.Sum(Recorded), Deductible: onLine.Sum(Deductible));
                 line28 += sum.Deductible;
                 rows.Add(Row(string.Empty, "Subtotal", lineId, Label(lineId), Fmt(sum.Recorded), Fmt(sum.Deductible), "Part II"));
+                if (lineId == "SCHC-13")
+                {
+                    // Mockup rev 3 note, OK'd by the owner: book and tax depreciation are different figures.
+                    rows.Add(Row(string.Empty, "Book depreciation from your books; your preparer figures tax depreciation on Form 4562.",
+                        string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
+                }
             }
         }
 

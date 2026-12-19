@@ -200,6 +200,40 @@ public class ScheduleCMapTests
     }
 
     [Fact]
+    public async Task Line_4_and_line_13_carry_the_preparer_notes_from_the_approved_mockup()
+    {
+        var period = YearPeriod();
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset);
+        var cogs = Acct("5000", "Fake COGS", AccountType.Expense, "SCHC-COGS");
+        var depreciation = Acct("5400", "Fake Depreciation", AccountType.Expense, "SCHC-13");
+        var store = StoreWith(period, new[] { checking, cogs, depreciation });
+
+        await Post(store, period, (cogs, 200m), (checking, -200m));
+        await Post(store, period, (depreciation, 60m), (checking, -60m));
+
+        var order = new[] { "SCHC-COGS", "SCHC-13", "SCHC-NONE" };
+        var labels = new Dictionary<string, string>
+        {
+            ["SCHC-COGS"] = "Line 4: Cost of goods sold",
+            ["SCHC-13"] = "Line 13: Depreciation and section 179 expense deduction",
+            ["SCHC-NONE"] = "Not on a Schedule C line",
+        };
+        var report = await UseCase(store, new SolePropTaxMaps(order, labels))
+            .HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        var rows = report.Report.Rows.ToList();
+
+        // Mockup rev 3, OK'd by the owner: each note sits directly under its line's subtotal.
+        var cogsSubtotal = rows.FindIndex(r => r[1] == "Subtotal" && r[2] == "SCHC-COGS");
+        var cogsNote = rows.FindIndex(r => r[1] == "Part III detail is completed by your preparer for now (TD-084).");
+        var depSubtotal = rows.FindIndex(r => r[1] == "Subtotal" && r[2] == "SCHC-13");
+        var depNote = rows.FindIndex(r => r[1] == "Book depreciation from your books; your preparer figures tax depreciation on Form 4562.");
+        Assert.True(cogsSubtotal >= 0 && cogsNote == cogsSubtotal + 1, "the line 4 note follows the line 4 subtotal");
+        Assert.True(depSubtotal >= 0 && depNote == depSubtotal + 1, "the line 13 note follows the line 13 subtotal");
+        Assert.Equal("Note", rows[cogsNote][6]);
+        Assert.Equal("Note", rows[depNote][6]);
+    }
+
+    [Fact]
     public async Task Part_V_itemizes_each_27b_account_and_feeds_the_part_II_subtotal()
     {
         var period = YearPeriod();
