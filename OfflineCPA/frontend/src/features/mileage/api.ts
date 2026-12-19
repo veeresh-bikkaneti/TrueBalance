@@ -5,8 +5,8 @@ export interface MileageTrip {
   date: string;
   purpose: string;
   miles: number;
-  startOdometer: number;
-  endOdometer: number;
+  startOdometer?: number | null;
+  endOdometer?: number | null;
   destination: string;
   startingPoint: string;
   vehicle: string;
@@ -35,8 +35,8 @@ export const addTrip = (trip: {
   date: string;
   purpose: string;
   miles: number;
-  startOdometer: number;
-  endOdometer: number;
+  startOdometer?: number;
+  endOdometer?: number;
   destination: string;
   startingPoint: string;
   vehicle: string;

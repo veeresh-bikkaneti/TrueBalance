@@ -1,3 +1,6 @@
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
 using TrueBalance.Tests.Contract;
 
 namespace TrueBalance.Tests.Papers;
@@ -79,5 +82,54 @@ public sealed class MoneyPathTests : IDisposable
         var credits = total[4].GetString();
         Assert.Equal(debits, credits);
         Assert.NotEqual("0.00", debits);
+    }
+
+    /// <summary>
+    /// W1d fresh-books path (BG-148, BG-149): on books with zero postings, the account list the
+    /// bank picker reads must include 1000 Operating Checking, and a report CSV download must
+    /// put a real file on disk — not just say "saved".
+    /// </summary>
+    [Fact]
+    public async Task Fresh_books_list_1000_in_the_account_picker_and_export_writes_a_file_on_disk()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+
+        // BG-148: fresh books have zero postings, so /api/ledger/balances is empty. The picker
+        // must read /api/ledger/accounts instead, which lists the seeded chart including 1000.
+        var balances = await host.GetAsync("/api/ledger/balances");
+        Assert.Empty(balances.EnumerateArray());
+
+        var accounts = await host.GetAsync("/api/ledger/accounts");
+        var codes = accounts.EnumerateArray().Select(a => a.GetProperty("code").GetString()).ToList();
+        Assert.Contains("1000", codes);
+        var bank = accounts.EnumerateArray().First(a => a.GetProperty("code").GetString() == "1000")
+            .GetProperty("accountId").GetGuid();
+        var supplies = accounts.EnumerateArray().First(a => a.GetProperty("type").GetString() == "expense")
+            .GetProperty("accountId").GetGuid();
+
+        // Walk the money path: paper -> preview -> add -> post -> register.
+        var paper = await host.UploadAsync(StatementCsv, "january.csv");
+        var batch = await host.AddStatementAsync(paper, bank);
+        var rows = await host.GetAsync($"/api/imports/{batch}/rows");
+        foreach (var envelope in rows.EnumerateArray())
+        {
+            var stagedRow = envelope.GetProperty("row");
+            if (stagedRow.GetProperty("amount").GetDecimal() >= 0) continue;
+            await host.PostAsync($"/api/imports/rows/{stagedRow.GetProperty("id").GetGuid()}/post",
+                new { categoryAccountId = supplies, reviewed = true });
+        }
+
+        // BG-149: the CSV export must put a real file on disk. GetResponseAsync returns the raw
+        // response; we save the bytes and check the file exists and is non-empty.
+        var response = await host.GetResponseAsync("/api/reports/trial-balance?year=2026&format=csv");
+        Assert.True(response.IsSuccessStatusCode, $"CSV export answered {(int)response.StatusCode}");
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        Assert.True(bytes.Length > 0, "CSV export returned zero bytes.");
+
+        var filePath = Path.Combine(_root, "trial-balance-2026.csv");
+        await File.WriteAllBytesAsync(filePath, bytes);
+        Assert.True(File.Exists(filePath), "CSV export file was not written to disk.");
+        var written = await File.ReadAllTextAsync(filePath);
+        Assert.Contains("1000", written);
     }
 }

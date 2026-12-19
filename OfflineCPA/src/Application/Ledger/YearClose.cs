@@ -1,11 +1,13 @@
 using Application.Interfaces;
+using Application.Papers;
+using Application.Papers.Ports;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Ledger;
 
 namespace Application.Ledger;
 
-public sealed record CloseYearCommand(int Year, string LocalUserId);
+public sealed record CloseYearCommand(int Year, string LocalUserId, bool AllowUnimportedPapers = false);
 
 public sealed record CloseYearResult(int Year, int PeriodsLocked, int UnpostedStagedRows);
 
@@ -35,20 +37,23 @@ public sealed class YearReopenConflictException : Exception
 
 /// <summary>
 /// Locks each calendar month of one year that is not already locked. A month with no period gets one first.
-/// Refuses when posted debits and credits through 31 December do not match.
+/// Refuses when posted debits and credits through 31 December do not match, and (BG-154) while
+/// unimported papers sit in the inbox: each paper must be added or left out on purpose first.
 /// Unposted staged rows are counted and never posted.
 /// </summary>
 public sealed class CloseYear
 {
     private readonly ILedgerStore _store;
     private readonly IImportStore _imports;
+    private readonly IPaperStore _papers;
     private readonly IClock _clock;
     private readonly IDomainEventDispatcher _dispatcher;
 
-    public CloseYear(ILedgerStore store, IImportStore imports, IClock clock, IDomainEventDispatcher dispatcher)
+    public CloseYear(ILedgerStore store, IImportStore imports, IPaperStore papers, IClock clock, IDomainEventDispatcher dispatcher)
     {
         _store = store;
         _imports = imports;
+        _papers = papers;
         _clock = clock;
         _dispatcher = dispatcher;
     }
@@ -71,6 +76,19 @@ public sealed class CloseYear
         if (debits != credits)
             throw new LedgerRuleException(
                 $"The trial balance does not balance; debits {debits:0.00} do not equal credits {credits:0.00}.");
+
+        // BG-154: the inbox must hold no unimported paper before the year locks. Each paper is
+        // either added from the inbox or left out on purpose — the screen confirms every one and
+        // sends AllowUnimportedPapers — so until then the close is refused and names the papers.
+        // File names are stored masked; the endpoint masks the message once more on the way out.
+        var unimported = (await _papers.ListAsync(ct)).Where(InboxRule.IsUnimported).ToList();
+        if (unimported.Count > 0 && !command.AllowUnimportedPapers)
+        {
+            var names = string.Join(", ", unimported.Select(p => p.FileName));
+            throw new LedgerRuleException(
+                $"{unimported.Count} paper(s) in the inbox are not imported yet: {names}. " +
+                "Add each paper from the inbox, or mark it left out on purpose, then close the year again.");
+        }
 
         // An empty month has no period yet. BookPeriods makes it the same way posting does, so the
         // lock below covers all twelve months. After the balance check, so a refused close stages nothing.

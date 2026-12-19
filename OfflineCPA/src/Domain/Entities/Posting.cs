@@ -23,7 +23,7 @@ public class Posting
     {
         if (accountId == Guid.Empty)
             throw new LedgerRuleException("A posting requires an account id.");
-        Money.Validated(amount, nameof(amount));
+        Money.Validated(amount);
         if (amount == 0m)
             throw new LedgerRuleException("A posting amount cannot be zero.");
         if (memo is { Length: > 500 })

@@ -89,6 +89,8 @@ export function Shell({ routes }: { routes: readonly Route[] }) {
   const flow = current ? flowOf(routes, current.section) : [];
   const flowIndex = flow.findIndex((route) => route.path === path);
   const next = flowIndex >= 0 ? flow[flowIndex + 1] : undefined;
+  const homeRoute = sorted.find((route) => route.path === '/') ?? sorted[0];
+  const continueTo = next ?? (current?.section === 'setup' && homeRoute && homeRoute.path !== path ? homeRoute : undefined);
   const back = flowIndex > 0 ? flow[flowIndex - 1] : sorted[0]?.path === path ? undefined : sorted[0];
 
   useEffect(() => {
@@ -175,9 +177,9 @@ export function Shell({ routes }: { routes: readonly Route[] }) {
           )}
           <div className="action-right">
             <span className="kbd-hints mono">Tab moves · Enter opens · Esc back</span>
-            {next && (
-              <a className="btn btn-primary" href={`#${next.path}`}>
-                Continue: {next.label}
+            {continueTo && (
+              <a className="btn btn-primary" href={`#${continueTo.path}`}>
+                Continue: {continueTo.label}
               </a>
             )}
           </div>

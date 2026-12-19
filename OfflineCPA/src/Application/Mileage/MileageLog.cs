@@ -39,16 +39,17 @@ public sealed class GetMileageLog(IMileageLogStore store)
 }
 
 public sealed record AddTripCommand(
-    DateOnly Date, string Purpose, decimal Miles, decimal StartOdometer, decimal EndOdometer,
-    string Destination, string StartingPoint, string Vehicle);
+    DateOnly Date, string Purpose, decimal Miles, decimal StartOdometer = 0m, decimal EndOdometer = 0m,
+    string Destination = "", string StartingPoint = "", string Vehicle = "");
 
 /// <summary>Adds one trip by hand with the same rules as a trip-log paper: a business trip needs a purpose,
-/// and the trip's date must fall in the book's tax year, or it would be saved and then hidden by the year filter.</summary>
+/// the trip's date must fall in the book's tax year, and the trip's period must not be locked.</summary>
 public sealed class AddTrip(IMileageLogStore store, IPiiMasker masker, ILedgerStore ledger, IClock clock, IBookSettingsStore settings)
 {
     public async Task<Guid> HandleAsync(AddTripCommand command, CancellationToken ct = default)
     {
         await TripYearGuard.EnsureInTaxYearAsync(settings, command.Date, ct);
+        await ledger.EnsureOpenForDateAsync(command.Date, ct);
         var entry = MileageLogEntry.Record(command.Date, masker.Mask(command.Purpose), command.Miles,
             command.StartOdometer, command.EndOdometer, masker.Mask(command.Destination),
             masker.Mask(command.StartingPoint), masker.Mask(command.Vehicle), null, isPersonal: false);

@@ -68,7 +68,8 @@ public class ReportTests
     private static BuildReport UseCase(InMemoryLedgerStore store, FakeImportStore? imports = null)
         => new(store, imports ?? new FakeImportStore(), new FakeSettingsStore(), new FakeTaxMapCatalog(), new MaskingPiiMasker(),
             new TrueBalance.Tests.Fakes.FakeMileageLogStore(), new TrueBalance.Tests.Fakes.FakeExpenseStore(),
-            new Get1099Summary(new FakeVendorStore(), store, new FakeVendorPaymentStore(), new FakeTaxMapCatalog()));
+            new Get1099Summary(new FakeVendorStore(), store, new FakeVendorPaymentStore(), new FakeTaxMapCatalog()),
+            new TrueBalance.Tests.Fakes.FakePaperStore());
 
     [Fact]
     public async Task Fixed_dataset_produces_known_totals_and_balances()
@@ -202,7 +203,7 @@ public class ReportTests
 
         var useCase = new BuildReport(store, new FakeImportStore(), new FakeSettingsStore(), new FakeTaxMapCatalog(),
             new MaskingPiiMasker(), new TrueBalance.Tests.Fakes.FakeMileageLogStore(), new TrueBalance.Tests.Fakes.FakeExpenseStore(),
-            new Get1099Summary(vendors, store, payments, new FakeTaxMapCatalog()));
+            new Get1099Summary(vendors, store, payments, new FakeTaxMapCatalog()), new TrueBalance.Tests.Fakes.FakePaperStore());
 
         var result = await useCase.HandleAsync(new ReportQuery(ReportKind.Vendor1099Summary, Year));
 
@@ -298,6 +299,7 @@ public class ReportTests
         builder.Services.AddSingleton<IReportExporter>(new ReportFileExporter());
         builder.Services.AddScoped<ICpaPacketExporter, CpaPacketExporter>();
         builder.Services.AddDbContext<OfflineCPADbContext>(o => o.UseInMemoryDatabase("report-tests-" + Guid.NewGuid()));
+        builder.Services.AddScoped<Application.Papers.Ports.IPaperStore, Infrastructure.Papers.Templates.EfPaperStore>();
         // Only the module registers BuildReport; the host adds nothing for it.
         new ReportEndpoints().AddServices(builder.Services);
         var app = builder.Build();

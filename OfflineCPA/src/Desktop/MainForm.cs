@@ -201,30 +201,111 @@ public sealed class MainForm : Form
         settings.IsPasswordAutosaveEnabled = false;
         settings.IsGeneralAutofillEnabled = false;
         settings.IsReputationCheckingRequired = false;
+        settings.IsWebMessageEnabled = true;
 
-        // BG-139: without a DownloadStarting handler the runtime's save UI never appears in this
-        // window and a download (the CPA packet, report CSV/XLSX) silently goes nowhere. Ask where
-        // to save, then let the runtime write the file there.
+        // BG-139 / BG-149: without a DownloadStarting handler the runtime's save UI never
+        // appears in this window and a download (the CPA packet, report CSV/XLSX) silently
+        // goes nowhere. Hold a deferral across the modal dialog, let the runtime write the
+        // file, verify it exists on disk, and post the real path back to the page.
         core.DownloadStarting += DownloadStarting;
     }
 
     private void DownloadStarting(object? sender, CoreWebView2DownloadStartingEventArgs e)
     {
-        using var dialog = new SaveFileDialog
+        var deferral = e.GetDeferral();
+        var webView = sender as CoreWebView2 ?? _view.CoreWebView2;
+        var notified = false;
+        CoreWebView2DownloadOperation? operation = null;
+        string? targetPath = null;
+
+        void NotifyOnce()
         {
-            FileName = string.IsNullOrWhiteSpace(e.ResultFilePath)
-                ? "TrueBalance export"
-                : Path.GetFileName(e.ResultFilePath),
-            Filter = "All files (*.*)|*.*",
-        };
-        if (dialog.ShowDialog(this) == DialogResult.OK)
-        {
-            e.ResultFilePath = dialog.FileName;
-            e.Handled = true;
+            if (notified || operation is null)
+            {
+                return;
+            }
+
+            if (operation.State == CoreWebView2DownloadState.InProgress)
+            {
+                return;
+            }
+
+            notified = true;
+            operation.StateChanged -= OnStateChanged;
+
+            var actualPath = string.IsNullOrWhiteSpace(operation.ResultFilePath)
+                ? targetPath
+                : operation.ResultFilePath;
+            var isCompleted = operation.State == CoreWebView2DownloadState.Completed;
+            PostDownloadResult(webView, DownloadSaveOutcome.VerifySavedFileJson(actualPath, isCompleted));
         }
-        else
+
+        void OnStateChanged(object? _, object __) => NotifyOnce();
+
+        try
         {
-            e.Cancel = true;
+            using var dialog = new SaveFileDialog
+            {
+                FileName = DownloadSaveOutcome.ResolveInitialFileName(e.ResultFilePath),
+                Filter = "All files (*.*)|*.*",
+            };
+            if (!string.IsNullOrWhiteSpace(e.ResultFilePath))
+            {
+                var initialDirectory = Path.GetDirectoryName(e.ResultFilePath);
+                if (!string.IsNullOrWhiteSpace(initialDirectory) && Directory.Exists(initialDirectory))
+                {
+                    dialog.InitialDirectory = initialDirectory;
+                }
+            }
+
+            if (dialog.ShowDialog(this) == DialogResult.OK)
+            {
+                e.ResultFilePath = dialog.FileName;
+                e.Handled = true;
+                targetPath = e.ResultFilePath;
+
+                operation = e.DownloadOperation;
+                if (operation is null)
+                {
+                    PostDownloadResult(webView, DownloadSaveOutcome.FailedJson());
+                    return;
+                }
+
+                operation.StateChanged += OnStateChanged;
+            }
+            else
+            {
+                e.Cancel = true;
+                PostDownloadResult(webView, DownloadSaveOutcome.CancelledJson());
+            }
+        }
+        finally
+        {
+            deferral.Complete();
+        }
+
+        // In case the operation reached a terminal state before the handler could observe it.
+        NotifyOnce();
+    }
+
+    private void PostDownloadResult(CoreWebView2? webView, string json)
+    {
+        if (IsDisposed || webView is null)
+        {
+            return;
+        }
+
+        try
+        {
+            webView.PostWebMessageAsJson(json);
+        }
+        catch (ObjectDisposedException)
+        {
+            // The window closed before the download outcome could be posted.
+        }
+        catch (InvalidOperationException)
+        {
+            // The WebView2 core is no longer available.
         }
     }
 

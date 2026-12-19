@@ -21,7 +21,7 @@ checked:
   OfflineCPA/src/Infrastructure/Backups/DataFolderSwap.cs: a81d69ae52067258f98c07c19e69523812816150
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 136e1292d7f0a128e12a624b2a6bf1ee9b27f165
   OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 2d2c75aa591dc109bda4e7f47f370f7bc4321bca
-  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: af2c6ececd2812c2080ab80416a92ca61156b9ca
+  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: c415dfe5da0a6f06d4afd1ac843063e72b8964bf
   OfflineCPA/src/Application/Interfaces/IPiiMasker.cs: cac5e10811120e7f056f265fd5a71028b64d6f20
   OfflineCPA/src/Infrastructure/Pii/PiiMasker.cs: ceb5a27e21a6f8fa0920a4f5939bb03d2f0ad477
   OfflineCPA/src/Infrastructure/Backups/EfBooksSummaryStore.cs: f2aab174f4bb39b080f653fd9d0200c5c485f636
@@ -29,8 +29,8 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreTests.cs: 9cba234d4b00cada2530970474014350fe422919
   OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreUnlockEndpointTests.cs: 3d882f7a780584404230369faaf9a1b8eb2dc1f9
   OfflineCPA/src/Application/Backups/RemovedEntriesCsv.cs: 4582399938d3efedd5a26e9174ffe484ec6f0d88
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 0a79256f1be875f9088a6d252a59522a010dc064
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerActionPinningTests.cs: b6370fecee580a50f9ebf3e2b7f4db35f62b6209
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 0d37cf89358c6b2a5831305ab06ef6975de9f3e4
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerActionPinningTests.cs: 7757e3e148a6052cc72dccd3b092c919bca721a3
   OfflineCPA/tests/TrueBalance.Tests/Backups/BackupBundleTests.cs: b7e6697cd122facc80f1880efd494b861b98d402
   OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreFixTests.cs: e6acf56189b0b69f5ed5a3a66a3b9c359a7560e8
   OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreFix2Tests.cs: f020cbbb2daf6a34ea74db4e5a6287cd2194108a

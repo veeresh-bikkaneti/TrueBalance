@@ -1,0 +1,14 @@
+using Domain.Entities;
+
+namespace Application.Papers;
+
+/// <summary>BG-154: one rule for "unimported", shared by the report readiness and the year close.</summary>
+public static class InboxRule
+{
+    /// <summary>
+    /// A paper is unimported until Add set its ready stage to Done and its status to Ready.
+    /// Mirrors the Close-the-year screen, which counts a paper whose ready stage is not done.
+    /// </summary>
+    public static bool IsUnimported(PaperRecord paper) =>
+        paper.ReadyStage != PaperStageState.Done || paper.Status != "Ready";
+}

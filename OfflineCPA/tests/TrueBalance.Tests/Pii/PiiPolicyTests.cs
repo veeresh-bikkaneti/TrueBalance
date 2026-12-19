@@ -41,6 +41,23 @@ public class PiiPolicyTests
     }
 
     [Fact]
+    public void A_short_labeled_account_number_keeps_no_readable_digits()
+    {
+        // BG-151: the last four of a four-digit value would be the whole value, so the token
+        // keeps only the fingerprint; a full account number still keeps its last four.
+        var policy = CreatePolicy();
+        var shortMasked = policy.Mask("Payroll acct 4412 cleared").MaskedText;
+        Assert.DoesNotContain("4412", shortMasked);
+        Assert.DoesNotContain("****", shortMasked);
+        Assert.Contains("[ACCT", shortMasked);
+        Assert.Contains("fp:", shortMasked);
+
+        var fullMasked = policy.Mask($"Acct {FakePii.AccountNumberA} debit").MaskedText;
+        Assert.Contains("****" + FakePii.AccountNumberA[^4..], fullMasked);
+        Assert.DoesNotContain(FakePii.AccountNumberA, fullMasked);
+    }
+
+    [Fact]
     public void Same_number_masks_to_the_same_token_and_fingerprint()
     {
         var policy = CreatePolicy();

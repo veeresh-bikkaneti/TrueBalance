@@ -13,14 +13,14 @@ checked:
   OfflineCPA/src/Application/Papers/PapersFingerprint.cs: d01a6844498056be253b31acd2627138bd9aa9bd
   OfflineCPA/src/Application/Papers/MapGuesser.cs: 4b0da720b8ba0d2494f760fabe9a2c938cc3c932
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 19874a17c8fac916da4314a107fca9e8c3a20447
-  OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs: 093f312e45d3696351811f9cc7b609f100e7bdaa
+  OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs: a3f21bea42ceefa0ea797abd364802300317e317
   OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: 89ed292b0a483e66d6cbd4e04faa5bf68d728a17
-  OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: 32f12893360a7e4fe2f1734ffcd32305afb82cb2
+  OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: 40710a31e62a4731d6557464c13377a669aac8ab
   OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: f61f86dd3bc43321f6f81de460803f3d0bcf661e
   OfflineCPA/frontend/src/features/papers/api.ts: ad54ae4143258f56ad2bb24be0c4f71e3fde3a49
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 237143e11e6febdbfb335e3af279775388b5bb42
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 8dc47f90c2640edaeb4cf9e0cb796261d62be757
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: d81c4af8e7361317db502b44e9beeb0b90481236
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 7e3eff2b7cafd4f391649e62a48936a127ea6a96
 ---
 
 # Paper inbox
@@ -37,7 +37,7 @@ One `IPaperReader` per format, chosen by extension and checked against first byt
 
 ## Mask before saving
 
-`IngestPapers` stores the file through the existing vault upload path, reads it, then runs `IPiiMasker` over every line, table header and cell before anything is stored; only the masked model's JSON sits on the `PaperRecord`. Originals stay sealed in the vault (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L46-L132). A file whose content matches an earlier inbox paper is still stored and read, but flagged before anyone builds a second batch from it: each upload is hashed (SHA-256) and compared against the stored content of every earlier paper, papers from the same call are compared by the hash taken at ingest, and a match sets Status `Duplicate` with an ErrorMessage naming the earliest earlier file (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L58-L62) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L75-L76) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L122-L127) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L137-L163). `DuplicateInboxTests` holds the flag (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs#L21-L25). The stored masked model writes the same camelCase enum names the wire uses and still reads models stored with the old PascalCase names, because enum reads are case-insensitive (repo: OfflineCPA/src/Application/Papers/PaperTemplateMap.cs#L100-L107); the wire contract itself is on [[backend-host]].
+`IngestPapers` stores the file through the existing vault upload path, reads it, then runs `IPiiMasker` over every line, table header and cell before anything is stored; only the masked model's JSON sits on the `PaperRecord`. BG-151 made this the one masking rule: the preview API answers the stored masked model, so labeled account suffixes never reach the wire raw, and the browser runs no second regex of its own (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L68-L69) (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs#L61-L83). Originals stay sealed in the vault (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L46-L132). A file whose content matches an earlier inbox paper is still stored and read, but flagged before anyone builds a second batch from it: each upload is hashed (SHA-256) and compared against the stored content of every earlier paper, papers from the same call are compared by the hash taken at ingest, and a match sets Status `Duplicate` with an ErrorMessage naming the earliest earlier file (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L58-L62) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L75-L76) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L122-L127) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L137-L163). `DuplicateInboxTests` holds the flag (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs#L21-L25). The stored masked model writes the same camelCase enum names the wire uses and still reads models stored with the old PascalCase names, because enum reads are case-insensitive (repo: OfflineCPA/src/Application/Papers/PaperTemplateMap.cs#L100-L107); the wire contract itself is on [[backend-host]].
 
 ## Kinds and detectors
 

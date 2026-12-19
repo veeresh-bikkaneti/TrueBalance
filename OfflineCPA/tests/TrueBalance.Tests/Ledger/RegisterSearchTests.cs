@@ -230,6 +230,7 @@ public sealed class RegisterSearchTests : SqliteStoreTestBase
         builder.Services.AddScoped<ListPeriods>();
         builder.Services.AddScoped<GetAuditLog>();
         builder.Services.AddScoped<IImportStore, EfImportStore>();
+        builder.Services.AddScoped<Application.Papers.Ports.IPaperStore, Infrastructure.Papers.Templates.EfPaperStore>();
         builder.Services.AddScoped<GetAccountBalances>();
         builder.Services.AddScoped<GetChartAccounts>();
         var app = builder.Build();

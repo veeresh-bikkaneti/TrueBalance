@@ -26,21 +26,15 @@ public sealed class OpeningBalanceEndpoints : IEndpointModule
         .WithOpenApi();
 
         app.MapPost("/api/ledger/opening-balances", async (
-            PostOpeningBalancesRequest request, PostOpeningBalances useCase, IPiiMasker masker, CancellationToken ct) =>
-        {
-            try
+            PostOpeningBalancesRequest request, PostOpeningBalances useCase, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, async () =>
             {
                 var lines = (request.Lines ?? new List<OpeningBalanceLineRequest>())
                     .Select(l => new OpeningBalanceLine(l.AccountId, l.Amount))
                     .ToList();
                 var posted = await useCase.HandleAsync(new PostOpeningBalancesCommand(lines, LocalUserId), ct);
-                return Results.Ok(new { id = posted.EntryId, date = posted.EntryDate, reversedEntryId = posted.ReversedEntryId });
-            }
-            catch (LedgerRuleException ex)
-            {
-                return Results.BadRequest(new { error = masker.Mask(ex.Message) });
-            }
-        })
+                return new { id = posted.EntryId, date = posted.EntryDate, reversedEntryId = posted.ReversedEntryId };
+            }))
         .WithName("PostOpeningBalances")
         .WithOpenApi();
     }

@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, api, apiFile } from '../../shared/api';
+import { saveBlob } from '../../shared/downloads';
 import { ScheduleCMapPanel } from './ScheduleCMapPanel';
 import './reports.css';
 
-type Tab = 'reports' | 'close' | 'basis' | 'audit';
+type Tab = 'reports' | 'close' | 'audit';
 type RangeId = 'year' | 'month' | 'quarter' | 'custom';
 type Basis = 'cash' | 'accrual';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'reports', label: 'Reports' },
   { id: 'close', label: 'Close the year' },
-  { id: 'basis', label: 'Accounting basis' },
   { id: 'audit', label: 'Audit log' },
 ];
 
@@ -33,14 +33,25 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const ACTION_LABEL: Record<string, string> = {
+  DraftCreated: 'Draft',
   Posted: 'Post',
   Reversed: 'Reverse',
   PeriodLocked: 'Lock',
   PeriodReopened: 'Reopen',
+  NetworkGateDenied: 'Network denied',
+  NetworkGateGranted: 'Network granted',
+  VendorPaymentLinked: 'Vendor payment linked',
+  VendorPaymentUnlinked: 'Vendor payment unlinked',
+  VendorPaymentChanged: 'Vendor payment changed',
+  BackupMade: 'Backup made',
+  BackupRestored: 'Backup restored',
+  BackupOpenFailed: 'Backup open failed',
   ExpenseCreated: 'Expense added',
   ExpenseChanged: 'Expense changed',
   ExpensePosted: 'Expense posted',
   TripCreated: 'Trip added',
+  PostRefused: 'Post refused',
+  ReportExported: 'Export',
 };
 
 const ACTION_FILTERS = ['All', 'Post', 'Reverse', 'Lock', 'Export'];
@@ -74,6 +85,13 @@ interface CloseResult {
   year: number;
   periodsLocked: number;
   unpostedStagedRows: number;
+}
+
+interface InboxPaper {
+  id: string;
+  fileName: string;
+  status: string;
+  ready?: string;
 }
 
 interface AuditRow {
@@ -160,16 +178,7 @@ function lockedInYear(periods: PeriodRow[], year: number): PeriodRow[] {
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
 }
 
-function saveBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
-/** Reports, year close, the cash or accrual label, and the read-only audit log. */
+/** Reports, year close, and the read-only audit log. */
 export function ReportsScreen() {
   const [tab, setTab] = useState<Tab>('reports');
   const [year, setYear] = useState<number | null>(null);
@@ -193,16 +202,6 @@ export function ReportsScreen() {
       active = false;
     };
   }, []);
-
-  // Saved on the books, so the label survives a restart and the packet README states it.
-  function saveBasis(next: Basis) {
-    const before = basis;
-    setBasis(next);
-    api('/books/basis', { method: 'PUT', body: { basis: next } }).catch((err: unknown) => {
-      setBasis(before);
-      setError(errorText(err));
-    });
-  }
 
   return (
     <div className="reports">
@@ -234,7 +233,6 @@ export function ReportsScreen() {
         <ReportsTab year={year} basis={basis} onError={setError} />
       )}
       {tab === 'close' && year !== null && <CloseTab year={year} onError={setError} />}
-      {tab === 'basis' && <BasisTab basis={basis} onChange={saveBasis} />}
       {tab === 'audit' && year !== null && <AuditTab year={year} onError={setError} />}
     </div>
   );
@@ -299,10 +297,16 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
   }, [kind, query, rangeReady, onError]);
 
   const download = async (format: 'csv' | 'xlsx') => {
+    setPacketNote('');
     try {
       const blob = await apiFile(`/reports/${kind}?${query}&format=${format}`);
-      saveBlob(blob, `${kind}.${format}`);
-      onError('');
+      const res = await saveBlob(blob, `${kind}.${format}`);
+      if (res.ok || res.cancelled) {
+        onError('');
+        setPacketNote(res.message);
+      } else {
+        onError(res.message);
+      }
     } catch (err) {
       onError(errorText(err));
     }
@@ -315,9 +319,13 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
     try {
       const blob = await apiFile('/exports/cpa-packet', { method: 'POST', body: { taxYear: year } });
       const filename = `TrueBalance_CPA_Packet_${year}.zip`;
-      saveBlob(blob, filename);
-      onError('');
-      setPacketNote(`${filename} saved. If no save dialog appeared, look in your Downloads folder.`);
+      const res = await saveBlob(blob, filename);
+      if (res.ok || res.cancelled) {
+        onError('');
+        setPacketNote(res.message);
+      } else {
+        onError(res.message);
+      }
     } catch (err) {
       onError(errorText(err));
     } finally {
@@ -451,6 +459,8 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
 
 function CloseTab({ year, onError }: { year: number; onError: (message: string) => void }) {
   const [periods, setPeriods] = useState<PeriodRow[]>([]);
+  const [papers, setPapers] = useState<InboxPaper[]>([]);
+  const [leftOutPapers, setLeftOutPapers] = useState<Record<string, boolean>>({});
   const [loaded, setLoaded] = useState(false);
   const [note, setNote] = useState('');
   const [typed, setTyped] = useState('');
@@ -460,9 +470,13 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(() => {
-    api<PeriodRow[]>('/ledger/periods')
-      .then((rows) => {
+    Promise.all([
+      api<PeriodRow[]>('/ledger/periods'),
+      api<InboxPaper[]>('/papers').catch(() => [] as InboxPaper[]),
+    ])
+      .then(([rows, inboxRows]) => {
         setPeriods(rows);
+        setPapers(Array.isArray(inboxRows) ? inboxRows : []);
         onError('');
       })
       .catch((err: unknown) => onError(errorText(err)))
@@ -473,6 +487,8 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
     refresh();
   }, [refresh]);
 
+  const unimportedPapers = papers.filter((paper) => (paper.ready ? paper.ready !== 'done' : paper.status !== 'Ready'));
+  const allUnimportedConfirmed = unimportedPapers.every((paper) => Boolean(leftOutPapers[paper.id]));
   const locked = lockedInYear(periods, year);
   // The picked period, defaulting to the latest locked one until the owner chooses another.
   const reopenTarget = locked.find((period) => period.id === targetId) ?? locked[locked.length - 1] ?? null;
@@ -483,9 +499,13 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
   const yearReopenReady = yearTyped === yearPhrase;
 
   const lock = async () => {
+    if (!allUnimportedConfirmed) return;
     setBusy(true);
     try {
-      const result = await api<CloseResult>(`/ledger/years/${year}/close`, { method: 'POST' });
+      const result = await api<CloseResult>(`/ledger/years/${year}/close`, {
+        method: 'POST',
+        body: { allowUnimportedPapers: unimportedPapers.length > 0 && allUnimportedConfirmed },
+      });
       setConfirmClose(false);
       setNote(`Locked ${result.periodsLocked} periods. ${result.unpostedStagedRows} rows are still waiting. They stay unposted.`);
       setTyped('');
@@ -553,11 +573,35 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
       </ul>
       {note && <p className="reports-ok">{note}</p>}
       {loaded && periods.length === 0 && <p className="reports-note">No periods are in these books yet.</p>}
+      {unimportedPapers.length > 0 && (
+        <div className="reports-warn reports-block" role="region" aria-label="Unimported papers in inbox">
+          <p>
+            <strong>Unimported papers in your inbox ({unimportedPapers.length}):</strong> Add each paper in{' '}
+            <a href="#/papers">Paper inbox</a> or confirm leaving it out on purpose before locking {year}.
+          </p>
+          <ul className="reports-unimported">
+            {unimportedPapers.map((paper) => (
+              <li key={paper.id}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(leftOutPapers[paper.id])}
+                    onChange={(event) =>
+                      setLeftOutPapers((current) => ({ ...current, [paper.id]: event.target.checked }))
+                    }
+                  />{' '}
+                  Leave out on purpose: <span className="mono">{paper.fileName}</span> ({paper.status})
+                </label>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {confirmClose ? (
         <div className="reports-block">
           <p>This locks all 12 months of {year}. Locked months refuse new posts.</p>
           <p>
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void lock()}>
+            <button type="button" className="btn btn-primary" disabled={busy || !allUnimportedConfirmed} onClick={() => void lock()}>
               Confirm
             </button>
             <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => setConfirmClose(false)}>
@@ -567,7 +611,12 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
         </div>
       ) : (
         <p>
-          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => setConfirmClose(true)}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={busy || !allUnimportedConfirmed}
+            onClick={() => setConfirmClose(true)}
+          >
             Lock calendar year {year}
           </button>
         </p>
@@ -624,28 +673,6 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
           </p>
         </div>
       )}
-    </div>
-  );
-}
-
-function BasisTab({ basis, onChange }: { basis: Basis; onChange: (basis: Basis) => void }) {
-  return (
-    <div id="reports-panel-basis" role="tabpanel" aria-labelledby="reports-tab-basis" className="reports">
-      <div>
-        <h2>Accounting basis</h2>
-        <p className="reports-lede">This is a recordkeeping label for your reports. It does not file anything. Cash is the starting choice.</p>
-      </div>
-      <div className="reports-choices">
-        <label className="reports-choice">
-          <span><input type="radio" name="basis" checked={basis === 'cash'} onChange={() => onChange('cash')} /> Cash</span>
-          <span>Cash is a recordkeeping label. Income and expenses show when money moves.</span>
-        </label>
-        <label className="reports-choice">
-          <span><input type="radio" name="basis" checked={basis === 'accrual'} onChange={() => onChange('accrual')} /> Accrual</span>
-          <span>Accrual is a recordkeeping label. Income and expenses show when you earn or owe them.</span>
-        </label>
-      </div>
-      <p className="reports-lede">The words on the report follow the label you pick. This choice is saved with your books.</p>
     </div>
   );
 }

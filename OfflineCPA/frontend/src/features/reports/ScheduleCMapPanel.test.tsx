@@ -492,7 +492,30 @@ describe('ScheduleCMapPanel', () => {
   it('downloads the CSV through the save path', async () => {
     const createObjectURL = vi.fn(() => 'blob:fake');
     Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
-    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    // Simulate the WebView2 host: when the anchor is clicked, the host saves the file
+    // and posts back a tb-download-result message naming the real folder and file.
+    const listeners: Array<(event: MessageEvent<unknown>) => void> = [];
+    (window as unknown as { chrome: unknown }).chrome = {
+      webview: {
+        addEventListener: (_type: string, listener: (event: MessageEvent<unknown>) => void) => { listeners.push(listener); },
+        removeEventListener: (_type: string, listener: (event: MessageEvent<unknown>) => void) => {
+          const i = listeners.indexOf(listener);
+          if (i >= 0) listeners.splice(i, 1);
+        },
+      },
+    };
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {
+      for (const listener of [...listeners]) {
+        listener({
+          data: JSON.stringify({
+            type: 'tb-download-result',
+            ok: true,
+            folder: 'C:\\Users\\veere\\Documents\\TrueBalance',
+            fileName: 'schedule-c-map.csv',
+          }),
+        } as MessageEvent<unknown>);
+      }
+    });
     const calls: Call[] = [];
     installMap(mapRows(), calls);
     renderPanel();
@@ -507,7 +530,8 @@ describe('ScheduleCMapPanel', () => {
     });
     expect(createObjectURL).toHaveBeenCalled();
     expect(anchorClick).toHaveBeenCalled();
-    expect(await screen.findByText(/schedule-c-map\.csv saved/)).toBeTruthy();
+    expect(await screen.findByText(/Saved schedule-c-map\.csv/)).toBeTruthy();
+    delete (window as unknown as { chrome?: unknown }).chrome;
   });
 
   it('renders the not-ready and non-zero-difference states with warn and bad styling plus the causing accounts', async () => {

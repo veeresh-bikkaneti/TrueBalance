@@ -178,6 +178,7 @@ public class ScheduleCMapTests
         await Post(store, period, (ads, 30m), (checking, -30m));
         await Post(store, period, (supplies, 100m), (checking, -100m));
         await Post(store, period, (meals, 80m), (checking, -80m));
+        period.Lock(Now); // BG-154: readiness needs the year locked.
 
         var report = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
         var rows = report.Report.Rows.ToList();
@@ -374,6 +375,7 @@ public class ScheduleCMapTests
 
         await Post(store, period, (checking, 500m), (sales, -500m));
         await Post(store, period, (supplies, 100m), (checking, -100m));
+        period.Lock(Now); // BG-154: readiness needs the year locked.
 
         var before = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
         Assert.Single(before.Report.Rows, r => r[0] == "5000" && r[6] == "To do");
@@ -425,8 +427,12 @@ public class ScheduleCMapTests
         await Post(store, period, (draws, 200m), (checking, -200m));         // owner draw
         await Post(store, period, (checking, 400m), (contributions, -400m)); // owner contribution
         await Post(store, period, (checking, 300m), (loan, -300m));          // loan money received
+        period.Lock(Now); // BG-154: readiness needs the year locked.
 
-        var report = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        // Accrual basis: on cash basis the open payable and receivable would keep the report a
+        // draft (BG-153), which is that rule's own test, not this one.
+        var report = await UseCase(store, settings: new SolePropSettings("accrual"))
+            .HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
         var rows = report.Report.Rows;
 
         string AmountOf(string label) => Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == label)[4];
@@ -499,6 +505,7 @@ public class ScheduleCMapTests
 
         await Post(store, period, (checking, 500m), (sales, -500m));
         await Post(store, period, (oddExpense, 100m), (checking, -100m));
+        period.Lock(Now); // BG-154: readiness needs the year locked.
 
         var report = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
         var rows = report.Report.Rows.ToList();
@@ -959,6 +966,8 @@ public class ScheduleCMapTests
             Guid IdOf(string code) => accounts.First(a => a.GetProperty("code").GetString() == code)
                 .GetProperty("accountId").GetGuid();
             await PostEntry(host, "2026-03-05", "Fake memo", (IdOf("5800"), 100m), (IdOf("1000"), -100m));
+            // BG-154: readiness needs the year locked; balanced books and an empty inbox close cleanly.
+            await host.PostAsync($"/api/ledger/years/{Year}/close", new { });
 
             using var response = await host.GetResponseAsync($"/api/reports/schedule-c-map?year={Year}&format=csv");
             Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
@@ -1000,6 +1009,112 @@ public class ScheduleCMapTests
     }
 
     [Fact]
+    public async Task Cash_basis_with_an_unpaid_bill_warns_on_schedule_c_and_pnl_and_stays_a_draft()
+    {
+        // BG-153: fresh books plus one unpaid bill. The warning comes from the backend report,
+        // not from the browser, and the readiness row says Draft while it applies.
+        var period = YearPeriod();
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset, kind: AccountKind.Bank);
+        var sales = Acct("4000", "Fake Sales", AccountType.Revenue, "SCHC-1");
+        var supplies = Acct("5800", "Fake Supplies", AccountType.Expense, "SCHC-22");
+        var payable = Acct("2000", "Fake Accounts Payable", AccountType.Liability, kind: AccountKind.Payable);
+        var receivable = Acct("1100", "Fake Accounts Receivable", AccountType.Asset, kind: AccountKind.Receivable);
+        var store = StoreWith(period, new[] { checking, sales, supplies, payable, receivable });
+
+        await Post(store, period, (checking, 500m), (sales, -500m));
+        await Post(store, period, (supplies, 70m), (payable, -70m));    // bill received, not yet paid
+        await Post(store, period, (receivable, 120m), (checking, -120m)); // customer still owes us
+        period.Lock(Now);
+
+        const string CashWarning = "Cash basis: you have unpaid bills or money customers still owe recorded (Accounts Payable / Accounts Receivable). These numbers include them; on cash basis they count only when paid. Your preparer can adjust.";
+        var scheduleC = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        Assert.Contains(CashWarning, scheduleC.Warnings);
+        Assert.Equal("Draft", Assert.Single(scheduleC.Report.Rows, r => r[6] == "Status")[1]);
+
+        var pnl = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ProfitAndLoss, Year));
+        Assert.Contains(CashWarning, pnl.Warnings);
+
+        // Accrual basis: the same books carry no warning and read ready.
+        var accrual = await UseCase(store, settings: new SolePropSettings("accrual"))
+            .HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        Assert.DoesNotContain(accrual.Warnings, w => w.Contains("Cash basis"));
+        Assert.DoesNotContain(CashWarning, accrual.Warnings);
+        Assert.Equal("Ready for your CPA", Assert.Single(accrual.Report.Rows, r => r[6] == "Status")[1]);
+
+        // Both settled (a second set of books, posted before the lock): the balances return to
+        // zero and the warning clears.
+        var settledPeriod = YearPeriod();
+        var settledStore = StoreWith(settledPeriod, new[] { checking, sales, supplies, payable, receivable });
+        await Post(settledStore, settledPeriod, (checking, 500m), (sales, -500m));
+        await Post(settledStore, settledPeriod, (supplies, 70m), (payable, -70m));
+        await Post(settledStore, settledPeriod, (receivable, 120m), (checking, -120m));
+        await Post(settledStore, settledPeriod, (payable, 70m), (checking, -70m));
+        await Post(settledStore, settledPeriod, (checking, 120m), (receivable, -120m));
+        settledPeriod.Lock(Now);
+        var settled = await UseCase(settledStore).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        Assert.DoesNotContain(settled.Warnings, w => w.Contains("Cash basis"));
+        Assert.Equal("Ready for your CPA", Assert.Single(settled.Report.Rows, r => r[6] == "Status")[1]);
+    }
+
+    [Fact]
+    public async Task A_payroll_tax_payable_balance_does_not_trigger_the_cash_basis_warning()
+    {
+        // BG-153 follow-up: the warning counts AccountKind.Payable and Receivable only. A payroll
+        // liability is not a bill to a vendor, so even a name ending in "Payable" must not fire it.
+        var period = YearPeriod();
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset, kind: AccountKind.Bank);
+        var sales = Acct("4000", "Fake Sales", AccountType.Revenue, "SCHC-1");
+        var payroll = Acct("2230", "Fake Payroll Tax Payable", AccountType.Liability, kind: AccountKind.PayrollLiability);
+        var store = StoreWith(period, new[] { checking, sales, payroll });
+
+        await Post(store, period, (checking, 500m), (sales, -500m));
+        await Post(store, period, (checking, 50m), (payroll, -50m)); // payroll tax withheld, not yet paid
+        period.Lock(Now);
+
+        var report = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        Assert.DoesNotContain(report.Warnings, w => w.Contains("Cash basis"));
+        Assert.Equal("Ready for your CPA", Assert.Single(report.Report.Rows, r => r[6] == "Status")[1]);
+    }
+
+    [Fact]
+    public async Task Readiness_needs_the_year_locked_and_no_unimported_papers()
+    {
+        // BG-154: mapped books on accrual basis still read Not ready while the year is open,
+        // and while an unimported paper sits in the inbox.
+        var period = YearPeriod();
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset, kind: AccountKind.Bank);
+        var sales = Acct("4000", "Fake Sales", AccountType.Revenue, "SCHC-1");
+        var store = StoreWith(period, new[] { checking, sales });
+        await Post(store, period, (checking, 500m), (sales, -500m));
+        var accrual = new SolePropSettings("accrual");
+
+        var unlocked = await UseCase(store, settings: accrual).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        Assert.Equal("Not ready for your CPA", Assert.Single(unlocked.Report.Rows, r => r[6] == "Status")[1]);
+
+        period.Lock(Now);
+        var locked = await UseCase(store, settings: accrual).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        Assert.Equal("Ready for your CPA", Assert.Single(locked.Report.Rows, r => r[6] == "Status")[1]);
+
+        var papers = new FakePaperStore();
+        papers.Papers.Add(new PaperRecord
+        {
+            Id = Guid.NewGuid(), FileName = "fake-statement.csv", Format = PaperFormat.Csv,
+            Status = "Needs you", ReadyStage = PaperStageState.NeedsYou, CreatedUtc = Now,
+        });
+        var withPaper = await UseCase(store, settings: accrual, papers: papers)
+            .HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        Assert.Equal("Not ready for your CPA", Assert.Single(withPaper.Report.Rows, r => r[6] == "Status")[1]);
+        Assert.Contains(withPaper.Report.Rows, r => r[6] == "Warning" && r[1].Contains("not imported"));
+
+        // The paper was added from the inbox: ready again.
+        papers.Papers[0].ReadyStage = PaperStageState.Done;
+        papers.Papers[0].Status = "Ready";
+        var imported = await UseCase(store, settings: accrual, papers: papers)
+            .HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        Assert.Equal("Ready for your CPA", Assert.Single(imported.Report.Rows, r => r[6] == "Status")[1]);
+    }
+
+    [Fact]
     public async Task Other_charts_keep_the_PR_159_layout_byte_for_byte()
     {
         var period = YearPeriod();
@@ -1030,12 +1145,13 @@ public class ScheduleCMapTests
     }
 
     private static BuildReport UseCase(InMemoryLedgerStore store, SolePropTaxMaps? maps = null,
-        Application.Interfaces.IBookSettingsStore? settings = null)
+        Application.Interfaces.IBookSettingsStore? settings = null, FakePaperStore? papers = null)
     {
         var taxMaps = maps ?? new SolePropTaxMaps();
         return new BuildReport(store, new FakeImportStore(), settings ?? new SolePropSettings(), taxMaps, new MaskingPiiMasker(),
             new FakeMileageLogStore(), new FakeExpenseStore(),
-            new Application.Vendors.Get1099Summary(new FakeVendorStore(), store, new FakeVendorPaymentStore(), taxMaps));
+            new Application.Vendors.Get1099Summary(new FakeVendorStore(), store, new FakeVendorPaymentStore(), taxMaps),
+            papers ?? new FakePaperStore());
     }
 
     private sealed class SCorpSettings : Application.Interfaces.IBookSettingsStore
@@ -1046,13 +1162,17 @@ public class ScheduleCMapTests
 
     private sealed class SolePropSettings : Application.Interfaces.IBookSettingsStore
     {
+        private readonly string _basis;
+
+        public SolePropSettings(string basis = "cash") => _basis = basis;
+
         public Task<BookSettings?> GetAsync(CancellationToken ct = default)
             => Task.FromResult<BookSettings?>(new BookSettings
             {
                 Chart = "sole-proprietor",
                 TaxYear = Year,
                 BusinessName = "Fake Business",
-                AccountingBasis = "cash",
+                AccountingBasis = _basis,
             });
     }
 

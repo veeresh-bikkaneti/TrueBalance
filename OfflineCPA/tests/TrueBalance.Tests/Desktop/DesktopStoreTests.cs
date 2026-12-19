@@ -264,19 +264,25 @@ public sealed class DesktopStoreTests : IDisposable
     }
 
     /// <summary>
-    /// BG-139: the CPA packet button was a silent no-op partly because the window had no
-    /// DownloadStarting handler, so the runtime's save UI never appeared and the file went nowhere.
-    /// The window must ask where to save and then hand the path to the runtime.
+    /// BG-139 / BG-149: the CPA packet and report export buttons used to drop files silently
+    /// because the window either lacked a DownloadStarting handler or ran SaveFileDialog
+    /// without a deferral and never waited for StateChanged / File.Exists.
     /// </summary>
     [Fact]
     public void Downloads_ask_where_to_save()
     {
         var mainForm = File.ReadAllText(Path.Combine(Path.GetDirectoryName(DesktopProject())!, "MainForm.cs"));
         Assert.Contains("core.DownloadStarting += DownloadStarting;", mainForm, StringComparison.Ordinal);
+        Assert.Contains("e.GetDeferral();", mainForm, StringComparison.Ordinal);
+        Assert.Contains("deferral.Complete();", mainForm, StringComparison.Ordinal);
         Assert.Contains("new SaveFileDialog", mainForm, StringComparison.Ordinal);
         Assert.Contains("e.ResultFilePath = dialog.FileName;", mainForm, StringComparison.Ordinal);
         Assert.Contains("e.Handled = true;", mainForm, StringComparison.Ordinal);
         Assert.Contains("e.Cancel = true;", mainForm, StringComparison.Ordinal);
+        Assert.Contains("operation.StateChanged += OnStateChanged;", mainForm, StringComparison.Ordinal);
+        Assert.Contains("CoreWebView2DownloadState.Completed", mainForm, StringComparison.Ordinal);
+        Assert.Contains("DownloadSaveOutcome.VerifySavedFileJson", mainForm, StringComparison.Ordinal);
+        Assert.Contains("webView.PostWebMessageAsJson(json);", mainForm, StringComparison.Ordinal);
     }
 
     private static int ListeningPort(WebApplication app)

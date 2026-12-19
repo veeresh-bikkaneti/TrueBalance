@@ -23,6 +23,7 @@ public sealed class PostSplitEntry(ILedgerStore store, IClock clock, IPiiMasker 
         if (command.Lines.Sum(line => line.Amount) != 0)
             throw new LedgerRuleException("The lines of an entry must add up to zero.");
 
+        await store.EnsureOpenForDateAsync(command.Date, ct);
         var period = await store.ForDateAsync(command.Date, ct);
         var postings = command.Lines.Select(line => new DraftPostingLine(line.AccountId, line.Amount, line.Memo)).ToList();
         var entryId = await new CreateDraftEntry(store, clock, masker, dispatcher).HandleAsync(

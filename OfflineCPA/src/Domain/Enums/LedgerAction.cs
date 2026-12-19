@@ -19,7 +19,8 @@ public enum LedgerAction
     ExpenseChanged = 14,
     ExpensePosted = 15,
     TripCreated = 16,
-    PostRefused = 17
+    PostRefused = 17,
+    ReportExported = 18
 }
 
 /// <summary>One event list: the enum value and its stored string name are the same list.</summary>
@@ -45,6 +46,7 @@ public static class LedgerActionNames
         LedgerAction.ExpensePosted => "ExpensePosted",
         LedgerAction.TripCreated => "TripCreated",
         LedgerAction.PostRefused => "PostRefused",
+        LedgerAction.ReportExported => "ReportExported",
         _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Unknown ledger action.")
     };
 }

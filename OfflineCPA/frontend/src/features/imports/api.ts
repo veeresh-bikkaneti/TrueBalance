@@ -18,7 +18,10 @@ export interface AccountBalance {
   accountId: string;
   code: string;
   name: string;
-  balance: number;
+  balance?: number;
+  type?: string;
+  isActive?: boolean;
+  accountKind?: string | null;
 }
 
 export interface StagedRow {
@@ -105,6 +108,10 @@ export function listBatches() {
 
 export function listBalances() {
   return api<AccountBalance[]>('/ledger/balances');
+}
+
+export function listAccounts() {
+  return api<AccountBalance[]>('/ledger/accounts');
 }
 
 export function listRows(batchId: string) {

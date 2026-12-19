@@ -29,6 +29,7 @@ public sealed class PostPayroll(
 {
     public async Task<PostPayrollResult> HandleAsync(PostPayrollCommand command, CancellationToken ct = default)
     {
+        await ledger.EnsureOpenForDateAsync(command.PeriodEnd, ct);
         var accounts = await ledger.GetAccountsAsync(ct);
         var wageAccount = Require(accounts, command.WageAccountId, AccountType.Expense, "gross pay needs");
         var netAccount = Require(accounts, command.NetAccountId, AccountType.Asset, "net pay comes out of");

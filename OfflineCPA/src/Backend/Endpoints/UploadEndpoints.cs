@@ -36,15 +36,11 @@ public static class UploadEndpoints
                     file.ContentType,
                     cancellationToken);
             }
-            catch (VaultLockedException ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                return Results.BadRequest(new { error = ex.Message });
-            }
-            catch (InvalidUploadException ex)
-            {
-                // Upload messages quote parts of the input, so they pass the
-                // masker before they reach a response body.
-                return Results.BadRequest(new { error = masker.Mask(ex.Message) });
+                // Upload messages quote parts of the input, so the one mapper masks them
+                // before they reach a response body.
+                return ApiErrors.Map(masker, ex);
             }
 
             if (importers.Any(i => i.SupportsExtension(stored.Extension)))

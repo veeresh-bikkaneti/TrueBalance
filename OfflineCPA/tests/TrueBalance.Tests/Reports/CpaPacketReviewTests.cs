@@ -145,7 +145,7 @@ public class CpaPacketReviewTests
     private static BuildReport UseCase(InMemoryLedgerStore store, RecordingTaxMaps maps)
         => new(store, new FakeImportStore(), new Settings(), maps, new MaskingPiiMasker(),
             new FakeMileageLogStore(), new FakeExpenseStore(),
-            new Get1099Summary(new FakeVendorStore(), store, new FakeVendorPaymentStore(), maps));
+            new Get1099Summary(new FakeVendorStore(), store, new FakeVendorPaymentStore(), maps), new Fakes.FakePaperStore());
 
     private sealed class Settings : IBookSettingsStore
     {

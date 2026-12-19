@@ -35,6 +35,7 @@ public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, ICl
             var (rows, lines) = await TransferGuard.LoadAsync(imports, ledger, ct);
             TransferGuard.EnsureFirstSide(row, new[] { command.CategoryAccountId }, rows, lines);
         }
+        await ledger.EnsureOpenForDateAsync(row.Date, ct);
         var period = await ledger.ForDateAsync(row.Date, ct);
 
         // Positive amounts are debits: money in debits the bank account.

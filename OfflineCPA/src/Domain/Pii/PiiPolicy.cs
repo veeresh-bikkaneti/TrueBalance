@@ -17,6 +17,10 @@ public sealed class PiiPolicy
     private const int FingerprintTokenLength = 16;
     private const int LongestSingleValue = 17;
 
+    private static readonly Regex UuidPattern = new(
+        @"(?<![0-9a-fA-F])[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?![0-9a-fA-F])",
+        RegexOptions.Compiled);
+
     // Lower priority number wins an overlapping span. Routing numbers have
     // a check digit, so they outrank a plain nine-digit read; cards pass a
     // Luhn check, so they come next. Bank account patterns are the most
@@ -71,8 +75,12 @@ public sealed class PiiPolicy
         // Detectors read an ASCII-digit copy of the same length, so their
         // spans index straight into the original text.
         var ascii = ToAsciiDigits(text);
+        var uuidSpans = UuidPattern.Matches(text)
+            .Select(m => (Start: m.Index, End: m.Index + m.Length))
+            .ToList();
         var candidates = _detectors
             .SelectMany((detector, index) => detector.Find(ascii).Select(match => (DetectorIndex: index, Match: match)))
+            .Where(c => !uuidSpans.Any(u => c.Match.Start < u.End && c.Match.Start + c.Match.Length > u.Start))
             .OrderBy(c => Priority.GetValueOrDefault(c.Match.Type, int.MaxValue))
             .ThenBy(c => c.Match.Start)
             .ThenByDescending(c => c.Match.Length)
@@ -205,7 +213,8 @@ public sealed class PiiPolicy
     {
         var fingerprint = FingerprintOf(match)[..FingerprintTokenLength];
         var label = TypeToken.GetValueOrDefault(match.Type, UnknownTypeToken);
-        var visible = KeepsLast4(match.Type) ? $"****{Last4Of(match)} " : string.Empty;
+        var last4 = Last4Of(match);
+        var visible = last4.Length > 0 ? $"****{last4} " : string.Empty;
         return $"[{label} {visible}fp:{fingerprint}]";
     }
 
@@ -215,8 +224,17 @@ public sealed class PiiPolicy
     private static bool KeepsLast4(PiiType type) =>
         type is not (PiiType.DateOfBirth or PiiType.StreetAddress or PiiType.Phone or PiiType.Email);
 
-    private static string Last4Of(PiiMatch match) =>
-        KeepsLast4(match.Type) ? DigitsOf(match.RawValue)[^4..] : string.Empty;
+    // A value of four digits or fewer keeps nothing either: its "last four" would be the
+    // whole value (BG-151, a labeled suffix like "acct 4412"), so only the fingerprint stays.
+    private static string Last4Of(PiiMatch match)
+    {
+        if (!KeepsLast4(match.Type))
+        {
+            return string.Empty;
+        }
+        var digits = DigitsOf(match.RawValue);
+        return digits.Length > 4 ? digits[^4..] : string.Empty;
+    }
 
     private static string ToAsciiDigits(string text) =>
         string.Create(text.Length, text, static (copy, source) =>
