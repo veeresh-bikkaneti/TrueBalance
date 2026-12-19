@@ -87,15 +87,58 @@ const PARTV = 120;
 const LINE28 = SUPPLIES + DEPRECIATION + WAGES + PARTV;
 const LINE29 = LINE7 - LINE28;
 const UNMAPPED = 240;
-/** Books net income includes the unmapped account; the form path does not, hence the add-back. */
-const BOOK_NET_DRAFT = LINE1 + LINE6 - (LINE4 + LINE28 + UNMAPPED);
+/**
+ * Revenue mapped to SCHC-NONE on purpose: it is in the books' profit but not on the form,
+ * so the tie-out takes it out. The take-out step and its listing appear in both states.
+ */
+const TAKEOUT = 100;
+const TAKE_OUT_STEP = 'Take out items not on Schedule C (not deductible)';
+const LISTED_CODE = '4950';
+const LISTED_NAME = 'Fake Non-business income';
+/** Books net income includes the unmapped account and the SCHC-NONE revenue; the form path has neither. */
+const BOOK_NET_DRAFT = LINE1 + LINE6 + TAKEOUT - (LINE4 + LINE28 + UNMAPPED);
+const BOOK_NET_READY = LINE1 + LINE6 + TAKEOUT - (LINE4 + LINE28);
 const fmt = (n: number) => n.toFixed(2);
 const money = (n: number) => `$${fmt(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
 
 const DRAFT_HEADLINE = `Draft line 29, before 1 unmapped account(s) (${money(UNMAPPED)})`;
 const READY_HEADLINE = `Line 29: ${money(LINE29)}`;
+// The sentence follows the approved template: meals and unmapped clauses only, each
+// dropped when its amount is 0. The not-on-Schedule-C take-out lives in the step rows.
 const TIE_SENTENCE = `Your books show ${money(BOOK_NET_DRAFT)} profit; the form shows ${money(LINE29)} because 1 account(s) aren't on a line yet (+${money(UNMAPPED)}).`;
-const READY_TIE_SENTENCE = `Your books show ${money(LINE29)} profit; the form shows ${money(LINE29)}.`;
+const READY_TIE_SENTENCE = `Your books show ${money(BOOK_NET_READY)} profit; the form shows ${money(LINE29)}.`;
+
+/**
+ * The kind-based excluded list, always emitted in this order with these exact labels;
+ * cell[4] carries an amount or "none found" (no activity in the category).
+ */
+const EXCLUDED_ROWS: string[][] = [
+  ['', '', '', 'Money in your bank accounts - not income or expense', '5000.00', '', 'Excluded on purpose'],
+  ['', '', '', 'Money customers owe you - not on Schedule C', '750.00', '', 'Excluded on purpose'],
+  ['', '', '', 'Inventory purchases - goes to cost of goods sold, preparer to handle', '4000.00', '', 'Excluded on purpose'],
+  [
+    '',
+    '',
+    '',
+    'Equipment and other asset purchases - goes to depreciation, preparer to handle',
+    '3000.00',
+    '',
+    'Excluded on purpose',
+  ],
+  ['', '', '', 'Fixed assets sold or retired - preparer to handle', 'none found', '', 'Excluded on purpose'],
+  ['', '', '', 'Accumulated depreciation - not on Schedule C', 'none found', '', 'Excluded on purpose'],
+  ['', '', '', 'Credit card balances - not on Schedule C', '320.00', '', 'Excluded on purpose'],
+  ['', '', '', 'Bills you owe - not on Schedule C', '410.00', '', 'Excluded on purpose'],
+  ['', '', '', 'Payroll liabilities - not on Schedule C', 'none found', '', 'Excluded on purpose'],
+  ['', '', '', 'Loan money received', 'none found', '', 'Excluded on purpose'],
+  ['', '', '', 'Loan principal', '500.00', '', 'Excluded on purpose'],
+  ['', '', '', 'Money you took out - not on Schedule C', '2000.00', '', 'Excluded on purpose'],
+  ['', '', '', 'Money you put in - not on Schedule C', '1000.00', '', 'Excluded on purpose'],
+  ['', '', '', 'Not sure what this is - not on Schedule C', 'none found', '', 'Excluded on purpose'],
+];
+const EXCLUDED_AMOUNTS = EXCLUDED_ROWS.map((row) => row[4]).filter((amount) => amount !== 'none found');
+const EXCLUDED_TOTAL = EXCLUDED_AMOUNTS.reduce((total, amount) => total + Number.parseFloat(amount), 0).toFixed(2);
+const EXCLUDED_COUNT = EXCLUDED_AMOUNTS.length;
 
 /** Fake rows shaped exactly like the backend contract; every name is "Fake ...". */
 function mapRows(
@@ -114,7 +157,7 @@ function mapRows(
   const draft = !ready;
   const notFinal = draft ? ' (not final)' : '';
   const unmapped = draft ? UNMAPPED : 0;
-  const bookNet = LINE1 + LINE6 - (LINE4 + LINE28 + unmapped);
+  const bookNet = LINE1 + LINE6 + TAKEOUT - (LINE4 + LINE28 + unmapped);
   const headline =
     options.headline === undefined ? (draft ? DRAFT_HEADLINE : READY_HEADLINE) : options.headline;
 
@@ -140,21 +183,9 @@ function mapRows(
     ]);
   }
   rows.push(
-    // Excluded on purpose: one row per category, each with an amount or "none found"
-    // (no activity in the category).
-    ['', '', '', 'Money you took out or put in', '2000.00', '', 'Excluded on purpose'],
-    ['', '', '', 'Money in your bank accounts - not income or expense', 'none found', '', 'Excluded on purpose'],
-    ['', '', '', 'Loan money received', 'none found', '', 'Excluded on purpose'],
-    ['', '', '', 'Loan principal', '500.00', '', 'Excluded on purpose'],
-    [
-      '',
-      '',
-      '',
-      'Equipment and other asset purchases - goes to depreciation, preparer to handle',
-      '3000.00',
-      '',
-      'Excluded on purpose',
-    ],
+    // Excluded on purpose: the kind-based list, always in this order, each row with an
+    // amount or "none found" (no activity in the category), then the transfers note.
+    ...EXCLUDED_ROWS,
     ['', 'Transfers between your own accounts are not income or expense.', '', '', '', '', 'Excluded on purpose'],
     // Part I, in form order: account rows, subtotals, computed lines 3, 5 and 7.
     ['4000', 'Fake Sales', 'SCHC-1', L1, fmt(LINE1), fmt(LINE1), 'Part I'],
@@ -213,11 +244,14 @@ function mapRows(
       '',
       'Tie-out',
     ],
-    ['', '', '', 'Add back meals recorded but not deductible (50% share, IRS Pub 463)', '0.00', '', 'Tie-out'],
+    ['', '', '', 'Add back the non-deductible share of meals (usually 50%; 80% for DOT hours-of-service workers; preparer confirms)', '0.00', '', 'Tie-out'],
   );
   if (draft) {
     rows.push(['', '', '', 'Add back items not on a Schedule C line yet (unmapped accounts)', fmt(UNMAPPED), '', 'Tie-out']);
   }
+  // The not-on-Schedule-C take-out step, then one row per listed account (SCHC-NONE in cell 2).
+  rows.push(['', '', '', TAKE_OUT_STEP, fmt(TAKEOUT), '', 'Tie-out']);
+  rows.push([LISTED_CODE, LISTED_NAME, 'SCHC-NONE', '', fmt(TAKEOUT), '', 'Tie-out']);
   rows.push(
     ['', '', '', 'Line 29 per this tie-out', fmt(LINE29), '', 'Tie-out'],
     ['', '', '', 'Line 29 on the report above (form path)', fmt(LINE29), '', 'Tie-out'],
@@ -310,9 +344,9 @@ describe('ScheduleCMapPanel', () => {
     // Only excluded rows with a real amount count; "none found" rows do not.
     expect(screen.getByText('Line 29 · tentative profit')).toBeTruthy();
     expect(screen.getByText('Not on a tax line yet (1 account)')).toBeTruthy();
-    expect(screen.getByText('Left out on purpose (3 items)')).toBeTruthy();
+    expect(screen.getByText(`Left out on purpose (${EXCLUDED_COUNT} items)`)).toBeTruthy();
     expect(screen.getAllByText(fmt(LINE29)).length).toBeGreaterThan(0);
-    expect(screen.getAllByText('5500.00').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(EXCLUDED_TOTAL).length).toBeGreaterThan(0);
 
     // To do panel: the unmapped account as a drill trigger, its guidance text, the amount
     // and the Assign a line button.
@@ -322,14 +356,12 @@ describe('ScheduleCMapPanel', () => {
     expect(within(todoRow).getByText(fmt(UNMAPPED))).toBeTruthy();
     expect(within(todoRow).getByRole('button', { name: /Assign a line/ })).toBeTruthy();
 
-    // Excluded-on-purpose panel: one row per category with an amount or "none found",
-    // plus the transfers note.
-    const drawsRow = screen.getByText('Money you took out or put in').closest('tr') as HTMLElement;
-    expect(within(drawsRow).getByText('2000.00')).toBeTruthy();
-    const bankRow = screen.getByText('Money in your bank accounts - not income or expense').closest('tr') as HTMLElement;
-    expect(within(bankRow).getByText('none found')).toBeTruthy();
-    const loanRow = screen.getByText('Loan money received').closest('tr') as HTMLElement;
-    expect(within(loanRow).getByText('none found')).toBeTruthy();
+    // Excluded-on-purpose panel: all 14 kind-based rows render with their amount or
+    // "none found", plus the transfers note.
+    for (const row of EXCLUDED_ROWS) {
+      const rowEl = screen.getByText(row[3]).closest('tr') as HTMLElement;
+      expect(within(rowEl).getByText(row[4])).toBeTruthy();
+    }
     expect(screen.getByText('Transfers between your own accounts are not income or expense.')).toBeTruthy();
 
     // Worksheet: section headers, line label rows, indented account rows, bold subtotals,
@@ -482,7 +514,8 @@ describe('ScheduleCMapPanel', () => {
     installMap(
       mapRows({
         difference: '240.00',
-        causes: [['5999', 'Fake Miscellaneous', 'SCHC-NONE', '', '240.00', '', 'Tie-out']],
+        // A difference cause resolves outside the form order, so cell 2 is not SCHC-NONE.
+        causes: [['5999', 'Fake Miscellaneous', 'SCHC-30', '', '240.00', '', 'Tie-out']],
       }),
     );
     renderPanel();
@@ -499,6 +532,25 @@ describe('ScheduleCMapPanel', () => {
     // The causing account is listed in red under the tie-out.
     const causeNames = screen.getAllByText('Fake Miscellaneous');
     expect(causeNames.some((el) => el.closest('tr')?.className.includes('scm-bad'))).toBe(true);
+  });
+
+  it('renders the not-on-Schedule-C take-out step and its listed account in the tie-out box', async () => {
+    installMap(mapRows());
+    renderPanel();
+    await screen.findByText('Fake Bakery LLC');
+
+    // The take-out step renders as a normal step with its amount.
+    const stepRow = screen.getByText(TAKE_OUT_STEP).closest('tr') as HTMLElement;
+    expect(within(stepRow).getByText(fmt(TAKEOUT))).toBeTruthy();
+
+    // The listed SCHC-NONE account renders directly under the step, in normal styling —
+    // it is a listing, not a red difference cause, and it shows even though the difference is 0.00.
+    const listingRow = screen.getByText(LISTED_NAME).closest('tr') as HTMLElement;
+    expect(listingRow.previousElementSibling).toBe(stepRow);
+    expect(listingRow.className).not.toContain('scm-bad');
+    expect(within(listingRow).getByText(LISTED_CODE)).toBeTruthy();
+    expect(within(listingRow).getByText(fmt(TAKEOUT))).toBeTruthy();
+    expect(screen.getByText('Difference 0.00').className).toContain('ok');
   });
 
   it('shows the ready pill, a plain headline and no lock banner when the year is locked and every account is mapped', async () => {

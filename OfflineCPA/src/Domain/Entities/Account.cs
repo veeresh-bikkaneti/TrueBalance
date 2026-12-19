@@ -10,7 +10,10 @@ public class Account
     public string Code { get; set; } = string.Empty;
     
     public AccountType Type { get; set; }
-    
+
+    /// <summary>What the account holds, set by the seeded chart. Null means not set and reads as NotSure in reports.</summary>
+    public AccountKind? Kind { get; set; }
+
     /// <summary>Line in the active tax map, for example SCHC-8. Null means no line.</summary>
     public string? TaxLineId { get; set; }
 

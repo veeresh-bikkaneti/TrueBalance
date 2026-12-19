@@ -42,8 +42,9 @@ public class ScheduleCMapTests
         ["SCHC-NONE"] = "Not on a Schedule C line",
     };
 
-    private static Account Acct(string code, string name, AccountType type, string? taxLineId = null, bool isMeals = false)
-        => new() { Code = code, Name = name, Type = type, TaxLineId = taxLineId, IsMeals = isMeals };
+    private static Account Acct(string code, string name, AccountType type, string? taxLineId = null, bool isMeals = false,
+        AccountKind? kind = null)
+        => new() { Code = code, Name = name, Type = type, TaxLineId = taxLineId, IsMeals = isMeals, Kind = kind };
 
     private static async Task Post(InMemoryLedgerStore store, Period period, params (Account Account, decimal Amount)[] lines)
     {
@@ -78,7 +79,7 @@ public class ScheduleCMapTests
     public async Task Every_account_names_its_line_and_meals_show_the_half_share()
     {
         var period = YearPeriod();
-        var checking = Acct("1000", "Fake Checking", AccountType.Asset);
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset, kind: AccountKind.Bank);
         var sales = Acct("4000", "Fake Sales", AccountType.Revenue, "SCHC-1");
         var supplies = Acct("5000", "Fake Supplies", AccountType.Expense, "SCHC-22");
         var meals = Acct("5100", "Fake Meals", AccountType.Expense, "SCHC-24B", isMeals: true);
@@ -142,12 +143,14 @@ public class ScheduleCMapTests
         // Note rows sit under their lines; the excluded list sums by category.
         Assert.Contains(rows, r => r[6] == "Note" && r[1] == "Compare with the 1099-NEC and 1099-K forms you received.");
         Assert.Contains(rows, r => r[6] == "Note" && r[1] == "Usually 50%; 80% for DOT hours-of-service workers; preparer confirms.");
-        Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Money you took out or put in" && r[4] == "none found");
+        Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Money you took out - not on Schedule C" && r[4] == "none found");
+        Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Money you put in - not on Schedule C" && r[4] == "none found");
         Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Loan money received" && r[4] == "none found");
         Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Loan principal" && r[4] == "none found");
-        // The checking account is a bank account, not depreciable equipment.
+        // The checking account is kind Bank, so it lands on the bank row, not equipment.
         Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Money in your bank accounts - not income or expense" && r[4] == "280.00");
         Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Equipment and other asset purchases - goes to depreciation, preparer to handle" && r[4] == "none found");
+        Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Not sure what this is - not on Schedule C" && r[4] == "none found");
         // Header rows and the meals footnote keep their places.
         Assert.Contains(rows, r => r[6] == "Header" && r[1] == "Business name" && r[3] == "Fake Business");
         Assert.Contains(rows, r => r[6] == "Header" && r[1] == "Basis as recorded; your preparer confirms line F." && r[3] == "cash");
@@ -395,36 +398,58 @@ public class ScheduleCMapTests
     }
 
     [Fact]
-    public async Task Balance_sheet_accounts_are_excluded_on_purpose_as_one_summed_row_per_category()
+    public async Task Balance_sheet_accounts_are_excluded_on_purpose_by_their_seeded_kind()
     {
         var period = YearPeriod();
-        var checking = Acct("1000", "Fake Checking", AccountType.Asset);
-        var loan = Acct("2000", "Fake Loan", AccountType.Liability);
-        var equity = Acct("3000", "Fake Owner Equity", AccountType.Equity);
-        var equipment = Acct("1500", "Fake Equipment", AccountType.Asset);
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset, kind: AccountKind.Bank);
+        var card = Acct("2300", "Fake Credit Card", AccountType.Liability, kind: AccountKind.CreditCard);
+        var payroll = Acct("2230", "Fake Payroll Tax Payable", AccountType.Liability, kind: AccountKind.PayrollLiability);
+        var payable = Acct("2100", "Fake Bills Payable", AccountType.Liability, kind: AccountKind.Payable);
+        var receivable = Acct("1100", "Fake Receivables", AccountType.Asset, kind: AccountKind.Receivable);
+        var accumulated = Acct("1510", "Fake Accumulated Depreciation", AccountType.Asset, kind: AccountKind.AccumulatedDepreciation);
+        var equipment = Acct("1500", "Fake Equipment", AccountType.Asset, kind: AccountKind.FixedAsset);
+        var draws = Acct("3200", "Fake Owner Draws", AccountType.Equity, kind: AccountKind.OwnerDraws);
+        var contributions = Acct("3300", "Fake Owner Contributions", AccountType.Equity, kind: AccountKind.OwnerContributions);
+        var loan = Acct("2000", "Fake Loan", AccountType.Liability, kind: AccountKind.Loan);
         var sales = Acct("4000", "Fake Sales", AccountType.Revenue, "SCHC-1");
-        var store = StoreWith(period, new[] { checking, loan, equity, equipment, sales });
+        var store = StoreWith(period, new[]
+            { checking, card, payroll, payable, receivable, accumulated, equipment, draws, contributions, loan, sales });
 
-        await Post(store, period, (equity, 200m), (checking, -200m));   // owner draw
-        await Post(store, period, (checking, 300m), (loan, -300m));     // borrowing
-        await Post(store, period, (equipment, 150m), (checking, -150m)); // asset purchase
-        await Post(store, period, (checking, 500m), (sales, -500m));
+        await Post(store, period, (checking, 1000m), (sales, -1000m));       // sales
+        await Post(store, period, (checking, 80m), (card, -80m));            // card purchase on credit
+        await Post(store, period, (checking, 50m), (payroll, -50m));         // payroll tax withheld
+        await Post(store, period, (checking, 70m), (payable, -70m));         // bill received
+        await Post(store, period, (receivable, 120m), (checking, -120m));   // customer owes us
+        await Post(store, period, (checking, 30m), (accumulated, -30m));     // depreciation taken
+        await Post(store, period, (equipment, 150m), (checking, -150m));     // fixed-asset purchase
+        await Post(store, period, (draws, 200m), (checking, -200m));         // owner draw
+        await Post(store, period, (checking, 400m), (contributions, -400m)); // owner contribution
+        await Post(store, period, (checking, 300m), (loan, -300m));          // loan money received
 
         var report = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
         var rows = report.Report.Rows;
 
-        // One row per category with the absolute value of its summed signed movement.
-        var equityRow = Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Money you took out or put in");
-        Assert.Equal("200.00", equityRow[4]);
-        var receivedRow = Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Loan money received");
-        Assert.Equal("300.00", receivedRow[4]);
-        var principalRow = Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Loan principal");
-        Assert.Equal("none found", principalRow[4]);
-        // Bank accounts get their own row; only the remaining assets keep the equipment label.
-        var bankRow = Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Money in your bank accounts - not income or expense");
-        Assert.Equal("450.00", bankRow[4]);
-        var assetRow = Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Equipment and other asset purchases - goes to depreciation, preparer to handle");
-        Assert.Equal("150.00", assetRow[4]);
+        string AmountOf(string label) => Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == label)[4];
+
+        // Every kind row appears with its exact label and its own summed amount.
+        Assert.Equal("1460.00", AmountOf("Money in your bank accounts - not income or expense"));
+        Assert.Equal("120.00", AmountOf("Money customers owe you - not on Schedule C"));
+        Assert.Equal("none found", AmountOf("Inventory purchases - goes to cost of goods sold, preparer to handle"));
+        // The equipment row carries only the fixed-asset debit movement.
+        Assert.Equal("150.00", AmountOf("Equipment and other asset purchases - goes to depreciation, preparer to handle"));
+        Assert.Equal("none found", AmountOf("Fixed assets sold or retired - preparer to handle"));
+        Assert.Equal("30.00", AmountOf("Accumulated depreciation - not on Schedule C"));
+        // Credit card, payable and payroll liability sit on their own rows, never on the loan rows.
+        Assert.Equal("80.00", AmountOf("Credit card balances - not on Schedule C"));
+        Assert.Equal("70.00", AmountOf("Bills you owe - not on Schedule C"));
+        Assert.Equal("50.00", AmountOf("Payroll liabilities - not on Schedule C"));
+        Assert.Equal("300.00", AmountOf("Loan money received"));
+        Assert.Equal("none found", AmountOf("Loan principal"));
+        // Draws and contributions are two separate rows with their own amounts.
+        Assert.Equal("200.00", AmountOf("Money you took out - not on Schedule C"));
+        Assert.Equal("400.00", AmountOf("Money you put in - not on Schedule C"));
+        // Every balance-sheet account here has a kind, so the not-sure row is empty.
+        Assert.Equal("none found", AmountOf("Not sure what this is - not on Schedule C"));
         Assert.Contains(rows, r => r[1] == "Transfers between your own accounts are not income or expense.");
         // No per-account rows remain in the excluded list.
         Assert.DoesNotContain(rows, r => r[6] == "Excluded on purpose" && r[0] is "3000" or "2000" or "1500" or "1000");
@@ -432,32 +457,133 @@ public class ScheduleCMapTests
         // Balance-sheet accounts are never unmapped, so they never block readiness.
         Assert.Equal("Ready for your CPA", Assert.Single(rows, r => r[6] == "Status")[1]);
         Assert.DoesNotContain(rows, r => r[6] == "To do");
+        Assert.Equal("0.00", Assert.Single(rows, r => r[3] == "Difference")[4]);
     }
 
     [Fact]
     public async Task Excluded_category_shows_its_net_amount_even_when_movements_net_to_zero()
     {
         var period = YearPeriod();
-        var checking = Acct("1000", "Fake Checking", AccountType.Asset);
-        var draws = Acct("3200", "Fake Owner Draws", AccountType.Equity);
-        var contributions = Acct("3300", "Fake Owner Contributions", AccountType.Equity);
-        var store = StoreWith(period, new[] { checking, draws, contributions });
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset, kind: AccountKind.Bank);
+        var savings = Acct("1010", "Fake Savings", AccountType.Asset, kind: AccountKind.Bank);
+        var drawsA = Acct("3200", "Fake Owner Draws", AccountType.Equity, kind: AccountKind.OwnerDraws);
+        var drawsB = Acct("3210", "Fake Owner Draws Reversal", AccountType.Equity, kind: AccountKind.OwnerDraws);
+        var store = StoreWith(period, new[] { checking, savings, drawsA, drawsB });
 
-        await Post(store, period, (draws, 200m), (checking, -200m));           // owner draw
-        await Post(store, period, (checking, 200m), (contributions, -200m));  // owner contribution
+        await Post(store, period, (checking, 200m), (savings, -200m));   // transfer between own accounts
+        await Post(store, period, (drawsA, 200m), (savings, -200m));     // owner draw
+        await Post(store, period, (savings, 200m), (drawsB, -200m));     // draw reversed
 
         var report = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
         var rows = report.Report.Rows;
 
-        // Draws and contributions net to zero, but the category had movement, so it shows the
-        // net 0.00 rather than "none found".
-        var equityRow = Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Money you took out or put in");
-        Assert.Equal("0.00", equityRow[4]);
-        // Checking also nets to zero, so no bank account moved and the bank row says "none found".
-        Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Money in your bank accounts - not income or expense" && r[4] == "none found");
+        // Each bucket had movement but nets to zero, so it shows the net 0.00 rather than "none found".
+        Assert.Equal("0.00", Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Money in your bank accounts - not income or expense")[4]);
+        Assert.Equal("0.00", Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Money you took out - not on Schedule C")[4]);
+        // Buckets with no movement at all still say "none found".
+        Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Money you put in - not on Schedule C" && r[4] == "none found");
         Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Equipment and other asset purchases - goes to depreciation, preparer to handle" && r[4] == "none found");
         Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Loan money received" && r[4] == "none found");
         Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Loan principal" && r[4] == "none found");
+        Assert.Contains(rows, r => r[6] == "Excluded on purpose" && r[3] == "Not sure what this is - not on Schedule C" && r[4] == "none found");
+    }
+
+    [Fact]
+    public async Task An_expense_on_SCHC_NONE_is_taken_out_in_the_tie_out_and_listed()
+    {
+        var period = YearPeriod();
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset, kind: AccountKind.Bank);
+        var sales = Acct("4000", "Fake Sales", AccountType.Revenue, "SCHC-1");
+        var oddExpense = Acct("5900", "Fake Odd Expense", AccountType.Expense, "SCHC-NONE");
+        var store = StoreWith(period, new[] { checking, sales, oddExpense });
+
+        await Post(store, period, (checking, 500m), (sales, -500m));
+        await Post(store, period, (oddExpense, 100m), (checking, -100m));
+
+        var report = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        var rows = report.Report.Rows.ToList();
+
+        // The take-out step sits immediately after the unmapped add-back step, add-back sign convention.
+        var unmappedStep = rows.FindIndex(r => r[3] == "Add back items not on a Schedule C line yet (unmapped accounts)");
+        Assert.True(unmappedStep >= 0, "the unmapped add-back step is present");
+        Assert.Equal("Take out items not on Schedule C (not deductible)", rows[unmappedStep + 1][3]);
+        Assert.Equal("100.00", rows[unmappedStep + 1][4]);
+        // The account itself is listed immediately under the step.
+        var listed = Assert.Single(rows, r => r[0] == "5900" && r[6] == "Tie-out");
+        Assert.Equal("SCHC-NONE", listed[2]);
+        Assert.Equal("100.00", listed[4]);
+        Assert.Equal(unmappedStep + 2, rows.FindIndex(r => r[0] == "5900" && r[6] == "Tie-out"));
+        // The form path never saw the expense, and the tie-out still agrees to the penny.
+        Assert.Equal("500.00", Assert.Single(rows, r => r[2] == "SCHC-29")[5]);
+        Assert.Equal("0.00", Assert.Single(rows, r => r[3] == "Difference")[4]);
+        // SCHC-NONE counts as resolved, so the book is ready.
+        Assert.Equal("Ready for your CPA", Assert.Single(rows, r => r[6] == "Status")[1]);
+    }
+
+    [Fact]
+    public async Task An_income_on_SCHC_NONE_is_taken_out_in_the_tie_out_and_listed()
+    {
+        var period = YearPeriod();
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset, kind: AccountKind.Bank);
+        var sales = Acct("4000", "Fake Sales", AccountType.Revenue, "SCHC-1");
+        var oddIncome = Acct("4950", "Fake Odd Income", AccountType.Revenue, "SCHC-NONE");
+        var store = StoreWith(period, new[] { checking, sales, oddIncome });
+
+        await Post(store, period, (checking, 500m), (sales, -500m));
+        await Post(store, period, (checking, 100m), (oddIncome, -100m));
+
+        var report = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        var rows = report.Report.Rows.ToList();
+
+        var unmappedStep = rows.FindIndex(r => r[3] == "Add back items not on a Schedule C line yet (unmapped accounts)");
+        Assert.True(unmappedStep >= 0, "the unmapped add-back step is present");
+        Assert.Equal("Take out items not on Schedule C (not deductible)", rows[unmappedStep + 1][3]);
+        // noneExpenses - noneIncome = 0 - 100, same sign convention as the other add-back steps.
+        Assert.Equal("-100.00", rows[unmappedStep + 1][4]);
+        var listed = Assert.Single(rows, r => r[0] == "4950" && r[6] == "Tie-out");
+        Assert.Equal("SCHC-NONE", listed[2]);
+        Assert.Equal("100.00", listed[4]);
+        Assert.Equal("0.00", Assert.Single(rows, r => r[3] == "Difference")[4]);
+    }
+
+    [Fact]
+    public async Task A_balance_sheet_account_with_no_kind_lands_on_the_not_sure_row()
+    {
+        var period = YearPeriod();
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset, kind: AccountKind.Bank);
+        var mystery = Acct("3999", "Fake Mystery Account", AccountType.Asset);
+        var sales = Acct("4000", "Fake Sales", AccountType.Revenue, "SCHC-1");
+        var store = StoreWith(period, new[] { checking, mystery, sales });
+
+        await Post(store, period, (checking, 500m), (sales, -500m));
+        await Post(store, period, (mystery, 75m), (checking, -75m));
+
+        var report = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        var rows = report.Report.Rows;
+
+        Assert.Equal("75.00", Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Not sure what this is - not on Schedule C")[4]);
+        // The bank row carries only the checking movement.
+        Assert.Equal("425.00", Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Money in your bank accounts - not income or expense")[4]);
+        Assert.Equal("none found", Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Equipment and other asset purchases - goes to depreciation, preparer to handle")[4]);
+    }
+
+    [Fact]
+    public async Task A_fixed_asset_credit_movement_shows_as_sold_or_retired_not_equipment()
+    {
+        var period = YearPeriod();
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset, kind: AccountKind.Bank);
+        var equipment = Acct("1500", "Fake Equipment", AccountType.Asset, kind: AccountKind.FixedAsset);
+        var oldMachine = Acct("1520", "Fake Old Machine", AccountType.Asset, kind: AccountKind.FixedAsset);
+        var store = StoreWith(period, new[] { checking, equipment, oldMachine });
+
+        await Post(store, period, (equipment, 150m), (checking, -150m)); // purchase, debit movement
+        await Post(store, period, (checking, 90m), (oldMachine, -90m));  // disposal, credit movement
+
+        var report = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        var rows = report.Report.Rows;
+
+        Assert.Equal("150.00", Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Equipment and other asset purchases - goes to depreciation, preparer to handle")[4]);
+        Assert.Equal("90.00", Assert.Single(rows, r => r[6] == "Excluded on purpose" && r[3] == "Fixed assets sold or retired - preparer to handle")[4]);
     }
 
     [Fact]

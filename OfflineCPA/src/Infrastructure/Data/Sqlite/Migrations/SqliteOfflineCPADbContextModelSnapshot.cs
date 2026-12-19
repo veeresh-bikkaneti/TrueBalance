@@ -37,6 +37,9 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.Property<bool>("IsMeals")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("Kind")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)

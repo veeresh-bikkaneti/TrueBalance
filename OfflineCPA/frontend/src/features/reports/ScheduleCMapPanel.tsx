@@ -74,6 +74,11 @@ interface ExcludedRow {
 interface TieStep {
   step: string;
   amount: string;
+  /**
+   * Accounts listed directly under this step (the not-on-Schedule-C take-out listings).
+   * They render in normal styling — they are not difference causes.
+   */
+  listings?: TieCause[];
 }
 
 interface TieCause {
@@ -159,8 +164,17 @@ function parseModel(rows: string[][]): MapModel {
       }
     } else if (section === 'Tie-out') {
       if ((cells[0] ?? '') !== '') {
-        // A non-zero difference names the accounts causing it.
-        model.tieCauses.push({ code: cells[0] ?? '', name: cells[1] ?? '', amount: cells[4] ?? '' });
+        const account = { code: cells[0] ?? '', name: cells[1] ?? '', amount: cells[4] ?? '' };
+        if ((cells[2] ?? '') === 'SCHC-NONE') {
+          // A not-on-Schedule-C listing: it belongs to the step directly above it (the
+          // take-out step) and renders in normal styling, never as a red difference cause.
+          const step = model.tieSteps[model.tieSteps.length - 1];
+          if (step) (step.listings ??= []).push(account);
+          else model.tieCauses.push(account);
+        } else {
+          // A non-zero difference names the accounts causing it.
+          model.tieCauses.push(account);
+        }
       } else if ((cells[4] ?? '') === '' && model.tieSentence === null) {
         // The first amount-less tie-out row is the plain sentence that tops the box.
         model.tieSentence = labelText;
@@ -837,10 +851,20 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
                             ? 'scm-total'
                             : undefined;
                         return (
-                          <tr key={stepIndex} className={rowClass}>
-                            <td>{step.step}</td>
-                            <td className="num">{step.amount}</td>
-                          </tr>
+                          <Fragment key={stepIndex}>
+                            <tr className={rowClass}>
+                              <td>{step.step}</td>
+                              <td className="num">{step.amount}</td>
+                            </tr>
+                            {step.listings?.map((account, listingIndex) => (
+                              <tr key={`listing-${stepIndex}-${listingIndex}`}>
+                                <td className="scm-ind">
+                                  <span className="mono">{account.code}</span> {account.name}
+                                </td>
+                                <td className="num">{account.amount}</td>
+                              </tr>
+                            ))}
+                          </Fragment>
                         );
                       })}
                       {model.tieCauses.map((cause, causeIndex) => (

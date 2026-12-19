@@ -42,6 +42,9 @@ namespace Infrastructure.Migrations
                     b.Property<bool>("IsMeals")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("Kind")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)

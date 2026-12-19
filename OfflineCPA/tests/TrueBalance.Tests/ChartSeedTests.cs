@@ -1,12 +1,22 @@
 using System.Text.RegularExpressions;
+using Application.Charts;
+using Domain.Entities;
 using Domain.Enums;
+using Infrastructure.Data;
 using Infrastructure.Services;
+using Infrastructure.TaxMaps;
+using Microsoft.EntityFrameworkCore;
 
 namespace TrueBalance.Tests;
 
 public class ChartSeedTests
 {
     private static readonly string[] Kinds = { "household", "sole-proprietor", "s-corporation" };
+
+    private static string MapsDirectory => Path.Combine(AppContext.BaseDirectory, "tax-maps");
+
+    private static OfflineCPADbContext NewDb() => new(new DbContextOptionsBuilder<OfflineCPADbContext>()
+        .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
 
     private static string SeedPath(string kind)
     {
@@ -68,5 +78,56 @@ public class ChartSeedTests
     public void Supported_kinds_are_the_three_charts()
     {
         Assert.Equal(Kinds.OrderBy(k => k), new JsonChartOfAccountsSeeder(null!, null!).SupportedKinds.OrderBy(k => k));
+    }
+
+    [Fact]
+    public async Task Seeded_balance_sheet_accounts_carry_their_kind()
+    {
+        using var db = NewDb();
+        var seeder = new JsonChartOfAccountsSeeder(db, new JsonTaxMapCatalog(MapsDirectory));
+
+        await seeder.SeedAsync("sole-proprietor", 2026);
+
+        var byCode = db.Accounts.ToDictionary(a => a.Code);
+        Assert.Equal(AccountKind.Bank, byCode["1000"].Kind);
+        Assert.Equal(AccountKind.FixedAsset, byCode["1500"].Kind);
+        Assert.Equal(AccountKind.AccumulatedDepreciation, byCode["1510"].Kind);
+        Assert.Equal(AccountKind.Payable, byCode["2000"].Kind);
+        Assert.Equal(AccountKind.CreditCard, byCode["2300"].Kind);
+        Assert.Equal(AccountKind.PayrollLiability, byCode["2210"].Kind);
+        Assert.Equal(AccountKind.PayrollLiability, byCode["2220"].Kind);
+        Assert.Equal(AccountKind.PayrollLiability, byCode["2230"].Kind);
+        Assert.Equal(AccountKind.PayrollLiability, byCode["2240"].Kind);
+        Assert.Equal(AccountKind.PayrollLiability, byCode["2250"].Kind);
+        Assert.Equal(AccountKind.OwnerDraws, byCode["3200"].Kind);
+        Assert.Equal(AccountKind.OwnerContributions, byCode["3300"].Kind);
+        // Owner Equity has no seeded kind, and income and expense accounts keep none.
+        Assert.Null(byCode["3000"].Kind);
+        Assert.Null(byCode["4000"].Kind);
+        Assert.Null(byCode["4100"].Kind);
+        Assert.Null(byCode["5800"].Kind);
+    }
+
+    [Fact]
+    public async Task An_invalid_seed_kind_is_refused_and_changes_nothing()
+    {
+        using var db = NewDb();
+        var seeder = new JsonChartOfAccountsSeeder(db, new JsonTaxMapCatalog(MapsDirectory));
+        var seed = new ChartSeedFile
+        {
+            Kind = "sole-proprietor",
+            DisplayName = "Fake chart",
+            Accounts = new List<SeedAccount>
+            {
+                new() { Code = "9999", Name = "Fake Bad Kind", Type = "Asset", Kind = "nonsense" }
+            }
+        };
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => seeder.SeedAsync(seed));
+
+        Assert.Contains("9999", error.Message);
+        Assert.Contains("nonsense", error.Message);
+        Assert.Empty(db.Accounts.ToList());
+        Assert.Empty(db.BookSettings.ToList());
     }
 }

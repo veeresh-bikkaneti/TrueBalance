@@ -79,7 +79,8 @@ const report = {
 };
 
 // Mirrors the ScheduleCMapPanel.test.tsx fixture math: 3 = 1 − 2, 5 = 3 − 4, 7 = 5 + 6,
-// 29 = 7 − 28, and the tie-out walks the books to line 29 with difference 0.00.
+// 29 = 7 − 28, and the tie-out walks the books to line 29 (unmapped add-back, then the
+// SCHC-NONE take-out) with difference 0.00.
 const scheduleCMap = {
   report: {
     name: 'schedule-c-map',
@@ -95,9 +96,20 @@ const scheduleCMap = {
       ['', '', '', 'Employer payroll taxes usually go on line 23; check with your CPA.', '', '', 'Warning'],
       ['', 'Not ready for your CPA', '', '', '', '', 'Status'],
       ['5999', 'Fake Miscellaneous', '', "See what's in Fake Miscellaneous, then pick a line", '240.00', '', 'To do'],
-      ['', '', '', 'Money you took out or put in', '2000.00', '', 'Excluded on purpose'],
-      ['', '', '', 'Money in your bank accounts - not income or expense', 'none found', '', 'Excluded on purpose'],
+      ['', '', '', 'Money in your bank accounts - not income or expense', '5000.00', '', 'Excluded on purpose'],
+      ['', '', '', 'Money customers owe you - not on Schedule C', '750.00', '', 'Excluded on purpose'],
+      ['', '', '', 'Inventory purchases - goes to cost of goods sold, preparer to handle', '4000.00', '', 'Excluded on purpose'],
+      ['', '', '', 'Equipment and other asset purchases - goes to depreciation, preparer to handle', '3000.00', '', 'Excluded on purpose'],
+      ['', '', '', 'Fixed assets sold or retired - preparer to handle', 'none found', '', 'Excluded on purpose'],
+      ['', '', '', 'Accumulated depreciation - not on Schedule C', 'none found', '', 'Excluded on purpose'],
+      ['', '', '', 'Credit card balances - not on Schedule C', '320.00', '', 'Excluded on purpose'],
+      ['', '', '', 'Bills you owe - not on Schedule C', '410.00', '', 'Excluded on purpose'],
+      ['', '', '', 'Payroll liabilities - not on Schedule C', 'none found', '', 'Excluded on purpose'],
       ['', '', '', 'Loan money received', 'none found', '', 'Excluded on purpose'],
+      ['', '', '', 'Loan principal', '500.00', '', 'Excluded on purpose'],
+      ['', '', '', 'Money you took out - not on Schedule C', '2000.00', '', 'Excluded on purpose'],
+      ['', '', '', 'Money you put in - not on Schedule C', '1000.00', '', 'Excluded on purpose'],
+      ['', '', '', 'Not sure what this is - not on Schedule C', 'none found', '', 'Excluded on purpose'],
       ['', 'Transfers between your own accounts are not income or expense.', '', '', '', '', 'Excluded on purpose'],
       ['4000', 'Fake Sales', 'SCHC-1', 'Line 1: Gross receipts or sales', '48000.00', '48000.00', 'Part I'],
       ['', 'Subtotal', 'SCHC-1', 'Line 1: Gross receipts or sales', '48000.00', '48000.00', 'Part I'],
@@ -124,13 +136,15 @@ const scheduleCMap = {
         '',
         '',
         '',
-        "Your books show $25,340.00 profit; the form shows $25,580.00 because 1 account(s) aren't on a line yet (+$240.00).",
+        "Your books show $25,440.00 profit; the form shows $25,580.00 because 1 account(s) aren't on a line yet (+$240.00).",
         '',
         '',
         'Tie-out',
       ],
-      ['', '', '', 'Books P&L net income for the same period (all income and expense accounts, recorded at 100%)', '25340.00', '', 'Tie-out'],
+      ['', '', '', 'Books P&L net income for the same period (all income and expense accounts, recorded at 100%)', '25440.00', '', 'Tie-out'],
       ['', '', '', 'Add back items not on a Schedule C line yet (unmapped accounts)', '240.00', '', 'Tie-out'],
+      ['', '', '', 'Take out items not on Schedule C (not deductible)', '100.00', '', 'Tie-out'],
+      ['4950', 'Fake Non-business income', 'SCHC-NONE', '', '100.00', '', 'Tie-out'],
       ['', '', '', 'Line 29 per this tie-out', '25580.00', '', 'Tie-out'],
       ['', '', '', 'Difference', '0.00', '', 'Tie-out'],
       [

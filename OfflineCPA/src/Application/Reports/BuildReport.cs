@@ -417,34 +417,40 @@ public sealed class BuildReport(
                 Fmt(Recorded(account)), string.Empty, "To do"));
         }
 
-        // Excluded on purpose: one summed row per balance-sheet category. A category shows
-        // "none found" only when none of its accounts moved; otherwise the absolute value of
-        // its net signed movement, even when that nets to 0.00. Bank accounts (name-matched,
-        // the same precedent as RollTarget) get their own row, so cash movement is never
-        // labeled as depreciable equipment.
+        // Excluded on purpose: one summed row per balance-sheet kind, in a fixed order. A row shows
+        // "none found" only when none of its accounts moved; otherwise the absolute value of its net
+        // signed movement, even when that nets to 0.00. The kind is set by the seeded chart; null
+        // reads as NotSure. Only Asset/Liability/Equity accounts are considered.
         var excluded = accounts.Where(a =>
                 a.Type is AccountType.Asset or AccountType.Liability or AccountType.Equity
                 && balances.TryGetValue(a.Id, out var signed) && signed != 0m)
             .ToList();
-        bool IsBankAccount(Account a) => a.Type == AccountType.Asset
-            && (a.Name.Contains("checking", StringComparison.OrdinalIgnoreCase)
-                || a.Name.Contains("savings", StringComparison.OrdinalIgnoreCase)
-                || a.Name.Contains("cash", StringComparison.OrdinalIgnoreCase)
-                || a.Name.Contains("bank", StringComparison.OrdinalIgnoreCase));
-        void ExcludedRow(string label, IEnumerable<Account> category)
+        AccountKind KindOf(Account a) => a.Kind ?? AccountKind.NotSure;
+        void ExcludedRow(string label, IEnumerable<Account> bucket)
         {
-            var moved = category.ToList();
+            var moved = bucket.ToList();
             rows.Add(Row(string.Empty, string.Empty, string.Empty, label,
                 moved.Count == 0 ? "none found" : Fmt(Math.Abs(moved.Sum(a => balances[a.Id]))),
                 string.Empty, "Excluded on purpose"));
         }
-        ExcludedRow("Money you took out or put in", excluded.Where(a => a.Type == AccountType.Equity));
-        // Credit-side growth on a liability is loan money received; debit-side is principal repaid.
-        ExcludedRow("Loan money received", excluded.Where(a => a.Type == AccountType.Liability && balances[a.Id] < 0m));
-        ExcludedRow("Loan principal", excluded.Where(a => a.Type == AccountType.Liability && balances[a.Id] > 0m));
-        ExcludedRow("Money in your bank accounts - not income or expense", excluded.Where(IsBankAccount));
+        ExcludedRow("Money in your bank accounts - not income or expense", excluded.Where(a => KindOf(a) == AccountKind.Bank));
+        ExcludedRow("Money customers owe you - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.Receivable));
+        ExcludedRow("Inventory purchases - goes to cost of goods sold, preparer to handle", excluded.Where(a => KindOf(a) == AccountKind.Inventory));
+        // Fixed assets split by movement side: a purchase is a debit, a disposal is a credit.
         ExcludedRow("Equipment and other asset purchases - goes to depreciation, preparer to handle",
-            excluded.Where(a => a.Type == AccountType.Asset && !IsBankAccount(a)));
+            excluded.Where(a => KindOf(a) == AccountKind.FixedAsset && balances[a.Id] > 0m));
+        ExcludedRow("Fixed assets sold or retired - preparer to handle",
+            excluded.Where(a => KindOf(a) == AccountKind.FixedAsset && balances[a.Id] < 0m));
+        ExcludedRow("Accumulated depreciation - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.AccumulatedDepreciation));
+        ExcludedRow("Credit card balances - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.CreditCard));
+        ExcludedRow("Bills you owe - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.Payable));
+        ExcludedRow("Payroll liabilities - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.PayrollLiability));
+        // Credit-side growth on a loan is money received; debit-side is principal repaid.
+        ExcludedRow("Loan money received", excluded.Where(a => KindOf(a) == AccountKind.Loan && balances[a.Id] < 0m));
+        ExcludedRow("Loan principal", excluded.Where(a => KindOf(a) == AccountKind.Loan && balances[a.Id] > 0m));
+        ExcludedRow("Money you took out - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.OwnerDraws));
+        ExcludedRow("Money you put in - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.OwnerContributions));
+        ExcludedRow("Not sure what this is - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.NotSure));
         rows.Add(Row(string.Empty, "Transfers between your own accounts are not income or expense.",
             string.Empty, string.Empty, string.Empty, string.Empty, "Excluded on purpose"));
 
@@ -625,7 +631,12 @@ public sealed class BuildReport(
             - active.Where(a => a.Type == AccountType.Expense).Sum(Recorded);
         var mealsAddBack = active.Where(IsMeals).Sum(a => Recorded(a) - Deductible(a));
         var unmappedAddBack = unmappedExpenses - unmappedIncome;
-        var tieOut = bookNet + mealsAddBack + unmappedAddBack;
+        // Income and expense accounts the map parks on SCHC-NONE: on the books, not on the form.
+        var noneAccounts = active.Where(a => resolved[a.Id] == "SCHC-NONE").ToList();
+        var noneIncome = noneAccounts.Where(a => a.Type == AccountType.Revenue).Sum(Recorded);
+        var noneExpenses = noneAccounts.Where(a => a.Type == AccountType.Expense).Sum(Recorded);
+        var noneAddBack = noneExpenses - noneIncome;
+        var tieOut = bookNet + mealsAddBack + unmappedAddBack + noneAddBack;
 
         // First row: one plain sentence built from the real numbers (SC1b council decision). A
         // clause drops out entirely when its amount is zero; a negative book net reads as a loss.
@@ -649,6 +660,12 @@ public sealed class BuildReport(
         TieOutRow("Books P&L net income for the same period (all income and expense accounts, recorded at 100%)", bookNet);
         TieOutRow("Add back the non-deductible share of meals (usually 50%; 80% for DOT hours-of-service workers; preparer confirms)", mealsAddBack);
         TieOutRow("Add back items not on a Schedule C line yet (unmapped accounts)", unmappedAddBack);
+        TieOutRow("Take out items not on Schedule C (not deductible)", noneAddBack);
+        foreach (var account in noneAccounts)
+        {
+            rows.Add(Row(account.Code, masker.Mask(account.Name), "SCHC-NONE", string.Empty,
+                Fmt(Recorded(account)), string.Empty, "Tie-out"));
+        }
         TieOutRow("Line 29 per this tie-out", tieOut);
         TieOutRow("Line 29 on the report above (form path)", line29);
         var difference = line29 - tieOut;
@@ -656,8 +673,9 @@ public sealed class BuildReport(
         if (difference != 0m)
         {
             // Accounts resolved to a line outside the form order are what the form path dropped.
+            // SCHC-NONE accounts are already walked explicitly by the take-out step above.
             var formOrder = order.Where(id => id != "SCHC-NONE").ToHashSet();
-            foreach (var account in active.Where(a => resolved[a.Id] is { } id && !formOrder.Contains(id)))
+            foreach (var account in active.Where(a => resolved[a.Id] is { } id && id != "SCHC-NONE" && !formOrder.Contains(id)))
             {
                 rows.Add(Row(account.Code, masker.Mask(account.Name), resolved[account.Id]!, string.Empty,
                     Fmt(Recorded(account)), string.Empty, "Tie-out"));

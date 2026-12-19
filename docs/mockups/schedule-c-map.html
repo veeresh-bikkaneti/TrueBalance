@@ -128,7 +128,7 @@ button{font:inherit;color:inherit}
 </style>
 <div class="page">
   <div class="review-bar">
-    <span><b>Mockup rev 4</b> — reflects the council fixes the owner approved on Dec 18 (exact form labels with lines 3/5/6, the draft/ready headline, the payroll warning row, preparer notes under active lines, the tie-out sentence, the plain to-do and excluded lists, the basis label and the records footer). Every name, date and figure here is made-up example data (one bakery-style business). The screen code on this branch builds to this page.</span>
+    <span><b>Mockup rev 5</b> — reflects the council fixes the owner approved on Dec 18 and his PR 161 review notes (kind-based excluded list, separate draws and contributions rows, the not-on-Schedule-C tie-out step). Every name, date and figure here is made-up example data (one bakery-style business). The screen code on this branch builds to this page.</span>
     <span class="note">BG-136: Schedule C map screen · backend extended on this branch · screen code starts after the OK</span>
   </div>
 
@@ -179,7 +179,7 @@ button{font:inherit;color:inherit}
         <div class="stat">
           <div><b class="mono">$9,240.00</b><span>Line 29 · tentative profit</span></div>
           <div><b class="mono">$240.00</b><span>Not on a tax line yet (1 account)</span></div>
-          <div><b class="mono">$5,500.00</b><span>Left out on purpose (3 items)</span></div>
+          <div><b class="mono">$18,680.00</b><span>Left out on purpose (9 items)</span></div>
         </div>
 
         <div class="panel">
@@ -216,11 +216,20 @@ button{font:inherit;color:inherit}
               <table style="min-width:0">
                 <thead><tr><th scope="col">What</th><th scope="col" class="num">Amount</th></tr></thead>
                 <tbody>
-                  <tr><td>Money you took out or put in (owner draws and contributions)</td><td class="num">2,000.00</td></tr>
-                  <tr><td>Money in your bank accounts - not income or expense</td><td class="note">none found</td></tr>
+                  <tr><td>Money in your bank accounts - not income or expense</td><td class="num">6,400.00</td></tr>
+                  <tr><td>Money customers owe you - not on Schedule C</td><td class="num">850.00</td></tr>
+                  <tr><td>Inventory purchases - goes to cost of goods sold, preparer to handle</td><td class="num">4,200.00</td></tr>
+                  <tr><td>Equipment and other asset purchases - goes to depreciation, preparer to handle</td><td class="num">3,000.00</td></tr>
+                  <tr><td>Fixed assets sold or retired - preparer to handle</td><td class="note">none found</td></tr>
+                  <tr><td>Accumulated depreciation - not on Schedule C</td><td class="note">none found</td></tr>
+                  <tr><td>Credit card balances - not on Schedule C</td><td class="num">320.00</td></tr>
+                  <tr><td>Bills you owe - not on Schedule C</td><td class="num">410.00</td></tr>
+                  <tr><td>Payroll liabilities - not on Schedule C</td><td class="note">none found</td></tr>
                   <tr><td>Loan money received</td><td class="note">none found</td></tr>
                   <tr><td>Loan principal</td><td class="num">500.00</td></tr>
-                  <tr><td>Equipment and other asset purchases - goes to depreciation, preparer to handle</td><td class="num">3,000.00</td></tr>
+                  <tr><td>Money you took out - not on Schedule C</td><td class="num">2,000.00</td></tr>
+                  <tr><td>Money you put in - not on Schedule C</td><td class="num">1,000.00</td></tr>
+                  <tr><td>Not sure what this is - not on Schedule C</td><td class="note">none found</td></tr>
                 </tbody>
               </table>
             </div>
@@ -344,14 +353,16 @@ button{font:inherit;color:inherit}
         <div class="panel">
           <header><h3>Tie-out — the books prove line 29</h3><span class="pill ok">Difference $0.00</span></header>
           <div class="pb">
-            <p class="tiesentence">Your books show $8,500.00 profit; the form shows $9,240.00 because half of meals don't count (+$500.00) and 1 account(s) aren't on a line yet (+$240.00).</p>
+            <p class="tiesentence">Your books show $8,600.00 profit; the form shows $9,240.00 because half of meals don't count (+$500.00) and 1 account(s) aren't on a line yet (+$240.00).</p>
             <div class="grid" style="border:0">
               <table style="min-width:0">
                 <thead><tr><th scope="col">Step</th><th scope="col" class="num">Amount</th></tr></thead>
                 <tbody>
-                  <tr><td>Books P&amp;L net income, same period and basis (all income and expense accounts, recorded at 100%)</td><td class="num">8,500.00</td></tr>
-                  <tr><td>Add back meals recorded but not deductible (usually 50%; 80% for DOT hours-of-service workers; preparer confirms)</td><td class="num">500.00</td></tr>
+                  <tr><td>Books P&amp;L net income, same period and basis (all income and expense accounts, recorded at 100%)</td><td class="num">8,600.00</td></tr>
+                  <tr><td>Add back the non-deductible share of meals (usually 50%; 80% for DOT hours-of-service workers; preparer confirms)</td><td class="num">500.00</td></tr>
                   <tr><td>Add back items not on a Schedule C line yet (unmapped accounts)</td><td class="num">240.00</td></tr>
+                  <tr><td>Take out items not on Schedule C (not deductible)</td><td class="num">100.00</td></tr>
+                  <tr><td class="ind"><span class="mono">4950</span> Non-business income</td><td class="num">100.00</td></tr>
                   <tr class="total"><td>Line 29 per this tie-out</td><td class="num">9,240.00</td></tr>
                   <tr><td>Line 29 on the report above (form path)</td><td class="num">9,240.00</td></tr>
                   <tr class="total"><td>Difference</td><td class="num">0.00</td></tr>
