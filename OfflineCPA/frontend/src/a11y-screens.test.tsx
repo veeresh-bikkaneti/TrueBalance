@@ -7,6 +7,7 @@ import { SortScreen } from './features/imports/SortScreen';
 import { LedgerScreen } from './features/ledger/LedgerScreen';
 import { PapersScreen } from './features/papers/PapersScreen';
 import { ReportsScreen } from './features/reports/ReportsScreen';
+import { ScheduleCMapPanel } from './features/reports/ScheduleCMapPanel';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import type { Route } from './shared/route';
 import { brokenRules } from './test-a11y';
@@ -77,6 +78,36 @@ const report = {
   warnings: [],
 };
 
+const scheduleCMap = {
+  report: {
+    name: 'schedule-c-map',
+    title: 'Schedule C mapping by account',
+    periodLabel: 'Tax year 2026 (recordkeeping support only; not tax or legal advice)',
+    columns: ['Account', 'Account name', 'Tax line', 'Line label', 'Recorded', 'Deductible', 'Section'],
+    rows: [
+      ['', 'Business name', '', 'Fake Bakery LLC', '', '', 'Header'],
+      ['', 'Tax year', '', '2026', '', '', 'Header'],
+      ['', 'Basis', '', 'Cash', '', '', 'Header'],
+      ['', 'Lock status', '', 'Numbers can still change until you lock the year', '', '', 'Header'],
+      ['', 'Not ready for your CPA', '', '', '', '', 'Status'],
+      ['5999', 'Fake Miscellaneous', '', 'Not on a tax line - assign a line', '240.00', '', 'To do'],
+      ['3000', 'Fake Owner equity', '', 'Owner draws and contributions - not on Schedule C', '2000.00', '', 'Excluded on purpose'],
+      ['', 'Transfers between your own accounts are not income or expense.', '', '', '', '', 'Excluded on purpose'],
+      ['4000', 'Fake Sales', 'SCHC-1', 'Line 1: Gross receipts or sales', '48000.00', '48000.00', 'Part I'],
+      ['', 'Subtotal', 'SCHC-1', 'Line 1: Gross receipts or sales', '48000.00', '48000.00', 'Part I'],
+      ['', '', 'SCHC-7', 'Line 7: Gross income (line 1 minus line 2 minus line 4)', '48000.00', '48000.00', 'Part I'],
+      ['5800', 'Fake Flour and baking supplies', 'SCHC-22', 'Line 22: Supplies', '1500.00', '1500.00', 'Part II'],
+      ['', 'Subtotal', 'SCHC-22', 'Line 22: Supplies', '1500.00', '1500.00', 'Part II'],
+      ['', '', 'SCHC-29', 'Line 29: Tentative profit or (loss) (line 7 minus line 28)', '46500.00', '46500.00', 'Part II'],
+      ['6200', 'Fake Bank charges', 'SCHC-27B', 'Line 27b: Other expenses', '120.00', '120.00', 'Part V'],
+      ['', 'Part V total - feeds line 27b', 'SCHC-27B', '', '120.00', '120.00', 'Part V'],
+      ['', '', '', 'Books P&L net income for the same period (all income and expense accounts, recorded at 100%)', '46140.00', '', 'Tie-out'],
+      ['', '', '', 'Difference', '0.00', '', 'Tie-out'],
+    ],
+  },
+  warnings: [],
+};
+
 const expenses = [
   {
     id: 'e1', date: '2026-01-04', paidTo: 'Office supplies store', amount: 45.2, purpose: 'Printer paper',
@@ -122,6 +153,7 @@ function answer(url: string): Response | null {
   if (url === '/api/ledger/opening-balances') return json({ lines: [] });
   if (url === '/api/vendors') return json({ vendors: [] });
   if (url.includes('/register')) return json(register);
+  if (url.includes('/api/reports/schedule-c-map')) return json(scheduleCMap);
   if (url.includes('format=json')) return json(report);
   if (url === '/api/papers') return json(papers);
   if (url.startsWith('/api/network/attempts')) return json(attempts);
@@ -155,6 +187,13 @@ describe('main screens pass the axe rules', () => {
     install();
     const { container } = render(<ReportsScreen />);
     await screen.findByText(/Income/);
+    expect(await brokenRules(container)).toEqual([]);
+  });
+
+  it('Schedule C map panel', async () => {
+    install();
+    const { container } = render(<ScheduleCMapPanel query="year=2026" rangeReady={true} onError={() => {}} />);
+    await screen.findByText('Fake Bakery LLC');
     expect(await brokenRules(container)).toEqual([]);
   });
 
