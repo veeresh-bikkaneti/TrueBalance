@@ -1,7 +1,7 @@
 ---
 checked:
   docs/adr/0010-pii-masking-before-import.md: 99d7139b39965aef01e0ff0e94963e7b5e5db733
-  OfflineCPA/src/Domain/Pii/PiiPolicy.cs: b86194ed3255139fe53b42cbc7cd7ada6557f149
+  OfflineCPA/src/Domain/Pii/PiiPolicy.cs: 7f080feb32849c8de4e07ddcda392b75e746cacf
   OfflineCPA/src/Application/Interfaces/IPiiMasker.cs: cac5e10811120e7f056f265fd5a71028b64d6f20
   OfflineCPA/src/Infrastructure/Pii/PiiMasker.cs: ceb5a27e21a6f8fa0920a4f5939bb03d2f0ad477
   OfflineCPA/src/Infrastructure/Pii/LocalFingerprintKeyStore.cs: fecfcde2d6b5e8c2c89339ed70b771fa98a90c3c
@@ -10,17 +10,17 @@ checked:
   OfflineCPA/src/Infrastructure/Pii/Detectors/SsnDetector.cs: 8173fe31c27dce7c81a307a66efb9d6b4dfa54b1
   OfflineCPA/src/Infrastructure/Pii/Detectors/EinItinDetector.cs: 010b52872b3fc4f2cc8064cb204f33b6d390bf07
   OfflineCPA/src/Infrastructure/Pii/Detectors/AbaRoutingNumberDetector.cs: 9c7f47fe4ea374f862ae466ca2c7b4a57742c962
-  OfflineCPA/src/Infrastructure/Pii/Detectors/BankAccountNumberDetector.cs: dd2e304407ee28dc3aa71c0fb9b46605902d8404
+  OfflineCPA/src/Infrastructure/Pii/Detectors/BankAccountNumberDetector.cs: 11320bc9d91f88d638c89fe66db3aa295087602c
   OfflineCPA/src/Infrastructure/Pii/Detectors/DateOfBirthDetector.cs: 9f286594f11e24b0448283cbf7f77586159489fe
   OfflineCPA/src/Infrastructure/Pii/Detectors/StreetAddressDetector.cs: bc456b3984b2a78a42eadf5adc5b730077bfce6c
   OfflineCPA/src/Infrastructure/Pii/Detectors/PhoneNumberDetector.cs: 42ff20a98eb4c2abda9baeca9d6cedde5b3fbb02
   OfflineCPA/src/Infrastructure/Pii/Detectors/EmailDetector.cs: 0d40ef03c2d9715aa534baf01fcb72cfe17a55f8
-  OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 232f2f6fae84496f2bbadfd75ca35309b5397b02
-  OfflineCPA/src/Application/Ledger/ReverseEntry.cs: 1953d828955b13dae0a285de27168cbbfae89ad4
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 72fca227edde5bcd1df5c1b06cb55f208aba340e
+  OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 11ea4fe9e99ef9979a7ba929782c120691da370a
+  OfflineCPA/src/Application/Ledger/ReverseEntry.cs: d144ea41fb106ee69dcfe1796cd3bbdaa8474643
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: e577bf4f0d15a63844551d2603435f9c1fa01852
   OfflineCPA/src/Backend/Extensions/PiiRedactionLoggerProvider.cs: 50ff20605e62fc05011c5f6a16392eeb23aeb600
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 136e1292d7f0a128e12a624b2a6bf1ee9b27f165
-  OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 8eebefad33f134ade84e8f918dda3c647dbe3be3
+  OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 1a0363005fd7d633d8386337df21739131ee4e79
   OfflineCPA/tests/TrueBalance.Tests/Pii/Fixtures/FakePii.cs: 862083bc55b6f480ea7f19694bc08750f2eaacf4
   OfflineCPA/tests/TrueBalance.Tests/Pii/PiiNoLeakTests.cs: e939b4f7c9ca4a96cd3f24164abd9197f26eef63
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
@@ -31,7 +31,7 @@ ADR 0010 (accepted) requires masking before any database or log write on the imp
 
 ## Layers
 
-The domain owns the policy: `PiiPolicy` takes a local HMAC key plus the detectors and replaces each detected value with a token holding the last four digits and a fingerprint prefix (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L63-L120). Overlapping matches resolve by type priority first, then position: email, routing (check digit), card, SSN, EIN/ITIN, date of birth and address, phone, then bank account (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L20-L37). The fingerprint is HMAC-SHA256 over the digits only, so separator variants of one number share a digest (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L183-L183).
+The domain owns the policy: `PiiPolicy` takes a local HMAC key plus the detectors and replaces each detected value with a token holding the last four digits and a fingerprint prefix (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L63-L120). Overlapping matches resolve by type priority first, then position: email, routing (check digit), card, SSN, EIN/ITIN, date of birth and address, phone, then bank account (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L20-L37). The fingerprint is HMAC-SHA256 over the digits only, so separator variants of one number share a digest (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L183-L183). BG-151 added two rules: a labeled run of 3–19 digits directly after `acct`, `account`, `card`, `checking` or `savings` (with an optional `#`, `no.`, `number` or `ending in`) is claimed as an account number even when short — a last-four suffix like `acct 4412` is masked whole, while a decimal amount, a date shape or a value already inside a mask token (` fp:` follows) is not (repo: OfflineCPA/src/Infrastructure/Pii/Detectors/BankAccountNumberDetector.cs#L46-L77); and a detected value of four digits or fewer keeps no readable digits, because its "last four" would be the whole value, so its token carries only the fingerprint (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L213-L236).
 
 The port is narrow: callers pass text through `IPiiMasker.Mask`, or `MaskDetailed` when they store structured matching keys (prompt 05), and hold no detection logic (repo: OfflineCPA/src/Application/Interfaces/IPiiMasker.cs#L6-L16). The adapter takes the key from `Pii:FingerprintKey` (base64) when set, otherwise generates 32 bytes once and persists them to `Pii:FingerprintKeyPath` (default `data/pii-fingerprint.key`, anchored to the app content root by a post-configure step and git-ignored via `**/pii-fingerprint.key`), so fingerprints survive restarts (repo: OfflineCPA/src/Infrastructure/Pii/PiiMasker.cs#L15-L50) (repo: OfflineCPA/src/Infrastructure/Pii/LocalFingerprintKeyStore.cs#L14-L89).
 

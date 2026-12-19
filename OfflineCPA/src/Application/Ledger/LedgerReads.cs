@@ -10,11 +10,40 @@ namespace Application.Ledger;
 public static class LedgerReads
 {
     /// <summary>Audit rows, newest first. Details are unmasked; the caller masks them.
-    /// The entry and period ids stay on the row so the event-log report can name them.</summary>
+    /// The entry and period ids stay on the row so the event-log report can name them.
+    /// BG-161: the details carry the entry reference and period name when the row has them,
+    /// so lock/post/reverse rows name the month and journal entry instead of a bare verb.</summary>
     public static async Task<IReadOnlyList<AuditLogRow>> AuditRowsAsync(this ILedgerStore store, int take, CancellationToken ct = default)
-        => (await store.GetAuditRecordsAsync(Enum.GetValues<LedgerAction>(), take, ct))
-            .Select(r => new AuditLogRow(r.OccurredAtUtc, r.Action.ToString(), r.Details, r.JournalEntryId, r.PeriodId))
-            .ToArray();
+    {
+        var records = await store.GetAuditRecordsAsync(Enum.GetValues<LedgerAction>(), take, ct);
+        var periodNames = (await store.ListPeriodsAsync(ct)).ToDictionary(p => p.Id, p => p.Name);
+        var entryRefs = new Dictionary<Guid, string?>();
+        var rows = new List<AuditLogRow>();
+        foreach (var r in records)
+        {
+            string? entryRef = null;
+            if (r.JournalEntryId is { } entryId)
+            {
+                if (!entryRefs.TryGetValue(entryId, out var reference))
+                {
+                    reference = (await store.FindEntryAsync(entryId, ct))?.Reference;
+                    entryRefs[entryId] = reference;
+                }
+                entryRef = reference;
+            }
+            var periodName = r.PeriodId is { } periodId && periodNames.TryGetValue(periodId, out var name)
+                ? name
+                : null;
+            var detailParts = new List<string> { r.Details };
+            if (!string.IsNullOrWhiteSpace(entryRef)) detailParts.Add(entryRef);
+            if (!string.IsNullOrWhiteSpace(periodName)) detailParts.Add(periodName);
+            var enriched = detailParts.Count > 1
+                ? $"{r.Details} ({string.Join(", ", detailParts.Skip(1))})"
+                : r.Details;
+            rows.Add(new AuditLogRow(r.OccurredAtUtc, r.Action.ToString(), enriched, r.JournalEntryId, r.PeriodId));
+        }
+        return rows;
+    }
 
     /// <summary>One event-log row for the report, newest first. The entry's own date is resolved here
     /// for rows that carry an entry, and the period name for rows that carry a period, so the report

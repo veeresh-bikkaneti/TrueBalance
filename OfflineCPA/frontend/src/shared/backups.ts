@@ -1,4 +1,5 @@
-import { api, apiFile } from './api';
+import { api, apiFile, ApiError } from './api';
+import { saveBlob } from './downloads';
 
 /* ---- Backups (Settings > Backups, and the Home reminder) ---- */
 
@@ -139,23 +140,14 @@ export const openRestoreFile = (path: string, secret: string, recovery: boolean)
 export const confirmRestore = (id: string, confirmation: string, unlockConfirmation: string | null, reason: string | null) =>
   api<ConfirmRestoreResult>(`/backups/restore/${id}/confirm`, { method: 'POST', body: { confirmation, unlockConfirmation, reason } });
 
-function saveBlob(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = fileName;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
-}
-
 /** The calendar reminder file, saved locally through the same guarded call as every other API request. */
 export async function downloadReminderIcs(): Promise<void> {
-  saveBlob(await apiFile('/backups/reminder.ics'), 'TrueBalance-backup-reminder.ics');
+  const result = await saveBlob(await apiFile('/backups/reminder.ics'), 'TrueBalance-backup-reminder.ics');
+  if (!result.ok && !result.cancelled) throw new ApiError(result.message, 500);
 }
 
 /** The CSV of entries a restore would remove, for re-entering them later. */
 export async function downloadRemovedEntries(restoreId: string): Promise<void> {
-  saveBlob(await apiFile(`/backups/restore/${restoreId}/removed-entries.csv`), 'removed-entries.csv');
+  const result = await saveBlob(await apiFile(`/backups/restore/${restoreId}/removed-entries.csv`), 'removed-entries.csv');
+  if (!result.ok && !result.cancelled) throw new ApiError(result.message, 500);
 }

@@ -52,6 +52,7 @@
   --f1:#6f97ff; --f2:#3fcf9f; --f3:#f0b04a; --f4:#ff7d6e; --f5:#4fc6e6; --f6:#9aa9c2; --f7:#d9a54a;
 }
 
+*,*::before,*::after{box-sizing:border-box}
 body{
   margin:0; background-color:var(--bg); color:var(--ink);
   font-family:var(--font-ui); font-size:15px; line-height:1.55;
@@ -71,7 +72,7 @@ a{color:var(--accent)}
 .mono,.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 
 /* ---- app shell: title bar, left menu, work canvas, action bar ---- */
-.app{max-width:1180px;margin:0 auto;padding:0 18px 48px;display:grid;grid-template-columns:212px minmax(0,1fr);gap:22px;align-items:start}
+.app{max-width:1180px;margin:0 auto;padding:0 16px 24px;display:grid;grid-template-columns:212px minmax(0,1fr);gap:16px;align-items:start}
 .titlebar{grid-column:1/-1;position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;
   padding:10px 2px;border-bottom:1px solid var(--line);background:color-mix(in srgb, var(--bg) 84%, transparent);backdrop-filter:blur(10px)}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
@@ -102,11 +103,12 @@ a{color:var(--accent)}
 .steps a[aria-current="step"]{background:var(--accentSoft);border-color:var(--accent);color:var(--accent);font-weight:600}
 .page-head{display:grid;gap:4px}
 .page-lede{margin:0;color:var(--muted);max-width:44rem}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel);padding:24px;display:grid;gap:16px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel);padding:18px;display:grid;gap:14px;min-width:0}
+.panel main{min-width:0;max-width:100%}
 .panel-foot{display:flex;flex-wrap:wrap;gap:14px;font-family:var(--font-mono);font-size:.74rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
-.actionbar{position:sticky;bottom:12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
+.actionbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
   padding:10px 14px;background:var(--surface);border:1px solid var(--lineStrong);border-radius:var(--r-panel);
-  box-shadow:0 8px 24px color-mix(in srgb, var(--ink) 8%, transparent)}
+  box-shadow:0 4px 12px color-mix(in srgb, var(--ink) 6%, transparent)}
 .action-right{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .kbd-hints{color:var(--muted);font-size:.74rem}
 

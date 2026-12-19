@@ -49,8 +49,8 @@ public sealed class PayrollRecord
         ArgumentNullException.ThrowIfNull(withholdings);
         if (periodEnd < periodStart)
             throw new LedgerRuleException("A pay period cannot end before it starts.");
-        Money.Validated(gross, nameof(gross));
-        Money.Validated(net, nameof(net));
+        Money.Validated(gross);
+        Money.Validated(net);
         if (gross <= 0m)
             throw new LedgerRuleException("Gross pay must be more than zero.");
         if (net <= 0m)
@@ -114,7 +114,7 @@ public sealed class PayrollWithholdingLine
     {
         if (accountId == Guid.Empty)
             throw new LedgerRuleException("A withholding line needs an account.");
-        Money.Validated(amount, nameof(amount));
+        Money.Validated(amount);
         var label = (maskedLabel ?? string.Empty).Trim();
         return new PayrollWithholdingLine
         {

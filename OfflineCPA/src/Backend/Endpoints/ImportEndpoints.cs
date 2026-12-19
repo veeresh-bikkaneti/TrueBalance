@@ -107,26 +107,5 @@ public static class ImportEndpoints
     }
 
     private static async Task<IResult> RunAsync<T>(IPiiMasker masker, Func<Task<T>> action)
-    {
-        try
-        {
-            return Results.Ok(await action());
-        }
-        catch (LedgerRuleException ex)
-        {
-            return Results.BadRequest(new { error = masker.Mask(ex.Message) });
-        }
-        catch (VendorPaymentConflictException ex)
-        {
-            return Results.Conflict(new { error = ex.Message });
-        }
-        catch (VendorNotFoundException ex)
-        {
-            return Results.NotFound(new { error = ex.Message });
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return Results.Conflict(new { error = "Someone else changed this item first. Reload and try again." });
-        }
-    }
+        => await ApiErrors.RunAsync(masker, action);
 }

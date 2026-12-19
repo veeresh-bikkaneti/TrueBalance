@@ -64,6 +64,25 @@ public class PiiDetectorTests
     }
 
     [Fact]
+    public void Detects_labeled_account_numbers_including_short_suffixes()
+    {
+        // BG-151: a label word names the value, so even a last-four suffix is an account number.
+        var detector = new BankAccountNumberDetector();
+        Assert.Equal("4412", detector.Find("Payroll acct 4412 cleared").Single().RawValue);
+        Assert.Equal("123456", detector.Find("Account #123456 on file").Single().RawValue);
+        Assert.Equal("8821", detector.Find("card ending in 8821 charged").Single().RawValue);
+        Assert.Equal("1234 5678", detector.Find("checking 1234 5678 on file").Single().RawValue);
+
+        // A decimal amount after a label is money, not an account number.
+        Assert.Empty(detector.Find("acct 1234.56 due"));
+        // A date after a label is a date.
+        Assert.Empty(detector.Find("account 2026-12-31 closed"));
+        // An already-masked token is not claimed again (no nested tokens on a second pass).
+        Assert.DoesNotContain(detector.Find("Payroll acct [ACCT ****4412 fp:ab1234567890cdef] cleared"),
+            m => m.RawValue == "4412");
+    }
+
+    [Fact]
     public void Detects_bank_account_digit_runs()
     {
         var detector = new BankAccountNumberDetector();

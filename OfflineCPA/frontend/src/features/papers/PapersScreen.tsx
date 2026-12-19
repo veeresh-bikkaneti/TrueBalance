@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '../../shared/api';
+import { filterBankOrCardAccounts, type AccountOption } from '../../shared/accounts';
 import {
   STAGES,
   STAGE_LABELS,
@@ -64,11 +65,8 @@ function tagClass(format: string): string {
   }
 }
 
-interface Account {
-  accountId: string;
-  code: string;
-  name: string;
-}
+// BG-151: preview text is masked once, in the backend (the same IPiiMasker rule the rest of
+// the app uses, applied when the paper is ingested). No second regex here.
 
 export function PapersScreen() {
   const [step, setStep] = useState<Step>('inbox');
@@ -81,7 +79,7 @@ export function PapersScreen() {
   const [options, setOptions] = useState({ dateStyle: 'Auto', amountLayout: 'Signed' });
   const [templateName, setTemplateName] = useState('');
   const [review, setReview] = useState<Review | null>(null);
-  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [accounts, setAccounts] = useState<AccountOption[]>([]);
   const [accountId, setAccountId] = useState('');
   const [activeField, setActiveField] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -103,9 +101,52 @@ export function PapersScreen() {
     void refresh();
   }, [refresh]);
 
+  const backToInbox = useCallback(() => {
+    setStep('inbox');
+    setSelected(null);
+    setPreview(null);
+    setReview(null);
+    setError('');
+    setPurposeFixes({});
+    setLeftOut({});
+  }, []);
+
+  useEffect(() => {
+    if (step === 'inbox') return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      event.preventDefault();
+      backToInbox();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [step, backToInbox]);
+
+  const loadAccounts = async () => {
+    try {
+      const all = await api<AccountOption[]>('/ledger/accounts');
+      setAccounts(filterBankOrCardAccounts(all));
+    } catch {
+      setAccounts([]);
+      setError('Could not load your accounts, so the bank list is empty. Pick it again to retry.');
+    }
+  };
+
   const openPaper = async (row: PaperRow) => {
+    if (
+      row.status === "Can't read" &&
+      row.identify !== 'needsYou' &&
+      row.layout !== 'needsYou' &&
+      row.ready !== 'needsYou' &&
+      row.ready !== 'done'
+    ) {
+      setError(row.errorMessage || 'This paper could not be read.');
+      return;
+    }
     setSelected(row.id);
     setDone('');
+    setError('');
     try {
       const p = await previewPaper(row.id);
       setPreview(p);
@@ -116,7 +157,7 @@ export function PapersScreen() {
       }
       if (row.identify === 'needsYou') setStep('kind');
       else if (row.layout === 'needsYou') setStep('layout');
-      else if (row.ready === 'needsYou') {
+      else if (row.ready === 'needsYou' || row.ready === 'done' || row.status === 'Ready') {
         setReview(await reviewPaper(row.id));
         setStep('review');
         void loadAccounts();
@@ -142,6 +183,7 @@ export function PapersScreen() {
       if (result.layoutStage === 'done') {
         setReview(await reviewPaper(selected));
         setStep('review');
+        void loadAccounts();
       } else {
         setStep('layout');
       }
@@ -165,17 +207,9 @@ export function PapersScreen() {
       });
       setReview(await reviewPaper(selected));
       setStep('review');
+      void loadAccounts();
     } catch (err) {
       setError(errorText(err));
-    }
-  };
-
-  const loadAccounts = async () => {
-    try {
-      setAccounts(await api<Account[]>('/ledger/balances'));
-    } catch {
-      setAccounts([]);
-      setError('Could not load your accounts, so the bank list is empty. Pick it again to retry.');
     }
   };
 
@@ -295,6 +329,12 @@ export function PapersScreen() {
                     type="button"
                     className={p.status === 'Needs you' ? 'paper-row needsyou' : 'paper-row'}
                     onClick={() => void openPaper(p)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        void openPaper(p);
+                      }
+                    }}
                   >
                     <span className={tagClass(p.format)}>{p.format.toUpperCase()}</span>
                     <span className="mono pname">{p.fileName}</span>
@@ -328,6 +368,14 @@ export function PapersScreen() {
               <p className="muted">Originals stay in your encrypted books folder. Nothing leaves this PC.</p>
             </aside>
           </div>
+        </div>
+      )}
+
+      {step !== 'inbox' && (
+        <div className="paper-detail-bar">
+          <button type="button" className="btn btn-quiet" onClick={backToInbox}>
+            Back to inbox
+          </button>
         </div>
       )}
 
@@ -609,7 +657,7 @@ export function PapersScreen() {
                               )}
                             </span>
                           ) : (
-                            (r.values[c] ?? '')
+                            r.values[c] ?? ''
                           )}
                         </td>
                       ))}

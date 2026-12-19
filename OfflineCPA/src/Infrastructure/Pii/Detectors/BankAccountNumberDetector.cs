@@ -39,7 +39,40 @@ public sealed partial class BankAccountNumberDetector : IPiiDetector
 
     public PiiType Type => PiiType.BankAccountNumber;
 
-    public IEnumerable<PiiMatch> Find(string text) => FindSpaced(text).Concat(FindPunctuated(text));
+    // One claim per span: a labeled run the unlabeled rules already found is not offered twice.
+    public IEnumerable<PiiMatch> Find(string text) =>
+        FindSpaced(text).Concat(FindPunctuated(text)).Concat(FindLabeled(text))
+            .GroupBy(m => (m.Start, m.Length)).Select(g => g.First());
+
+    // Labeled account numbers (BG-151): a label word directly before the digits names the
+    // value, so even a short run — a last-four suffix like "acct 4412" — is an account
+    // number and is masked whole. Without this rule the paper preview returned such
+    // suffixes raw and only the browser hid them. Only the digits are claimed, so the
+    // label stays readable. Known false positives (a prose "account 1234" that is really
+    // a code) are documented in docs/privacy/masking-coverage.md.
+    [GeneratedRegex(@"\b(?:acct|account|card|checking|savings)\b\s*(?:#|no\.?|number|ending\s+in)?\s*[:#-]?\s*[x*•]*[\s-]*((?:\d[ -]?){2,18}\d)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex LabeledAccount();
+
+    private IEnumerable<PiiMatch> FindLabeled(string text)
+    {
+        foreach (Match match in LabeledAccount().Matches(text))
+        {
+            var group = match.Groups[1];
+            var candidate = group.Value;
+            var start = group.Index;
+            var afterIndex = start + candidate.Length;
+            // Already inside a mask token ("[ACCT ****4412 fp:...]"): a second pass must
+            // not nest tokens or re-mask the fingerprint.
+            if (afterIndex < text.Length && text[afterIndex..].StartsWith(" fp:", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            if (IsPlausibleAccountNumber(text, candidate, start))
+            {
+                yield return new PiiMatch(Type, candidate, start, candidate.Length);
+            }
+        }
+    }
 
     private IEnumerable<PiiMatch> FindSpaced(string text)
     {

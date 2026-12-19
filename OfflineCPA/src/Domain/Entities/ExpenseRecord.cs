@@ -54,12 +54,14 @@ public class ExpenseRecord
         PaidWith paidWith, bool receiptKept, Guid? sourcePaperId, DateTime nowUtc)
     {
         if (string.IsNullOrWhiteSpace(maskedPaidTo))
-            throw new ArgumentException("An expense needs who was paid.", nameof(maskedPaidTo));
+            throw new ArgumentException("An expense needs who was paid.");
+        if (amount <= 0m)
+            throw new Domain.Ledger.LedgerRuleException("An expense amount must be greater than zero.");
         var expense = new ExpenseRecord
         {
             Date = date,
             PaidTo = Clip(maskedPaidTo),
-            Amount = Domain.Ledger.Money.Validated(amount, nameof(amount)),
+            Amount = Domain.Ledger.Money.Validated(amount),
             Purpose = Clip(maskedPurpose),
             PaidWith = paidWith,
             ReceiptKept = receiptKept,

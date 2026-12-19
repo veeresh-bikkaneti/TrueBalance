@@ -71,9 +71,9 @@ public sealed class BookEndpoints : IEndpointModule
 
                 return Results.Ok(new { kind = request.Kind.Trim().ToLowerInvariant(), accountsAdded = added });
             }
-            catch (ArgumentException ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                return Results.BadRequest(new { error = masker.Mask(ex.Message) });
+                return ApiErrors.Map(masker, ex);
             }
         })
         .WithName("SetupBooks")

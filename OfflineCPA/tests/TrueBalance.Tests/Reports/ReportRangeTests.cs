@@ -8,6 +8,7 @@ using Backend.Endpoints;
 using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Data;
+using Infrastructure.Papers.Templates;
 using Infrastructure.Reporting;
 using Infrastructure.Vendors;
 using Microsoft.AspNetCore.Builder;
@@ -171,7 +172,7 @@ public class ReportRangeTests
             await payments.SaveAsync();
 
             await new EfMileageLogStore(db).AddAsync(MileageLogEntry.Record(
-                new DateOnly(2026, 1, 8), "Fake errand", 4.0m, 0m, 4.0m, "Fake Place", "Fake Home", "Fake Car", null, false));
+                new DateOnly(2026, 1, 8), "Fake errand", 4.0m, 0m, 0m, "Fake Place", "Fake Home", "Fake Car", null, false));
             await new EfMileageLogStore(db).AddAsync(MileageLogEntry.Record(
                 new DateOnly(2026, 3, 12), "Fake errand", 11.5m, 4.0m, 15.5m, "Fake Place", "Fake Home", "Fake Car", null, false));
             await new EfExpenseStore(db).AddAsync(ExpenseRecord.Stage(
@@ -189,7 +190,7 @@ public class ReportRangeTests
 
             var maps = new RangeTaxMaps();
             var build = new BuildReport(ledger, new EfImportStore(db), new EfBookSettingsStore(db), maps, new MaskingPiiMasker(),
-                new EfMileageLogStore(db), new EfExpenseStore(db), new Get1099Summary(vendors, ledger, payments, maps));
+                new EfMileageLogStore(db), new EfExpenseStore(db), new Get1099Summary(vendors, ledger, payments, maps), new EfPaperStore(db));
 
             var firstYear = (await build.HandleAsync(new ReportQuery(ReportKind.BalanceSheet, 2025))).Report;
             var secondYear = (await build.HandleAsync(new ReportQuery(ReportKind.BalanceSheet, 2026))).Report;
@@ -348,7 +349,7 @@ public class ReportRangeTests
         var maps = new RangeTaxMaps();
         return new BuildReport(ledger, new EfImportStore(db), new EfBookSettingsStore(db), maps, new MaskingPiiMasker(),
             new EfMileageLogStore(db), new EfExpenseStore(db),
-            new Get1099Summary(new EfVendorStore(db), ledger, new EfVendorPaymentStore(db), maps));
+            new Get1099Summary(new EfVendorStore(db), ledger, new EfVendorPaymentStore(db), maps), new EfPaperStore(db));
     }
 
     private static Account Account(string code, string name, AccountType type, string? taxLineId = null) =>
@@ -393,6 +394,7 @@ public class ReportRangeTests
         builder.Services.AddSingleton<IReportExporter>(new ReportFileExporter());
         builder.Services.AddScoped<ICpaPacketExporter, CpaPacketExporter>();
         builder.Services.AddDbContext<OfflineCPADbContext>(o => o.UseInMemoryDatabase("report-range-" + Guid.NewGuid()));
+        builder.Services.AddScoped<Application.Papers.Ports.IPaperStore, Infrastructure.Papers.Templates.EfPaperStore>();
         new ReportEndpoints().AddServices(builder.Services);
         var app = builder.Build();
         new ReportEndpoints().Map(app);

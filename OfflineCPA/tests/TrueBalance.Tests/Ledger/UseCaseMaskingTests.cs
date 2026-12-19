@@ -68,6 +68,7 @@ public class UseCaseMaskingTests
         builder.WebHost.UseTestServer();
         builder.Services.AddSingleton<IPiiMasker, WrappingMasker>();
         builder.Services.AddSingleton<ILedgerStore>(store);
+        builder.Services.AddSingleton<Application.Papers.Ports.IPaperStore>(new Fakes.FakePaperStore());
         builder.Services.AddSingleton<IClock, FakeClock>();
         builder.Services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         builder.Services.AddScoped<CreateDraftEntry>();

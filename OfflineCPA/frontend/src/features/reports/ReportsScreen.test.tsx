@@ -297,7 +297,30 @@ describe('ReportsScreen', () => {
 
   it('builds the CPA packet with feedback and names the saved file (BG-139)', async () => {
     Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:fake'), revokeObjectURL: vi.fn() });
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    // Simulate the WebView2 host: when the anchor is clicked, the host saves the file
+    // and posts back a tb-download-result message naming the real folder and file.
+    const listeners: Array<(event: MessageEvent<unknown>) => void> = [];
+    (window as unknown as { chrome: unknown }).chrome = {
+      webview: {
+        addEventListener: (_type: string, listener: (event: MessageEvent<unknown>) => void) => { listeners.push(listener); },
+        removeEventListener: (_type: string, listener: (event: MessageEvent<unknown>) => void) => {
+          const i = listeners.indexOf(listener);
+          if (i >= 0) listeners.splice(i, 1);
+        },
+      },
+    };
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {
+      for (const listener of [...listeners]) {
+        listener({
+          data: JSON.stringify({
+            type: 'tb-download-result',
+            ok: true,
+            folder: 'C:\\Users\\veere\\Documents\\TrueBalance',
+            fileName: 'TrueBalance_CPA_Packet_2026.zip',
+          }),
+        } as MessageEvent<unknown>);
+      }
+    });
     install((call) => {
       if (call.url.includes('/api/books/settings')) return settings();
       if (call.url.includes('format=json')) return emptyReport();
@@ -313,8 +336,10 @@ describe('ReportsScreen', () => {
 
     // Afterwards the screen names the file and the button is back.
     const status = await screen.findByRole('status');
-    expect(status.textContent).toContain('TrueBalance_CPA_Packet_2026.zip saved');
+    expect(status.textContent).toContain('TrueBalance_CPA_Packet_2026.zip');
+    expect(status.textContent).toContain('Saved');
     expect(await screen.findByRole('button', { name: 'Build CPA packet' })).toBeTruthy();
+    delete (window as unknown as { chrome?: unknown }).chrome;
   });
 
   it('shows the packet error when the export fails (BG-139)', async () => {

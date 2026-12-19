@@ -177,7 +177,7 @@ public class CpaPacketGapTests
         var maps = new EmptyTaxMaps();
         return new BuildReport(store, new FakeImportStore(), new EmptySettings(), maps, new MaskingPiiMasker(),
             new FakeMileageLogStore(), new FakeExpenseStore(),
-            new Get1099Summary(new FakeVendorStore(), store, new FakeVendorPaymentStore(), maps));
+            new Get1099Summary(new FakeVendorStore(), store, new FakeVendorPaymentStore(), maps), new FakePaperStore());
     }
 
     private sealed class EmptySettings : IBookSettingsStore

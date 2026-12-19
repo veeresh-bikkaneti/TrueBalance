@@ -8,99 +8,78 @@ public static class LedgerEndpoints
 {
     public static void MapLedgerEndpoints(this IEndpointRouteBuilder app)
     {
-        // Ledger endpoints: thin. Bind, call one use case, map rule violations to 400.
-        // No auth until a later prompt, so every ledger action is attributed to the constant "local" user.
+        // Ledger endpoints: thin. Bind, call one use case, and answer every refusal through
+        // the one error mapper (BG-157). No auth until a later prompt, so every ledger action
+        // is attributed to the constant "local" user.
         const string LocalUserId = "local";
 
-        app.MapPost("/api/ledger/entries", async (CreateEntryRequest request, CreateDraftEntry useCase, IPiiMasker masker, CancellationToken ct) =>
-        {
-            try
+        app.MapPost("/api/ledger/entries", async (CreateEntryRequest request, CreateDraftEntry useCase, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, async () =>
             {
                 var lines = request.Lines.Select(l => new DraftPostingLine(l.AccountId, l.Amount, l.Memo)).ToList();
                 var id = await useCase.HandleAsync(new CreateDraftEntryCommand(request.Date, request.Memo ?? string.Empty, request.PeriodId, lines, LocalUserId, request.Reference), ct);
-                return Results.Ok(new { id });
-            }
-            catch (LedgerRuleException ex) { return Results.BadRequest(new { error = masker.Mask(ex.Message) }); }
-        })
+                return new { id };
+            }))
         .WithName("CreateLedgerEntry")
         .WithOpenApi();
 
-        app.MapPost("/api/ledger/entries/{id:guid}/post", async (Guid id, PostEntry useCase, IPiiMasker masker, CancellationToken ct) =>
-        {
-            try
+        app.MapPost("/api/ledger/entries/{id:guid}/post", async (Guid id, PostEntry useCase, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, async () =>
             {
                 await useCase.HandleAsync(new PostEntryCommand(id, LocalUserId), ct);
-                return Results.Ok(new { id });
-            }
-            catch (LedgerRuleException ex) { return Results.BadRequest(new { error = masker.Mask(ex.Message) }); }
-        })
+                return new { id };
+            }))
         .WithName("PostLedgerEntry")
         .WithOpenApi();
 
-        app.MapPost("/api/ledger/entries/{id:guid}/reverse", async (Guid id, ReverseEntryRequest request, ReverseEntry useCase, IPiiMasker masker, CancellationToken ct) =>
-        {
-            try
+        app.MapPost("/api/ledger/entries/{id:guid}/reverse", async (Guid id, ReverseEntryRequest request, ReverseEntry useCase, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, async () =>
             {
                 var reversalId = await useCase.HandleAsync(new ReverseEntryCommand(id, request.ReversalDate, request.Memo ?? string.Empty, LocalUserId), ct);
-                return Results.Ok(new { id = reversalId });
-            }
-            catch (LedgerRuleException ex) { return Results.BadRequest(new { error = masker.Mask(ex.Message) }); }
-        })
+                return new { id = reversalId };
+            }))
         .WithName("ReverseLedgerEntry")
         .WithOpenApi();
 
-        app.MapPost("/api/ledger/periods/{id:guid}/lock", async (Guid id, LockPeriod useCase, IPiiMasker masker, CancellationToken ct) =>
-        {
-            try
+        app.MapPost("/api/ledger/periods/{id:guid}/lock", async (Guid id, LockPeriod useCase, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, async () =>
             {
                 await useCase.HandleAsync(new LockPeriodCommand(id, LocalUserId), ct);
-                return Results.Ok(new { id });
-            }
-            catch (LedgerRuleException ex) { return Results.BadRequest(new { error = masker.Mask(ex.Message) }); }
-        })
+                return new { id };
+            }))
         .WithName("LockLedgerPeriod")
         .WithOpenApi();
 
-        app.MapPost("/api/ledger/years/{year:int}/close", async (int year, CloseYear useCase, IPiiMasker masker, CancellationToken ct) =>
-        {
-            try
+        app.MapPost("/api/ledger/years/{year:int}/close", async (int year, CloseYearRequest? request, CloseYear useCase, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, async () =>
             {
-                var result = await useCase.HandleAsync(new CloseYearCommand(year, LocalUserId), ct);
-                return Results.Ok(result);
-            }
-            catch (LedgerRuleException ex) { return Results.BadRequest(new { error = masker.Mask(ex.Message) }); }
-        })
+                // BG-154: the screen sends AllowUnimportedPapers once each unimported paper was
+                // added or left out on purpose; without it CloseYear refuses and names the papers.
+                return await useCase.HandleAsync(new CloseYearCommand(year, LocalUserId, request?.AllowUnimportedPapers ?? false), ct);
+            }))
         .WithName("CloseLedgerYear")
         .WithOpenApi();
 
-        app.MapPost("/api/ledger/periods/{id:guid}/reopen", async (Guid id, ReopenPeriodRequest request, ReopenPeriod useCase, IPiiMasker masker, CancellationToken ct) =>
-        {
-            try
+        app.MapPost("/api/ledger/periods/{id:guid}/reopen", async (Guid id, ReopenPeriodRequest request, ReopenPeriod useCase, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, async () =>
             {
                 await useCase.HandleAsync(new ReopenPeriodCommand(id, request.Confirmation ?? string.Empty, LocalUserId), ct);
-                return Results.Ok(new { id });
-            }
-            catch (PeriodReopenConflictException ex) { return Results.Conflict(new { error = masker.Mask(ex.Message) }); }
-            catch (LedgerRuleException ex) { return Results.BadRequest(new { error = masker.Mask(ex.Message) }); }
-        })
+                return new { id };
+            }))
         .WithName("ReopenLedgerPeriod")
         .WithOpenApi();
 
-        app.MapPost("/api/ledger/years/{year:int}/reopen", async (int year, ReopenYearRequest request, ReopenYear useCase, IPiiMasker masker, CancellationToken ct) =>
-        {
-            try
+        app.MapPost("/api/ledger/years/{year:int}/reopen", async (int year, ReopenYearRequest request, ReopenYear useCase, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, async () =>
             {
                 var result = await useCase.HandleAsync(new ReopenYearCommand(year, request.Phrase ?? string.Empty, LocalUserId), ct);
-                return Results.Ok(new { reopened = result.Reopened });
-            }
-            catch (YearReopenConflictException ex) { return Results.Conflict(new { error = masker.Mask(ex.Message) }); }
-            catch (LedgerRuleException ex) { return Results.BadRequest(new { error = masker.Mask(ex.Message) }); }
-        })
+                return new { reopened = result.Reopened };
+            }))
         .WithName("ReopenLedgerYear")
         .WithOpenApi();
 
-        app.MapGet("/api/ledger/periods", async (ListPeriods useCase, CancellationToken ct) =>
-            Results.Ok(await useCase.HandleAsync(ct)))
+        app.MapGet("/api/ledger/periods", async (ListPeriods useCase, CancellationToken ct)
+            => Results.Ok(await useCase.HandleAsync(ct)))
         .WithName("GetLedgerPeriods")
         .WithOpenApi();
 
@@ -112,19 +91,13 @@ public static class LedgerEndpoints
         .WithName("GetLedgerAudit")
         .WithOpenApi();
 
-        app.MapGet("/api/ledger/balances", async (GetAccountBalances useCase, IPiiMasker masker, CancellationToken ct) =>
-        {
-            try { return Results.Ok(await useCase.HandleAsync(ct)); }
-            catch (LedgerRuleException ex) { return Results.BadRequest(new { error = masker.Mask(ex.Message) }); }
-        })
+        app.MapGet("/api/ledger/balances", async (GetAccountBalances useCase, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, () => useCase.HandleAsync(ct)))
         .WithName("GetLedgerBalances")
         .WithOpenApi();
 
-        app.MapGet("/api/ledger/accounts", async (GetChartAccounts useCase, IPiiMasker masker, CancellationToken ct) =>
-        {
-            try { return Results.Ok(await useCase.HandleAsync(ct)); }
-            catch (LedgerRuleException ex) { return Results.BadRequest(new { error = masker.Mask(ex.Message) }); }
-        })
+        app.MapGet("/api/ledger/accounts", async (GetChartAccounts useCase, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, () => useCase.HandleAsync(ct)))
         .WithName("GetChartAccounts")
         .WithOpenApi();
 

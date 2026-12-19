@@ -605,17 +605,22 @@ function RegisterTab({
   onQuery: (value: string) => void;
   onFind: () => void;
 }) {
+  const [sortOrder, setSortOrder] = useState<'default' | 'oldest' | 'newest'>('default');
+  const rows = register?.rows ?? [];
+  const isDescending = rows.length >= 2 && rows[0].date > rows[rows.length - 1].date;
+  const chronoRows = isDescending ? [...rows].reverse() : rows;
+  const displayRows =
+    sortOrder === 'oldest' ? chronoRows : sortOrder === 'newest' ? [...chronoRows].reverse() : rows;
   const figure = (signed: number) => (selected ? displayBalance(selected.type, signed) : signed);
   const reversed = new Set(
-    (register?.rows ?? []).map((row) => row.reversesEntryId).filter((id): id is string => Boolean(id)),
+    rows.map((row) => row.reversesEntryId).filter((id): id is string => Boolean(id)),
   );
-  const endingSigned = register && register.rows.length > 0
-    ? register.rows[register.rows.length - 1].balance
-    : register?.openingBalance ?? 0;
+  const latestRow = chronoRows.length > 0 ? chronoRows[chronoRows.length - 1] : null;
+  const endingSigned = latestRow ? latestRow.balance : register?.openingBalance ?? 0;
   const ending = figure(endingSigned);
   const accountSigned = selected ? balanceById.get(selected.accountId) ?? 0 : 0;
   const matches = selected ? round2(displayBalance(selected.type, accountSigned)) === round2(ending) : false;
-  const reversing = register?.rows.find((row) => row.entryId === reversingId) ?? null;
+  const reversing = rows.find((row) => row.entryId === reversingId) ?? null;
   const reversalIso = parseBookDate(reversalDate, bookYear);
   const dateOk = reversing !== null && reversalIso !== null && reversalIso >= reversing.date;
 
@@ -666,9 +671,23 @@ function RegisterTab({
         <button type="button" className="btn btn-quiet" onClick={onFind}>Find</button>
       </div>
       {register && (
-        <p className="ledger-banner">
-          <span>Opening balance <b>{money(figure(register.openingBalance))}</b></span>
-        </p>
+        <div className="ledger-bar">
+          <p className="ledger-banner">
+            <span>Opening balance <b>{money(figure(register.openingBalance))}</b></span>
+          </p>
+          <label className="ledger-field">
+            Sort order
+            <select
+              aria-label="Sort order"
+              value={sortOrder}
+              onChange={(event) => setSortOrder(event.target.value as 'default' | 'oldest' | 'newest')}
+            >
+              <option value="default">Server order</option>
+              <option value="oldest">Oldest first</option>
+              <option value="newest">Newest first</option>
+            </select>
+          </label>
+        </div>
       )}
       {registerError && <p role="alert">{registerError}</p>}
       {!register && !registerError && selected && <p className="ledger-note">Loading the register.</p>}
@@ -687,8 +706,8 @@ function RegisterTab({
               </tr>
             </thead>
             <tbody>
-              {register.rows.map((row) => {
-                const target = register.rows.find((item) => item.entryId === row.reversesEntryId);
+              {displayRows.map((row) => {
+                const target = rows.find((item) => item.entryId === row.reversesEntryId);
                 return (
                   <tr key={`${row.entryId}-${row.balance}`}>
                     <td>{formatBookDate(row.date, bookYear)}</td>
@@ -883,10 +902,22 @@ function JournalTab({
                   </select>
                 </td>
                 <td className="num">
-                  <input type="text" aria-label="Debit" value={line.debit} onChange={(event) => update(line.key, { debit: event.target.value })} />
+                  <input
+                    type="text"
+                    aria-label="Debit"
+                    aria-invalid={math.invalidFields.includes(`${line.key}:debit`)}
+                    value={line.debit}
+                    onChange={(event) => update(line.key, { debit: event.target.value })}
+                  />
                 </td>
                 <td className="num">
-                  <input type="text" aria-label="Credit" value={line.credit} onChange={(event) => update(line.key, { credit: event.target.value })} />
+                  <input
+                    type="text"
+                    aria-label="Credit"
+                    aria-invalid={math.invalidFields.includes(`${line.key}:credit`)}
+                    value={line.credit}
+                    onChange={(event) => update(line.key, { credit: event.target.value })}
+                  />
                 </td>
                 <td>
                   <input type="text" aria-label="Memo" value={line.memo} onChange={(event) => update(line.key, { memo: event.target.value })} />
@@ -912,9 +943,14 @@ function JournalTab({
           {kind === 's-corporation' && ' Officer pay goes to Compensation of Officers, not Salaries and Wages.'}
         </p>
       )}
+      {math.errors.length > 0 && (
+        <p className="ledger-flag bad" role="alert">
+          {math.errors.join(' ')}
+        </p>
+      )}
       <div className="ledger-bar">
         <span className="ledger-note">
-          {note}{math.difference !== 0 ? '. Post stays off until the difference is $0.00.' : ''}
+          {note}{math.difference !== 0 || math.errors.length > 0 ? '. Post stays off until valid and the difference is $0.00.' : ''}
         </span>
         <button type="button" className="btn btn-primary" disabled={postOff} onClick={onPost}>
           Post
@@ -1032,7 +1068,7 @@ function OpeningTab({
       </div>
       {(draft?.unreadable.length ?? 0) > 0 && (
         <p className="ledger-flag warn" role="alert">
-          Not a number: {draft?.unreadable.map((id) => byId.get(id)?.name).join(', ')}. Fix or clear it before you post.
+          Invalid amount (use numbers with at most 2 decimal places): {draft?.unreadable.map((id) => byId.get(id)?.name).join(', ')}. Fix or clear it before you post.
         </p>
       )}
       <p className="ledger-banner">

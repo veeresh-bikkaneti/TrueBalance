@@ -47,13 +47,9 @@ public sealed class PaperEndpoints : IEndpointModule
                 var ids = await useCase.HandleAsync(uploads, ct);
                 return Results.Ok(new { ids });
             }
-            catch (VaultLockedException ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                return Results.BadRequest(new { error = ex.Message });
-            }
-            catch (InvalidUploadException ex)
-            {
-                return Results.BadRequest(new { error = masker.Mask(ex.Message) });
+                return ApiErrors.Map(masker, ex);
             }
             finally
             {
@@ -95,22 +91,5 @@ public sealed class PaperEndpoints : IEndpointModule
     }
 
     internal static async Task<IResult> RunAsync<T>(IPiiMasker masker, Func<Task<T>> action)
-    {
-        try
-        {
-            return Results.Ok(await action());
-        }
-        catch (VaultLockedException ex)
-        {
-            return Results.BadRequest(new { error = ex.Message });
-        }
-        catch (LedgerRuleException ex)
-        {
-            return Results.BadRequest(new { error = masker.Mask(ex.Message) });
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return Results.Conflict(new { error = "Someone else changed this item first. Reload and try again." });
-        }
-    }
+        => await ApiErrors.RunAsync(masker, action);
 }

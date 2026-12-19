@@ -231,22 +231,54 @@ export interface JournalMath {
   difference: number;
   balanced: boolean;
   ready: boolean;
+  errors: string[];
+  invalidFields: string[];
 }
 
-/** Post stays off until every filled line has an account and the difference is $0.00. */
+/** Post stays off until every filled line has an account, valid non-negative amounts, and $0.00 difference. */
 export function journalMath(lines: readonly JournalLine[]): JournalMath {
   let debitCents = 0;
   let creditCents = 0;
   let filled = 0;
   let ready = true;
+  const errorSet = new Set<string>();
+  const invalidFields: string[] = [];
+
   for (const line of lines) {
-    const debit = line.debit.trim() ? parseMoney(line.debit) : 0;
-    const credit = line.credit.trim() ? parseMoney(line.credit) : 0;
-    if (debit === null || credit === null || debit < 0 || credit < 0) {
+    const rawDebit = line.debit.trim();
+    const rawCredit = line.credit.trim();
+    const debit = rawDebit ? parseMoney(rawDebit) : 0;
+    const credit = rawCredit ? parseMoney(rawCredit) : 0;
+
+    if (debit === null) {
       ready = false;
+      invalidFields.push(`${line.key}:debit`);
+      errorSet.add('Amounts must be valid numbers with at most 2 decimal places.');
+    } else if (debit < 0) {
+      ready = false;
+      invalidFields.push(`${line.key}:debit`);
+      errorSet.add('Negative amounts are not allowed; use the Debit or Credit column instead.');
+    }
+
+    if (credit === null) {
+      ready = false;
+      invalidFields.push(`${line.key}:credit`);
+      errorSet.add('Amounts must be valid numbers with at most 2 decimal places.');
+    } else if (credit < 0) {
+      ready = false;
+      invalidFields.push(`${line.key}:credit`);
+      errorSet.add('Negative amounts are not allowed; use the Debit or Credit column instead.');
+    }
+
+    if (debit === null || credit === null || debit < 0 || credit < 0) {
       continue;
     }
-    if (debit > 0 && credit > 0) ready = false;
+
+    if (debit > 0 && credit > 0) {
+      ready = false;
+      invalidFields.push(`${line.key}:debit`, `${line.key}:credit`);
+      errorSet.add('Enter either a debit or a credit on a line, not both.');
+    }
     if (debit === 0 && credit === 0) continue;
     filled += 1;
     if (!line.accountId) ready = false;
@@ -257,7 +289,15 @@ export function journalMath(lines: readonly JournalLine[]): JournalMath {
   const credits = creditCents / 100;
   const difference = (debitCents - creditCents) / 100;
   const balanced = difference === 0 && filled >= 2;
-  return { debits, credits, difference, balanced, ready: ready && balanced };
+  return {
+    debits,
+    credits,
+    difference,
+    balanced,
+    ready: ready && balanced,
+    errors: [...errorSet],
+    invalidFields,
+  };
 }
 
 export interface OpeningLine {

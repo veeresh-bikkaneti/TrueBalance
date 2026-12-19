@@ -58,6 +58,32 @@ public sealed class PaperPreviewRouteTests : SqliteStoreTestBase
     }
 
     [Fact]
+    public async Task The_preview_answer_holds_no_unmasked_account_number()
+    {
+        // BG-151: the backend masker owns this rule now; the browser regex is gone. Labeled
+        // suffixes (acct 4412), labeled numbers (Account #123456) and card suffixes must not
+        // reach the wire raw, and a four-digit value keeps no readable digits at all.
+        await using var host = await Host.OpenAsync(Root);
+        const string csv = """
+            Date,Description,Amount,Balance
+            01/02/2026,Coffee acct 4412,-4.50,995.50
+            01/05/2026,Client payment card 8821,200.00,1195.50
+            01/10/2026,Payroll Account #123456,-500.00,695.50
+            """;
+        var paper = await host.UploadAsync(csv, "statement.csv");
+
+        var preview = await host.GetAsync($"/api/papers/{paper}/preview?rows=12");
+        var answer = preview.ToString();
+
+        Assert.DoesNotContain("acct 4412", answer);
+        Assert.DoesNotContain("card 8821", answer);
+        Assert.DoesNotContain("#123456", answer);
+        Assert.DoesNotContain("****4412", answer); // a short value keeps no last-four either
+        Assert.DoesNotContain("****8821", answer);
+        Assert.Contains("[ACCT", answer); // masked tokens are what the wire carries instead
+    }
+
+    [Fact]
     public async Task Two_papers_reach_a_batch_that_posts_to_the_register_and_one_expense_splits_across_two_categories()
     {
         await using var host = await Host.OpenAsync(Root);

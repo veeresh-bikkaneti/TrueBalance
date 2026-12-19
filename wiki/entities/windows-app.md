@@ -5,17 +5,17 @@ checked:
   OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs: 69a9a580a08baf7aec2591a4022c2edc420f1c46
   OfflineCPA/src/Desktop/Core/SingleInstanceGate.cs: 565fb31ff3ef6fdbd68bafaa0702b7ac7570dcc7
   OfflineCPA/src/Desktop/Program.cs: dca261e8da685a295d478f56f5632b57847064e8
-  OfflineCPA/src/Desktop/MainForm.cs: a40c8a32b03130118237add02f4a5a912c192f05
+  OfflineCPA/src/Desktop/MainForm.cs: e0dfbdafe32ded791e355b0db2a8d1bd78834229
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   OfflineCPA/src/Desktop/Core/AppArgs.cs: 4a9e760f08cc09f4f4baff6e684d015158ad4113
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
   docs/trust.md: d4437681e73f94aadee14b5b49da3b8cc7bd9b76
   OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
-  OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs: 7cbe4a89bc1b3c35c0eeed4c459198baad56f209
-  OfflineCPA/frontend/src/shell/Shell.tsx: f3bf5c05fa6a27fceaefe2b4b8cf04b065589977
+  OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs: f588863068c9f44dfb92edabd91bdfc5d228d235
+  OfflineCPA/frontend/src/shell/Shell.tsx: 35265d46f18010cd8fe40e977c7bfb7d7deec56a
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 1fa250dd3fb4d3fbcea039e7ccff87c2836021f4
   OfflineCPA/src/Desktop/SelfTestRunner.cs: 86acdc371fdc7ff4f7f5285b94352f3d50dd02aa
-  OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: a108251ef27a672e8d1a37b240027dcd3a884d8b
+  OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: b177419502a57fc2e88387f18203a89b5e381ef1
   OfflineCPA/src/Desktop/AppHost.cs: 43830c8213b9bec06df240e7dee025ede8798d34
   .github/workflows/ci.yml: 777dce4f9e63a2ef846d2fcf59fcd7b6168ba2a6
   .github/workflows/release.yml: 08319e6fe87b64fb4bf18cc313c4710e95d7ddf3

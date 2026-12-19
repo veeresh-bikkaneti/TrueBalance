@@ -9,11 +9,12 @@ import {
   toCents,
   type SplitDraft,
 } from '../../shared/splits';
+import { filterBankOrCardAccounts } from '../../shared/accounts';
 import {
   discardBatch,
   errorText,
   importBatch,
-  listBalances,
+  listAccounts,
   listBatches,
   listRows,
   startingBalance,
@@ -131,11 +132,11 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([listBatches(), listBalances(), listVendorRefs().catch(() => [] as VendorRef[])])
+    Promise.all([listBatches(), listAccounts(), listVendorRefs().catch(() => [] as VendorRef[])])
       .then(([nextBatches, nextAccounts, nextVendors]) => {
         if (!active) return;
         setBatches(nextBatches);
-        setAccounts(nextAccounts);
+        setAccounts(nextAccounts.filter((a) => a.isActive !== false));
         setVendors(nextVendors);
       })
       .catch((error: unknown) => {
@@ -469,7 +470,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
             <label htmlFor="bank-account">Bank account</label>
             <select id="bank-account" value={bankAccountId} onChange={(event) => { setBankAccountId(event.target.value); clearPreview(); }}>
               <option value="">Choose the bank account</option>
-              {accounts.map((account) => (
+              {filterBankOrCardAccounts(accounts).map((account) => (
                 <option key={account.accountId} value={account.accountId}>{account.code} {account.name}</option>
               ))}
             </select>

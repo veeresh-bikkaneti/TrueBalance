@@ -235,7 +235,7 @@ public sealed class JournalReferenceTests : SqliteStoreTestBase
         var maps = new QuietTaxMaps();
         return new BuildReport(store, new FakeImportStore(), new QuietSettings(), maps, new MaskingPiiMasker(),
             new FakeMileageLogStore(), new FakeExpenseStore(),
-            new Get1099Summary(new FakeVendorStore(), store, new FakeVendorPaymentStore(), maps));
+            new Get1099Summary(new FakeVendorStore(), store, new FakeVendorPaymentStore(), maps), new FakePaperStore());
     }
 
     private sealed class QuietSettings : IBookSettingsStore

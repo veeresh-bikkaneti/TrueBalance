@@ -32,6 +32,7 @@ public sealed class SplitStagedRow(IImportStore store, ILedgerStore ledger, IClo
             var (rows, booked) = await TransferGuard.LoadAsync(store, ledger, ct);
             TransferGuard.EnsureFirstSide(row, lines.Select(l => l.CategoryAccountId).ToHashSet(), rows, booked);
         }
+        await ledger.EnsureOpenForDateAsync(row.Date, ct);
         var period = await ledger.ForDateAsync(row.Date, ct);
 
         var keptTotal = row.Amount;

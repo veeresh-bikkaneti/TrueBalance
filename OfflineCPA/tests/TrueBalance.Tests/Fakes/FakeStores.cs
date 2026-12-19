@@ -77,3 +77,23 @@ public sealed class FakeBookSettingsStore : IBookSettingsStore
     public Task<BookSettings?> GetAsync(CancellationToken cancellationToken = default)
         => Task.FromResult(Book);
 }
+
+/// <summary>Minimal in-memory paper inbox for report and year-close tests.</summary>
+public sealed class FakePaperStore : Application.Papers.Ports.IPaperStore
+{
+    public List<PaperRecord> Papers { get; } = new();
+
+    public Task AddAsync(PaperRecord paper, CancellationToken ct = default)
+    {
+        Papers.Add(paper);
+        return Task.CompletedTask;
+    }
+
+    public Task<PaperRecord?> FindAsync(Guid id, CancellationToken ct = default)
+        => Task.FromResult(Papers.FirstOrDefault(p => p.Id == id));
+
+    public Task<IReadOnlyList<PaperRecord>> ListAsync(CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<PaperRecord>>(Papers.ToList());
+
+    public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
+}

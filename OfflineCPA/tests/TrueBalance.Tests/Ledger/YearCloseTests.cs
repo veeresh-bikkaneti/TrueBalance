@@ -373,6 +373,48 @@ public sealed class YearCloseTests : IDisposable
         Assert.Equal(0, (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("reopened").GetInt32());
     }
 
+    [Fact]
+    public async Task Close_refuses_while_an_unimported_paper_sits_in_the_inbox_and_names_it()
+    {
+        // BG-154: the inbox gates the lock. One paper still waiting, one already imported.
+        var app = await StartAsync(db =>
+        {
+            AddMonths(db, 2026);
+            AddAccounts(db);
+            db.PaperRecords.Add(new PaperRecord
+            {
+                Id = Guid.NewGuid(), FileName = "fake-statement.csv", Format = PaperFormat.Csv,
+                Status = "Needs you", ReadyStage = PaperStageState.NeedsYou, CreatedUtc = CloseAt,
+            });
+            db.PaperRecords.Add(new PaperRecord
+            {
+                Id = Guid.NewGuid(), FileName = "fake-receipt.pdf", Format = PaperFormat.Pdf,
+                Status = "Ready", ReadyStage = PaperStageState.Done, CreatedUtc = CloseAt,
+            });
+            return Task.CompletedTask;
+        });
+        var client = app.GetTestClient();
+
+        var refused = await client.PostAsync("/api/ledger/years/2026/close", null);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        var error = (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("error").GetString()!;
+        Assert.Contains("fake-statement.csv", error);
+        Assert.DoesNotContain("fake-receipt.pdf", error);
+
+        // Nothing was locked and no period was staged by the refused close.
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OfflineCPADbContext>();
+            Assert.All(await db.Periods.ToListAsync(), p => Assert.False(p.IsLocked));
+            Assert.Equal(0, await db.LedgerAuditRecords.CountAsync(r => r.Action == LedgerAction.PeriodLocked));
+        }
+
+        // Every unimported paper left out on purpose: the screen sends AllowUnimportedPapers.
+        var allowed = await client.PostAsJsonAsync("/api/ledger/years/2026/close", new { allowUnimportedPapers = true });
+        Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+        Assert.Equal(12, (await allowed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("periodsLocked").GetInt32());
+    }
+
     private async Task<WebApplication> StartAsync(Func<OfflineCPADbContext, Task> seed)
     {
         var dbPath = Path.Combine(_root, Guid.NewGuid().ToString("N"), "truebalance.db");
@@ -381,6 +423,7 @@ public sealed class YearCloseTests : IDisposable
         builder.Services.AddEncryptedSqliteStore(dbPath, new TestBooksKeyStore());
         builder.Services.AddScoped<ILedgerStore, EfLedgerStore>();
         builder.Services.AddScoped<IImportStore, EfImportStore>();
+        builder.Services.AddScoped<Application.Papers.Ports.IPaperStore, Infrastructure.Papers.Templates.EfPaperStore>();
         builder.Services.AddSingleton<IClock>(new FakeClock(CloseAt));
         builder.Services.AddSingleton<IPiiMasker, MaskingPiiMasker>();
         builder.Services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();

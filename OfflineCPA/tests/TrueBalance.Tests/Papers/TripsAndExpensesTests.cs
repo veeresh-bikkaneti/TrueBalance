@@ -685,7 +685,7 @@ public class TripsAndExpensesTests
         Assert.False(expense.ReceiptKept); // not known is never stored as yes
 
         var useCase = new BuildReport(ledger, imports, new FakeSettingsStore2(), new FakeTaxMapCatalog2(), Masker,
-            new FakeMileageLogStore(), expenses, Empty1099(ledger));
+            new FakeMileageLogStore(), expenses, Empty1099(ledger), new FakePaperStore());
         var report = await useCase.HandleAsync(new ReportQuery(ReportKind.ExpenseList, 2026));
         Assert.Contains(report.Report.Rows, r => r[5] == "no");
     }
@@ -877,7 +877,7 @@ public class TripsAndExpensesTests
         expenses.Records.Add(e);
 
         var useCase = new BuildReport(ledger, new FakeImportStore(), new FakeSettingsStore2(), new FakeTaxMapCatalog2(),
-            Masker, mileage, expenses, Empty1099(ledger));
+            Masker, mileage, expenses, Empty1099(ledger), new FakePaperStore());
 
         var mileageReport = await useCase.HandleAsync(new ReportQuery(ReportKind.MileageLog, 2026));
         Assert.Equal("mileage-log", mileageReport.Report.Name);
