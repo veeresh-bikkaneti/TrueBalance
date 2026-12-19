@@ -26,7 +26,9 @@ public static class DownloadSaveOutcome
             return DefaultFileName;
         }
 
-        var fileName = Path.GetFileName(suggestedFilePath);
+        // WebView2 hands over a Windows-style path; normalize the separators first so the
+        // file name resolves the same on every OS Path.GetFileName runs on.
+        var fileName = Path.GetFileName(suggestedFilePath.Replace('\\', '/'));
         return string.IsNullOrWhiteSpace(fileName) ? DefaultFileName : fileName;
     }
 
