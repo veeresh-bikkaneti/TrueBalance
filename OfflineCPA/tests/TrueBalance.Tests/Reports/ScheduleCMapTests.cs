@@ -1026,17 +1026,19 @@ public class ScheduleCMapTests
         await Post(store, period, (receivable, 120m), (checking, -120m)); // customer still owes us
         period.Lock(Now);
 
+        const string CashWarning = "Cash basis: you have unpaid bills or money customers still owe recorded (Accounts Payable / Accounts Receivable). These numbers include them; on cash basis they count only when paid. Your preparer can adjust.";
         var scheduleC = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
-        Assert.Contains(scheduleC.Warnings, w => w.Contains("Cash basis") && w.Contains("unpaid"));
+        Assert.Contains(CashWarning, scheduleC.Warnings);
         Assert.Equal("Draft", Assert.Single(scheduleC.Report.Rows, r => r[6] == "Status")[1]);
 
         var pnl = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ProfitAndLoss, Year));
-        Assert.Contains(pnl.Warnings, w => w.Contains("Cash basis") && w.Contains("unpaid"));
+        Assert.Contains(CashWarning, pnl.Warnings);
 
         // Accrual basis: the same books carry no warning and read ready.
         var accrual = await UseCase(store, settings: new SolePropSettings("accrual"))
             .HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
         Assert.DoesNotContain(accrual.Warnings, w => w.Contains("Cash basis"));
+        Assert.DoesNotContain(CashWarning, accrual.Warnings);
         Assert.Equal("Ready for your CPA", Assert.Single(accrual.Report.Rows, r => r[6] == "Status")[1]);
 
         // Both settled (a second set of books, posted before the lock): the balances return to
@@ -1052,6 +1054,26 @@ public class ScheduleCMapTests
         var settled = await UseCase(settledStore).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
         Assert.DoesNotContain(settled.Warnings, w => w.Contains("Cash basis"));
         Assert.Equal("Ready for your CPA", Assert.Single(settled.Report.Rows, r => r[6] == "Status")[1]);
+    }
+
+    [Fact]
+    public async Task A_payroll_tax_payable_balance_does_not_trigger_the_cash_basis_warning()
+    {
+        // BG-153 follow-up: the warning counts AccountKind.Payable and Receivable only. A payroll
+        // liability is not a bill to a vendor, so even a name ending in "Payable" must not fire it.
+        var period = YearPeriod();
+        var checking = Acct("1000", "Fake Checking", AccountType.Asset, kind: AccountKind.Bank);
+        var sales = Acct("4000", "Fake Sales", AccountType.Revenue, "SCHC-1");
+        var payroll = Acct("2230", "Fake Payroll Tax Payable", AccountType.Liability, kind: AccountKind.PayrollLiability);
+        var store = StoreWith(period, new[] { checking, sales, payroll });
+
+        await Post(store, period, (checking, 500m), (sales, -500m));
+        await Post(store, period, (checking, 50m), (payroll, -50m)); // payroll tax withheld, not yet paid
+        period.Lock(Now);
+
+        var report = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, Year));
+        Assert.DoesNotContain(report.Warnings, w => w.Contains("Cash basis"));
+        Assert.Equal("Ready for your CPA", Assert.Single(report.Report.Rows, r => r[6] == "Status")[1]);
     }
 
     [Fact]

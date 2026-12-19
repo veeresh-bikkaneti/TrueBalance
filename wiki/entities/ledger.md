@@ -12,7 +12,7 @@ checked:
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: d144ea41fb106ee69dcfe1796cd3bbdaa8474643
   OfflineCPA/src/Application/Ledger/LockPeriod.cs: 833e569f4f81c885c9e12ac0fba0a33822b74f06
   OfflineCPA/src/Application/Ledger/YearClose.cs: b2ff5812b6bd4fdf7753d994cfa7c9e5e474ad64
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 31b5ce2b8e2318768df00fde36951152d0662279
+  OfflineCPA/src/Application/Reports/BuildReport.cs: fa6ea6cf31a46859c2ce726e6212957ed4cfcead
   OfflineCPA/src/Backend/LedgerRequests.cs: e13742db0be208b1daea6b755776ebbce113adee
   OfflineCPA/src/Application/Papers/InboxRule.cs: 3ead65304e52ed849310cde24069fcda4cdcc10b
   OfflineCPA/src/Backend/Endpoints/ApiErrors.cs: 2257f5efff66214484515836d3483944c34c4a9c

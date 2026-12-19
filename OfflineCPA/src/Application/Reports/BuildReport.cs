@@ -65,16 +65,15 @@ public sealed class BuildReport(
     }
 
     /// <summary>
-    /// Accounts that owe or are owed money (the seeded 2000 Accounts Payable and any
-    /// receivables account, by kind or by name) with a non-zero balance through the end date.
+    /// Accounts that owe or are owed money — the seeded 2000 Accounts Payable and any
+    /// receivables account, by their seeded kind only — with a non-zero balance through
+    /// the end date. A payroll liability is not a bill to a vendor, so its kind never counts.
     /// </summary>
     private static int OpenPayableReceivableCount(IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> throughEnd)
     {
         var balances = SignedBalances(throughEnd);
         return accounts.Count(a =>
-            (a.Kind is AccountKind.Payable or AccountKind.Receivable
-                || a.Name.Contains("payable", StringComparison.OrdinalIgnoreCase)
-                || a.Name.Contains("receivable", StringComparison.OrdinalIgnoreCase))
+            a.Kind is AccountKind.Payable or AccountKind.Receivable
             && balances.TryGetValue(a.Id, out var b) && b != 0m);
     }
 
@@ -84,7 +83,7 @@ public sealed class BuildReport(
         var warnings = new List<string>();
         if (cashUnpaid)
         {
-            warnings.Add("Cash basis: unpaid bills and money customers still owe (Accounts Payable / Accounts Receivable) are not in these numbers yet.");
+            warnings.Add("Cash basis: you have unpaid bills or money customers still owe recorded (Accounts Payable / Accounts Receivable). These numbers include them; on cash basis they count only when paid. Your preparer can adjust.");
         }
         var imbalance = lines.Sum(l => l.Amount);
         if (imbalance != 0m)

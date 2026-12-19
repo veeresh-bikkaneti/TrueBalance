@@ -27,7 +27,7 @@ checked:
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: f6266375f2b0f321bfb2b4be982732a2fcdf775b
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 3bb6ea5bc673480b4892f503872fdaa6ce13f51a
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 31b5ce2b8e2318768df00fde36951152d0662279
+  OfflineCPA/src/Application/Reports/BuildReport.cs: fa6ea6cf31a46859c2ce726e6212957ed4cfcead
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 6a87622e7a5c7a4e013ea858a5d8f6d422afc1ec
   OfflineCPA/frontend/src/shared/contrast.test.ts: 643b09b336b5d80a65fcce9802abb7478a4b0a16
 ---
