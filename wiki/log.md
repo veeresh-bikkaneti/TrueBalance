@@ -46,3 +46,6 @@ Parse recent entries with: `grep "^## \[" wiki/log.md | tail -5`
 
 ## [2026-12-18] analysis | W1 Windows-check blockers closed
 - Setup now ends on the passphrase and recovery-code step, with the business name the approved mockup draws and the guard letting the lock route stay reachable; the paper inbox hands the screen total lists and an app-level error boundary keeps one screen's error inside that screen; the build ships every font as a file so the strict CSP allows it; a second launch brings the open window forward; and the version comes from the release tag. Pages touched: [[frontend-shell]], [[paper-inbox]], [[charts-of-accounts]], [[data-and-migrations]], [[windows-app]], [[overview]].
+
+## [2026-12-18] update | SC1b Schedule C council fixes (BG-136 follow-up)
+- The Schedule C map now carries the 2026 form labels word for word with the new lines 3, 5 and 6 (seeded account 4100 Other Income), a draft headline while any account is unmapped, a payroll warning when line 26 has wages but line 23 is empty, preparer notes under lines 1/4/9/13/24b/26/27a, the 50% meals math with the 80% DOT note, a plain tie-out sentence, excluded categories each showing an amount or none found, and a Pub 583 records footer; mockup rev 4 and the screen match. Pages touched: [[tax-maps]], [[charts-of-accounts]], [[frontend-shell]].

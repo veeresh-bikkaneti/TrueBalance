@@ -15,7 +15,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/TaxLineTests.cs: 2456449fa97e03033f218a6fc9da93306388957d
   OfflineCPA/tests/TrueBalance.Tests/ChartSeedTests.cs: f06ea15a8b2a75b8c225293500c74003d0b6bac8
   OfflineCPA/tests/TrueBalance.Tests/Charts/BookSettingsTests.cs: a90f2be4e91f78688bfb4ab1018727595d76ba75
-  OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json: cf59b5e79900012e3fca2210170f67dd1ac382cf
+  OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json: e111cfacd3188f807329f1cb01ec61f09e7f569e
   OfflineCPA/frontend/src/features/ledger/format.ts: 39a85c754be1b529737c4409e2e2da7382266edd
   OfflineCPA/src/Domain/Entities/Account.cs: 5b21ac6013a9220715e09ff0d27c2f1d48372295
   OfflineCPA/src/Infrastructure/Seed/s-corporation.json: 6913ae7c5284a7d347d1de2397378c05c7f684a8
@@ -44,7 +44,7 @@ Open question [Inferred]: the Household kind copy says "No tax-form map", but th
 
 ## Change it safely
 
-Sole proprietor and S corporation books both carry the payroll withholding accounts 2210 to 2250 (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L1-L42). The journal templates resolve codes per chart and are hidden where a chart has no right account, including all of them on household books (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L59-L106).
+Sole proprietor and S corporation books both carry the payroll withholding accounts 2210 to 2250 (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L1-L49). The sole-proprietor chart also seeds 4100 Other Income, a Revenue account mapped to Schedule C line 6 (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L1-L49). The journal templates resolve codes per chart and are hidden where a chart has no right account, including all of them on household books (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L59-L106).
 
 Add an account in the JSON file and extend `ChartSeedTests` if the shape changes. Do not rename a code that may already be stored; the seeder will skip it and leave the old row. A new kind needs a file, a name in the `Kinds` array, and a test. `TaxLineId` and `IsMeals` are properties on `Account` (repo: OfflineCPA/src/Domain/Entities/Account.cs#L15-L18). An existing row is not rewritten: a sole-proprietor account stored without a line stays without one. A later open only adds codes that are missing. A customer refund posts to account 4900, Sales Returns and Allowances. See [[tax-maps]] and [[data-and-migrations]].
 
