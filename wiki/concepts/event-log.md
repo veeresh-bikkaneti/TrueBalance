@@ -18,7 +18,7 @@ checked:
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
   OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs: 76987a6331407568265fbc898ef28d9e1240a2a0
   OfflineCPA/src/Application/Ledger/LedgerReads.cs: e11abdb63181bd765cb03a741c507fccd3c8c598
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 55d068a023714c4473e6765cd6f8092ab0d9fdc8
+  OfflineCPA/src/Application/Reports/BuildReport.cs: be5f16e0725a7fbde457fe3a936ed09cdd1b1768
 ---
 # Event log
 
@@ -46,4 +46,4 @@ Add the event on the aggregate, a `LedgerAction` value with its `ToEventName()` 
 
 ## Expense and trip actions (Release 2)
 
-Actions 13 to 16 are `ExpenseCreated`, `ExpenseChanged`, `ExpensePosted` and `TripCreated`, added in that order so the existing numbers keep their meaning, and action 17 is `PostRefused` (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L18-L22). Each expense and trip row also carries the period the change belongs to, so the event log can name it (repo: OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs#L13-L50). The event-log report keeps the journal-entry and period ids on every row and resolves the entry's own date and the period name, so its columns are Date, Entry date, Period, Action, Details (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L22-L45) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L438-L458).
+Actions 13 to 16 are `ExpenseCreated`, `ExpenseChanged`, `ExpensePosted` and `TripCreated`, added in that order so the existing numbers keep their meaning, and action 17 is `PostRefused` (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L18-L22). Each expense and trip row also carries the period the change belongs to, so the event log can name it (repo: OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs#L13-L50). The event-log report keeps the journal-entry and period ids on every row and resolves the entry's own date and the period name, so its columns are Date, Entry date, Period, Action, Details (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L22-L45) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L707-L728).

@@ -21,12 +21,12 @@ checked:
   OfflineCPA/frontend/package.json: fbf0aac92fc860b168c9c4cc0c99df0f7e904b01
   OfflineCPA/frontend/src/setup-walkthrough.test.tsx: a8bc456fab2cb4c239b2aff7d8d88918fa0ec3ba
   OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
-  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: ab2cf8ae6930e6d6ba6c079baf6701fb50e28b44
+  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: a3ff89e4ebe452776a6b229b4150710c878fb921
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 72fca227edde5bcd1df5c1b06cb55f208aba340e
   OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 81e66bd066a31e0b8e0995825c9d5ddd5c6ab307
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 620e0ce68de4738efbe3b7dc94167ee5bd61c1af
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 55d068a023714c4473e6765cd6f8092ab0d9fdc8
+  OfflineCPA/src/Application/Reports/BuildReport.cs: be5f16e0725a7fbde457fe3a936ed09cdd1b1768
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 42c53dfef752dda1942ca0ffe79330faa0787cf1
   OfflineCPA/frontend/src/shared/contrast.test.ts: 643b09b336b5d80a65fcce9802abb7478a4b0a16
 ---
@@ -78,7 +78,7 @@ Do not add a CDN, a web font, or telemetry. See [[backend-host]] and [[uploads]]
 
 ## The close-year tab (Release 2)
 
-The close-year tab locks the calendar year on screen after a confirm panel (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L537-L545) and picks its reopen target from the locked periods inside that year only — any locked period of the year can be picked — so a locked month of another year can never be reopened from here by accident (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L154-L160) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L459-L463). The typed phrase must equal `UNLOCK` plus the period name exactly, not contain it, and a whole-year reopen action asks for `UNLOCK` plus the year and posts to `/api/ledger/years/{year}/reopen` (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L498-L510). The tax-line summary names its totals "tax lines only" and lists "Income not on a tax line" and "Expenses not on a tax line" apart, so those totals never pass for the profit and loss (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L282-L290).
+The close-year tab locks the calendar year on screen after a confirm panel (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L537-L545) and picks its reopen target from the locked periods inside that year only — any locked period of the year can be picked — so a locked month of another year can never be reopened from here by accident (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L154-L160) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L459-L463). The typed phrase must equal `UNLOCK` plus the period name exactly, not contain it, and a whole-year reopen action asks for `UNLOCK` plus the year and posts to `/api/ledger/years/{year}/reopen` (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L498-L510). The tax-line summary names its totals "tax lines only" and lists "Income not on a tax line" and "Expenses not on a tax line" apart, so those totals never pass for the profit and loss (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L290-L296).
 
 ## Escape, steps and the two checks
 
