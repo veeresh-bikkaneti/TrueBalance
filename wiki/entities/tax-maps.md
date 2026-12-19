@@ -9,7 +9,7 @@ checked:
   OfflineCPA/src/Application/Charts/TaxMap.cs: 4dc1e6df0e4011029727172546fcfdca698d601e
   OfflineCPA/src/Application/Charts/GetActiveTaxMap.cs: 30a4827bbe9cbbd4ca07f15b84e9ced489c34109
   OfflineCPA/src/Infrastructure/TaxMaps/TaxMapValidator.cs: 7450f184bae0286fba30d0860b155721c8875f4b
-  OfflineCPA/src/Domain/Entities/MileageLogEntry.cs: fffe77b86e47d16209ff524b36adfb464fe63729
+  OfflineCPA/src/Domain/Entities/MileageLogEntry.cs: d01e22175f30ddd0fced98b623d3b1b8d30c8b69
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: 1c99831fec9ea6253eb5317adc331239a2e4c665
   OfflineCPA/src/Infrastructure/Services/ServicesModule.cs: 410217432b6871b0d41edb2b43e9a2b63aa5d98f
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
@@ -17,9 +17,9 @@ checked:
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   OfflineCPA/src/Backend/Dockerfile: 4291a2bdceb5a78cc6b42bf0379ff01ab31da483
   OfflineCPA/src/Application/Reports/ReportModels.cs: 3ed3ad0a72e0442765e6ee8de9e5a43057d38acb
-  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 7c37ba8e2d5d8f4bff9cc6133333f248ff780121
-  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 159cf7621fe76dd87d3dd5cb2228a126fb2663bc
-  OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: cdf2b820dbcdfd60d23ed6433c1f008c986f6ea0
+  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 7918b169de8502c56b961a866f566a13cfe139f4
+  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: b7314c68d19cce5067aa5d150dde38f49c17fb75
+  OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: f6266375f2b0f321bfb2b4be982732a2fcdf775b
   OfflineCPA/src/Application/Reports/BuildReport.cs: 2a1b9bb61f11afd911ddbffe686ba2c878dcf4ba
   docs/mockups/schedule-c-map.html: e7f56a8368cfd304821116dac3e849bac1f45ae0
   OfflineCPA/tests/TrueBalance.Tests/Reports/ScheduleCMapTests.cs: 6b6d8ceacba3422094d3689883e8f14072e46180

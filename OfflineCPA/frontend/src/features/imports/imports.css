@@ -1,5 +1,5 @@
 /* Ledger screen. Colors come only from the theme tokens (docs/design/app-theme.md). */
-.imports { display: grid; gap: 14px; }
+.imports { display: grid; gap: 14px; min-width: 0; }
 .imports p { margin: 0; }
 .imports-note { color: var(--muted); font-size: 0.85rem; }
 .imports-box { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surface2); }

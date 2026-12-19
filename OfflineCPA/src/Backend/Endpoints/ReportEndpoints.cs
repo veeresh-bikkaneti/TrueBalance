@@ -1,6 +1,10 @@
 using Application.Interfaces;
+using Application.Ledger;
 using Application.Reports;
+using Domain.Entities;
+using Domain.Enums;
 using Infrastructure.Data;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,7 +32,7 @@ public sealed class ReportEndpoints : IEndpointModule
 
         // Read-only report downloads, built from posted ledger entries only.
         app.MapGet("/api/reports/{name}", async (string name, BuildReport buildReport, IReportExporter exporter,
-            IBookSettingsStore settings, IPiiMasker masker, HttpContext http,
+            IBookSettingsStore settings, IPiiMasker masker, [FromServices] ILedgerStore ledger, HttpContext http,
             int? year, int? month, int? quarter, DateOnly? from, DateOnly? to, string? format, CancellationToken ct) =>
         {
             if (!TryParseKind(name, out var kind))
@@ -64,10 +68,18 @@ public sealed class ReportEndpoints : IEndpointModule
             var bytes = csv
                 ? await exporter.ExportCsvAsync(result.Report, ct)
                 : await exporter.ExportXlsxAsync(result.Report, ct);
+            var fileName = $"{result.Report.Name}-{suffix}.{(csv ? "csv" : "xlsx")}";
+
+            // BG-161: log every export in the audit trail.
+            await ledger.AppendAuditAsync(LedgerAuditRecord.For(
+                LedgerAction.ReportExported, LedgerAction.ReportExported.ToEventName(), "local", DateTime.UtcNow,
+                details: masker.Mask($"Exported {result.Report.Name} as {fileName}")), ct);
+            await ledger.SaveChangesAsync(ct);
+
             return Results.File(
                 bytes,
                 csv ? "text/csv" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                $"{result.Report.Name}-{suffix}.{(csv ? "csv" : "xlsx")}");
+                fileName);
         })
         .WithName("GetReport")
         .WithOpenApi();
@@ -97,10 +109,19 @@ public sealed class ReportEndpoints : IEndpointModule
         .WithName("GetScheduleCMapDrillDown")
         .WithOpenApi();
 
-        app.MapPost("/api/exports/cpa-packet", async (CpaPacketRequest request, ICpaPacketExporter packet, CancellationToken ct) =>
+        app.MapPost("/api/exports/cpa-packet", async (CpaPacketRequest request, ICpaPacketExporter packet,
+            [FromServices] ILedgerStore ledger, IPiiMasker masker, CancellationToken ct) =>
         {
             var bytes = await packet.BuildPacketAsync(request.TaxYear, ct);
-            return Results.File(bytes, "application/zip", $"TrueBalance_CPA_Packet_{request.TaxYear}.zip");
+            var fileName = $"TrueBalance_CPA_Packet_{request.TaxYear}.zip";
+
+            // BG-161: log every export in the audit trail.
+            await ledger.AppendAuditAsync(LedgerAuditRecord.For(
+                LedgerAction.ReportExported, LedgerAction.ReportExported.ToEventName(), "local", DateTime.UtcNow,
+                details: masker.Mask($"Exported CPA packet as {fileName}")), ct);
+            await ledger.SaveChangesAsync(ct);
+
+            return Results.File(bytes, "application/zip", fileName);
         })
         .WithName("ExportCpaPacket")
         .WithOpenApi();

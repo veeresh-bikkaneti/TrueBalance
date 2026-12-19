@@ -99,7 +99,7 @@ describe('LedgerScreen', () => {
     expect(post.disabled).toBe(true);
     fireEvent.change(screen.getAllByLabelText('Debit')[0], { target: { value: '25.00' } });
     expect(screen.getByText(/Difference \$25\.00/)).toBeTruthy();
-    expect(screen.getByText(/Post stays off until the difference is \$0\.00/)).toBeTruthy();
+    expect(screen.getByText(/Post stays off until valid and the difference is \$0\.00/)).toBeTruthy();
     expect(post.disabled).toBe(true);
   });
 

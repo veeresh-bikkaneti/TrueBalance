@@ -15,6 +15,10 @@ public sealed class PostSimpleEntry(ILedgerStore store, IClock clock, IPiiMasker
 {
     public async Task<Guid> HandleAsync(PostSimpleEntryCommand command, CancellationToken ct = default)
     {
+        if (command.Amount <= 0m)
+            throw new LedgerRuleException("Amount must be greater than zero.");
+        Money.Validated(command.Amount, "Amount");
+        await store.EnsureOpenForDateAsync(command.Date, ct);
         var period = await store.ForDateAsync(command.Date, ct);
         var create = new CreateDraftEntry(store, clock, masker, dispatcher);
         var entryId = await create.HandleAsync(new CreateDraftEntryCommand(

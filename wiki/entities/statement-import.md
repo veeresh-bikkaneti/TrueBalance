@@ -2,23 +2,23 @@
 checked:
   OfflineCPA/frontend/src/shared/wire-enums.json: e5faa87f0975884e55e8e5014740d5021a9e3476
   OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 9cafdef1ab1aca032102c9af66ceab3c50289111
-  OfflineCPA/src/Application/Imports/ImportUseCases.cs: ebf042aa23c3d06c4bc0876ef6687a4ff6c544f5
+  OfflineCPA/src/Application/Imports/ImportUseCases.cs: 2873cdc5bafd184d1adda1ec21919e9264b9052b
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Domain/Entities/StagedRow.cs: 91574c6e614ccd01d4f1652519029cbdd8999542
   OfflineCPA/src/Application/Imports/ImportReview.cs: 8b84ca5d00ba5ba8fd5fd628e09499b4fa59fcce
-  OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: dba36691ef517d4d44d82041922d76859c0dd49e
+  OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: 1af7f45155bf53ec160e963947b76ae5696f5cd7
   OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: 7aae563be6acb9cb4bc7c39264c1ffd7d1ba424e
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: 7a503963374e18376d00fbeebd049f72a72bd08c
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: 05d1968589c9e9fbbce4a99cc5316a406f19063e
-  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 27a68a0f529f44aa6c5f05e8f3194de7c8d24210
+  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 56b3e9f941b0912e8edd321fc08e52c786a9ceee
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportFlowTests.cs: 8cb8c2d1c61d0424a664f17a6aedbb75630adc45
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 57546c1bf1bc6f85b08de4b221693a6d9130a86f
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 9221a42ae7ce127a61f1fd2325f093beadf92845
-  OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 3735dad2238ef6c6aaaaa64d00bb96b51114cd47
-  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 67db5ed255f8356f4289f754ec796b085cbcdf3c
-  OfflineCPA/src/Application/Imports/TransferGuard.cs: 65d4e5d235fb6684869f1065dac7320a6da6bc8d
+  OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 9083b848bb300ce81bf90b91cdaf4bdd1ba0d925
+  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 549ee7049629e90f05c25e873175744f5ebbd0c2
+  OfflineCPA/src/Application/Imports/TransferGuard.cs: a69849c53d99339b09c9216134dfa4ababf87f83
 ---
 # Statement import
 

@@ -17,7 +17,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/ChartSeedTests.cs: edefda2cc084fcd6988735a49be57edf90e3bcff
   OfflineCPA/tests/TrueBalance.Tests/Charts/BookSettingsTests.cs: a90f2be4e91f78688bfb4ab1018727595d76ba75
   OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json: 8027feff916ee0aaa8852f276aaf8a97eb57a28d
-  OfflineCPA/frontend/src/features/ledger/format.ts: 39a85c754be1b529737c4409e2e2da7382266edd
+  OfflineCPA/frontend/src/features/ledger/format.ts: eae35466e038577b7c8071991187781ce84f9eb4
   OfflineCPA/src/Domain/Entities/Account.cs: 84f47caca3b2f73d24467ce1023cd3f96e367e13
   OfflineCPA/src/Infrastructure/Seed/s-corporation.json: 6913ae7c5284a7d347d1de2397378c05c7f684a8
 ---

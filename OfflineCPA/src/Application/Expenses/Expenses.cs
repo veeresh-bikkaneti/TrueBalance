@@ -45,6 +45,7 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
 
         if (command.CategoryAccountId is { } accountId)
         {
+            await ledger.EnsureOpenForDateAsync(expense.Date, ct);
             var accounts = await ledger.GetAccountsAsync(ct);
             var category = accounts.FirstOrDefault(a => a.Id == accountId)
                 ?? throw new LedgerRuleException("That account is not in your chart.");
@@ -157,6 +158,9 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
         if (expense.Status == ExpenseStatus.Posted)
             throw new LedgerRuleException("That expense is already posted.");
         // A link always points at a real vendor: refuse before posting anything.
+        await ledger.EnsureOpenForDateAsync(expense.Date, ct);
+        if (expense.MatchedEntryId is { } checkMatchedEntryId)
+            await ledger.EnsureEntryPeriodOpenAsync(checkMatchedEntryId, ct);
         if (vendorId is { } checkVendorId && await vendors.FindAsync(checkVendorId, ct) is null)
             throw new VendorNotFoundException();
         if (expense.Status == ExpenseStatus.Matched)

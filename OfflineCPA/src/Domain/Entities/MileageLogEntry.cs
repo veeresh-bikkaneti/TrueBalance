@@ -26,20 +26,35 @@ public class MileageLogEntry
         => Record(date, purpose, miles, startOdometer, endOdometer, string.Empty, string.Empty, string.Empty, null, false);
 
     /// <summary>
-    /// Records a trip. Miles must be above zero and fit between the odometer readings;
-    /// a trip with both readings has miles equal to end minus start (checked by the kind, one decimal).
+    /// Records a trip. Miles must be above zero; odometer readings are optional when both are zero,
+    /// and when given must be non-negative with miles fitting between start and end (0.05 tolerance).
     /// </summary>
     public static MileageLogEntry Record(DateOnly date, string purpose, decimal miles, decimal startOdometer,
         decimal endOdometer, string destination, string startingPoint, string vehicle, Guid? sourcePaperId, bool isPersonal)
     {
         if (!isPersonal && string.IsNullOrWhiteSpace(purpose))
         {
-            throw new ArgumentException("A business trip needs a purpose.", nameof(purpose));
+            throw new ArgumentException("A business trip needs a purpose.");
         }
 
-        if (startOdometer < 0 || miles <= 0 || miles > endOdometer - startOdometer + 0.05m)
+        if (miles <= 0m)
         {
-            throw new ArgumentException("Miles must be above zero and fit between the odometer readings.", nameof(miles));
+            throw new ArgumentException("Miles must be greater than zero.");
+        }
+
+        if (startOdometer < 0m || endOdometer < 0m)
+        {
+            throw new ArgumentException("Odometer readings cannot be negative.");
+        }
+
+        if (startOdometer > 0m && endOdometer == 0m)
+        {
+            throw new ArgumentException("Enter both odometer readings, or leave both blank.");
+        }
+
+        if (endOdometer > 0m && (endOdometer < startOdometer || miles > endOdometer - startOdometer + 0.05m))
+        {
+            throw new ArgumentException("Miles must fit between the odometer readings.");
         }
 
         return new MileageLogEntry

@@ -27,6 +27,12 @@ public sealed class CreateDraftEntry
 
     public async Task<Guid> HandleAsync(CreateDraftEntryCommand command, CancellationToken ct = default)
     {
+        // Shared period-lock guard before creating or staging any period/entry.
+        if (command.PeriodId == Guid.Empty)
+            await _store.EnsureOpenForDateAsync(command.Date, ct);
+        else
+            await _store.EnsurePeriodOpenAsync(command.PeriodId, ct);
+
         // No period id means "the period that covers the date", which is what the screen sends.
         var period = command.PeriodId == Guid.Empty
             ? await _store.ForDateAsync(command.Date, ct)

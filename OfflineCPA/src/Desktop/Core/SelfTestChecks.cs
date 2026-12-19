@@ -155,10 +155,37 @@ public static partial class SelfTestChecks
             throw new SelfTestFailure($"The export step returned {(int)export.StatusCode}.");
         }
 
-        var csv = await export.Content.ReadAsStringAsync();
-        if (!csv.Contains("Groceries", StringComparison.Ordinal) || !csv.Contains("70.44", StringComparison.Ordinal))
+        var exportBytes = await export.Content.ReadAsByteArrayAsync();
+        var exportFolder = Path.Combine(Path.GetTempPath(), "tb-selftest-export-" + Guid.NewGuid().ToString("N"));
+        try
         {
-            throw new SelfTestFailure("The exported report does not show the posted rows.");
+            Directory.CreateDirectory(exportFolder);
+            var exportFile = Path.Combine(exportFolder, "profit-and-loss.csv");
+            await File.WriteAllBytesAsync(exportFile, exportBytes);
+
+            if (!File.Exists(exportFile))
+            {
+                throw new SelfTestFailure("The exported report file was not written to disk.");
+            }
+
+            using var outcome = JsonDocument.Parse(DownloadSaveOutcome.VerifySavedFileJson(exportFile, downloadCompleted: true));
+            if (!outcome.RootElement.GetProperty("ok").GetBoolean())
+            {
+                throw new SelfTestFailure("The exported report file verification failed.");
+            }
+
+            var csv = await File.ReadAllTextAsync(exportFile, Encoding.UTF8);
+            if (!csv.Contains("Groceries", StringComparison.Ordinal) || !csv.Contains("70.44", StringComparison.Ordinal))
+            {
+                throw new SelfTestFailure("The exported report does not show the posted rows.");
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(exportFolder))
+            {
+                Directory.Delete(exportFolder, recursive: true);
+            }
         }
 
         report("export ok");

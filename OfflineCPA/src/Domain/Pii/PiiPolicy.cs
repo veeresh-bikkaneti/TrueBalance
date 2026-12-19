@@ -17,6 +17,10 @@ public sealed class PiiPolicy
     private const int FingerprintTokenLength = 16;
     private const int LongestSingleValue = 17;
 
+    private static readonly Regex UuidPattern = new(
+        @"(?<![0-9a-fA-F])[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?![0-9a-fA-F])",
+        RegexOptions.Compiled);
+
     // Lower priority number wins an overlapping span. Routing numbers have
     // a check digit, so they outrank a plain nine-digit read; cards pass a
     // Luhn check, so they come next. Bank account patterns are the most
@@ -71,8 +75,12 @@ public sealed class PiiPolicy
         // Detectors read an ASCII-digit copy of the same length, so their
         // spans index straight into the original text.
         var ascii = ToAsciiDigits(text);
+        var uuidSpans = UuidPattern.Matches(text)
+            .Select(m => (Start: m.Index, End: m.Index + m.Length))
+            .ToList();
         var candidates = _detectors
             .SelectMany((detector, index) => detector.Find(ascii).Select(match => (DetectorIndex: index, Match: match)))
+            .Where(c => !uuidSpans.Any(u => c.Match.Start < u.End && c.Match.Start + c.Match.Length > u.Start))
             .OrderBy(c => Priority.GetValueOrDefault(c.Match.Type, int.MaxValue))
             .ThenBy(c => c.Match.Start)
             .ThenByDescending(c => c.Match.Length)

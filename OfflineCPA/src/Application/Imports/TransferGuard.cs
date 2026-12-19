@@ -1,4 +1,5 @@
 using Application.Interfaces;
+using Application.Ledger;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Ledger;
@@ -80,6 +81,8 @@ public sealed class MatchStagedRow(IImportStore store, ILedgerStore ledger, IClo
             ?? throw new LedgerRuleException("The staged row does not exist.");
         // Matching is the person saying "this is that money", so neither override box applies.
         row.EnsureCanPost(allowDuplicate: true, reviewed: true);
+        await ledger.EnsureOpenForDateAsync(row.Date, ct);
+        await ledger.EnsureEntryPeriodOpenAsync(entryId, ct);
         var (rows, lines) = await TransferGuard.LoadAsync(store, ledger, ct);
         var booked = TransferGuard.FindBooked(row, rows, lines);
         if (booked is null || booked.EntryId != entryId)

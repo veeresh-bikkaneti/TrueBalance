@@ -252,6 +252,18 @@ public sealed class PreviewCsvLayout(
                 (parsed, check, applied) = (other, BalanceCheck.Passed, other.AppliedMap!);
         }
 
+        // BG-159: with no account picked the balance meaning is a guess (Available). A credit-card
+        // CSV with a rising balance reads as Owed. After the layout fallback has had its chance,
+        // if the guessed meaning still fails but the other passes, report NotAvailable instead of
+        // Failed — the balance cannot be verified until the person picks the account, and a false
+        // "does not add up" warning must not appear for a valid card statement.
+        if (check == BalanceCheck.Failed && saved == BalanceMeaning.FromAccountType && accountType is null)
+        {
+            var otherMeaning = meaning == BalanceMeaning.Owed ? BalanceMeaning.Available : BalanceMeaning.Owed;
+            if (Check(parsed, otherMeaning) == BalanceCheck.Passed)
+                check = BalanceCheck.NotAvailable;
+        }
+
         return new CsvLayoutPreview(
             new ConfirmedLayout(applied.AmountLayout!.Value, applied.DebitsCarryMinus, applied.IndicatorColumn,
                 applied.MoneyInMarker, applied.MoneyOutMarker, saved),

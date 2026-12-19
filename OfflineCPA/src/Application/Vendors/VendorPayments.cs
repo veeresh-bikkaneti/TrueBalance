@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 
 using Application.Interfaces;
+using Application.Ledger;
 
 using Domain.Entities;
 using Domain.Enums;
@@ -72,9 +73,14 @@ public static class PaymentLockRule
 
     public static async Task EnsureOpenAsync(ILedgerStore ledger, Guid entryId, CancellationToken ct)
     {
-        var entry = await ledger.FindEntryAsync(entryId, ct);
-        if (entry is not null && await ledger.FindPeriodAsync(entry.PeriodId, ct) is { IsLocked: true })
+        try
+        {
+            await ledger.EnsureEntryPeriodOpenAsync(entryId, ct);
+        }
+        catch (LedgerRuleException)
+        {
             throw new VendorPaymentConflictException(RefusalMessage);
+        }
     }
 }
 

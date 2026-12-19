@@ -35,6 +35,7 @@ public class LedgerActionPinningTests
     [InlineData(LedgerAction.ExpensePosted, 15, "ExpensePosted")]
     [InlineData(LedgerAction.TripCreated, 16, "TripCreated")]
     [InlineData(LedgerAction.PostRefused, 17, "PostRefused")]
+    [InlineData(LedgerAction.ReportExported, 18, "ReportExported")]
     public void Every_action_value_and_event_name_is_pinned(LedgerAction action, int value, string eventName)
     {
         Assert.Equal(value, (int)action);
@@ -42,9 +43,9 @@ public class LedgerActionPinningTests
     }
 
     [Fact]
-    public void The_enum_has_exactly_these_eighteen_values()
+    public void The_enum_has_exactly_these_nineteen_values()
     {
-        Assert.Equal(18, Enum.GetValues<LedgerAction>().Length);
+        Assert.Equal(19, Enum.GetValues<LedgerAction>().Length);
         Assert.Equal(
             new[]
             {
@@ -54,7 +55,7 @@ public class LedgerActionPinningTests
                 LedgerAction.BackupMade, LedgerAction.BackupRestored, LedgerAction.BackupOpenFailed,
                 LedgerAction.PeriodReopened,
                 LedgerAction.ExpenseCreated, LedgerAction.ExpenseChanged, LedgerAction.ExpensePosted, LedgerAction.TripCreated,
-                LedgerAction.PostRefused
+                LedgerAction.PostRefused, LedgerAction.ReportExported
             },
             Enum.GetValues<LedgerAction>());
     }
@@ -79,6 +80,7 @@ public class LedgerActionPinningTests
     [InlineData(LedgerAction.ExpensePosted, "ExpensePosted")]
     [InlineData(LedgerAction.TripCreated, "TripCreated")]
     [InlineData(LedgerAction.PostRefused, "PostRefused")]
+    [InlineData(LedgerAction.ReportExported, "ReportExported")]
     public void Audit_row_written_with_literal_strings_reads_the_same(LedgerAction action, string literalEventName)
     {
         var row = LedgerAuditRecord.For(action, literalEventName, "fake-user", Now, details: "seeded before the change");

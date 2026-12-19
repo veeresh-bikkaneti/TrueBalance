@@ -32,6 +32,7 @@ public sealed class PostEntry
 
         try
         {
+            BookPeriods.EnsurePeriodOpen(period);
             entry.Post(period, now);
         }
         catch (LedgerRuleException ex)

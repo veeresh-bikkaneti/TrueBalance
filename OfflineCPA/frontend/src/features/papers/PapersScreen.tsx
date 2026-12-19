@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '../../shared/api';
+import { filterBankOrCardAccounts, type AccountOption } from '../../shared/accounts';
 import {
   STAGES,
   STAGE_LABELS,
@@ -64,11 +65,16 @@ function tagClass(format: string): string {
   }
 }
 
-interface Account {
-  accountId: string;
-  code: string;
-  name: string;
+function maskPreviewText(text: string): string {
+  return text
+    .replace(
+      /\b(acct|account|card|checking|savings)\b(\s*(?:#|no\.?|number|ending\s+in)?\s*[:#-]?\s*)(?:[x*•]+[\s-]*)?\d{3,19}\b/gi,
+      '$1$2••••',
+    )
+    .replace(/\b\d{4}[\s-]?\d{4,15}\b/g, '••••••••');
 }
+
+const UNMASKED_NUMERIC_FIELDS = new Set(['date', 'amount', 'balance', 'miles', 'odometerStart', 'odometerEnd']);
 
 export function PapersScreen() {
   const [step, setStep] = useState<Step>('inbox');
@@ -81,7 +87,7 @@ export function PapersScreen() {
   const [options, setOptions] = useState({ dateStyle: 'Auto', amountLayout: 'Signed' });
   const [templateName, setTemplateName] = useState('');
   const [review, setReview] = useState<Review | null>(null);
-  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [accounts, setAccounts] = useState<AccountOption[]>([]);
   const [accountId, setAccountId] = useState('');
   const [activeField, setActiveField] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -103,9 +109,52 @@ export function PapersScreen() {
     void refresh();
   }, [refresh]);
 
+  const backToInbox = useCallback(() => {
+    setStep('inbox');
+    setSelected(null);
+    setPreview(null);
+    setReview(null);
+    setError('');
+    setPurposeFixes({});
+    setLeftOut({});
+  }, []);
+
+  useEffect(() => {
+    if (step === 'inbox') return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      event.preventDefault();
+      backToInbox();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [step, backToInbox]);
+
+  const loadAccounts = async () => {
+    try {
+      const all = await api<AccountOption[]>('/ledger/accounts');
+      setAccounts(filterBankOrCardAccounts(all));
+    } catch {
+      setAccounts([]);
+      setError('Could not load your accounts, so the bank list is empty. Pick it again to retry.');
+    }
+  };
+
   const openPaper = async (row: PaperRow) => {
+    if (
+      row.status === "Can't read" &&
+      row.identify !== 'needsYou' &&
+      row.layout !== 'needsYou' &&
+      row.ready !== 'needsYou' &&
+      row.ready !== 'done'
+    ) {
+      setError(row.errorMessage || 'This paper could not be read.');
+      return;
+    }
     setSelected(row.id);
     setDone('');
+    setError('');
     try {
       const p = await previewPaper(row.id);
       setPreview(p);
@@ -116,7 +165,7 @@ export function PapersScreen() {
       }
       if (row.identify === 'needsYou') setStep('kind');
       else if (row.layout === 'needsYou') setStep('layout');
-      else if (row.ready === 'needsYou') {
+      else if (row.ready === 'needsYou' || row.ready === 'done' || row.status === 'Ready') {
         setReview(await reviewPaper(row.id));
         setStep('review');
         void loadAccounts();
@@ -142,6 +191,7 @@ export function PapersScreen() {
       if (result.layoutStage === 'done') {
         setReview(await reviewPaper(selected));
         setStep('review');
+        void loadAccounts();
       } else {
         setStep('layout');
       }
@@ -165,17 +215,9 @@ export function PapersScreen() {
       });
       setReview(await reviewPaper(selected));
       setStep('review');
+      void loadAccounts();
     } catch (err) {
       setError(errorText(err));
-    }
-  };
-
-  const loadAccounts = async () => {
-    try {
-      setAccounts(await api<Account[]>('/ledger/balances'));
-    } catch {
-      setAccounts([]);
-      setError('Could not load your accounts, so the bank list is empty. Pick it again to retry.');
     }
   };
 
@@ -295,6 +337,12 @@ export function PapersScreen() {
                     type="button"
                     className={p.status === 'Needs you' ? 'paper-row needsyou' : 'paper-row'}
                     onClick={() => void openPaper(p)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        void openPaper(p);
+                      }
+                    }}
                   >
                     <span className={tagClass(p.format)}>{p.format.toUpperCase()}</span>
                     <span className="mono pname">{p.fileName}</span>
@@ -331,6 +379,14 @@ export function PapersScreen() {
         </div>
       )}
 
+      {step !== 'inbox' && (
+        <div className="paper-detail-bar">
+          <button type="button" className="btn btn-quiet" onClick={backToInbox}>
+            Back to inbox
+          </button>
+        </div>
+      )}
+
       {step === 'kind' && preview && (
         <div className="kind-step">
           <h2>What is it?</h2>
@@ -338,7 +394,7 @@ export function PapersScreen() {
             <div className="preview-pane">
               {lines.map((l) => (
                 <p key={`${l.page}:${l.line}`} className="mono pline">
-                  {l.text}
+                  {maskPreviewText(l.text)}
                 </p>
               ))}
               {table && (
@@ -346,7 +402,7 @@ export function PapersScreen() {
                   <thead>
                     <tr>
                       {table.headers.map((h, i) => (
-                        <th key={i}>{h}</th>
+                        <th key={i}>{maskPreviewText(h)}</th>
                       ))}
                     </tr>
                   </thead>
@@ -354,7 +410,7 @@ export function PapersScreen() {
                     {table.rows.slice(0, 12).map((row, ri) => (
                       <tr key={ri}>
                         {row.map((c) => (
-                          <td key={c.column}>{c.text}</td>
+                          <td key={c.column}>{maskPreviewText(c.text)}</td>
                         ))}
                       </tr>
                     ))}
@@ -430,7 +486,7 @@ export function PapersScreen() {
             <div className="preview-pane sheet">
               {lines.map((l) => (
                 <p key={`${l.page}:${l.line}`} className="mono pline">
-                  {l.text}
+                  {maskPreviewText(l.text)}
                 </p>
               ))}
               {table && (
@@ -447,7 +503,7 @@ export function PapersScreen() {
                               : undefined) as React.CSSProperties | undefined
                           }
                         >
-                          {h}
+                          {maskPreviewText(h)}
                         </th>
                       ))}
                     </tr>
@@ -465,7 +521,7 @@ export function PapersScreen() {
                                 : undefined) as React.CSSProperties | undefined
                             }
                           >
-                            {c.text}
+                            {maskPreviewText(c.text)}
                           </td>
                         ))}
                       </tr>
@@ -504,12 +560,12 @@ export function PapersScreen() {
                       <option value="">Not on this paper</option>
                       {(table?.headers ?? []).map((h, i) => (
                         <option key={i} value={i}>
-                          {i}: {h}
+                          {i}: {maskPreviewText(h)}
                         </option>
                       ))}
                     </select>
                   </label>
-                  <span className="mono muted">e.g. {sampleRow[map[f.name]?.column ?? -1]?.text ?? '—'}</span>
+                  <span className="mono muted">e.g. {maskPreviewText(sampleRow[map[f.name]?.column ?? -1]?.text ?? '—')}</span>
                 </div>
               ))}
               <label>
@@ -608,8 +664,10 @@ export function PapersScreen() {
                                 </button>
                               )}
                             </span>
-                          ) : (
+                          ) : UNMASKED_NUMERIC_FIELDS.has(c) ? (
                             (r.values[c] ?? '')
+                          ) : (
+                            maskPreviewText(r.values[c] ?? '')
                           )}
                         </td>
                       ))}

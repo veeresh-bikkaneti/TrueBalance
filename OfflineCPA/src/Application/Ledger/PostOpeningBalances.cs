@@ -51,9 +51,8 @@ public sealed class PostOpeningBalances(
         // Books start on January 1 of the saved tax year. The opening entry is the day before,
         // and ForDateAsync creates that month's period if the books do not have it yet.
         var entryDate = EntryDateFor(books.TaxYear);
+        await store.EnsureOpenForDateAsync(entryDate, ct);
         var period = await store.ForDateAsync(entryDate, ct);
-        if (period.IsLocked)
-            throw new LedgerRuleException($"Period '{period.Name}' is locked; opening balances cannot be posted into it.");
 
         var drafts = LinesFor(command.Lines, accounts, equity);
         var reference = masker.Mask(Reference);

@@ -168,7 +168,7 @@ describe('PapersScreen', () => {
       if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' }]);
       if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
       if (call.url === '/api/papers/p1/review') return json(review);
-      if (call.url === '/api/ledger/balances') return json([{ accountId: 'a1', code: '1000', name: 'Checking' }]);
+      if (call.url === '/api/ledger/accounts') return json([{ accountId: 'a1', code: '1000', name: 'Checking', type: 'asset', isActive: true, accountKind: 'bank' }]);
       if (call.url === '/api/papers/p1/add') return json({ destination: 'import', batchId: 'b1', added: 3 });
       return json({ error: 'unexpected' }, 500);
     });
@@ -266,7 +266,7 @@ describe('PapersScreen', () => {
       if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' }]);
       if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
       if (call.url === '/api/papers/p1/review') return json(dupReview);
-      if (call.url === '/api/ledger/balances') return json([{ accountId: 'a1', code: '1000', name: 'Checking' }]);
+      if (call.url === '/api/ledger/accounts') return json([{ accountId: 'a1', code: '1000', name: 'Checking', type: 'asset', isActive: true, accountKind: 'bank' }]);
       return json({ error: 'unexpected' }, 500);
     });
 
@@ -311,7 +311,7 @@ describe('PapersScreen', () => {
         if (call.url === '/api/papers') return json([paperRow, layoutPaper, readyPaper]);
         if (call.url.startsWith(`/api/papers/${card.paper.id}/preview`)) return json(card.preview);
         if (card.review && call.url === `/api/papers/${card.paper.id}/review`) return json(card.review);
-        if (call.url === '/api/ledger/balances') return json([{ accountId: 'a1', code: '1000', name: 'Checking' }]);
+        if (call.url === '/api/ledger/accounts') return json([{ accountId: 'a1', code: '1000', name: 'Checking', type: 'asset', isActive: true, accountKind: 'bank' }]);
         return json({ error: 'unexpected' }, 500);
       });
       const view = render(<PapersScreen />);

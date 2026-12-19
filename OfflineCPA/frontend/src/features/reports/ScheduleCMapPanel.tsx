@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { ApiError, api, apiFile } from '../../shared/api';
+import { saveBlob } from '../../shared/downloads';
 
 import './reports.css';
 
@@ -37,16 +38,6 @@ const DRILL_CLOSE_ID = 'scm-drill-close';
 
 const errorText = (error: unknown) =>
   error instanceof ApiError ? error.message : 'The report could not be built. Nothing was saved. Try again.';
-
-/** The same save path ReportsTab uses for its downloads. */
-function saveBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
-}
 
 function isMoneyColumn(name: string): boolean {
   return /amount|debit|credit|opening|balance/i.test(name);
@@ -359,9 +350,13 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
     setCsvNote('');
     try {
       const blob = await apiFile(`/reports/schedule-c-map?${query}&format=csv`);
-      saveBlob(blob, 'schedule-c-map.csv');
-      onError('');
-      setCsvNote('schedule-c-map.csv saved. If no save dialog appeared, look in your Downloads folder.');
+      const res = await saveBlob(blob, 'schedule-c-map.csv');
+      if (res.ok || res.cancelled) {
+        onError('');
+        setCsvNote(res.message);
+      } else {
+        onError(res.message);
+      }
     } catch (error) {
       onError(errorText(error));
     } finally {
@@ -373,6 +368,26 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
   // The basis row's label cell carries the preparer sentence now, so match the field by
   // prefix rather than the old exact "Basis" wording; the value cell is what the pill shows.
   const basis = model.facts.find((fact) => fact.field.startsWith('Basis'))?.value ?? '';
+  const allWarnings = useMemo(() => {
+    const seen = new Set<string>();
+    const combined: string[] = [];
+    for (const warning of [...model.warningRows, ...(result?.warnings ?? [])]) {
+      if (!seen.has(warning)) {
+        seen.add(warning);
+        combined.push(warning);
+      }
+    }
+    return combined;
+  }, [model.warningRows, result?.warnings]);
+  const hasCashUnpaidWarning =
+    basis.toLowerCase() === 'cash' &&
+    allWarnings.some((warning) => /unpaid|accounts payable|accounts receivable|cash basis/i.test(warning));
+  const effectiveReadiness =
+    model.readiness === READY_TEXT && hasCashUnpaidWarning
+      ? 'Draft'
+      : model.readiness === READY_TEXT && model.lockValue === NOT_LOCKED_SENTENCE
+        ? NOT_READY_TEXT
+        : model.readiness;
   const differenceIsZero = model.difference !== null && Number.parseFloat(model.difference) === 0;
   const sumAmounts = (amounts: string[]) =>
     amounts.reduce((total, amount) => total + (Number.parseFloat(amount) || 0), 0).toFixed(2);
@@ -575,17 +590,17 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
             top, not a silent drop.
           </p>
         </div>
-        {model.readiness !== null && (
+        {effectiveReadiness !== null && (
           <span
             className={
-              model.readiness === READY_TEXT
+              effectiveReadiness === READY_TEXT
                 ? 'scm-pill ok'
-                : model.readiness === NOT_READY_TEXT
+                : effectiveReadiness === NOT_READY_TEXT || effectiveReadiness === 'Draft'
                   ? 'scm-pill warn'
                   : 'scm-pill info'
             }
           >
-            {model.readiness}
+            {effectiveReadiness}
           </span>
         )}
       </div>
@@ -597,7 +612,7 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
         </p>
       )}
 
-      {model.warningRows.map((warning) => (
+      {allWarnings.map((warning) => (
         <p key={warning} className="reports-warn">
           {warning}
         </p>
@@ -610,12 +625,6 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
           </span>
         </div>
       )}
-
-      {result?.warnings.map((warning) => (
-        <p key={warning} className="reports-warn">
-          {warning}
-        </p>
-      ))}
 
       {loading && <p className="reports-note">Building the report.</p>}
 
