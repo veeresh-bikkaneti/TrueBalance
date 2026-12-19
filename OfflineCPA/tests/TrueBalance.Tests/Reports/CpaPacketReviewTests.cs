@@ -161,7 +161,7 @@ public class CpaPacketReviewTests
         public TaxMap Find(string chart, int taxYear)
         {
             LastYear = taxYear;
-            return new TaxMap(chart, taxYear, new HashSet<string>(), new Dictionary<string, string>(),
+            return new TaxMap(chart, taxYear, new List<string>(), new HashSet<string>(), new Dictionary<string, string>(),
                 new Dictionary<string, string> { ["SCHC-24B"] = "Line 24b: Deductible meals" });
         }
 

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Application.Charts;
 using Application.Interfaces;
 using Application.Ledger;
 using Application.Vendors;
@@ -220,6 +221,14 @@ public sealed class BuildReport(
 
     private ReportData GeneralLedger(ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines)
     {
+        return new ReportData("general-ledger", "General ledger detail", PeriodLabel(query),
+            Cols("Date", "Entry", "Memo", "Account", "Account name", "Debit", "Credit", "Reference", "Status", "Reverses"),
+            LedgerRows(accounts, lines));
+    }
+
+    /// <summary>One row per ledger line, the shape the general ledger report and the drill-down share. Free text is masked.</summary>
+    private IReadOnlyList<IReadOnlyList<string>> LedgerRows(IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines)
+    {
         var accountById = accounts.ToDictionary(a => a.Id);
         var rows = new List<IReadOnlyList<string>>();
         foreach (var line in lines)
@@ -238,8 +247,7 @@ public sealed class BuildReport(
                 line.Status == JournalEntryStatus.Reversed ? "Reversed" : "Posted",
                 line.ReversesEntryId?.ToString() ?? string.Empty));
         }
-        return new ReportData("general-ledger", "General ledger detail", PeriodLabel(query),
-            Cols("Date", "Entry", "Memo", "Account", "Account name", "Debit", "Credit", "Reference", "Status", "Reverses"), rows);
+        return rows;
     }
 
     private async Task<ReportData> TaxLineSummaryAsync(
@@ -298,6 +306,11 @@ public sealed class BuildReport(
         // The year asked for, not the year saved in the book settings.
         var map = book is null ? null : taxMaps.Find(book.Chart, query.TaxYear);
         var title = book?.Chart == "sole-proprietor" ? "Schedule C mapping by account" : "Tax-line mapping by account";
+        if (book?.Chart == "sole-proprietor")
+        {
+            // SC1: sole-proprietor books get the Schedule C form layout; every other chart keeps PR 159.
+            return await SolePropScheduleCMapAsync(query, accounts, balances, book, map, title, ct);
+        }
 
         // One row per account with activity: the category, the line it feeds, what was recorded and
         // the deductible share. Meals are recorded at 100%; the deductible share is half (IRS Pub 463).
@@ -342,6 +355,288 @@ public sealed class BuildReport(
             string.Empty, string.Empty, string.Empty, string.Empty));
         return new ReportData("schedule-c-map", title, PeriodLabel(query),
             Cols("Account", "Account name", "Tax line", "Line label", "Recorded", "Deductible"), rows);
+    }
+
+    /// <summary>
+    /// The Schedule C form layout for sole-proprietor books (SC1): header and readiness, the
+    /// accounts still to map, balance-sheet accounts excluded on purpose, Parts I, II and V in
+    /// the map's line order with one subtotal per line with activity, the computed lines 7, 28
+    /// and 29, and a tie-out back to the books. Meals stay recorded at 100% with the 50%
+    /// deductible share (IRS Pub 463). All free text is masked.
+    /// </summary>
+    private async Task<ReportData> SolePropScheduleCMapAsync(
+        ReportQuery query, IReadOnlyList<Account> accounts, Dictionary<Guid, decimal> balances,
+        BookSettings book, TaxMap? map, string title, CancellationToken ct)
+    {
+        IReadOnlyList<string> order = map?.LineOrder ?? Array.Empty<string>();
+        string Label(string lineId) =>
+            map is not null && map.LineLabels.TryGetValue(lineId, out var l) ? masker.Mask(l) : string.Empty;
+
+        // Income and expense accounts with activity in the range, in account-code order.
+        var active = accounts.Where(a =>
+                a.Type is AccountType.Revenue or AccountType.Expense && balances.ContainsKey(a.Id))
+            .OrderBy(a => a.Code, StringComparer.Ordinal)
+            .ToList();
+        var resolved = active.ToDictionary(a => a.Id, a => ResolvedLine(a, map));
+        decimal Recorded(Account a) => DisplayBalance(a.Type, balances[a.Id]);
+        bool IsMeals(Account a) => a.Type == AccountType.Expense && a.IsMeals;
+        decimal Deductible(Account a) => IsMeals(a)
+            ? Math.Round(Recorded(a) * MealsDeductibleShare, 2, MidpointRounding.AwayFromZero)
+            : Recorded(a);
+
+        var rows = new List<IReadOnlyList<string>>();
+
+        // Header: whose books these are, the year, the basis label and the lock status.
+        var yearLocked = (await ledger.FindLockedThroughAsync(ct)) >= new DateOnly(query.TaxYear, 12, 31);
+        rows.Add(Row(string.Empty, "Business name", string.Empty, masker.Mask(book.BusinessName), string.Empty, string.Empty, "Header"));
+        rows.Add(Row(string.Empty, "Tax year", string.Empty, query.TaxYear.ToString(CultureInfo.InvariantCulture), string.Empty, string.Empty, "Header"));
+        rows.Add(Row(string.Empty, "Basis", string.Empty, book.AccountingBasis, string.Empty, string.Empty, "Header"));
+        rows.Add(Row(string.Empty, "Lock status", string.Empty,
+            yearLocked ? "The year is locked" : "Numbers can still change until you lock the year",
+            string.Empty, string.Empty, "Header"));
+
+        // Status: one readiness row. SCHC-NONE counts as resolved on purpose; balance-sheet
+        // accounts are never unmapped, so they never block readiness.
+        var unmapped = active.Where(a => resolved[a.Id] is null).ToList();
+        rows.Add(Row(string.Empty, unmapped.Count == 0 ? "Ready for your CPA" : "Not ready for your CPA",
+            string.Empty, string.Empty, string.Empty, string.Empty, "Status"));
+
+        // To do: one row per unmapped income or expense account with activity, named apart from the totals.
+        decimal unmappedIncome = 0m, unmappedExpenses = 0m;
+        foreach (var account in unmapped)
+        {
+            if (account.Type == AccountType.Revenue) unmappedIncome += Recorded(account); else unmappedExpenses += Recorded(account);
+            rows.Add(Row(account.Code, masker.Mask(account.Name), string.Empty, "Not on a tax line - assign a line",
+                Fmt(Recorded(account)), string.Empty, "To do"));
+        }
+
+        // Excluded on purpose: balance-sheet accounts whose net signed movement is non-zero.
+        foreach (var account in accounts.Where(a =>
+                     a.Type is AccountType.Asset or AccountType.Liability or AccountType.Equity
+                     && balances.TryGetValue(a.Id, out var signed) && signed != 0m)
+                 .OrderBy(a => a.Code, StringComparer.Ordinal))
+        {
+            var label = account.Type switch
+            {
+                AccountType.Equity => "Owner draws and contributions - not on Schedule C",
+                AccountType.Liability => "Loan principal and borrowing - not an expense",
+                _ => "Equipment and other asset purchases - goes to depreciation, preparer to handle",
+            };
+            rows.Add(Row(account.Code, masker.Mask(account.Name), string.Empty, label,
+                Fmt(balances[account.Id]), string.Empty, "Excluded on purpose"));
+        }
+        rows.Add(Row(string.Empty, "Transfers between your own accounts are not income or expense.",
+            string.Empty, string.Empty, string.Empty, string.Empty, "Excluded on purpose"));
+
+        // Part I: lines 1, 2 and COGS in the map order, account rows then one subtotal per line
+        // with activity. SCHC-2 is contra-revenue: the form subtracts line 2, so it shows positive.
+        var partOne = new[] { "SCHC-1", "SCHC-2", "SCHC-COGS" };
+        var lineSums = new Dictionary<string, (decimal Recorded, decimal Deductible)>();
+        foreach (var lineId in order.Where(id => partOne.Contains(id)))
+        {
+            var onLine = active.Where(a => resolved[a.Id] == lineId).ToList();
+            var sign = lineId == "SCHC-2" ? -1m : 1m;
+            foreach (var account in onLine)
+            {
+                rows.Add(Row(account.Code, masker.Mask(account.Name), lineId, Label(lineId),
+                    Fmt(sign * Recorded(account)), Fmt(sign * Deductible(account)), "Part I"));
+            }
+            if (onLine.Count > 0)
+            {
+                var sum = (Recorded: sign * onLine.Sum(Recorded), Deductible: sign * onLine.Sum(Deductible));
+                lineSums[lineId] = sum;
+                rows.Add(Row(string.Empty, "Subtotal", lineId, Label(lineId), Fmt(sum.Recorded), Fmt(sum.Deductible), "Part I"));
+                if (lineId == "SCHC-COGS")
+                {
+                    // Mockup rev 3 note, OK'd by the owner: the Part III detail stays the preparer's for now.
+                    rows.Add(Row(string.Empty, "Part III detail is completed by your preparer for now (TD-084).",
+                        string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
+                }
+            }
+            else
+            {
+                // The form lists every line; a line without activity shows dimmed with no subtotal.
+                rows.Add(Row(string.Empty, string.Empty, lineId, Label(lineId), string.Empty, string.Empty, "Part I"));
+            }
+        }
+
+        // Line 7 = line 1 - line 2 - line 4, on the deductible (form) amounts.
+        var line7 = lineSums.GetValueOrDefault("SCHC-1").Deductible
+            - lineSums.GetValueOrDefault("SCHC-2").Deductible
+            - lineSums.GetValueOrDefault("SCHC-COGS").Deductible;
+        rows.Add(Row(string.Empty, string.Empty, "SCHC-7",
+            "Line 7: Gross income (line 1 minus line 2 minus line 4; label checked against the IRS Schedule C instructions, irs.gov/instructions/i1040sc)",
+            Fmt(line7), Fmt(line7), "Part I"));
+
+        // The 27b accounts are itemized in Part V; the Part II subtotal carries their total.
+        var partV = active.Where(a => resolved[a.Id] == "SCHC-27B").ToList();
+        var partVRecorded = partV.Sum(Recorded);
+        var partVDeductible = partV.Sum(Deductible);
+
+        // Part II: every remaining line in the map order, account rows then one subtotal per line.
+        decimal line28 = 0m;
+        foreach (var lineId in order.Where(id => id != "SCHC-NONE" && !partOne.Contains(id)))
+        {
+            if (lineId == "SCHC-27B")
+            {
+                if (partV.Count > 0)
+                {
+                    line28 += partVDeductible;
+                    rows.Add(Row(string.Empty, "Subtotal", lineId, Label(lineId), Fmt(partVRecorded), Fmt(partVDeductible), "Part II"));
+                }
+                else
+                {
+                    rows.Add(Row(string.Empty, string.Empty, lineId, Label(lineId), string.Empty, string.Empty, "Part II"));
+                }
+                continue;
+            }
+            var onLine = active.Where(a => resolved[a.Id] == lineId).ToList();
+            foreach (var account in onLine)
+            {
+                rows.Add(Row(account.Code, masker.Mask(account.Name), lineId, Label(lineId),
+                    Fmt(Recorded(account)), Fmt(Deductible(account)), "Part II"));
+            }
+            if (onLine.Count > 0)
+            {
+                var sum = (Recorded: onLine.Sum(Recorded), Deductible: onLine.Sum(Deductible));
+                line28 += sum.Deductible;
+                rows.Add(Row(string.Empty, "Subtotal", lineId, Label(lineId), Fmt(sum.Recorded), Fmt(sum.Deductible), "Part II"));
+                if (lineId == "SCHC-13")
+                {
+                    // Mockup rev 3 note, OK'd by the owner: book and tax depreciation are different figures.
+                    rows.Add(Row(string.Empty, "Book depreciation from your books; your preparer figures tax depreciation on Form 4562.",
+                        string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
+                }
+            }
+            else
+            {
+                // The form lists every line; a line without activity shows dimmed with no subtotal.
+                rows.Add(Row(string.Empty, string.Empty, lineId, Label(lineId), string.Empty, string.Empty, "Part II"));
+            }
+        }
+
+        // Computed lines 28 and 29, then the note about the lines the preparer completes.
+        var line29 = line7 - line28;
+        rows.Add(Row(string.Empty, string.Empty, "SCHC-28",
+            "Line 28: Total expenses (lines 8 through 27b; irs.gov/instructions/i1040sc)",
+            Fmt(line28), Fmt(line28), "Part II"));
+        rows.Add(Row(string.Empty, string.Empty, "SCHC-29",
+            "Line 29: Tentative profit or (loss) (line 7 minus line 28; irs.gov/instructions/i1040sc)",
+            Fmt(line29), Fmt(line29), "Part II"));
+        rows.Add(Row(string.Empty, "Line 30 (home office) and line 31 are completed on the return by your preparer.",
+            string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
+
+        // Part V: one row per 27b account with activity, then the total that feeds line 27b.
+        // It sits after the computed lines, the same order the approved mockup shows.
+        if (partV.Count > 0)
+        {
+            foreach (var account in partV)
+            {
+                rows.Add(Row(account.Code, masker.Mask(account.Name), "SCHC-27B", Label("SCHC-27B"),
+                    Fmt(Recorded(account)), Fmt(Deductible(account)), "Part V"));
+            }
+            rows.Add(Row(string.Empty, "Part V total - feeds line 27b", "SCHC-27B", string.Empty,
+                Fmt(partVRecorded), Fmt(partVDeductible), "Part V"));
+        }
+
+        // Tie-out: the books' own net income walked to line 29, so a difference names its cause.
+        var bookNet = active.Where(a => a.Type == AccountType.Revenue).Sum(Recorded)
+            - active.Where(a => a.Type == AccountType.Expense).Sum(Recorded);
+        var mealsAddBack = active.Where(IsMeals).Sum(a => Recorded(a) - Deductible(a));
+        var unmappedAddBack = unmappedExpenses - unmappedIncome;
+        var tieOut = bookNet + mealsAddBack + unmappedAddBack;
+        void TieOutRow(string step, decimal amount) =>
+            rows.Add(Row(string.Empty, string.Empty, string.Empty, step, Fmt(amount), string.Empty, "Tie-out"));
+        TieOutRow("Books P&L net income for the same period (all income and expense accounts, recorded at 100%)", bookNet);
+        TieOutRow("Add back meals recorded but not deductible (50% share, IRS Pub 463)", mealsAddBack);
+        TieOutRow("Add back items not on a Schedule C line yet (unmapped accounts)", unmappedAddBack);
+        TieOutRow("Line 29 per this tie-out", tieOut);
+        TieOutRow("Line 29 on the report above (form path)", line29);
+        var difference = line29 - tieOut;
+        TieOutRow("Difference", difference);
+        if (difference != 0m)
+        {
+            // Accounts resolved to a line outside the form order are what the form path dropped.
+            var formOrder = order.Where(id => id != "SCHC-NONE").ToHashSet();
+            foreach (var account in active.Where(a => resolved[a.Id] is { } id && !formOrder.Contains(id)))
+            {
+                rows.Add(Row(account.Code, masker.Mask(account.Name), resolved[account.Id]!, string.Empty,
+                    Fmt(Recorded(account)), string.Empty, "Tie-out"));
+            }
+        }
+
+        // The meals footnote, kept from the PR 159 layout.
+        rows.Add(Row(string.Empty,
+            "Meals are recorded at 100%; the deductible column shows the 50% share (IRS Pub 463, Schedule C line 24b); preparer to confirm.",
+            string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
+
+        return new ReportData("schedule-c-map", title, PeriodLabel(query),
+            Cols("Account", "Account name", "Tax line", "Line label", "Recorded", "Deductible", "Section"), rows);
+    }
+
+    /// <summary>The account's own line wins; otherwise the map's line for its code. Null means unmapped.</summary>
+    private static string? ResolvedLine(Account account, TaxMap? map) =>
+        account.TaxLineId ?? (map is not null && map.AccountLines.TryGetValue(account.Code, out var mapped) ? mapped : null);
+
+    /// <summary>
+    /// The ledger lines behind one Schedule C map line or one account, for the drill-down route.
+    /// Columns mirror the general ledger report and all free text is masked. Exactly one of
+    /// line or account is required; an unknown line id or account code raises ArgumentException,
+    /// which the endpoint answers as a masked 400. Read-only: it never posts.
+    /// </summary>
+    public async Task<ReportData> ScheduleCDrillDownAsync(
+        ReportQuery query, string? line, string? account, CancellationToken ct = default)
+    {
+        if ((line is null) == (account is null))
+        {
+            throw new ArgumentException("Pass exactly one of line or account.");
+        }
+
+        var book = await settings.GetAsync(ct);
+        TaxMap? map = null;
+        if (book is not null)
+        {
+            try
+            {
+                map = taxMaps.Find(book.Chart, query.TaxYear);
+            }
+            catch (InvalidOperationException)
+            {
+                // No map for the year: every line id is unknown, answered as a 400 below.
+            }
+        }
+
+        var accounts = await ledger.GetAccountsAsync(ct);
+        HashSet<Guid> accountIds;
+        if (line is not null)
+        {
+            if (map is null || !map.LineIds.Contains(line))
+            {
+                throw new ArgumentException($"Unknown tax line '{line}'.");
+            }
+            accountIds = accounts.Where(a => ResolvedLine(a, map) == line).Select(a => a.Id).ToHashSet();
+        }
+        else
+        {
+            var found = accounts.FirstOrDefault(a => string.Equals(a.Code, account, StringComparison.Ordinal));
+            if (found is null)
+            {
+                throw new ArgumentException($"Unknown account code '{account}'.");
+            }
+            accountIds = new HashSet<Guid> { found.Id };
+        }
+
+        var range = query.Range;
+        var lines = (await ledger.GetLedgerLinesAsync(range.From, range.To, ct))
+            .Where(l => accountIds.Contains(l.AccountId))
+            .OrderBy(l => l.Date)
+            .ThenBy(l => l.EntryId)
+            .ThenBy(l => l.AccountId)
+            .ToList();
+        var title = line is not null ? $"Schedule C line {line} drill-down" : $"Account {account} drill-down";
+        return new ReportData("schedule-c-map-drill-down", title, PeriodLabel(query),
+            Cols("Date", "Entry", "Memo", "Account", "Account name", "Debit", "Credit", "Reference", "Status", "Reverses"),
+            LedgerRows(accounts, lines));
     }
 
     private async Task<ReportData> ReceiptsIndexAsync(ReportQuery query, CancellationToken ct)

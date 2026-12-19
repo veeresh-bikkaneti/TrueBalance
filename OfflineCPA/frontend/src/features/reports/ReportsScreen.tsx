@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, api, apiFile } from '../../shared/api';
+import { ScheduleCMapPanel } from './ScheduleCMapPanel';
 import './reports.css';
 
 type Tab = 'reports' | 'close' | 'basis' | 'audit';
@@ -25,6 +26,7 @@ const REPORTS: { id: string; label: string }[] = [
   { id: 'balance-sheet', label: 'Balance sheet' },
   { id: 'trial-balance', label: 'Trial balance' },
   { id: 'general-ledger', label: 'General ledger' },
+  { id: 'schedule-c-map', label: 'Schedule C map' },
 ];
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -267,6 +269,13 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
   })();
 
   useEffect(() => {
+    if (kind === 'schedule-c-map') {
+      // The Schedule C map panel builds its own screen from the same query string; the
+      // generic table path below stays untouched for the other reports.
+      setReport(null);
+      setLoading(false);
+      return;
+    }
     if (!rangeReady) return;
     let active = true;
     setLoading(true);
@@ -371,13 +380,17 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
       {range === 'custom' && !rangeReady && (
         <p className="reports-note">Use Jan 3 inside this year, or Dec 31, 2025 outside it.</p>
       )}
-      <div className="reports-actions">
-        <button type="button" className="btn btn-quiet" disabled={!rangeReady} onClick={() => void download('csv')}>Download CSV</button>
-        <button type="button" className="btn btn-quiet" disabled={!rangeReady} onClick={() => void download('xlsx')}>Download XLSX</button>
-        <button type="button" className="btn btn-primary" disabled={packetBusy} onClick={() => void packet()}>{packetBusy ? 'Building…' : 'Build CPA packet'}</button>
-      </div>
-      {packetNote && <p className="reports-note" role="status">{packetNote}</p>}
-      <p className="reports-lede">Recordkeeping basis: {basis}. Build CPA packet saves a zip.</p>
+      {kind !== 'schedule-c-map' && (
+        <>
+          <div className="reports-actions">
+            <button type="button" className="btn btn-quiet" disabled={!rangeReady} onClick={() => void download('csv')}>Download CSV</button>
+            <button type="button" className="btn btn-quiet" disabled={!rangeReady} onClick={() => void download('xlsx')}>Download XLSX</button>
+            <button type="button" className="btn btn-primary" disabled={packetBusy} onClick={() => void packet()}>{packetBusy ? 'Building…' : 'Build CPA packet'}</button>
+          </div>
+          {packetNote && <p className="reports-note" role="status">{packetNote}</p>}
+          <p className="reports-lede">Recordkeeping basis: {basis}. Build CPA packet saves a zip.</p>
+        </>
+      )}
       <div className="reports-switch" role="group" aria-label="Report">
         {REPORTS.map((item) => (
           <button
@@ -390,41 +403,47 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
           </button>
         ))}
       </div>
-      {report && <p className="reports-note">{report.report.periodLabel}</p>}
-      {income && (
-        <div className="reports-hero">
-          <span>Net income</span>
-          <strong>{income}</strong>
-        </div>
-      )}
-      {report?.warnings.map((warning) => (
-        <p key={warning} className="reports-warn">{warning}</p>
-      ))}
-      {loading && <p className="reports-note">Building the report.</p>}
-      {!loading && report && report.report.rows.length === 0 && (
-        <p className="reports-empty">No rows in this range.</p>
-      )}
-      {!loading && report && report.report.rows.length > 0 && (
-        <div className="reports-table-wrap">
-          <table className="reports-table">
-            <thead>
-              <tr>
-                {report.report.columns.map((column, index) => (
-                  <th key={`${column}-${index}`} className={isMoneyColumn(column) ? 'num' : undefined}>{column}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {report.report.rows.map((row, rowIndex) => (
-                <tr key={rowIndex} className={isTotal(row) ? 'total' : undefined}>
-                  {report.report.columns.map((column, index) => (
-                    <td key={`${column}-${index}`} className={isMoneyColumn(column) ? 'num' : undefined}>{row[index] ?? ''}</td>
+      {kind === 'schedule-c-map' ? (
+        <ScheduleCMapPanel query={query} rangeReady={rangeReady} onError={onError} />
+      ) : (
+        <>
+          {report && <p className="reports-note">{report.report.periodLabel}</p>}
+          {income && (
+            <div className="reports-hero">
+              <span>Net income</span>
+              <strong>{income}</strong>
+            </div>
+          )}
+          {report?.warnings.map((warning) => (
+            <p key={warning} className="reports-warn">{warning}</p>
+          ))}
+          {loading && <p className="reports-note">Building the report.</p>}
+          {!loading && report && report.report.rows.length === 0 && (
+            <p className="reports-empty">No rows in this range.</p>
+          )}
+          {!loading && report && report.report.rows.length > 0 && (
+            <div className="reports-table-wrap">
+              <table className="reports-table">
+                <thead>
+                  <tr>
+                    {report.report.columns.map((column, index) => (
+                      <th key={`${column}-${index}`} className={isMoneyColumn(column) ? 'num' : undefined}>{column}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.report.rows.map((row, rowIndex) => (
+                    <tr key={rowIndex} className={isTotal(row) ? 'total' : undefined}>
+                      {report.report.columns.map((column, index) => (
+                        <td key={`${column}-${index}`} className={isMoneyColumn(column) ? 'num' : undefined}>{row[index] ?? ''}</td>
+                      ))}
+                    </tr>
                   ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

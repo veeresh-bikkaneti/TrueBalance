@@ -420,6 +420,7 @@ public class ReportRangeTests
     {
         public TaxMap Find(string chart, int taxYear) => new(
             chart, taxYear,
+            new List<string> { "1120S-20" },
             new HashSet<string> { "1120S-20" },
             new Dictionary<string, string> { ["5000"] = "1120S-20" },
             new Dictionary<string, string> { ["1120S-20"] = "Line 20" });

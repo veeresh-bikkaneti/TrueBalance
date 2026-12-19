@@ -118,7 +118,8 @@ public sealed class MileageYearTests
 
     private sealed class FakeTaxMapCatalog : ITaxMapCatalog
     {
-        public TaxMap Find(string chart, int taxYear) => new(chart, taxYear, new HashSet<string>(),
+        public TaxMap Find(string chart, int taxYear) => new(chart, taxYear, new List<string>(),
+            new HashSet<string>(),
             new Dictionary<string, string>(), new Dictionary<string, string>());
 
         public int LatestYear(string chart) => 2026;

@@ -72,6 +72,31 @@ public sealed class ReportEndpoints : IEndpointModule
         .WithName("GetReport")
         .WithOpenApi();
 
+        // Drill-down behind one Schedule C map line or one account. Read-only GET; the range
+        // parses exactly like the main route (year, month, quarter or a from/to pair), and
+        // errors are masked.
+        app.MapGet("/api/reports/schedule-c-map/drill-down", async (BuildReport buildReport, IBookSettingsStore settings,
+            IPiiMasker masker, int? year, int? month, int? quarter, DateOnly? from, DateOnly? to, string? line, string? account, CancellationToken ct) =>
+        {
+            var book = await settings.GetAsync(ct);
+            var taxYear = year ?? book?.TaxYear ?? DateTime.UtcNow.Year;
+            if (!TryBuildQuery(ReportKind.ScheduleCMap, taxYear, month, quarter, from, to, out var query, out _, out var error))
+            {
+                return Results.BadRequest(new { error = masker.Mask(error!) });
+            }
+
+            try
+            {
+                return Results.Ok(await buildReport.ScheduleCDrillDownAsync(query, line, account, ct));
+            }
+            catch (ArgumentException ex)
+            {
+                return Results.BadRequest(new { error = masker.Mask(ex.Message) });
+            }
+        })
+        .WithName("GetScheduleCMapDrillDown")
+        .WithOpenApi();
+
         app.MapPost("/api/exports/cpa-packet", async (CpaPacketRequest request, ICpaPacketExporter packet, CancellationToken ct) =>
         {
             var bytes = await packet.BuildPacketAsync(request.TaxYear, ct);

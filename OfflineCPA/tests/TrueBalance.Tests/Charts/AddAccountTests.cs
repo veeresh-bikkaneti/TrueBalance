@@ -27,7 +27,7 @@ public sealed class AddAccountTests
         public decimal Form1099Threshold(int taxYear) => throw new NotSupportedException();
         public bool TryGetForm1099Threshold(int taxYear, out decimal threshold, out string? sourceUrl) => throw new NotSupportedException();
         public TaxMap Find(string chart, int taxYear) =>
-            new(chart, taxYear, new HashSet<string> { "A-1" }, new Dictionary<string, string>(), new Dictionary<string, string>());
+            new(chart, taxYear, new List<string> { "A-1" }, new HashSet<string> { "A-1" }, new Dictionary<string, string>(), new Dictionary<string, string>());
     }
 
     private static AddAccount Sut(Chart chart) => new(chart, new MaskingPiiMasker(), new GetActiveTaxMap(new Books(), new Books()));
