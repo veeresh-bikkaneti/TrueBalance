@@ -48,6 +48,9 @@ internal sealed class TestHost : IAsyncDisposable
 
     public async Task<JsonElement> GetAsync(string route) => await Read(await _client.GetAsync(route), route);
 
+    /// <summary>Raw GET for routes that answer a file download or an error instead of success JSON.</summary>
+    public async Task<HttpResponseMessage> GetResponseAsync(string route) => await _client.GetAsync(route);
+
     public async Task<JsonElement> PostAsync(string route, object? body = null)
         => await Read(await _client.PostAsJsonAsync(route, body ?? new { }), route);
 

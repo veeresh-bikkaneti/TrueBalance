@@ -937,7 +937,7 @@ public class TripsAndExpensesTests
 
     private sealed class FakeTaxMapCatalog2 : ITaxMapCatalog
     {
-        public TaxMap Find(string chart, int taxYear) => new(chart, taxYear, new HashSet<string>(), new Dictionary<string, string>(), new Dictionary<string, string>());
+        public TaxMap Find(string chart, int taxYear) => new(chart, taxYear, new List<string>(), new HashSet<string>(), new Dictionary<string, string>(), new Dictionary<string, string>());
         public int LatestYear(string chart) => 2026;
         public IReadOnlyList<int> YearsFor(string chart) => new[] { 2026 };
         public decimal Form1099Threshold(int taxYear) => 2000m;

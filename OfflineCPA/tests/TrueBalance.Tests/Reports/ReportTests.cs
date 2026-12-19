@@ -405,6 +405,7 @@ public class ReportTests
         private static readonly TaxMap Map = new(
             "s-corporation",
             Year,
+            new List<string> { "1120S-20" },
             new HashSet<string> { "1120S-20" },
             new Dictionary<string, string> { ["5000"] = "1120S-20" },
             new Dictionary<string, string> { ["1120S-20"] = "Line 20: Other deductions (travel and meals go here)" });

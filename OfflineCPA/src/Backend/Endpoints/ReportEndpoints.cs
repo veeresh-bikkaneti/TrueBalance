@@ -72,6 +72,51 @@ public sealed class ReportEndpoints : IEndpointModule
         .WithName("GetReport")
         .WithOpenApi();
 
+        // Drill-down behind one Schedule C map line or one account. Read-only GET; the range
+        // parses like the main route (year plus an optional from/to pair), and errors are masked.
+        app.MapGet("/api/reports/schedule-c-map/drill-down", async (BuildReport buildReport, IBookSettingsStore settings,
+            IPiiMasker masker, int? year, DateOnly? from, DateOnly? to, string? line, string? account, CancellationToken ct) =>
+        {
+            var book = await settings.GetAsync(ct);
+            var taxYear = year ?? book?.TaxYear ?? DateTime.UtcNow.Year;
+            ReportQuery query;
+            if (from is not null || to is not null)
+            {
+                if (from is null || to is null)
+                {
+                    return Results.BadRequest(new { error = masker.Mask("A custom range needs both from and to (yyyy-MM-dd).") });
+                }
+                if (to < from)
+                {
+                    return Results.BadRequest(new { error = masker.Mask("The to date is before the from date.") });
+                }
+                query = new ReportQuery(ReportKind.ScheduleCMap, from.Value.Year, from, to);
+            }
+            else
+            {
+                try
+                {
+                    _ = ReportRange.ForYear(taxYear);
+                }
+                catch (ArgumentOutOfRangeException)
+                {
+                    return Results.BadRequest(new { error = masker.Mask("The year is not a real calendar period.") });
+                }
+                query = new ReportQuery(ReportKind.ScheduleCMap, taxYear);
+            }
+
+            try
+            {
+                return Results.Ok(await buildReport.ScheduleCDrillDownAsync(query, line, account, ct));
+            }
+            catch (ArgumentException ex)
+            {
+                return Results.BadRequest(new { error = masker.Mask(ex.Message) });
+            }
+        })
+        .WithName("GetScheduleCMapDrillDown")
+        .WithOpenApi();
+
         app.MapPost("/api/exports/cpa-packet", async (CpaPacketRequest request, ICpaPacketExporter packet, CancellationToken ct) =>
         {
             var bytes = await packet.BuildPacketAsync(request.TaxYear, ct);
