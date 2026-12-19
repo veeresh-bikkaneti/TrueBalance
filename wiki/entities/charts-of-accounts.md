@@ -7,7 +7,7 @@ checked:
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c61efb620e2001b465fc51ef21fa4160cd12dd22
   OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs: e45c087ac019534dbcbb296dc9a2ac759f2c0513
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 136e1292d7f0a128e12a624b2a6bf1ee9b27f165
-  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: af2c6ececd2812c2080ab80416a92ca61156b9ca
+  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: c415dfe5da0a6f06d4afd1ac843063e72b8964bf
   OfflineCPA/src/Infrastructure/Services/ServicesModule.cs: 410217432b6871b0d41edb2b43e9a2b63aa5d98f
   OfflineCPA/src/Application/Charts/GetBookSettings.cs: 97a0741208df2fb6ed160a8da94784ace788fb5c
   OfflineCPA/src/Application/Charts/BookKinds.cs: bcc3b91c94fc1b327712832abe151d0d6fac275d

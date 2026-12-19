@@ -1,6 +1,6 @@
 ---
 checked:
-  OfflineCPA/src/Domain/Entities/PayrollRecord.cs: 33d1bbfff76ecb33eb8a37615fdbc92952ef2689
+  OfflineCPA/src/Domain/Entities/PayrollRecord.cs: c261c256d534d5ae0ceca0841152aefc5b644bec
   OfflineCPA/src/Application/Payroll/Payroll.cs: b16d4300f1d50cacc93301e60b952c4d70a4e9a1
   OfflineCPA/src/Application/Interfaces/IPayrollStore.cs: 106379dc89e3ce775126950ac1bb61de43b39963
   OfflineCPA/src/Infrastructure/Data/EfPayrollStore.cs: b02147600afc15b88213f77ea8b1688a52adaa60

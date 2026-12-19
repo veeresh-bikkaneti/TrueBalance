@@ -65,16 +65,8 @@ function tagClass(format: string): string {
   }
 }
 
-function maskPreviewText(text: string): string {
-  return text
-    .replace(
-      /\b(acct|account|card|checking|savings)\b(\s*(?:#|no\.?|number|ending\s+in)?\s*[:#-]?\s*)(?:[x*•]+[\s-]*)?\d{3,19}\b/gi,
-      '$1$2••••',
-    )
-    .replace(/\b\d{4}[\s-]?\d{4,15}\b/g, '••••••••');
-}
-
-const UNMASKED_NUMERIC_FIELDS = new Set(['date', 'amount', 'balance', 'miles', 'odometerStart', 'odometerEnd']);
+// BG-151: preview text is masked once, in the backend (the same IPiiMasker rule the rest of
+// the app uses, applied when the paper is ingested). No second regex here.
 
 export function PapersScreen() {
   const [step, setStep] = useState<Step>('inbox');
@@ -394,7 +386,7 @@ export function PapersScreen() {
             <div className="preview-pane">
               {lines.map((l) => (
                 <p key={`${l.page}:${l.line}`} className="mono pline">
-                  {maskPreviewText(l.text)}
+                  {l.text}
                 </p>
               ))}
               {table && (
@@ -402,7 +394,7 @@ export function PapersScreen() {
                   <thead>
                     <tr>
                       {table.headers.map((h, i) => (
-                        <th key={i}>{maskPreviewText(h)}</th>
+                        <th key={i}>{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -410,7 +402,7 @@ export function PapersScreen() {
                     {table.rows.slice(0, 12).map((row, ri) => (
                       <tr key={ri}>
                         {row.map((c) => (
-                          <td key={c.column}>{maskPreviewText(c.text)}</td>
+                          <td key={c.column}>{c.text}</td>
                         ))}
                       </tr>
                     ))}
@@ -486,7 +478,7 @@ export function PapersScreen() {
             <div className="preview-pane sheet">
               {lines.map((l) => (
                 <p key={`${l.page}:${l.line}`} className="mono pline">
-                  {maskPreviewText(l.text)}
+                  {l.text}
                 </p>
               ))}
               {table && (
@@ -503,7 +495,7 @@ export function PapersScreen() {
                               : undefined) as React.CSSProperties | undefined
                           }
                         >
-                          {maskPreviewText(h)}
+                          {h}
                         </th>
                       ))}
                     </tr>
@@ -521,7 +513,7 @@ export function PapersScreen() {
                                 : undefined) as React.CSSProperties | undefined
                             }
                           >
-                            {maskPreviewText(c.text)}
+                            {c.text}
                           </td>
                         ))}
                       </tr>
@@ -560,12 +552,12 @@ export function PapersScreen() {
                       <option value="">Not on this paper</option>
                       {(table?.headers ?? []).map((h, i) => (
                         <option key={i} value={i}>
-                          {i}: {maskPreviewText(h)}
+                          {i}: {h}
                         </option>
                       ))}
                     </select>
                   </label>
-                  <span className="mono muted">e.g. {maskPreviewText(sampleRow[map[f.name]?.column ?? -1]?.text ?? '—')}</span>
+                  <span className="mono muted">e.g. {sampleRow[map[f.name]?.column ?? -1]?.text ?? '—'}</span>
                 </div>
               ))}
               <label>
@@ -664,10 +656,8 @@ export function PapersScreen() {
                                 </button>
                               )}
                             </span>
-                          ) : UNMASKED_NUMERIC_FIELDS.has(c) ? (
-                            (r.values[c] ?? '')
                           ) : (
-                            maskPreviewText(r.values[c] ?? '')
+                            r.values[c] ?? ''
                           )}
                         </td>
                       ))}

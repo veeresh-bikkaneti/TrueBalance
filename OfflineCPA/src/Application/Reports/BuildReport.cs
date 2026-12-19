@@ -2,6 +2,8 @@ using System.Globalization;
 using Application.Charts;
 using Application.Interfaces;
 using Application.Ledger;
+using Application.Papers;
+using Application.Papers.Ports;
 using Application.Vendors;
 using Domain.Entities;
 using Domain.Enums;
@@ -22,7 +24,8 @@ public sealed class BuildReport(
     IPiiMasker masker,
     IMileageLogStore mileage,
     IExpenseStore expenses,
-    Get1099Summary vendor1099)
+    Get1099Summary vendor1099,
+    IPaperStore papers)
 {
     public async Task<ReportResult> HandleAsync(ReportQuery query, CancellationToken ct = default)
     {
@@ -32,8 +35,16 @@ public sealed class BuildReport(
         // sheet and trial balance also keep everything dated before the start.
         var throughEnd = await ledger.GetLedgerLinesAsync(DateOnly.MinValue, range.To, ct);
         var lines = throughEnd.Where(l => l.Date >= range.From).ToList();
-        var warnings = await BuildWarningsAsync(accounts, lines, ct);
         var book = await settings.GetAsync(ct);
+        // The basis is a recordkeeping label only; it is stated on the report as recorded, and the preparer confirms line F.
+        var basis = string.IsNullOrWhiteSpace(book?.AccountingBasis) ? "cash" : book.AccountingBasis;
+        // BG-153: on the cash basis, open payables or receivables mean unpaid bills and
+        // customer balances are not in the numbers. The warning rides on Schedule C and
+        // the P&L, and the Schedule C readiness stays a draft while it applies.
+        var cashUnpaid = query.Kind is ReportKind.ScheduleCMap or ReportKind.ProfitAndLoss
+            && string.Equals(basis, "cash", StringComparison.OrdinalIgnoreCase)
+            && OpenPayableReceivableCount(accounts, throughEnd) > 0;
+        var warnings = await BuildWarningsAsync(accounts, lines, ct, cashUnpaid);
         var carry = CarryBalances(accounts, throughEnd, range, book?.Chart);
         var report = query.Kind switch
         {
@@ -42,7 +53,7 @@ public sealed class BuildReport(
             ReportKind.BalanceSheet => BalanceSheet(query, accounts, carry),
             ReportKind.GeneralLedger => GeneralLedger(query, accounts, lines),
             ReportKind.TaxLineSummary => await TaxLineSummaryAsync(query, accounts, lines, ct),
-            ReportKind.ScheduleCMap => await ScheduleCMapAsync(query, accounts, lines, ct),
+            ReportKind.ScheduleCMap => await ScheduleCMapAsync(query, accounts, lines, ct, cashUnpaid),
             ReportKind.ReceiptsIndex => await ReceiptsIndexAsync(query, ct),
             ReportKind.MileageLog => await MileageLogAsync(query, ct),
             ReportKind.ExpenseList => await ExpenseListAsync(query, accounts, ct),
@@ -50,15 +61,31 @@ public sealed class BuildReport(
             ReportKind.EventLog => await EventLogAsync(query, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(query), $"Unknown report kind {query.Kind}.")
         };
-        // The basis is a recordkeeping label only; it is stated on the report as recorded, and the preparer confirms line F.
-        var basis = string.IsNullOrWhiteSpace(book?.AccountingBasis) ? "cash" : book.AccountingBasis;
         return new ReportResult(report with { PeriodLabel = $"{report.PeriodLabel}, {basis} basis" }, warnings, basis);
     }
 
+    /// <summary>
+    /// Accounts that owe or are owed money (the seeded 2000 Accounts Payable and any
+    /// receivables account, by kind or by name) with a non-zero balance through the end date.
+    /// </summary>
+    private static int OpenPayableReceivableCount(IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> throughEnd)
+    {
+        var balances = SignedBalances(throughEnd);
+        return accounts.Count(a =>
+            (a.Kind is AccountKind.Payable or AccountKind.Receivable
+                || a.Name.Contains("payable", StringComparison.OrdinalIgnoreCase)
+                || a.Name.Contains("receivable", StringComparison.OrdinalIgnoreCase))
+            && balances.TryGetValue(a.Id, out var b) && b != 0m);
+    }
+
     private async Task<IReadOnlyList<string>> BuildWarningsAsync(
-        IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines, CancellationToken ct)
+        IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines, CancellationToken ct, bool cashUnpaid = false)
     {
         var warnings = new List<string>();
+        if (cashUnpaid)
+        {
+            warnings.Add("Cash basis: unpaid bills and money customers still owe (Accounts Payable / Accounts Receivable) are not in these numbers yet.");
+        }
         var imbalance = lines.Sum(l => l.Amount);
         if (imbalance != 0m)
         {
@@ -299,7 +326,8 @@ public sealed class BuildReport(
     }
 
     private async Task<ReportData> ScheduleCMapAsync(
-        ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines, CancellationToken ct)
+        ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines, CancellationToken ct,
+        bool cashUnpaid = false)
     {
         var balances = SignedBalances(lines);
         var book = await settings.GetAsync(ct);
@@ -309,7 +337,7 @@ public sealed class BuildReport(
         if (book?.Chart == "sole-proprietor")
         {
             // SC1: sole-proprietor books get the Schedule C form layout; every other chart keeps PR 159.
-            return await SolePropScheduleCMapAsync(query, accounts, balances, book, map, title, ct);
+            return await SolePropScheduleCMapAsync(query, accounts, balances, book, map, title, ct, cashUnpaid);
         }
 
         // One row per account with activity: the category, the line it feeds, what was recorded and
@@ -368,7 +396,7 @@ public sealed class BuildReport(
     /// </summary>
     private async Task<ReportData> SolePropScheduleCMapAsync(
         ReportQuery query, IReadOnlyList<Account> accounts, Dictionary<Guid, decimal> balances,
-        BookSettings book, TaxMap? map, string title, CancellationToken ct)
+        BookSettings book, TaxMap? map, string title, CancellationToken ct, bool cashUnpaid = false)
     {
         IReadOnlyList<string> order = map?.LineOrder ?? Array.Empty<string>();
         string Label(string lineId) =>
@@ -401,11 +429,24 @@ public sealed class BuildReport(
         // The headline row is inserted at this position once line 29 is known (below).
         var headlineAt = rows.Count;
 
-        // Status: one readiness row. SCHC-NONE counts as resolved on purpose; balance-sheet
-        // accounts are never unmapped, so they never block readiness.
+        // Status: one readiness row. BG-154: ready needs the year locked, every income and
+        // expense account mapped, and no unimported papers in the inbox. SCHC-NONE counts as
+        // resolved on purpose; balance-sheet accounts are never unmapped, so they never block
+        // readiness. BG-153: on the cash basis an open payable or receivable keeps the report
+        // a draft even when everything else is ready.
         var unmapped = active.Where(a => resolved[a.Id] is null).ToList();
-        rows.Add(Row(string.Empty, unmapped.Count == 0 ? "Ready for your CPA" : "Not ready for your CPA",
-            string.Empty, string.Empty, string.Empty, string.Empty, "Status"));
+        var unimportedPapers = (await papers.ListAsync(ct)).Count(InboxRule.IsUnimported);
+        var ready = yearLocked && unmapped.Count == 0 && unimportedPapers == 0 && !cashUnpaid;
+        var statusText = ready ? "Ready for your CPA"
+            : !yearLocked || unmapped.Count > 0 || unimportedPapers > 0 ? "Not ready for your CPA"
+            : "Draft";
+        rows.Add(Row(string.Empty, statusText, string.Empty, string.Empty, string.Empty, string.Empty, "Status"));
+        if (unimportedPapers > 0)
+        {
+            rows.Add(Row(string.Empty,
+                $"{unimportedPapers} paper(s) in your inbox are not imported yet; add each one or leave it out on purpose.",
+                string.Empty, string.Empty, string.Empty, string.Empty, "Warning"));
+        }
 
         // To do: one row per unmapped income or expense account with activity, named apart from the totals.
         decimal unmappedIncome = 0m, unmappedExpenses = 0m;

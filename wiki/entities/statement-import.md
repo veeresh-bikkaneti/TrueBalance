@@ -4,10 +4,10 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 9cafdef1ab1aca032102c9af66ceab3c50289111
   OfflineCPA/src/Application/Imports/ImportUseCases.cs: 2873cdc5bafd184d1adda1ec21919e9264b9052b
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
-  OfflineCPA/src/Domain/Entities/StagedRow.cs: 91574c6e614ccd01d4f1652519029cbdd8999542
+  OfflineCPA/src/Domain/Entities/StagedRow.cs: fefaa84b05f6ab40540d4b38f1537b3692e988e2
   OfflineCPA/src/Application/Imports/ImportReview.cs: 8b84ca5d00ba5ba8fd5fd628e09499b4fa59fcce
   OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: 1af7f45155bf53ec160e963947b76ae5696f5cd7
-  OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: 7aae563be6acb9cb4bc7c39264c1ffd7d1ba424e
+  OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: 6118c57c283f4e90fad1f2673737599102bd51ad
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: 7a503963374e18376d00fbeebd049f72a72bd08c
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: 05d1968589c9e9fbbce4a99cc5316a406f19063e

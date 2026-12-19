@@ -21,7 +21,7 @@ checked:
   OfflineCPA/src/Infrastructure/Backups/DataFolderSwap.cs: a81d69ae52067258f98c07c19e69523812816150
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 136e1292d7f0a128e12a624b2a6bf1ee9b27f165
   OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 2d2c75aa591dc109bda4e7f47f370f7bc4321bca
-  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: af2c6ececd2812c2080ab80416a92ca61156b9ca
+  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: c415dfe5da0a6f06d4afd1ac843063e72b8964bf
   OfflineCPA/src/Application/Interfaces/IPiiMasker.cs: cac5e10811120e7f056f265fd5a71028b64d6f20
   OfflineCPA/src/Infrastructure/Pii/PiiMasker.cs: ceb5a27e21a6f8fa0920a4f5939bb03d2f0ad477
   OfflineCPA/src/Infrastructure/Backups/EfBooksSummaryStore.cs: f2aab174f4bb39b080f653fd9d0200c5c485f636

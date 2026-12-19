@@ -213,7 +213,8 @@ public sealed class PiiPolicy
     {
         var fingerprint = FingerprintOf(match)[..FingerprintTokenLength];
         var label = TypeToken.GetValueOrDefault(match.Type, UnknownTypeToken);
-        var visible = KeepsLast4(match.Type) ? $"****{Last4Of(match)} " : string.Empty;
+        var last4 = Last4Of(match);
+        var visible = last4.Length > 0 ? $"****{last4} " : string.Empty;
         return $"[{label} {visible}fp:{fingerprint}]";
     }
 
@@ -223,8 +224,17 @@ public sealed class PiiPolicy
     private static bool KeepsLast4(PiiType type) =>
         type is not (PiiType.DateOfBirth or PiiType.StreetAddress or PiiType.Phone or PiiType.Email);
 
-    private static string Last4Of(PiiMatch match) =>
-        KeepsLast4(match.Type) ? DigitsOf(match.RawValue)[^4..] : string.Empty;
+    // A value of four digits or fewer keeps nothing either: its "last four" would be the
+    // whole value (BG-151, a labeled suffix like "acct 4412"), so only the fingerprint stays.
+    private static string Last4Of(PiiMatch match)
+    {
+        if (!KeepsLast4(match.Type))
+        {
+            return string.Empty;
+        }
+        var digits = DigitsOf(match.RawValue);
+        return digits.Length > 4 ? digits[^4..] : string.Empty;
+    }
 
     private static string ToAsciiDigits(string text) =>
         string.Create(text.Length, text, static (copy, source) =>

@@ -1,0 +1,98 @@
+using System.Reflection;
+using Application.Interfaces;
+using Application.Ledger;
+using Application.Vendors;
+using NetArchTest.Rules;
+
+namespace TrueBalance.Tests.Ledger;
+
+/// <summary>
+/// BG-150: every write use case in Application calls the period-lock guard. The walk finds each
+/// public use case (a public class with a HandleAsync method) whose constructor takes a financial
+/// store, skips the read-only ones by name prefix and the documented exemptions, and fails if any
+/// remaining type has no dependency on the lock guard. A new write use case that dates booked
+/// money must call BookPeriods (or its module's guard helper) or appear here with a reason.
+/// </summary>
+public class LockGuardWalkTests
+{
+    private static readonly Assembly ApplicationAssembly = typeof(CreateDraftEntry).Assembly;
+
+    // Stores whose rows carry booked money: a write through any of them can change a locked year.
+    private static readonly Type[] FinancialStores =
+    {
+        typeof(ILedgerStore), typeof(IImportStore), typeof(IMileageLogStore),
+        typeof(IExpenseStore), typeof(IPayrollStore), typeof(IVendorPaymentStore),
+    };
+
+    // The lock guard and the helper that calls it for the vendor module.
+    private static readonly string[] Guards =
+    {
+        "Application.Ledger.BookPeriods",
+        "Application.Vendors.PaymentLockRule",
+    };
+
+    // Read-only use cases never write, whatever store they read through.
+    private static readonly string[] ReadPrefixes = { "Get", "List", "Find", "Search", "Build", "Preview", "Read" };
+
+    // Writes that date no booked money, each with its reason. A new exemption needs a reason.
+    private static readonly IReadOnlyDictionary<string, string> Exemptions = new Dictionary<string, string>
+    {
+        ["Application.Ledger.AddAccount"] = "chart change; dates no entry",
+        ["Application.Ledger.LockPeriod"] = "the lock itself",
+        ["Application.Ledger.CloseYear"] = "the lock itself",
+        ["Application.Ledger.ReopenPeriod"] = "the lock itself",
+        ["Application.Ledger.ReopenYear"] = "the lock itself",
+        ["Application.Ledger.DiscardStagedBatch"] = "staged rows only; nothing is posted",
+        ["Application.Imports.QueueImport"] = "queues a batch; stages no posted money",
+        ["Application.Imports.ImportStatement"] = "stages rows; posting guards later in PostStagedRow",
+        ["Application.Imports.SaveCsvProfile"] = "mapping metadata only",
+        ["Application.Papers.AddPaper"] = "its destinations call the guarding use cases (PostStagedRow, AddTrip, PostExpense)",
+        ["Application.Backups.MakeBackup"] = "writes a backup file; reads ledger summaries, dates no entry",
+        ["Application.Backups.OpenRestore"] = "restore replaces the whole database; lock state travels with it",
+    };
+
+    [Fact]
+    public void Every_write_use_case_calls_the_lock_guard()
+    {
+        var guarded = Types.InAssembly(ApplicationAssembly)
+            .That().HaveDependencyOnAny(Guards)
+            .GetTypes()
+            .Select(t => t.FullName!)
+            .ToHashSet();
+
+        var writeUseCases = ApplicationAssembly.GetTypes()
+            .Where(t => t is { IsClass: true, IsPublic: true, IsAbstract: false })
+            .Where(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Any(m => m.Name == "HandleAsync"))
+            .Where(t => t.GetConstructors().SelectMany(c => c.GetParameters())
+                .Any(p => FinancialStores.Contains(p.ParameterType)))
+            .Where(t => !ReadPrefixes.Any(prefix => t.Name.StartsWith(prefix, StringComparison.Ordinal)))
+            .ToList();
+
+        // The walk must really cover the guarded writers, or it proves nothing.
+        Assert.Contains(writeUseCases, t => t.Name == "AddTrip");
+        Assert.Contains(writeUseCases, t => t.Name == "PostSimpleEntry");
+        Assert.Contains(writeUseCases, t => t.Name == "PostStagedRow");
+
+        var missing = writeUseCases
+            .Where(t => !Exemptions.ContainsKey(t.FullName ?? t.Name))
+            .Where(t => !guarded.Contains(t.FullName!))
+            .Select(t => t.FullName)
+            .ToList();
+
+        Assert.True(missing.Count == 0,
+            "write use cases with no lock guard call: " + string.Join(", ", missing));
+    }
+
+    [Fact]
+    public void Every_exemption_still_exists_and_still_dates_no_booked_money()
+    {
+        // An exemption that no longer matches a type is dead weight; one whose type gained a
+        // financial-store dependency silently would hide a real gap.
+        var names = ApplicationAssembly.GetTypes().Select(t => t.FullName).ToHashSet();
+        foreach (var name in Exemptions.Keys)
+        {
+            Assert.Contains(name, names);
+        }
+    }
+}

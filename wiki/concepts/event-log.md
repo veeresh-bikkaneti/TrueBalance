@@ -5,7 +5,7 @@ checked:
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 0d37cf89358c6b2a5831305ab06ef6975de9f3e4
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 55d1f65aa1043ef8739653d958fa3cd0a875c299
   OfflineCPA/src/Domain/Entities/Period.cs: b1f38f82f6668a4eba80b9e8d8f9487d3eb3c4d5
-  OfflineCPA/src/Application/Ledger/YearClose.cs: 3930c9f332f28100ecbd2777521524c139d67a03
+  OfflineCPA/src/Application/Ledger/YearClose.cs: b2ff5812b6bd4fdf7753d994cfa7c9e5e474ad64
   OfflineCPA/src/Application/Ledger/PostEntry.cs: fe7d10caab0365c906656f218304235e94c10ec5
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 136e1292d7f0a128e12a624b2a6bf1ee9b27f165
@@ -18,7 +18,7 @@ checked:
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
   OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs: 76987a6331407568265fbc898ef28d9e1240a2a0
   OfflineCPA/src/Application/Ledger/LedgerReads.cs: 0a840092538e678592f412e5bcbe26d0b8343c78
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 2a1b9bb61f11afd911ddbffe686ba2c878dcf4ba
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 31b5ce2b8e2318768df00fde36951152d0662279
 ---
 # Event log
 

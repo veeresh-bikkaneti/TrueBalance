@@ -44,7 +44,7 @@ public class StagedRow
             Date = date,
             Description = text,
             MatchKey = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant(),
-            Amount = Money.Validated(amount, "Amount"),
+            Amount = Money.Validated(amount),
             Balance = balance,
             IsExperimental = isExperimental
         };

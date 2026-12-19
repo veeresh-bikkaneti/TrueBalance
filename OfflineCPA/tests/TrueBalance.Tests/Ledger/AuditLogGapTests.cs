@@ -141,7 +141,8 @@ public sealed class AuditLogGapTests
     private static BuildReport ReportFor(InMemoryLedgerStore store)
         => new(store, new FakeImportStore(), new FakeBookSettingsStore(), new FakeTaxMapCatalog(), Masker,
             new FakeMileageLogStore(), new FakeExpenseStore(),
-            new Get1099Summary(new FakeVendorStore(), store, new FakeVendorPaymentStore(), new FakeTaxMapCatalog()));
+            new Get1099Summary(new FakeVendorStore(), store, new FakeVendorPaymentStore(), new FakeTaxMapCatalog()),
+            new Fakes.FakePaperStore());
 
     private sealed class FakeTaxMapCatalog : ITaxMapCatalog
     {

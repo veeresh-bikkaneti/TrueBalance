@@ -6,3 +6,5 @@ public record CreateEntryRequest(DateOnly Date, string Memo, Guid PeriodId, List
 public record ReverseEntryRequest(DateOnly ReversalDate, string Memo);
 public record ReopenPeriodRequest(string? Confirmation);
 public record ReopenYearRequest(string? Phrase);
+/// <summary>BG-154: the Close-the-year screen sends this after each unimported paper was added or left out on purpose.</summary>
+public record CloseYearRequest(bool AllowUnimportedPapers);

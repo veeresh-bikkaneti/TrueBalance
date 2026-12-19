@@ -26,8 +26,9 @@ public class MileageLogEntry
         => Record(date, purpose, miles, startOdometer, endOdometer, string.Empty, string.Empty, string.Empty, null, false);
 
     /// <summary>
-    /// Records a trip. Miles must be above zero; odometer readings are optional when both are zero,
-    /// and when given must be non-negative with miles fitting between start and end (0.05 tolerance).
+    /// Records a trip. Miles must be above zero with at most two decimal places; odometer readings
+    /// are optional when both are zero, and when given must both be present, non-negative, with
+    /// miles fitting between start and end (0.05 tolerance). Every refusal is a plain sentence.
     /// </summary>
     public static MileageLogEntry Record(DateOnly date, string purpose, decimal miles, decimal startOdometer,
         decimal endOdometer, string destination, string startingPoint, string vehicle, Guid? sourcePaperId, bool isPersonal)
@@ -42,12 +43,17 @@ public class MileageLogEntry
             throw new ArgumentException("Miles must be greater than zero.");
         }
 
+        if (miles != decimal.Round(miles, 2))
+        {
+            throw new ArgumentException("Miles can have at most two decimal places.");
+        }
+
         if (startOdometer < 0m || endOdometer < 0m)
         {
             throw new ArgumentException("Odometer readings cannot be negative.");
         }
 
-        if (startOdometer > 0m && endOdometer == 0m)
+        if ((startOdometer > 0m) != (endOdometer > 0m))
         {
             throw new ArgumentException("Enter both odometer readings, or leave both blank.");
         }

@@ -101,9 +101,9 @@ public sealed class ReportEndpoints : IEndpointModule
             {
                 return Results.Ok(await buildReport.ScheduleCDrillDownAsync(query, line, account, ct));
             }
-            catch (ArgumentException ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                return Results.BadRequest(new { error = masker.Mask(ex.Message) });
+                return ApiErrors.Map(masker, ex);
             }
         })
         .WithName("GetScheduleCMapDrillDown")

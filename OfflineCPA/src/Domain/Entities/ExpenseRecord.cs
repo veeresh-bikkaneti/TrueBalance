@@ -61,7 +61,7 @@ public class ExpenseRecord
         {
             Date = date,
             PaidTo = Clip(maskedPaidTo),
-            Amount = Domain.Ledger.Money.Validated(amount, "Amount"),
+            Amount = Domain.Ledger.Money.Validated(amount),
             Purpose = Clip(maskedPurpose),
             PaidWith = paidWith,
             ReceiptKept = receiptKept,

@@ -26,17 +26,8 @@ public sealed class AccountEndpoints : IEndpointModule
         .WithName("ListTaxLines")
         .WithOpenApi();
 
-        app.MapPost("/api/ledger/accounts", async (AddAccountCommand request, AddAccount useCase, IPiiMasker masker, CancellationToken ct) =>
-        {
-            try
-            {
-                return Results.Ok(await useCase.HandleAsync(request, ct));
-            }
-            catch (LedgerRuleException ex)
-            {
-                return Results.BadRequest(new { error = masker.Mask(ex.Message) });
-            }
-        })
+        app.MapPost("/api/ledger/accounts", async (AddAccountCommand request, AddAccount useCase, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, () => useCase.HandleAsync(request, ct)))
         .WithName("AddAccount")
         .WithOpenApi();
     }
