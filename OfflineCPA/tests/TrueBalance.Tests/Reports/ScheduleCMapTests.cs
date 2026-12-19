@@ -469,6 +469,39 @@ public class ScheduleCMapTests
     }
 
     [Fact]
+    public async Task Drill_down_honours_a_month_range_like_the_main_route()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "truebalance-schedule-c-drill", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            await using var host = await TestHost.OpenAsync(root);
+            var accounts = (await host.GetAsync("/api/ledger/accounts")).EnumerateArray().ToList();
+            Guid IdOf(string code) => accounts.First(a => a.GetProperty("code").GetString() == code)
+                .GetProperty("accountId").GetGuid();
+            var supplies = IdOf("5800");
+            var checking = IdOf("1000");
+
+            await PostEntry(host, "2026-02-10", "Fake February memo", (supplies, 40m), (checking, -40m));
+            await PostEntry(host, "2026-03-05", "Fake March memo", (supplies, 100m), (checking, -100m));
+
+            // The screen passes the same range query it used for the report; a month must
+            // drill into that month, not the whole year.
+            var march = await host.GetAsync($"/api/reports/schedule-c-map/drill-down?year={Year}&month=3&line=SCHC-22");
+            var row = Assert.Single(march.GetProperty("rows").EnumerateArray());
+            Assert.Equal("2026-03-05", row[0].GetString());
+
+            var february = await host.GetAsync($"/api/reports/schedule-c-map/drill-down?year={Year}&month=2&line=SCHC-22");
+            var febRow = Assert.Single(february.GetProperty("rows").EnumerateArray());
+            Assert.Equal("2026-02-10", febRow[0].GetString());
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); } catch (IOException) { }
+        }
+    }
+
+    [Fact]
     public async Task Drill_down_rejects_both_neither_and_unknown_filters()
     {
         var root = Path.Combine(Path.GetTempPath(), "truebalance-schedule-c-drill", Guid.NewGuid().ToString("N"));
