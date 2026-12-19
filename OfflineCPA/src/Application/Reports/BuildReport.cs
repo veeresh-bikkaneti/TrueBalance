@@ -50,7 +50,7 @@ public sealed class BuildReport(
             ReportKind.EventLog => await EventLogAsync(query, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(query), $"Unknown report kind {query.Kind}.")
         };
-        // The basis is a recordkeeping label only; it is stated on the report and never changes a number.
+        // The basis is a recordkeeping label only; it is stated on the report as recorded, and the preparer confirms line F.
         var basis = string.IsNullOrWhiteSpace(book?.AccountingBasis) ? "cash" : book.AccountingBasis;
         return new ReportResult(report with { PeriodLabel = $"{report.PeriodLabel}, {basis} basis" }, warnings, basis);
     }
@@ -358,11 +358,13 @@ public sealed class BuildReport(
     }
 
     /// <summary>
-    /// The Schedule C form layout for sole-proprietor books (SC1): header and readiness, the
-    /// accounts still to map, balance-sheet accounts excluded on purpose, Parts I, II and V in
-    /// the map's line order with one subtotal per line with activity, the computed lines 7, 28
-    /// and 29, and a tie-out back to the books. Meals stay recorded at 100% with the 50%
-    /// deductible share (IRS Pub 463). All free text is masked.
+    /// The Schedule C form layout for sole-proprietor books (SC1, SC1b council fixes): header and
+    /// a draft-or-ready headline, readiness, the accounts still to map, balance-sheet accounts
+    /// excluded on purpose as one summed row per category, Parts I, II and V in the map's line
+    /// order with one subtotal per line with activity, the computed lines 3, 5, 7, 28 and 29,
+    /// preparer note rows under their lines, a payroll warning, and a tie-out back to the books
+    /// that opens with one plain sentence. Meals stay recorded at 100% with the 50% deductible
+    /// share (IRS Pub 463). All free text is masked.
     /// </summary>
     private async Task<ReportData> SolePropScheduleCMapAsync(
         ReportQuery query, IReadOnlyList<Account> accounts, Dictionary<Guid, decimal> balances,
@@ -390,10 +392,14 @@ public sealed class BuildReport(
         var yearLocked = (await ledger.FindLockedThroughAsync(ct)) >= new DateOnly(query.TaxYear, 12, 31);
         rows.Add(Row(string.Empty, "Business name", string.Empty, masker.Mask(book.BusinessName), string.Empty, string.Empty, "Header"));
         rows.Add(Row(string.Empty, "Tax year", string.Empty, query.TaxYear.ToString(CultureInfo.InvariantCulture), string.Empty, string.Empty, "Header"));
-        rows.Add(Row(string.Empty, "Basis", string.Empty, book.AccountingBasis, string.Empty, string.Empty, "Header"));
+        // SC1b council decision: the basis row names what the preparer confirms; the value stays the book's own basis.
+        rows.Add(Row(string.Empty, "Basis as recorded; your preparer confirms line F.", string.Empty, book.AccountingBasis, string.Empty, string.Empty, "Header"));
         rows.Add(Row(string.Empty, "Lock status", string.Empty,
             yearLocked ? "The year is locked" : "Numbers can still change until you lock the year",
             string.Empty, string.Empty, "Header"));
+
+        // The headline row is inserted at this position once line 29 is known (below).
+        var headlineAt = rows.Count;
 
         // Status: one readiness row. SCHC-NONE counts as resolved on purpose; balance-sheet
         // accounts are never unmapped, so they never block readiness.
@@ -406,33 +412,68 @@ public sealed class BuildReport(
         foreach (var account in unmapped)
         {
             if (account.Type == AccountType.Revenue) unmappedIncome += Recorded(account); else unmappedExpenses += Recorded(account);
-            rows.Add(Row(account.Code, masker.Mask(account.Name), string.Empty, "Not on a tax line - assign a line",
+            rows.Add(Row(account.Code, masker.Mask(account.Name), string.Empty,
+                $"See what's in {masker.Mask(account.Name)}, then pick a line",
                 Fmt(Recorded(account)), string.Empty, "To do"));
         }
 
-        // Excluded on purpose: balance-sheet accounts whose net signed movement is non-zero.
-        foreach (var account in accounts.Where(a =>
-                     a.Type is AccountType.Asset or AccountType.Liability or AccountType.Equity
-                     && balances.TryGetValue(a.Id, out var signed) && signed != 0m)
-                 .OrderBy(a => a.Code, StringComparer.Ordinal))
+        // Excluded on purpose: one summed row per balance-sheet kind, in a fixed order. A row shows
+        // "none found" only when none of its accounts moved; otherwise the absolute value of its net
+        // signed movement, even when that nets to 0.00. The kind is set by the seeded chart; null
+        // reads as NotSure. Only Asset/Liability/Equity accounts are considered.
+        var excluded = accounts.Where(a =>
+                a.Type is AccountType.Asset or AccountType.Liability or AccountType.Equity
+                && balances.TryGetValue(a.Id, out var signed) && signed != 0m)
+            .ToList();
+        AccountKind KindOf(Account a) => a.Kind ?? AccountKind.NotSure;
+        void ExcludedRow(string label, IEnumerable<Account> bucket)
         {
-            var label = account.Type switch
-            {
-                AccountType.Equity => "Owner draws and contributions - not on Schedule C",
-                AccountType.Liability => "Loan principal and borrowing - not an expense",
-                _ => "Equipment and other asset purchases - goes to depreciation, preparer to handle",
-            };
-            rows.Add(Row(account.Code, masker.Mask(account.Name), string.Empty, label,
-                Fmt(balances[account.Id]), string.Empty, "Excluded on purpose"));
+            var moved = bucket.ToList();
+            rows.Add(Row(string.Empty, string.Empty, string.Empty, label,
+                moved.Count == 0 ? "none found" : Fmt(Math.Abs(moved.Sum(a => balances[a.Id]))),
+                string.Empty, "Excluded on purpose"));
         }
+        ExcludedRow("Money in your bank accounts - not income or expense", excluded.Where(a => KindOf(a) == AccountKind.Bank));
+        ExcludedRow("Money customers owe you - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.Receivable));
+        ExcludedRow("Inventory purchases - goes to cost of goods sold, preparer to handle", excluded.Where(a => KindOf(a) == AccountKind.Inventory));
+        // Fixed assets split by movement side: a purchase is a debit, a disposal is a credit.
+        ExcludedRow("Equipment and other asset purchases - goes to depreciation, preparer to handle",
+            excluded.Where(a => KindOf(a) == AccountKind.FixedAsset && balances[a.Id] > 0m));
+        ExcludedRow("Fixed assets sold or retired - preparer to handle",
+            excluded.Where(a => KindOf(a) == AccountKind.FixedAsset && balances[a.Id] < 0m));
+        ExcludedRow("Accumulated depreciation - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.AccumulatedDepreciation));
+        ExcludedRow("Credit card balances - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.CreditCard));
+        ExcludedRow("Bills you owe - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.Payable));
+        ExcludedRow("Payroll liabilities - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.PayrollLiability));
+        // Credit-side growth on a loan is money received; debit-side is principal repaid.
+        ExcludedRow("Loan money received", excluded.Where(a => KindOf(a) == AccountKind.Loan && balances[a.Id] < 0m));
+        ExcludedRow("Loan principal", excluded.Where(a => KindOf(a) == AccountKind.Loan && balances[a.Id] > 0m));
+        ExcludedRow("Money you took out - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.OwnerDraws));
+        ExcludedRow("Money you put in - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.OwnerContributions));
+        ExcludedRow("Not sure what this is - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.NotSure));
         rows.Add(Row(string.Empty, "Transfers between your own accounts are not income or expense.",
             string.Empty, string.Empty, string.Empty, string.Empty, "Excluded on purpose"));
 
-        // Part I: lines 1, 2 and COGS in the map order, account rows then one subtotal per line
-        // with activity. SCHC-2 is contra-revenue: the form subtracts line 2, so it shows positive.
-        var partOne = new[] { "SCHC-1", "SCHC-2", "SCHC-COGS" };
-        var lineSums = new Dictionary<string, (decimal Recorded, decimal Deductible)>();
-        foreach (var lineId in order.Where(id => partOne.Contains(id)))
+        // Part I: lines 1, 2, 4 (COGS) and 6 in the map order, account rows then one subtotal per
+        // line with activity, with the computed lines 3, 5 and 7 interleaved in form order.
+        // SCHC-2 is contra-revenue: the form subtracts line 2, so it shows positive.
+        var partOne = new[] { "SCHC-1", "SCHC-2", "SCHC-COGS", "SCHC-6" };
+        var partOneInOrder = order.Where(id => partOne.Contains(id)).ToList();
+
+        // The computed Part I lines, on the deductible (form) amounts. Labels are word-for-word
+        // from the form and its instructions (irs.gov/pub/irs-pdf/f1040sc.pdf, irs.gov/instructions/i1040sc).
+        decimal FormLine(string lineId)
+        {
+            var raw = active.Where(a => resolved[a.Id] == lineId).Sum(Deductible);
+            return lineId == "SCHC-2" ? -raw : raw;
+        }
+        var line3 = FormLine("SCHC-1") - FormLine("SCHC-2");
+        var line5 = line3 - FormLine("SCHC-COGS");
+        var line7 = line5 + FormLine("SCHC-6");
+        void ComputedRow(string lineId, string label, decimal amount) =>
+            rows.Add(Row(string.Empty, string.Empty, lineId, label, Fmt(amount), Fmt(amount), "Part I"));
+
+        foreach (var lineId in partOneInOrder)
         {
             var onLine = active.Where(a => resolved[a.Id] == lineId).ToList();
             var sign = lineId == "SCHC-2" ? -1m : 1m;
@@ -444,12 +485,17 @@ public sealed class BuildReport(
             if (onLine.Count > 0)
             {
                 var sum = (Recorded: sign * onLine.Sum(Recorded), Deductible: sign * onLine.Sum(Deductible));
-                lineSums[lineId] = sum;
                 rows.Add(Row(string.Empty, "Subtotal", lineId, Label(lineId), Fmt(sum.Recorded), Fmt(sum.Deductible), "Part I"));
+                // Note rows sit directly under their line's subtotal (SC1b council decision).
+                if (lineId == "SCHC-1")
+                {
+                    rows.Add(Row(string.Empty, "Compare with the 1099-NEC and 1099-K forms you received.",
+                        string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
+                }
                 if (lineId == "SCHC-COGS")
                 {
-                    // Mockup rev 3 note, OK'd by the owner: the Part III detail stays the preparer's for now.
-                    rows.Add(Row(string.Empty, "Part III detail is completed by your preparer for now (TD-084).",
+                    // Mockup rev 3 note, OK'd by the owner; SC1b wording names the line 42 equality.
+                    rows.Add(Row(string.Empty, "Line 4 equals line 42; Part III detail is completed by your preparer for now (TD-084).",
                         string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
                 }
             }
@@ -458,15 +504,15 @@ public sealed class BuildReport(
                 // The form lists every line; a line without activity shows dimmed with no subtotal.
                 rows.Add(Row(string.Empty, string.Empty, lineId, Label(lineId), string.Empty, string.Empty, "Part I"));
             }
+            // Computed lines anchored in form order after their inputs.
+            if (lineId == "SCHC-2") ComputedRow("SCHC-3", "Line 3: Subtract line 2 from line 1", line3);
+            if (lineId == "SCHC-COGS") ComputedRow("SCHC-5", "Line 5: Gross profit. Subtract line 4 from line 3", line5);
+            if (lineId == "SCHC-6") ComputedRow("SCHC-7", "Line 7: Gross income. Add lines 5 and 6", line7);
         }
-
-        // Line 7 = line 1 - line 2 - line 4, on the deductible (form) amounts.
-        var line7 = lineSums.GetValueOrDefault("SCHC-1").Deductible
-            - lineSums.GetValueOrDefault("SCHC-2").Deductible
-            - lineSums.GetValueOrDefault("SCHC-COGS").Deductible;
-        rows.Add(Row(string.Empty, string.Empty, "SCHC-7",
-            "Line 7: Gross income (line 1 minus line 2 minus line 4; label checked against the IRS Schedule C instructions, irs.gov/instructions/i1040sc)",
-            Fmt(line7), Fmt(line7), "Part I"));
+        // A map missing an anchor line still gets its computed rows, after the Part I lines.
+        if (!partOneInOrder.Contains("SCHC-2")) ComputedRow("SCHC-3", "Line 3: Subtract line 2 from line 1", line3);
+        if (!partOneInOrder.Contains("SCHC-COGS")) ComputedRow("SCHC-5", "Line 5: Gross profit. Subtract line 4 from line 3", line5);
+        if (!partOneInOrder.Contains("SCHC-6")) ComputedRow("SCHC-7", "Line 7: Gross income. Add lines 5 and 6", line7);
 
         // The 27b accounts are itemized in Part V; the Part II subtotal carries their total.
         var partV = active.Where(a => resolved[a.Id] == "SCHC-27B").ToList();
@@ -475,6 +521,8 @@ public sealed class BuildReport(
 
         // Part II: every remaining line in the map order, account rows then one subtotal per line.
         decimal line28 = 0m;
+        // Per-line deductible totals, for the payroll check below.
+        decimal LineDeductible(string lineId) => active.Where(a => resolved[a.Id] == lineId).Sum(Deductible);
         foreach (var lineId in order.Where(id => id != "SCHC-NONE" && !partOne.Contains(id)))
         {
             if (lineId == "SCHC-27B")
@@ -501,11 +549,38 @@ public sealed class BuildReport(
                 var sum = (Recorded: onLine.Sum(Recorded), Deductible: onLine.Sum(Deductible));
                 line28 += sum.Deductible;
                 rows.Add(Row(string.Empty, "Subtotal", lineId, Label(lineId), Fmt(sum.Recorded), Fmt(sum.Deductible), "Part II"));
-                if (lineId == "SCHC-13")
+                // Note rows sit directly under their line's subtotal (SC1b council decision).
+                switch (lineId)
                 {
-                    // Mockup rev 3 note, OK'd by the owner: book and tax depreciation are different figures.
-                    rows.Add(Row(string.Empty, "Book depreciation from your books; your preparer figures tax depreciation on Form 4562.",
-                        string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
+                    case "SCHC-9":
+                        rows.Add(Row(string.Empty, "Needs Part IV or Form 4562; your preparer completes it.",
+                            string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
+                        break;
+                    case "SCHC-13":
+                        // Mockup rev 3 note, OK'd by the owner: book and tax depreciation are different figures.
+                        rows.Add(Row(string.Empty, "Book depreciation from your books; your preparer figures tax depreciation on Form 4562.",
+                            string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
+                        break;
+                    case "SCHC-24B":
+                        // The math stays at the 50% share (IRS Pub 463); the 80% DOT rate is named for the preparer.
+                        rows.Add(Row(string.Empty, "Usually 50%; 80% for DOT hours-of-service workers; preparer confirms.",
+                            string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
+                        break;
+                    case "SCHC-26":
+                        rows.Add(Row(string.Empty, "Don't include pay to yourself.",
+                            string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
+                        // Payroll check (BG-125): employer payroll taxes belong on line 23, so wages
+                        // with no line 23 activity at all get a warning right under the note.
+                        if (sum.Deductible > 0m && LineDeductible("SCHC-23") == 0m)
+                        {
+                            rows.Add(Row(string.Empty, "Employer payroll taxes usually go on line 23; check with your CPA.",
+                                string.Empty, string.Empty, string.Empty, string.Empty, "Warning"));
+                        }
+                        break;
+                    case "SCHC-27A":
+                        rows.Add(Row(string.Empty, "Needs Form 7205.",
+                            string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
+                        break;
                 }
             }
             else
@@ -515,16 +590,28 @@ public sealed class BuildReport(
             }
         }
 
-        // Computed lines 28 and 29, then the note about the lines the preparer completes.
+        // Computed lines 28 and 29, then the note about the lines the preparer completes. Labels are
+        // word-for-word from the form (irs.gov/pub/irs-pdf/f1040sc.pdf). While any account is
+        // unmapped the figures are draft, so the line labels say so (SC1b council decision).
         var line29 = line7 - line28;
+        var notFinal = unmapped.Count > 0 ? " (not final)" : string.Empty;
         rows.Add(Row(string.Empty, string.Empty, "SCHC-28",
-            "Line 28: Total expenses (lines 8 through 27b; irs.gov/instructions/i1040sc)",
+            "Line 28: Total expenses before expenses for business use of home. Add lines 8 through 27b" + notFinal,
             Fmt(line28), Fmt(line28), "Part II"));
         rows.Add(Row(string.Empty, string.Empty, "SCHC-29",
-            "Line 29: Tentative profit or (loss) (line 7 minus line 28; irs.gov/instructions/i1040sc)",
+            "Line 29: Tentative profit or (loss). Subtract line 28 from line 7" + notFinal,
             Fmt(line29), Fmt(line29), "Part II"));
         rows.Add(Row(string.Empty, "Line 30 (home office) and line 31 are completed on the return by your preparer.",
             string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
+
+        // Headline, inserted up under the header rows: draft while any account is unmapped,
+        // plain line 29 once every account is mapped (SC1b council decision). The draft amount
+        // uses the same add-back sign convention as the tie-out sentence below: unmapped
+        // expenses minus unmapped income.
+        var headline = unmapped.Count > 0
+            ? $"Draft line 29, before {unmapped.Count} unmapped account(s) (${Fmt(unmappedExpenses - unmappedIncome)})"
+            : $"Line 29: ${Fmt(line29)}";
+        rows.Insert(headlineAt, Row(string.Empty, string.Empty, string.Empty, headline, string.Empty, string.Empty, "Headline"));
 
         // Part V: one row per 27b account with activity, then the total that feeds line 27b.
         // It sits after the computed lines, the same order the approved mockup shows.
@@ -535,7 +622,7 @@ public sealed class BuildReport(
                 rows.Add(Row(account.Code, masker.Mask(account.Name), "SCHC-27B", Label("SCHC-27B"),
                     Fmt(Recorded(account)), Fmt(Deductible(account)), "Part V"));
             }
-            rows.Add(Row(string.Empty, "Part V total - feeds line 27b", "SCHC-27B", string.Empty,
+            rows.Add(Row(string.Empty, "Part V total (line 48) - feeds line 27b", "SCHC-27B", string.Empty,
                 Fmt(partVRecorded), Fmt(partVDeductible), "Part V"));
         }
 
@@ -544,12 +631,41 @@ public sealed class BuildReport(
             - active.Where(a => a.Type == AccountType.Expense).Sum(Recorded);
         var mealsAddBack = active.Where(IsMeals).Sum(a => Recorded(a) - Deductible(a));
         var unmappedAddBack = unmappedExpenses - unmappedIncome;
-        var tieOut = bookNet + mealsAddBack + unmappedAddBack;
+        // Income and expense accounts the map parks on SCHC-NONE: on the books, not on the form.
+        var noneAccounts = active.Where(a => resolved[a.Id] == "SCHC-NONE").ToList();
+        var noneIncome = noneAccounts.Where(a => a.Type == AccountType.Revenue).Sum(Recorded);
+        var noneExpenses = noneAccounts.Where(a => a.Type == AccountType.Expense).Sum(Recorded);
+        var noneAddBack = noneExpenses - noneIncome;
+        var tieOut = bookNet + mealsAddBack + unmappedAddBack + noneAddBack;
+
+        // First row: one plain sentence built from the real numbers (SC1b council decision). A
+        // clause drops out entirely when its amount is zero; a negative book net reads as a loss.
+        string Signed(decimal amount) => (amount < 0m ? "-" : "+") + "$" + Fmt(Math.Abs(amount));
+        var clauses = new List<string>();
+        if (mealsAddBack != 0m)
+        {
+            clauses.Add($"half of meals don't count ({Signed(mealsAddBack)})");
+        }
+        if (unmappedAddBack != 0m)
+        {
+            clauses.Add($"{unmapped.Count} account(s) aren't on a line yet ({Signed(unmappedAddBack)})");
+        }
+        var because = clauses.Count == 0 ? string.Empty : " because " + string.Join(" and ", clauses);
+        rows.Add(Row(string.Empty, string.Empty, string.Empty,
+            $"Your books show ${Fmt(Math.Abs(bookNet))} {(bookNet < 0m ? "loss" : "profit")}; the form shows ${Fmt(line29)}{because}.",
+            string.Empty, string.Empty, "Tie-out"));
+
         void TieOutRow(string step, decimal amount) =>
             rows.Add(Row(string.Empty, string.Empty, string.Empty, step, Fmt(amount), string.Empty, "Tie-out"));
         TieOutRow("Books P&L net income for the same period (all income and expense accounts, recorded at 100%)", bookNet);
-        TieOutRow("Add back meals recorded but not deductible (50% share, IRS Pub 463)", mealsAddBack);
+        TieOutRow("Add back the non-deductible share of meals (usually 50%; 80% for DOT hours-of-service workers; preparer confirms)", mealsAddBack);
         TieOutRow("Add back items not on a Schedule C line yet (unmapped accounts)", unmappedAddBack);
+        TieOutRow("Take out items not on Schedule C (not deductible)", noneAddBack);
+        foreach (var account in noneAccounts)
+        {
+            rows.Add(Row(account.Code, masker.Mask(account.Name), "SCHC-NONE", string.Empty,
+                Fmt(Recorded(account)), string.Empty, "Tie-out"));
+        }
         TieOutRow("Line 29 per this tie-out", tieOut);
         TieOutRow("Line 29 on the report above (form path)", line29);
         var difference = line29 - tieOut;
@@ -557,18 +673,26 @@ public sealed class BuildReport(
         if (difference != 0m)
         {
             // Accounts resolved to a line outside the form order are what the form path dropped.
+            // SCHC-NONE accounts are already walked explicitly by the take-out step above.
             var formOrder = order.Where(id => id != "SCHC-NONE").ToHashSet();
-            foreach (var account in active.Where(a => resolved[a.Id] is { } id && !formOrder.Contains(id)))
+            foreach (var account in active.Where(a => resolved[a.Id] is { } id && id != "SCHC-NONE" && !formOrder.Contains(id)))
             {
                 rows.Add(Row(account.Code, masker.Mask(account.Name), resolved[account.Id]!, string.Empty,
                     Fmt(Recorded(account)), string.Empty, "Tie-out"));
             }
         }
 
-        // The meals footnote, kept from the PR 159 layout.
+        // The meals footnote, kept from the PR 159 layout; SC1b adds the 80% DOT rate next to the
+        // unchanged 50% math and the IRS Pub 463 citation.
         rows.Add(Row(string.Empty,
-            "Meals are recorded at 100%; the deductible column shows the 50% share (IRS Pub 463, Schedule C line 24b); preparer to confirm.",
+            "Meals are recorded at 100%; the deductible column shows the 50% share (IRS Pub 463, Schedule C line 24b); 80% for DOT hours-of-service workers; preparer to confirm.",
             string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
+
+        // Records footer (SC1b council decision). Section "Final Note" so the screen renders it
+        // as the footer above the action bar, not as a worksheet note.
+        rows.Add(Row(string.Empty,
+            "Keep receipts, invoices, deposit slips and canceled checks, generally for 3 years (IRS Pub 583).",
+            string.Empty, string.Empty, string.Empty, string.Empty, "Final Note"));
 
         return new ReportData("schedule-c-map", title, PeriodLabel(query),
             Cols("Account", "Account name", "Tax line", "Line label", "Recorded", "Deductible", "Section"), rows);

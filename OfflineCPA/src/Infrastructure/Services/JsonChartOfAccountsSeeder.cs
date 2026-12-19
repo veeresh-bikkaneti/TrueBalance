@@ -77,6 +77,16 @@ public class JsonChartOfAccountsSeeder : IChartOfAccountsSeeder
                 throw new InvalidOperationException($"Seed account '{seedAccount.Code}' has invalid type '{seedAccount.Type}'.");
             }
 
+            AccountKind? accountKind = null;
+            if (!string.IsNullOrWhiteSpace(seedAccount.Kind))
+            {
+                if (!Enum.TryParse<AccountKind>(seedAccount.Kind, ignoreCase: true, out var parsedKind))
+                {
+                    throw new InvalidOperationException($"Seed account '{seedAccount.Code}' has invalid kind '{seedAccount.Kind}'.");
+                }
+                accountKind = parsedKind;
+            }
+
             if (seedAccount.TaxLineId is not null && !map.LineIds.Contains(seedAccount.TaxLineId))
             {
                 throw new InvalidOperationException($"Seed account '{seedAccount.Code}' has unknown tax line '{seedAccount.TaxLineId}'.");
@@ -87,6 +97,7 @@ public class JsonChartOfAccountsSeeder : IChartOfAccountsSeeder
                 Code = seedAccount.Code,
                 Name = seedAccount.Name,
                 Type = accountType,
+                Kind = accountKind,
                 TaxLineId = seedAccount.TaxLineId,
                 IsMeals = seedAccount.IsMeals,
                 Description = seedAccount.Description

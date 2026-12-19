@@ -1,5 +1,7 @@
 ---
 checked:
+  OfflineCPA/src/Infrastructure/Migrations/20261219025223_AccountKind.cs: 1a1c74154a4da393a092f3e57f30028e0f1c1277
+  OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261219025230_AccountKind.cs: 633b58b3da58aa7dfedc8295d8ac0c42cffdfaf1
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 136e1292d7f0a128e12a624b2a6bf1ee9b27f165
   OfflineCPA/src/Domain/Entities/BookSettings.cs: f8f1bf7d62b8ef47bb5079af47f2a7b8c389cc80
   OfflineCPA/src/Infrastructure/Data/EfBookSettingsStore.cs: a411f3430bcc6128d6816cef4acfa067294a8036
@@ -33,7 +35,7 @@ Two stores can sit behind this model. With `ConnectionStrings:DefaultConnection`
 
 ## Migrations
 
-`BusinessName` adds the setup business name as one string column with an empty default, to both providers' migrations, so existing books open unchanged (repo: OfflineCPA/src/Infrastructure/Migrations/20261218014308_BusinessName.cs#L1-L29) (repo: OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261218014314_BusinessName.cs#L1-L29). `InitialCreate` is the migration class in `20261124120000_InitialCreate.cs` (repo: OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs#L9). `LedgerCore` drops the old line-level `JournalEntries` table and creates `LedgerAuditRecords`, `Periods`, `JournalEntries`, and `Postings` (repo: OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs#L27-L88). It then adds three triggers: postings of a non-draft entry cannot be changed or deleted, a non-draft header freezes date, memo, and period, and audit rows reject update and delete (repo: OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs#L137-L205).
+`BusinessName` adds the setup business name as one string column with an empty default, to both providers' migrations, so existing books open unchanged (repo: OfflineCPA/src/Infrastructure/Migrations/20261218014308_BusinessName.cs#L1-L29) (repo: OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261218014314_BusinessName.cs#L1-L29). `AccountKind` adds the nullable balance-sheet kind column on `Accounts` in both providers' migrations, so existing books open unchanged and every existing account reads as not sure (repo: OfflineCPA/src/Infrastructure/Migrations/20261219025223_AccountKind.cs#L1-L28) (repo: OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261219025230_AccountKind.cs#L1-L28). `InitialCreate` is the migration class in `20261124120000_InitialCreate.cs` (repo: OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs#L9). `LedgerCore` drops the old line-level `JournalEntries` table and creates `LedgerAuditRecords`, `Periods`, `JournalEntries`, and `Postings` (repo: OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs#L27-L88). It then adds three triggers: postings of a non-draft entry cannot be changed or deleted, a non-draft header freezes date, memo, and period, and audit rows reject update and delete (repo: OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs#L137-L205).
 
 `CardBalanceAndDiscard` only adds columns: the balance meaning on a bank profile (0 is `FromAccountType`, so old profiles keep working) and the reset count and time on an import batch (repo: OfflineCPA/src/Infrastructure/Migrations/20261127135749_CardBalanceAndDiscard.cs#L12-L31).
 

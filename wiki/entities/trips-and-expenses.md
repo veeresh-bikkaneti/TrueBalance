@@ -9,7 +9,7 @@ checked:
   OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 3b71661d9c8665bbb9b00966cbc60d4b48c20fb6
   OfflineCPA/src/Domain/Entities/ExpenseRecord.cs: fd6f483eb5d410cdaa8bba30ca04bea631c10e4f
   OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 237143e11e6febdbfb335e3af279775388b5bb42
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 21804ecf46fd55f3d64c46828671e59acaa8e314
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 2a1b9bb61f11afd911ddbffe686ba2c878dcf4ba
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 4d9a74a8ce2bfc1e421da4823703cb2666373b77
   OfflineCPA/src/Application/Mileage/MileageLog.cs: d100c3a479ad40031562123d5f2f711a7de1cbed
   OfflineCPA/src/Application/Mileage/TripYearGuard.cs: 63e7f7ab1aa504566c2942dcbeca66a742ddf1d3

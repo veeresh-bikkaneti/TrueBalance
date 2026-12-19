@@ -18,7 +18,7 @@ checked:
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
   OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs: 76987a6331407568265fbc898ef28d9e1240a2a0
   OfflineCPA/src/Application/Ledger/LedgerReads.cs: e11abdb63181bd765cb03a741c507fccd3c8c598
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 21804ecf46fd55f3d64c46828671e59acaa8e314
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 2a1b9bb61f11afd911ddbffe686ba2c878dcf4ba
 ---
 # Event log
 
