@@ -49,3 +49,6 @@ Parse recent entries with: `grep "^## \[" wiki/log.md | tail -5`
 
 ## [2026-12-18] update | SC1b Schedule C council fixes (BG-136 follow-up)
 - The Schedule C map now carries the 2026 form labels word for word with the new lines 3, 5 and 6 (seeded account 4100 Other Income), a draft headline while any account is unmapped, a payroll warning when line 26 has wages but line 23 is empty, preparer notes under lines 1/4/9/13/24b/26/27a, the 50% meals math with the 80% DOT note, a plain tie-out sentence, excluded categories each showing an amount or none found, and a Pub 583 records footer; mockup rev 4 and the screen match. Pages touched: [[tax-maps]], [[charts-of-accounts]], [[frontend-shell]].
+
+## [2026-12-19] update | PR 161 review notes: kind-based excluded list and the SCHC-NONE tie-out step
+- Balance-sheet accounts now carry an explicit kind set by the seeded chart (AccountKind, Account.Kind, migration in both providers, seeder parsing; no name matching), the excluded list shows 14 kind rows with only fixed-asset debits as equipment and loan rows only for loans, owner draws and contributions are two rows, and the tie-out takes out SCHC-NONE income and expense accounts with those accounts listed, difference still 0.00; mockup rev 5 and the screen match. Pages touched: [[tax-maps]], [[charts-of-accounts]], [[data-and-migrations]], [[frontend-shell]].

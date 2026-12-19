@@ -1,7 +1,8 @@
 ---
 checked:
+  OfflineCPA/src/Domain/Enums/AccountKind.cs: a0d5b83ac47a28b28fc35fca8948d6cd5e7a173f
   OfflineCPA/src/Infrastructure/Seed/household.json: 603fc448b8da598e21a8e99942e64fe4013f49e1
-  OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: 69269cacf929fa4f1bd5d22715738dcd55d2073f
+  OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: 1c99831fec9ea6253eb5317adc331239a2e4c665
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c61efb620e2001b465fc51ef21fa4160cd12dd22
   OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs: e45c087ac019534dbcbb296dc9a2ac759f2c0513
@@ -13,20 +14,20 @@ checked:
   OfflineCPA/src/Infrastructure/Data/EfChartAccountCounter.cs: f256cd2e5d686c64ef4f4b81ec06c9512c0ab02f
   OfflineCPA/src/Infrastructure/TaxMaps/JsonTaxMapCatalog.cs: e8cb3f209b6e5ac52814fc0cd30035ec34ec56f4
   OfflineCPA/tests/TrueBalance.Tests/TaxLineTests.cs: 2456449fa97e03033f218a6fc9da93306388957d
-  OfflineCPA/tests/TrueBalance.Tests/ChartSeedTests.cs: f06ea15a8b2a75b8c225293500c74003d0b6bac8
+  OfflineCPA/tests/TrueBalance.Tests/ChartSeedTests.cs: edefda2cc084fcd6988735a49be57edf90e3bcff
   OfflineCPA/tests/TrueBalance.Tests/Charts/BookSettingsTests.cs: a90f2be4e91f78688bfb4ab1018727595d76ba75
-  OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json: e111cfacd3188f807329f1cb01ec61f09e7f569e
+  OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json: 8027feff916ee0aaa8852f276aaf8a97eb57a28d
   OfflineCPA/frontend/src/features/ledger/format.ts: 39a85c754be1b529737c4409e2e2da7382266edd
-  OfflineCPA/src/Domain/Entities/Account.cs: 5b21ac6013a9220715e09ff0d27c2f1d48372295
+  OfflineCPA/src/Domain/Entities/Account.cs: 84f47caca3b2f73d24467ce1023cd3f96e367e13
   OfflineCPA/src/Infrastructure/Seed/s-corporation.json: 6913ae7c5284a7d347d1de2397378c05c7f684a8
 ---
 # Charts of accounts
 
-Three seed files ship with the app: `household.json`, `sole-proprietor.json`, and `s-corporation.json`. Each file has `kind`, `displayName`, and an `accounts` array of code, name, type, tax line ID, an optional meals flag, and an optional description (repo: OfflineCPA/src/Infrastructure/Seed/household.json#L1-L5) (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L13).
+Three seed files ship with the app: `household.json`, `sole-proprietor.json`, and `s-corporation.json`. Each file has `kind`, `displayName`, and an `accounts` array of code, name, type, tax line ID, an optional meals flag, and an optional description; balance-sheet accounts in the sole-proprietor chart also carry an explicit account kind from `AccountKind` (repo: OfflineCPA/src/Infrastructure/Seed/household.json#L1-L5) (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L13) (repo: OfflineCPA/src/Domain/Enums/AccountKind.cs#L1-L17) (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L1-L49).
 
 ## Seeder and route
 
-`JsonChartOfAccountsSeeder` loads `Seed/<kind>.json` from `ContentFolder.Root`, which is the program folder by default and, in the desktop app, the folder where the exe unpacked its embedded copy at start (repo: OfflineCPA/src/Infrastructure/Services/ContentFolder.cs#L1-L11) with a case-insensitive JSON reader (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L30-L42). `SeedAsync` takes the tax year from the book settings. For a new set of books it takes the year given, which must have a map, or the newest map when none is given. It refuses a year with no map, and a second year for books already set up, before anything is written. It skips codes that already exist, refuses a line ID that the map does not have, and writes the book settings once (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L1-L148). Account codes are unique in the database (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L31-L36).
+`JsonChartOfAccountsSeeder` loads `Seed/<kind>.json` from `ContentFolder.Root`, which is the program folder by default and, in the desktop app, the folder where the exe unpacked its embedded copy at start (repo: OfflineCPA/src/Infrastructure/Services/ContentFolder.cs#L1-L11) with a case-insensitive JSON reader (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L30-L42). `SeedAsync` takes the tax year from the book settings. For a new set of books it takes the year given, which must have a map, or the newest map when none is given. It refuses a year with no map, and a second year for books already set up, before anything is written. It skips codes that already exist, refuses a line ID that the map does not have and an account kind that is not in `AccountKind`, and writes the book settings once (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L1-L159). Account codes are unique in the database (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L31-L36).
 
 When book settings already exist, the next open adds seed codes that are missing and does not rewrite an account row or a posted entry. SQLite does that after migrate, and skips it when there are no settings yet (repo: OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs#L34-L46). Postgres does the same just after its startup migrate (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L232-L248).
 
@@ -44,7 +45,7 @@ Open question [Inferred]: the Household kind copy says "No tax-form map", but th
 
 ## Change it safely
 
-Sole proprietor and S corporation books both carry the payroll withholding accounts 2210 to 2250 (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L1-L49). The sole-proprietor chart also seeds 4100 Other Income, a Revenue account mapped to Schedule C line 6 (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L1-L49). The journal templates resolve codes per chart and are hidden where a chart has no right account, including all of them on household books (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L59-L106).
+Sole proprietor and S corporation books both carry the payroll withholding accounts 2210 to 2250 (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L1-L49). The sole-proprietor chart also seeds 4100 Other Income, a Revenue account mapped to Schedule C line 6 (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L1-L49). Its balance-sheet accounts carry explicit kinds — 1000 bank, 1500 fixed asset, 1510 accumulated depreciation, 2000 payable, 2300 credit card, 2210–2250 payroll liability, 3200 owner draws, 3300 owner contributions; 3000 Owner Equity and user-added accounts have no kind and read as not sure (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L1-L49) (repo: OfflineCPA/src/Domain/Entities/Account.cs#L15-L15). The journal templates resolve codes per chart and are hidden where a chart has no right account, including all of them on household books (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L59-L106).
 
 Add an account in the JSON file and extend `ChartSeedTests` if the shape changes. Do not rename a code that may already be stored; the seeder will skip it and leave the old row. A new kind needs a file, a name in the `Kinds` array, and a test. `TaxLineId` and `IsMeals` are properties on `Account` (repo: OfflineCPA/src/Domain/Entities/Account.cs#L15-L18). An existing row is not rewritten: a sole-proprietor account stored without a line stays without one. A later open only adds codes that are missing. A customer refund posts to account 4900, Sales Returns and Allowances. See [[tax-maps]] and [[data-and-migrations]].
 

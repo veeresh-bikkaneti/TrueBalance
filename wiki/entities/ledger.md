@@ -12,7 +12,7 @@ checked:
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: 1953d828955b13dae0a285de27168cbbfae89ad4
   OfflineCPA/src/Application/Ledger/LockPeriod.cs: 833e569f4f81c885c9e12ac0fba0a33822b74f06
   OfflineCPA/src/Application/Ledger/YearClose.cs: 3930c9f332f28100ecbd2777521524c139d67a03
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 6445e8eb499df05f772a0cb78f363eafa4dbc581
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 2a1b9bb61f11afd911ddbffe686ba2c878dcf4ba
   OfflineCPA/src/Backend/LedgerRequests.cs: 5d95f1a67ff1e017ede6d737a966ae59d029a54d
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 0a79256f1be875f9088a6d252a59522a010dc064
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
