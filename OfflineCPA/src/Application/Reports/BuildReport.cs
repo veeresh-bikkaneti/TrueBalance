@@ -453,6 +453,11 @@ public sealed class BuildReport(
                         string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
                 }
             }
+            else
+            {
+                // The form lists every line; a line without activity shows dimmed with no subtotal.
+                rows.Add(Row(string.Empty, string.Empty, lineId, Label(lineId), string.Empty, string.Empty, "Part I"));
+            }
         }
 
         // Line 7 = line 1 - line 2 - line 4, on the deductible (form) amounts.
@@ -479,6 +484,10 @@ public sealed class BuildReport(
                     line28 += partVDeductible;
                     rows.Add(Row(string.Empty, "Subtotal", lineId, Label(lineId), Fmt(partVRecorded), Fmt(partVDeductible), "Part II"));
                 }
+                else
+                {
+                    rows.Add(Row(string.Empty, string.Empty, lineId, Label(lineId), string.Empty, string.Empty, "Part II"));
+                }
                 continue;
             }
             var onLine = active.Where(a => resolved[a.Id] == lineId).ToList();
@@ -498,6 +507,11 @@ public sealed class BuildReport(
                     rows.Add(Row(string.Empty, "Book depreciation from your books; your preparer figures tax depreciation on Form 4562.",
                         string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
                 }
+            }
+            else
+            {
+                // The form lists every line; a line without activity shows dimmed with no subtotal.
+                rows.Add(Row(string.Empty, string.Empty, lineId, Label(lineId), string.Empty, string.Empty, "Part II"));
             }
         }
 

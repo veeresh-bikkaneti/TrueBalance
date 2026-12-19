@@ -178,9 +178,11 @@ public class ScheduleCMapTests
             && suppliesSubtotal < mealsRow && mealsRow < mealsSubtotal && mealsSubtotal < line28 && line28 < line29,
             "rows must follow the map line order with one subtotal per line");
 
-        // One subtotal per line with activity; SCHC-27B has none, so it gets no row at all.
+        // One subtotal per line with activity; SCHC-27B has none, so it shows dimmed with no subtotal.
         Assert.Equal(6, rows.Count(r => r[1] == "Subtotal"));
-        Assert.DoesNotContain(rows, r => r[2] == "SCHC-27B");
+        var emptyLine = Assert.Single(rows, r => r[2] == "SCHC-27B");
+        Assert.Equal("", emptyLine[4]);
+        Assert.NotEqual("Subtotal", emptyLine[1]);
 
         // SCHC-2 is contra-revenue: the form subtracts line 2, so its amounts show positive.
         var contraRow = Assert.Single(rows, r => r[0] == "4900");
