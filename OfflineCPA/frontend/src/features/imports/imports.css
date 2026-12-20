@@ -35,6 +35,10 @@
 .imports-table td.num, .imports-table tfoot td { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 /* BG-181: a long memo wraps inside its cell instead of overflowing the table at 1008x681. */
 .imports-table td.imports-desc { overflow-wrap: anywhere; word-break: break-word; max-width: 32ch; }
+/* BG-196: every text cell wraps, so a long description or vendor name cannot stretch the table. */
+.imports-table td.imports-text { overflow-wrap: anywhere; word-break: break-word; max-width: 32ch; }
 .imports-dup { color: var(--warn); background: var(--warnSoft); border-radius: 4px; padding: 0 4px; font-size: 0.85rem; }
 .imports-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .imports-split-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+/* BG-202: the year a prior-year row posts to, named before Post. */
+.imports-year { color: var(--warn); background: var(--warnSoft); border-radius: 4px; padding: 0 4px; font-size: 0.8rem; margin-top: 2px; display: inline-block; }
