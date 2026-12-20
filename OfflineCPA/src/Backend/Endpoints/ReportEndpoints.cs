@@ -31,7 +31,10 @@ public sealed class ReportEndpoints : IEndpointModule
         .WithOpenApi();
 
         // Read-only report downloads, built from posted ledger entries only.
+        // BG-149: the backend writes the file to disk itself and returns the full path.
+        // The audit entry is written only after the file exists and its size is > 0.
         app.MapGet("/api/reports/{name}", async (string name, BuildReport buildReport, IReportExporter exporter,
+            IExportFileWriter fileWriter,
             IBookSettingsStore settings, IPiiMasker masker, [FromServices] ILedgerStore ledger, HttpContext http,
             int? year, int? month, int? quarter, DateOnly? from, DateOnly? to, string? format, CancellationToken ct) =>
         {
@@ -70,16 +73,28 @@ public sealed class ReportEndpoints : IEndpointModule
                 : await exporter.ExportXlsxAsync(result.Report, ct);
             var fileName = $"{result.Report.Name}-{suffix}.{(csv ? "csv" : "xlsx")}";
 
-            // BG-161: log every export in the audit trail.
+            // BG-149: write the file to disk first. Only when it exists and is non-empty
+            // do we write the audit entry and tell the screen where it saved.
+            string savedPath;
+            try
+            {
+                savedPath = await fileWriter.WriteAsync(fileName, bytes, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                return Results.Problem(
+                    statusCode: 500,
+                    title: "Export failed",
+                    detail: masker.Mask("The export file could not be saved to disk. No audit entry was written."));
+            }
+
+            // BG-161: log every export in the audit trail, but only after the file exists.
             await ledger.AppendAuditAsync(LedgerAuditRecord.For(
                 LedgerAction.ReportExported, LedgerAction.ReportExported.ToEventName(), "local", DateTime.UtcNow,
-                details: masker.Mask($"Exported {result.Report.Name} as {fileName}")), ct);
+                details: masker.Mask($"Exported {result.Report.Name} as {Path.GetFileName(savedPath)}")), ct);
             await ledger.SaveChangesAsync(ct);
 
-            return Results.File(
-                bytes,
-                csv ? "text/csv" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                fileName);
+            return Results.Ok(new { savedTo = savedPath, fileName = Path.GetFileName(savedPath) });
         })
         .WithName("GetReport")
         .WithOpenApi();
@@ -110,18 +125,33 @@ public sealed class ReportEndpoints : IEndpointModule
         .WithOpenApi();
 
         app.MapPost("/api/exports/cpa-packet", async (CpaPacketRequest request, ICpaPacketExporter packet,
+            IExportFileWriter fileWriter,
             [FromServices] ILedgerStore ledger, IPiiMasker masker, CancellationToken ct) =>
         {
             var bytes = await packet.BuildPacketAsync(request.TaxYear, ct);
             var fileName = $"TrueBalance_CPA_Packet_{request.TaxYear}.zip";
 
-            // BG-161: log every export in the audit trail.
+            // BG-149: write the file to disk first; audit only after it exists and is non-empty.
+            string savedPath;
+            try
+            {
+                savedPath = await fileWriter.WriteAsync(fileName, bytes, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                return Results.Problem(
+                    statusCode: 500,
+                    title: "Export failed",
+                    detail: masker.Mask("The CPA packet could not be saved to disk. No audit entry was written."));
+            }
+
+            // BG-161: log every export in the audit trail, only after the file exists.
             await ledger.AppendAuditAsync(LedgerAuditRecord.For(
                 LedgerAction.ReportExported, LedgerAction.ReportExported.ToEventName(), "local", DateTime.UtcNow,
-                details: masker.Mask($"Exported CPA packet as {fileName}")), ct);
+                details: masker.Mask($"Exported CPA packet as {Path.GetFileName(savedPath)}")), ct);
             await ledger.SaveChangesAsync(ct);
 
-            return Results.File(bytes, "application/zip", fileName);
+            return Results.Ok(new { savedTo = savedPath, fileName = Path.GetFileName(savedPath) });
         })
         .WithName("ExportCpaPacket")
         .WithOpenApi();

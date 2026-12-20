@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Application.Interfaces;
+using Application.Ledger;
 using Application.Papers.Model;
 using Application.Papers.Ports;
 using Application.Uploads;
@@ -376,10 +377,14 @@ public sealed record AddPaperResult(string Destination, Guid BatchId, int Added)
 public sealed class AddPaper(
     IPaperStore papers, IPaperTemplateStore templates, IEnumerable<IPaperKind> kinds, IImportStore imports,
     IEnumerable<IPaperKindDestination> destinations, IPiiMasker masker, IClock clock,
-    IExpenseStore expenses, IMileageLogStore mileage)
+    IExpenseStore expenses, IMileageLogStore mileage, ILedgerStore ledger)
 {
     public async Task<AddPaperResult> HandleAsync(Guid id, AddPaperRequest request, CancellationToken ct = default)
     {
+        // BG-177: the year lock gates paper intake too. Staging rows into an import batch
+        // writes booked money's source, so a locked year refuses the Add before anything stages.
+        await ledger.EnsureNoYearLockedAsync(ct);
+
         var review = new GetPaperReview(papers, templates, kinds, imports, expenses, mileage);
         var (paper, kind, template, records) = await review.LoadAsync(id, ct);
         if (paper.ReadyStage != PaperStageState.NeedsYou && paper.ReadyStage != PaperStageState.Done)

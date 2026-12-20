@@ -149,6 +149,7 @@ public class NetworkAttemptsTests
         builder.Services.AddSingleton<IChartOfAccountsSeeder>(_ => throw new NotSupportedException());
         builder.Services.AddSingleton<IPiiMasker>(new TrueBalance.Tests.Pii.MaskingPiiMasker());
         builder.Services.AddSingleton<IReportExporter>(_ => throw new NotSupportedException());
+        builder.Services.AddSingleton<IExportFileWriter>(_ => throw new NotSupportedException());
         builder.Services.AddSingleton<ICpaPacketExporter>(_ => throw new NotSupportedException());
         builder.Services.AddSingleton<IBookSettingsStore>(_ => throw new NotSupportedException());
         builder.Services.AddDbContext<Infrastructure.Data.OfflineCPADbContext>(o =>

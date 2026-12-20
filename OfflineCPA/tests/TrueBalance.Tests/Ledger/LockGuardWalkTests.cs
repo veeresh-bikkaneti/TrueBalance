@@ -46,7 +46,6 @@ public class LockGuardWalkTests
         ["Application.Imports.QueueImport"] = "queues a batch; stages no posted money",
         ["Application.Imports.ImportStatement"] = "stages rows; posting guards later in PostStagedRow",
         ["Application.Imports.SaveCsvProfile"] = "mapping metadata only",
-        ["Application.Papers.AddPaper"] = "its destinations call the guarding use cases (PostStagedRow, AddTrip, PostExpense)",
         ["Application.Backups.MakeBackup"] = "writes a backup file; reads ledger summaries, dates no entry",
         ["Application.Backups.OpenRestore"] = "restore replaces the whole database; lock state travels with it",
     };

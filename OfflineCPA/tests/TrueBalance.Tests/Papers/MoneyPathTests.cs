@@ -86,8 +86,8 @@ public sealed class MoneyPathTests : IDisposable
 
     /// <summary>
     /// W1d fresh-books path (BG-148, BG-149): on books with zero postings, the account list the
-    /// bank picker reads must include 1000 Operating Checking, and a report CSV download must
-    /// put a real file on disk — not just say "saved".
+    /// bank picker reads must include 1000 Operating Checking, and a report CSV export must
+    /// put a real file on disk — the backend writes it and returns the path (BG-149 round 3).
     /// </summary>
     [Fact]
     public async Task Fresh_books_list_1000_in_the_account_picker_and_export_writes_a_file_on_disk()
@@ -119,17 +119,22 @@ public sealed class MoneyPathTests : IDisposable
                 new { categoryAccountId = supplies, reviewed = true });
         }
 
-        // BG-149: the CSV export must put a real file on disk. GetResponseAsync returns the raw
-        // response; we save the bytes and check the file exists and is non-empty.
-        var response = await host.GetResponseAsync("/api/reports/trial-balance?year=2026&format=csv");
-        Assert.True(response.IsSuccessStatusCode, $"CSV export answered {(int)response.StatusCode}");
-        var bytes = await response.Content.ReadAsByteArrayAsync();
-        Assert.True(bytes.Length > 0, "CSV export returned zero bytes.");
-
-        var filePath = Path.Combine(_root, "trial-balance-2026.csv");
-        await File.WriteAllBytesAsync(filePath, bytes);
-        Assert.True(File.Exists(filePath), "CSV export file was not written to disk.");
-        var written = await File.ReadAllTextAsync(filePath);
+        // BG-149 (round 3): the export route writes the file to disk itself and returns the
+        // full path as JSON. The file must exist, be non-empty, and carry the account code.
+        var export = await host.GetAsync("/api/reports/trial-balance?year=2026&format=csv");
+        var savedTo = export.GetProperty("savedTo").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(savedTo), "Export response carried no savedTo path.");
+        Assert.True(File.Exists(savedTo), $"Export file was not written to disk: {savedTo}");
+        var info = new FileInfo(savedTo);
+        Assert.True(info.Length > 0, "Export file is zero bytes.");
+        var written = await File.ReadAllTextAsync(savedTo);
         Assert.Contains("1000", written);
+
+        // BG-149: exactly one audit entry for the export, written only after the file exists.
+        var audit = await host.GetAsync("/api/ledger/audit");
+        var exportRows = audit.EnumerateArray()
+            .Where(r => r.GetProperty("action").GetString() == "ReportExported")
+            .ToList();
+        Assert.Single(exportRows);
     }
 }

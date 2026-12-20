@@ -110,9 +110,13 @@ public sealed class StatementKind : IPaperKind
         var checks = new List<PaperCheck>();
 
         // Balance adds up: opening plus charges minus payments equals closing.
+        // BG-159: when the template does not fix the meaning (FromAccountType) and the
+        // account kind is not yet known at preview time, try both directions. A card
+        // balance runs opposite to a bank balance; a consistent card CSV must not warn.
         var signed = rows.Select(r => (r.Amount, r.Balance)).ToList();
-        var meaning = RunningBalance.Resolve(options.Meaning, null);
-        var balance = RunningBalance.Check(signed, meaning);
+        var balance = options.Meaning == BalanceMeaning.FromAccountType
+            ? RunningBalance.CheckEitherDirection(signed)
+            : RunningBalance.Check(signed, RunningBalance.Resolve(options.Meaning, null));
         checks.Add(balance switch
         {
             BalanceCheck.Passed => new PaperCheck("Balance adds up", PaperCheckStatus.Passed,

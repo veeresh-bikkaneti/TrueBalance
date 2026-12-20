@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text.Json;
 using Application.Charts;
 using Application.Interfaces;
 using Application.Reports;
@@ -89,32 +90,25 @@ public class ReportRangeTests
         await using var app = await HostAsync(store);
         var client = app.GetTestClient();
 
-        var year = await client.GetAsync("/api/reports/profit-and-loss?year=2026&format=csv");
-        Assert.Equal(HttpStatusCode.OK, year.StatusCode);
-        Assert.Contains("profit-and-loss-2026.csv", DownloadName(year));
-        var yearCsv = await year.Content.ReadAsStringAsync();
+        // BG-149: exports return { savedTo, fileName } JSON; the file is on disk.
+        var (yearName, yearCsv) = await ReadExportAsync(client, "/api/reports/profit-and-loss?year=2026&format=csv");
+        Assert.StartsWith("profit-and-loss-2026", yearName);
         Assert.Contains("Total expenses,140.00", yearCsv, StringComparison.Ordinal);
 
-        var omitted = await client.GetAsync("/api/reports/profit-and-loss?format=csv");
-        Assert.Equal(HttpStatusCode.OK, omitted.StatusCode);
-        Assert.Contains("profit-and-loss-2026.csv", DownloadName(omitted));
+        var (omittedName, _) = await ReadExportAsync(client, "/api/reports/profit-and-loss?format=csv");
+        Assert.StartsWith("profit-and-loss-2026", omittedName);
 
-        var february = await client.GetAsync("/api/reports/profit-and-loss?year=2026&month=2&format=csv");
-        Assert.Equal(HttpStatusCode.OK, february.StatusCode);
-        Assert.Contains("profit-and-loss-2026-02.csv", DownloadName(february));
-        var februaryCsv = await february.Content.ReadAsStringAsync();
+        var (febName, februaryCsv) = await ReadExportAsync(client, "/api/reports/profit-and-loss?year=2026&month=2&format=csv");
+        Assert.StartsWith("profit-and-loss-2026-02", febName);
         Assert.Contains("Total expenses,40.00", februaryCsv, StringComparison.Ordinal);
         Assert.DoesNotContain("100.00", februaryCsv, StringComparison.Ordinal);
 
-        var quarter = await client.GetAsync("/api/reports/profit-and-loss?year=2026&quarter=1&format=csv");
-        Assert.Equal(HttpStatusCode.OK, quarter.StatusCode);
-        Assert.Contains("profit-and-loss-2026-Q1.csv", DownloadName(quarter));
-        Assert.Contains("Total expenses,40.00", await quarter.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        var (qName, quarterCsv) = await ReadExportAsync(client, "/api/reports/profit-and-loss?year=2026&quarter=1&format=csv");
+        Assert.StartsWith("profit-and-loss-2026-Q1", qName);
+        Assert.Contains("Total expenses,40.00", quarterCsv, StringComparison.Ordinal);
 
-        var custom = await client.GetAsync("/api/reports/profit-and-loss?from=2026-06-01&to=2026-06-30&format=csv");
-        Assert.Equal(HttpStatusCode.OK, custom.StatusCode);
-        Assert.Contains("profit-and-loss-2026-06-01-to-2026-06-30.csv", DownloadName(custom));
-        var customCsv = await custom.Content.ReadAsStringAsync();
+        var (customName, customCsv) = await ReadExportAsync(client, "/api/reports/profit-and-loss?from=2026-06-01&to=2026-06-30&format=csv");
+        Assert.StartsWith("profit-and-loss-2026-06-01-to-2026-06-30", customName);
         Assert.Contains("Total expenses,100.00", customCsv, StringComparison.Ordinal);
         Assert.DoesNotContain("40.00", customCsv, StringComparison.Ordinal);
 
@@ -372,10 +366,20 @@ public class ReportRangeTests
     private static IReadOnlyList<string> Named(ReportData report, int nameColumn, string name) =>
         Assert.Single(report.Rows, r => r[nameColumn] == name);
 
-    private static string DownloadName(HttpResponseMessage response)
+    /// <summary>
+    /// BG-149: the export route writes the file to disk and returns { savedTo, fileName }.
+    /// Returns the file name and the file's text content.
+    /// </summary>
+    private static async Task<(string FileName, string Content)> ReadExportAsync(HttpClient client, string route)
     {
-        var header = response.Content.Headers.ContentDisposition;
-        return (header?.FileNameStar ?? header?.FileName ?? string.Empty).Trim('"');
+        var response = await client.GetAsync(route);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var json = await response.Content.ReadAsStringAsync();
+        using var doc = JsonDocument.Parse(json);
+        var savedTo = doc.RootElement.GetProperty("savedTo").GetString();
+        var fileName = doc.RootElement.GetProperty("fileName").GetString() ?? string.Empty;
+        Assert.True(File.Exists(savedTo), $"Export file not on disk: {savedTo}");
+        return (fileName, await File.ReadAllTextAsync(savedTo));
     }
 
     private static async Task<WebApplication> HostAsync(ILedgerStore store)
@@ -392,6 +396,7 @@ public class ReportRangeTests
         builder.Services.AddSingleton<IVendorStore>(new FakeVendorStore());
         builder.Services.AddSingleton<IVendorPaymentStore>(new FakeVendorPaymentStore());
         builder.Services.AddSingleton<IReportExporter>(new ReportFileExporter());
+        builder.Services.AddSingleton<IExportFileWriter>(new TrueBalance.Tests.Fakes.FakeExportFileWriter(Path.Combine(Path.GetTempPath(), "tb-range-tests", Guid.NewGuid().ToString("N"))));
         builder.Services.AddScoped<ICpaPacketExporter, CpaPacketExporter>();
         builder.Services.AddDbContext<OfflineCPADbContext>(o => o.UseInMemoryDatabase("report-range-" + Guid.NewGuid()));
         builder.Services.AddScoped<Application.Papers.Ports.IPaperStore, Infrastructure.Papers.Templates.EfPaperStore>();

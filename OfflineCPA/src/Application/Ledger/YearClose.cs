@@ -203,7 +203,12 @@ public sealed class ReopenYear
 
 public sealed record PeriodView(Guid Id, string Name, DateOnly StartDate, DateOnly EndDate, bool IsLocked);
 
-public sealed record AuditLogRow(DateTime OccurredAtUtc, string Action, string Details, Guid? JournalEntryId, Guid? PeriodId);
+/// <summary>
+/// BG-161: one audit row as the screen shows it. Human words only: the action label,
+/// the detail sentence, and the entry reference and period name when the row has them.
+/// No GUIDs anywhere on the wire; the screen never renders a raw id.
+/// </summary>
+public sealed record AuditLogRow(DateTime OccurredAtUtc, string Action, string Details, string? EntryReference, string? PeriodName);
 
 /// <summary>Stored periods, earliest first. Read only.</summary>
 public sealed class ListPeriods

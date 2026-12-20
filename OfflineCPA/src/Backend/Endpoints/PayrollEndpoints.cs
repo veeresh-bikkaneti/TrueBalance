@@ -35,10 +35,9 @@ public sealed class PayrollEndpoints : IEndpointModule
                 CancellationToken ct)
             => await MileageEndpoints.RunAsync(masker, async () =>
             {
-                if (!DateOnly.TryParse(request.PeriodStart, out var periodStart))
-                    throw new LedgerRuleException("The pay period start is not readable. Use yyyy-MM-dd.");
-                if (!DateOnly.TryParse(request.PeriodEnd, out var periodEnd))
-                    throw new LedgerRuleException("The pay period end is not readable. Use yyyy-MM-dd.");
+                // BG-157: one date parser for every write path.
+                var periodStart = AppDateParser.Parse(request.PeriodStart, "pay period start");
+                var periodEnd = AppDateParser.Parse(request.PeriodEnd, "pay period end");
                 var withholdings = (request.Withholdings ?? new List<PostPayrollWithholdingRequest>())
                     .Select(w => new PostPayrollWithholding(w.AccountId, w.Label, w.Amount))
                     .ToList();

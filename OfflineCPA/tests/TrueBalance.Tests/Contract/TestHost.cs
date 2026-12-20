@@ -32,6 +32,7 @@ internal sealed class TestHost : IAsyncDisposable
             "--contentRoot", root,
             "--Uploads:Directory", Path.Combine(root, "data", "user-assets"),
             "--Bookkeeping:InputDirectory", Path.Combine(root, "data", "input"),
+            "--Exports:Directory", Path.Combine(root, "data", "exports"),
             "--ConnectionStrings:DefaultConnection=",
         };
         var app = BackendHost.Build(args, HostMode.Server, dataFolder: null);

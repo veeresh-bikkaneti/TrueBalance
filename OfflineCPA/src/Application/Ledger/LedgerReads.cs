@@ -1,4 +1,5 @@
 using Application.Interfaces;
+using Domain.Entities;
 using Domain.Enums;
 
 namespace Application.Ledger;
@@ -10,9 +11,9 @@ namespace Application.Ledger;
 public static class LedgerReads
 {
     /// <summary>Audit rows, newest first. Details are unmasked; the caller masks them.
-    /// The entry and period ids stay on the row so the event-log report can name them.
-    /// BG-161: the details carry the entry reference and period name when the row has them,
-    /// so lock/post/reverse rows name the month and journal entry instead of a bare verb.</summary>
+    /// BG-161: the row carries human words only — the entry reference and period name
+    /// when the row has them, never a raw GUID. One formatter builds the detail sentence
+    /// so every action type renders the same way.</summary>
     public static async Task<IReadOnlyList<AuditLogRow>> AuditRowsAsync(this ILedgerStore store, int take, CancellationToken ct = default)
     {
         var records = await store.GetAuditRecordsAsync(Enum.GetValues<LedgerAction>(), take, ct);
@@ -34,15 +35,27 @@ public static class LedgerReads
             var periodName = r.PeriodId is { } periodId && periodNames.TryGetValue(periodId, out var name)
                 ? name
                 : null;
-            var detailParts = new List<string> { r.Details };
-            if (!string.IsNullOrWhiteSpace(entryRef)) detailParts.Add(entryRef);
-            if (!string.IsNullOrWhiteSpace(periodName)) detailParts.Add(periodName);
-            var enriched = detailParts.Count > 1
-                ? $"{r.Details} ({string.Join(", ", detailParts.Skip(1))})"
-                : r.Details;
-            rows.Add(new AuditLogRow(r.OccurredAtUtc, r.Action.ToString(), enriched, r.JournalEntryId, r.PeriodId));
+            var detail = FormatDetail(r, entryRef, periodName);
+            rows.Add(new AuditLogRow(r.OccurredAtUtc, r.Action.ToString(), detail, entryRef, periodName));
         }
         return rows;
+    }
+
+    /// <summary>
+    /// BG-161: one formatter for every action type's detail sentence. Human words only:
+    /// the stored detail, plus the entry reference and period name in parentheses when
+    /// the row carries them. No GUID appears here; the ids stay on the stored row and
+    /// never reach the wire.
+    /// </summary>
+    internal static string FormatDetail(LedgerAuditRecord record, string? entryRef, string? periodName)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(record.Details)) parts.Add(record.Details);
+        var qualifiers = new List<string>();
+        if (!string.IsNullOrWhiteSpace(entryRef)) qualifiers.Add($"ref {entryRef}");
+        if (!string.IsNullOrWhiteSpace(periodName)) qualifiers.Add(periodName);
+        if (qualifiers.Count > 0) parts.Add($"({string.Join(", ", qualifiers)})");
+        return string.Join(" ", parts);
     }
 
     /// <summary>One event-log row for the report, newest first. The entry's own date is resolved here

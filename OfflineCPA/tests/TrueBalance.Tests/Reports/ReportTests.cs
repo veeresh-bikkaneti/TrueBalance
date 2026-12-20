@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
 using Application.Charts;
 using ClosedXML.Excel;
 using Application.Interfaces;
@@ -242,10 +243,7 @@ public class ReportTests
         await using var app = await ReportHostAsync("=HYPERLINK(\"http://example.invalid\",\"click\")");
         var client = app.GetTestClient();
 
-        var response = await client.GetAsync($"/api/reports/general-ledger?year={Year}&format=csv");
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var csv = await response.Content.ReadAsStringAsync();
+        var csv = await ReadExportAsync(client, $"/api/reports/general-ledger?year={Year}&format=csv");
         var memoLines = CsvLines(csv).Where(l => l.Contains("HYPERLINK")).ToList();
         Assert.NotEmpty(memoLines);
         foreach (var line in memoLines)
@@ -298,6 +296,8 @@ public class ReportTests
         builder.Services.AddSingleton<Application.Vendors.IVendorPaymentStore>(new FakeVendorPaymentStore());
         builder.Services.AddSingleton<IReportExporter>(new ReportFileExporter());
         builder.Services.AddScoped<ICpaPacketExporter, CpaPacketExporter>();
+        builder.Services.AddSingleton<IExportFileWriter>(
+            new TrueBalance.Tests.Fakes.FakeExportFileWriter(Path.Combine(Path.GetTempPath(), "tb-report-tests", Guid.NewGuid().ToString("N"))));
         builder.Services.AddDbContext<OfflineCPADbContext>(o => o.UseInMemoryDatabase("report-tests-" + Guid.NewGuid()));
         builder.Services.AddScoped<Application.Papers.Ports.IPaperStore, Infrastructure.Papers.Templates.EfPaperStore>();
         // Only the module registers BuildReport; the host adds nothing for it.
@@ -313,6 +313,22 @@ public class ReportTests
         Assert.DoesNotContain(FakePii.SsnFormatted, text);
         Assert.DoesNotContain(FakePii.SsnBare, text);
         Assert.DoesNotContain(FakePii.AccountNumberA, text);
+    }
+
+    /// <summary>
+    /// BG-149: the export route writes the file to disk and returns { savedTo, fileName }.
+    /// This helper calls the route, reads the file back, and returns its text.
+    /// </summary>
+    private static async Task<string> ReadExportAsync(HttpClient client, string route)
+    {
+        var response = await client.GetAsync(route);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var json = await response.Content.ReadAsStringAsync();
+        using var doc = JsonDocument.Parse(json);
+        var savedTo = doc.RootElement.GetProperty("savedTo").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(savedTo), "Export response carried no savedTo path.");
+        Assert.True(File.Exists(savedTo), $"Export file not on disk: {savedTo}");
+        return await File.ReadAllTextAsync(savedTo);
     }
 
     private static string AllText(byte[] zip)
@@ -343,9 +359,8 @@ public class ReportTests
 
         foreach (var query in new[] { "", "&includeFullTin=true" })
         {
-            var response = await client.GetAsync($"/api/reports/{name}?year={Year}&format=csv{query}");
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            AssertNoFakePii(await response.Content.ReadAsStringAsync());
+            var csv = await ReadExportAsync(client, $"/api/reports/{name}?year={Year}&format=csv{query}");
+            AssertNoFakePii(csv);
         }
     }
 
@@ -369,7 +384,11 @@ public class ReportTests
             "/api/exports/cpa-packet", new { taxYear = Year, includeFullTin = true });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var bytes = await response.Content.ReadAsByteArrayAsync();
+        var json = await response.Content.ReadAsStringAsync();
+        using var doc = JsonDocument.Parse(json);
+        var savedTo = doc.RootElement.GetProperty("savedTo").GetString();
+        Assert.True(File.Exists(savedTo), $"CPA packet not on disk: {savedTo}");
+        var bytes = await File.ReadAllBytesAsync(savedTo);
         using var archive = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
         var expected = new[]
             {

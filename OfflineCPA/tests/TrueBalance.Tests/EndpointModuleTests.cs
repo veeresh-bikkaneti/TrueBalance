@@ -39,6 +39,7 @@ public class EndpointModuleTests
         builder.Services.AddSingleton<IBookSettingsStore>(new RecordingSettings());
         builder.Services.AddSingleton<IPiiMasker>(new TrueBalance.Tests.Pii.MaskingPiiMasker());
         builder.Services.AddSingleton<IReportExporter>(_ => throw new NotSupportedException());
+        builder.Services.AddSingleton<IExportFileWriter>(_ => throw new NotSupportedException());
         builder.Services.AddSingleton<ICpaPacketExporter>(_ => throw new NotSupportedException());
         builder.Services.AddSingleton<IBookSettingsStore>(_ => throw new NotSupportedException());
         builder.Services.AddDbContext<OfflineCPADbContext>(o => o.UseInMemoryDatabase("endpoint-modules"));

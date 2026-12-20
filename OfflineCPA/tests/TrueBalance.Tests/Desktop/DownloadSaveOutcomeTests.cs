@@ -140,12 +140,12 @@ public sealed class DesktopExportDiskTests : SqliteStoreTestBase
 
             await AssertExportWrittenToDiskAsync(
                 http, token, HttpMethod.Get, "/api/reports/profit-and-loss?year=2026&format=csv",
-                null, exportDir, "profit-and-loss.csv",
+                null, exportDir, "profit-and-loss-2026.csv",
                 bytes => Assert.Contains("Groceries", Encoding.UTF8.GetString(bytes), StringComparison.Ordinal));
 
             await AssertExportWrittenToDiskAsync(
                 http, token, HttpMethod.Get, "/api/reports/profit-and-loss?year=2026&format=xlsx",
-                null, exportDir, "profit-and-loss.xlsx",
+                null, exportDir, "profit-and-loss-2026.xlsx",
                 bytes => Assert.Equal(new byte[] { 0x50, 0x4B }, bytes[..2]));
 
             await AssertExportWrittenToDiskAsync(
@@ -175,19 +175,19 @@ public sealed class DesktopExportDiskTests : SqliteStoreTestBase
         using var response = await http.SendAsync(request);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var bytes = await response.Content.ReadAsByteArrayAsync();
+        // BG-149: the backend writes the file itself and returns { savedTo, fileName }.
+        var json = await response.Content.ReadAsStringAsync();
+        using var doc = JsonDocument.Parse(json);
+        var savedTo = doc.RootElement.GetProperty("savedTo").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(savedTo), "Export response carried no savedTo path.");
+        Assert.True(File.Exists(savedTo), $"Export file not on disk: {savedTo}");
+
+        var bytes = await File.ReadAllBytesAsync(savedTo);
         Assert.NotEmpty(bytes);
         assertBytes(bytes);
 
-        var destination = Path.Combine(exportDir, fileName);
-        await File.WriteAllBytesAsync(destination, bytes);
-
-        Assert.True(File.Exists(destination));
-        using var outcome = JsonDocument.Parse(DownloadSaveOutcome.VerifySavedFileJson(destination, downloadCompleted: true));
-        var root = outcome.RootElement;
-        Assert.True(root.GetProperty("ok").GetBoolean());
-        Assert.Equal(Path.GetFullPath(destination), root.GetProperty("path").GetString());
-        Assert.Equal(Path.GetFullPath(exportDir), root.GetProperty("folder").GetString());
-        Assert.Equal(fileName, root.GetProperty("fileName").GetString());
+        var returnedName = doc.RootElement.GetProperty("fileName").GetString();
+        // Collision suffixes (-1, -2) are expected when the same name is exported twice.
+        Assert.StartsWith(Path.GetFileNameWithoutExtension(fileName), returnedName ?? string.Empty);
     }
 }

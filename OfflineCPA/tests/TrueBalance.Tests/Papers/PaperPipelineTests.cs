@@ -284,7 +284,7 @@ public class PaperPipelineTests
 
         var add = new AddPaper(papers, templates, new IPaperKind[] { kind }, imports,
             new IPaperKindDestination[] { new StatementImportDestination(imports) }, masker, new FakeClock(),
-            new FakeExpenseStore(), new FakeMileageLogStore());
+            new FakeExpenseStore(), new FakeMileageLogStore(), new InMemoryLedgerStore());
         var result = await add.HandleAsync(ids[0], new AddPaperRequest(imports.BankAccount));
         Assert.Equal("import", result.Destination);
         Assert.Equal(3, result.Added);

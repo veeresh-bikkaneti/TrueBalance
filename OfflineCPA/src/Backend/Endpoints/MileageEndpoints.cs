@@ -30,8 +30,8 @@ public sealed class MileageEndpoints : IEndpointModule
         app.MapPost("/api/mileage", async (AddTripRequest request, AddTrip useCase, IPiiMasker masker, CancellationToken ct)
             => await RunAsync(masker, async () =>
             {
-                if (!DateOnly.TryParse(request.Date, out var date))
-                    throw new LedgerRuleException("The trip date is not readable. Use yyyy-MM-dd.");
+                // BG-157: one date parser for every write path.
+                var date = AppDateParser.Parse(request.Date, "trip date");
                 var id = await useCase.HandleAsync(new AddTripCommand(date, request.Purpose, request.Miles,
                     request.StartOdometer, request.EndOdometer, request.Destination, request.StartingPoint,
                     request.Vehicle), ct);
