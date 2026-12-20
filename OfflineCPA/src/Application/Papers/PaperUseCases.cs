@@ -28,7 +28,7 @@ public sealed record PaperSuggestionDto(string KindId, string DisplayName, bool 
 
 public sealed record PaperPreviewDto(
     IReadOnlyList<PaperLine> Lines, IReadOnlyList<PaperTableDto> Tables, IReadOnlyList<string> Warnings,
-    IReadOnlyList<PaperSuggestionDto> Suggestions);
+    IReadOnlyList<PaperSuggestionDto> Suggestions, string? RowCountNotice = null);
 
 public sealed record PaperTableDto(IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<PaperCell>> Rows);
 
@@ -219,11 +219,19 @@ public sealed class GetPaperPreview(IPaperStore papers, IEnumerable<IPaperKind> 
             paper.SuggestedEvidenceJson = JsonSerializer.Serialize(suggestions[0].Evidence);
             await papers.SaveChangesAsync(ct);
         }
+
+        // BG-189: when the preview truncates rows, say so. Never show 12 of 13 silently.
+        string? rowCountNotice = null;
+        var totalRows = table?.Rows.Count ?? model.Lines.Count;
+        if (totalRows > take)
+            rowCountNotice = $"Showing {take} of {totalRows} rows. Narrow the file or raise the row limit to see the rest.";
+
         return new PaperPreviewDto(
             model.Lines.Take(take).ToList(),
             model.Tables.Select(t => new PaperTableDto(t.Headers, t.Rows.Take(take).ToList())).ToList(),
             model.Warnings,
-            suggestions);
+            suggestions,
+            rowCountNotice);
     }
 }
 
@@ -387,6 +395,12 @@ public sealed class AddPaper(
 
         var review = new GetPaperReview(papers, templates, kinds, imports, expenses, mileage);
         var (paper, kind, template, records) = await review.LoadAsync(id, ct);
+
+        // BG-182: a duplicate paper (same content hash as an earlier inbox paper) is refused
+        // at Add. No "Post anyway" — the earlier paper already staged these rows.
+        if (paper.Status == "Duplicate")
+            throw new LedgerRuleException($"This paper was already added on {paper.CreatedUtc:yyyy-MM-dd}. {paper.ErrorMessage}");
+
         if (paper.ReadyStage != PaperStageState.NeedsYou && paper.ReadyStage != PaperStageState.Done)
             throw new LedgerRuleException("Finish the checks first.");
 

@@ -44,6 +44,14 @@ public static class ExpenseTripAudit
             $"trip {trip.Id}{FromPaper(trip.SourcePaperId, " by hand")}", ct);
     }
 
+    /// <summary>BG-187: audit row for a deleted trip. Ids and the date only, never free text.</summary>
+    public static async Task TripDeletedAsync(ILedgerStore ledger, IClock clock, MileageLogEntry trip, CancellationToken ct = default)
+    {
+        var period = await ledger.FindPeriodForDateAsync(trip.Date, ct);
+        await AppendAsync(ledger, LedgerAction.PostRefused, clock, null, period?.Id,
+            $"trip {trip.Id} deleted ({trip.Date:yyyy-MM-dd})", ct);
+    }
+
     private static string FromPaper(Guid? paperId, string none) => paperId is { } id ? $" from paper {id}" : none;
 
     private static Task AppendAsync(ILedgerStore ledger, LedgerAction action, IClock clock, Guid? entryId, Guid? periodId, string details, CancellationToken ct)

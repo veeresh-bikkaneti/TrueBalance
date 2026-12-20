@@ -19,4 +19,14 @@ public sealed class EfMileageLogStore(OfflineCPADbContext db) : IMileageLogStore
         var rows = await db.MileageLog.ToListAsync(cancellationToken);
         return rows.OrderBy(e => e.Date).ThenBy(e => e.StartOdometer).ToList();
     }
+
+    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var entry = await db.MileageLog.FindAsync([id], cancellationToken);
+        if (entry is not null)
+            db.MileageLog.Remove(entry);
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken = default)
+        => db.SaveChangesAsync(cancellationToken);
 }
