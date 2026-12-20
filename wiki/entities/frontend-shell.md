@@ -23,14 +23,17 @@ checked:
   OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 79af9c3ddc9681fbf64a084650c059b27443d01a
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d989ea4fd6de3305b2d2338495ee798a98f7d419
-  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 75cabc949ae702b451ee3f17a635ff6bc430e811
+  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: a84e38877e6c63cbefebc35ee503ad93a8865b30
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
-  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: e4b3194742ffc925616fc9ed5bad7211a5da80ed
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 896609f24466f1315b6aa700bdd6618991e96b89
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 08539c80f94edd2ad8621d12a761a28f8aff53b1
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 108854b12aa9f97e4b8f0d70ace7486982b4e4b5
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 6a87622e7a5c7a4e013ea858a5d8f6d422afc1ec
   OfflineCPA/frontend/src/shared/contrast.test.ts: 643b09b336b5d80a65fcce9802abb7478a4b0a16
   OfflineCPA/frontend/src/features/home/Home.test.tsx: ff8f71575e035a93cb519047f8db260cc104bfd0
+  OfflineCPA/src/Application/Backups/BackupStatus.cs: 7025f55e0c38dab54895b3ed883ea4ec3fdadd2c
+  OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs: 31ea03beda28e8bd982559225a1c8bfc76aacd4f
+  OfflineCPA/frontend/src/features/reports/ReportsScreen.test.tsx: 0598bfcaf5b19ff8f93648995ae3e86d4e0b1561
 ---
 # Frontend shell
 
@@ -89,3 +92,9 @@ Escape backs out of a screen only when the focus is not in a text field, a selec
 ## Home counts in words (BG-201)
 
 The Needs you list reads one item in the singular: "1 paper waiting for you to check" and "1 statement line waiting to be posted", two in the plural, with the count in its own cell (repo: OfflineCPA/frontend/src/features/home/Home.tsx#L143-L170). `Home.test.tsx` holds the singular case next to the count rules (repo: OfflineCPA/frontend/src/features/home/Home.test.tsx#L173-L192).
+
+## Round 6: naming what was locked (BG-206, BG-207)
+
+After a full-year lock Home names the year — "You locked 2026" — and a single month lock still names its month. A year close locks all twelve months in one dispatch, so all twelve audit rows carry one instant; the banner reads that and names the year instead of picking one month out of the twelve (repo: OfflineCPA/src/Application/Backups/BackupStatus.cs#L43-L56). `BackupFlowTests.Locking_every_month_in_one_action_makes_home_name_the_year_it_locked` proves it against the use case (repo: OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs#L281-L304).
+
+The reopen picker opens on the last locked month through one named helper, `lastLocked`, and the select is keyed on the period it opens on, so the control and the phrase it asks for always name the same month (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L176-L184) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L636-L646). `ReportsScreen.test.tsx` renders the twelve-locked-month shape the route returns and asserts the picker opens on December while the hint says `UNLOCK December 2026` (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.test.tsx#L257-L292).

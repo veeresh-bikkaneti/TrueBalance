@@ -186,6 +186,44 @@ describe('PapersScreen', () => {
     expect(await screen.findByText(/Added 3 to the import batch/)).toBeTruthy();
   });
 
+  it('says which rows post to an earlier year and names the count before Add (F1/BG-202)', async () => {
+    const priorYearReview = {
+      ...review,
+      records: [
+        { values: { date: '2025-12-20', description: 'Year end fee', amount: '-12.00', balance: '900.00' } },
+        { values: { date: '2025-12-28', description: 'Interest', amount: '1.50', balance: '901.50' } },
+        { values: { date: '01/05/2026', description: 'Client payment', amount: '200.00', balance: '1101.50' } },
+      ],
+      rowNotes: [null, null, null],
+    };
+    const calls = install((call) => {
+      if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/review') return json(priorYearReview);
+      if (call.url === '/api/books/settings') return json({ kinds: [], current: { kind: 'business', taxYear: 2026 } });
+      if (call.url === '/api/ledger/accounts') return json([{ accountId: 'a1', code: '1000', name: 'Checking', type: 'asset', isActive: true, accountKind: 'bank' }]);
+      if (call.url === '/api/papers/p1/add') return json({ destination: 'import', batchId: 'b1', added: 3 });
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+
+    // The two rows dated in 2025 say so, in the same words the journal form and Sort use. The 2026 row is silent.
+    expect(await screen.findAllByText('This posts to 2025')).toHaveLength(2);
+    expect(screen.queryByText(/This posts to 2026/)).toBeNull();
+
+    fireEvent.change(await screen.findByLabelText('Bank account'), { target: { value: 'a1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add 3 entries to the ledger' }));
+
+    // One confirm names the count, and nothing is added until the owner answers.
+    expect(await screen.findByText(/2 rows post to 2025/)).toBeTruthy();
+    expect(calls.some((c) => c.url === '/api/papers/p1/add')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Add anyway' }));
+    await waitFor(() => {
+      expect(calls.some((c) => c.url === '/api/papers/p1/add' && c.method === 'POST')).toBe(true);
+    });
+  });
+
   it('on a trip log, a trip with no purpose gets "Leave this trip out" and the button count drops', async () => {
     const tripPreview = {
       ...preview,

@@ -92,12 +92,15 @@ public sealed class BuildReport(
         }
 
         var batches = await imports.GetBatchesAsync(ct);
-        var unposted = 0;
+        var stagedRows = new List<StagedRow>();
         foreach (var batch in batches)
-        {
-            var rows = await imports.GetRowsAsync(batch.Id, ct);
-            unposted += rows.Count(r => r.Status is StagedRowStatus.Pending or StagedRowStatus.Duplicate);
-        }
+            stagedRows.AddRange(await imports.GetRowsAsync(batch.Id, ct));
+        // F2: a duplicate row is the same money as an earlier row. Once that twin is posted the money is
+        // in the ledger, so the row is not waiting and the warning would never clear.
+        var booked = stagedRows.Where(r => r.Status == StagedRowStatus.Posted)
+            .Select(r => (r.Date, r.Amount, r.MatchKey)).ToHashSet();
+        var unposted = stagedRows.Count(r => r.Status == StagedRowStatus.Pending
+            || (r.Status == StagedRowStatus.Duplicate && !booked.Contains((r.Date, r.Amount, r.MatchKey))));
         if (unposted > 0)
         {
             warnings.Add($"{unposted} staged statement row(s) have not been posted to the ledger.");

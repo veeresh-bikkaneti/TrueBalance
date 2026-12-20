@@ -13,10 +13,9 @@ checked:
   OfflineCPA/src/Application/Expenses/Expenses.cs: a3af8dd0b1a3898242d6b1dd4ece0fa93447fe25
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c61efb620e2001b465fc51ef21fa4160cd12dd22
   OfflineCPA/src/Infrastructure/Migrations/20261203175819_Release2.cs: 72d405f7f903a9cbd1bed424f3de7aabe4d26af8
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 08539c80f94edd2ad8621d12a761a28f8aff53b1
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 108854b12aa9f97e4b8f0d70ace7486982b4e4b5
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 4d9a74a8ce2bfc1e421da4823703cb2666373b77
   OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs: fae5f53e6e1616d7bfa9e9c77e67c528c086d626
-  OfflineCPA/frontend/src/shared/useBookTaxYear.ts: bf54e4a648a43aaf31a68bc7a8cbbc953c8112bb
 ---
 # Vendors
 

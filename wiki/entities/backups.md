@@ -12,9 +12,9 @@ checked:
   OfflineCPA/src/Application/Backups/FolderRules.cs: 75816118481693c0c97e712a92a3f3ad80458bce
   OfflineCPA/src/Domain/Entities/BookSettings.cs: f8f1bf7d62b8ef47bb5079af47f2a7b8c389cc80
   OfflineCPA/src/Application/Backups/ReminderIcs.cs: f98bde93f881e1a895c24aca7d7e118784562937
-  OfflineCPA/src/Application/Backups/BackupStatus.cs: 7faf9cdc2e9b38ea22ffc268a473fb626e0bb361
+  OfflineCPA/src/Application/Backups/BackupStatus.cs: 7025f55e0c38dab54895b3ed883ea4ec3fdadd2c
   OfflineCPA/frontend/src/features/home/Home.tsx: feb2d13f0fda5a2f8a6134c989efeffc5ed4eb52
-  OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs: 8becb2b89d2ea806dcc2ee5a2b8fd20cb50d201a
+  OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs: 31ea03beda28e8bd982559225a1c8bfc76aacd4f
   OfflineCPA/frontend/src/features/home/Home.test.tsx: ff8f71575e035a93cb519047f8db260cc104bfd0
   OfflineCPA/src/Application/Backups/OpenRestore.cs: b4fcee1f651622af78c11466ecf401555c12da7c
   OfflineCPA/src/Application/Backups/ConfirmRestore.cs: 04803a0dbd53047dd91fd1261ab840446aeb9852

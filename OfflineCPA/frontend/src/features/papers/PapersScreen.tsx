@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '../../shared/api';
 import { filterBankOrCardAccounts, type AccountOption } from '../../shared/accounts';
 import { isUnimportedPaper } from '../../shared/inboxRule';
+import { yearNotice } from '../../shared/postYear';
+import { useBookTaxYear } from '../../shared/useBookTaxYear';
 import {
   STAGES,
   STAGE_LABELS,
@@ -78,6 +80,7 @@ export function PapersScreen() {
   const [kind, setKindState] = useState<string>('');
   const [map, setMap] = useState<Record<string, FieldMapEntryDto | null>>({});
   const [options, setOptions] = useState({ dateStyle: 'Auto', amountLayout: 'Signed' });
+  const bookYear = useBookTaxYear();
   const [templateName, setTemplateName] = useState('');
   const [review, setReview] = useState<Review | null>(null);
   const [accounts, setAccounts] = useState<AccountOption[]>([]);
@@ -89,6 +92,8 @@ export function PapersScreen() {
   const [leftOut, setLeftOut] = useState<Record<number, boolean>>({});
   /** BG-190: the opened paper was already added, so the review draws read-only. */
   const [addedAlready, setAddedAlready] = useState(false);
+  /** F1/BG-202: the owner was told how many rows post to another year and has not answered yet. */
+  const [confirmYear, setConfirmYear] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(async () => {
@@ -109,6 +114,7 @@ export function PapersScreen() {
     setSelected(null);
     setPreview(null);
     setReview(null);
+    setConfirmYear(false);
     setError('');
     setPurposeFixes({});
     setLeftOut({});
@@ -238,6 +244,7 @@ export function PapersScreen() {
       );
       setPurposeFixes({});
       setLeftOut({});
+      setConfirmYear(false);
       setStep('inbox');
       await refresh();
     } catch (err) {
@@ -253,6 +260,22 @@ export function PapersScreen() {
   const records = review?.records ?? [];
   const checks = review?.checks ?? [];
   const rowNotes = review?.rowNotes ?? [];
+  // F1/BG-202: a row whose date is outside the books' tax year says so before Add, in the same
+  // words the journal form and Sort use. One confirm at Add names how many rows are affected.
+  const rowNotice = records.map((r) => yearNotice(r.values.date, bookYear));
+  const yearPhrase = (() => {
+    const counts = new Map<number, number>();
+    records.forEach((_row, i) => {
+      const notice = rowNotice[i];
+      if (!notice || leftOut[i] === true) return;
+      const year = Number(notice.slice('This posts to '.length));
+      counts.set(year, (counts.get(year) ?? 0) + 1);
+    });
+    return [...counts.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([year, count]) => `${count} ${count === 1 ? 'row posts' : 'rows post'} to ${year}`)
+      .join(', ');
+  })();
 
   // BG-173 + BG-179 (decision 8): the one inbox rule (shared/inboxRule, mirroring the
   // backend InboxRule.IsUnimported) drives the chips and the counter, so every surface
@@ -658,6 +681,9 @@ export function PapersScreen() {
                           {ci === 0 && rowNotes[i] && (
                             <span className="status-pill warn">{rowNotes[i]}</span>
                           )}
+                          {ci === 0 && rowNotice[i] && (
+                            <span className="ledger-flag warn">{rowNotice[i]}</span>
+                          )}
                           {c === 'purpose' && kind === 'trip-log' ? (
                             <span className="choice-row">
                               <input
@@ -734,6 +760,25 @@ export function PapersScreen() {
               Load your accounts again
             </button>
           )}
+          {confirmYear && yearPhrase && (
+            <p className="banner warn" role="status">
+              {bookYear === null ? '' : `Your books are on ${bookYear}. `}
+              {yearPhrase}. Add anyway?
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  setConfirmYear(false);
+                  void confirmAdd();
+                }}
+              >
+                Add anyway
+              </button>
+              <button type="button" className="btn btn-quiet" onClick={() => setConfirmYear(false)}>
+                Cancel
+              </button>
+            </p>
+          )}
           {addedAlready ? (
             <p className="ok-line">This paper was already added. Its rows are in your books; nothing here posts again.</p>
           ) : (
@@ -741,7 +786,13 @@ export function PapersScreen() {
               type="button"
               className="btn btn-primary"
               disabled={kind === 'statement' && accountId === ''}
-              onClick={() => void confirmAdd()}
+              onClick={() => {
+                if (yearPhrase && !confirmYear) {
+                  setConfirmYear(true);
+                  return;
+                }
+                void confirmAdd();
+              }}
             >
               {kind === 'trip-log'
                 ? `Add ${Math.max(0, review.addCount - Object.values(leftOut).filter(Boolean).length)} trips to the mileage log`

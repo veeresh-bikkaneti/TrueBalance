@@ -254,6 +254,36 @@ describe('ReportsScreen', () => {
     expect(await screen.findByText(/Reopened 2 periods/)).toBeTruthy();
   });
 
+  it('opens the reopen picker on the last locked month, the same month its hint names (F4)', async () => {
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    install((call) => {
+      if (call.url.includes('/api/books/settings')) return settings();
+      if (call.url.includes('format=json')) return emptyReport();
+      if (call.url.includes('/api/ledger/periods')) {
+        // The shape GET /api/ledger/periods returns after a full-year close: twelve locked months, earliest first.
+        return json(
+          months.map((name, index) => ({
+            id: `p${index + 1}`,
+            name: `${name} 2026`,
+            startDate: `2026-${String(index + 1).padStart(2, '0')}-01`,
+            endDate: `2026-${String(index + 1).padStart(2, '0')}-28`,
+            isLocked: true,
+          })),
+        );
+      }
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ReportsScreen />);
+    await screen.findByText('No rows in this range.');
+    fireEvent.click(screen.getByRole('tab', { name: 'Close the year' }));
+
+    const picker = (await screen.findByRole('combobox', { name: 'Period to reopen' })) as HTMLSelectElement;
+    await waitFor(() => expect(picker.value).toBe('p12'));
+    expect(picker.selectedOptions[0]?.textContent).toBe('December 2026');
+    expect(screen.getByText(/For this period that is UNLOCK December 2026/)).toBeTruthy();
+  });
+
   it('shows the error when the year reopen is refused (BG-144)', async () => {
     install((call) => {
       if (call.url.includes('/api/books/settings')) return settings();

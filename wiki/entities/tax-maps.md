@@ -1,6 +1,5 @@
 ---
 checked:
-  OfflineCPA/src/Domain/Enums/AccountKind.cs: a0d5b83ac47a28b28fc35fca8948d6cd5e7a173f
   tax-maps/1120s-2026.json: 8020eac2064e540bafba0bcf0b7c25692086a84e
   tax-maps/schedule-c-2026.json: cc62de41999ea4fa3bb32bf456e052cf8548c3cd
   tax-maps/years/2026.json: d40653e44de6195f6189ef1d0ea496ab26c34e7b
@@ -16,14 +15,12 @@ checked:
   .github/workflows/ci.yml: 777dce4f9e63a2ef846d2fcf59fcd7b6168ba2a6
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   OfflineCPA/src/Backend/Dockerfile: 4291a2bdceb5a78cc6b42bf0379ff01ab31da483
-  OfflineCPA/src/Application/Reports/ReportModels.cs: 3ed3ad0a72e0442765e6ee8de9e5a43057d38acb
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 108854b12aa9f97e4b8f0d70ace7486982b4e4b5
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 79af9c3ddc9681fbf64a084650c059b27443d01a
-  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 75cabc949ae702b451ee3f17a635ff6bc430e811
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 08539c80f94edd2ad8621d12a761a28f8aff53b1
-  docs/mockups/schedule-c-map.html: e7f56a8368cfd304821116dac3e849bac1f45ae0
+  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: a84e38877e6c63cbefebc35ee503ad93a8865b30
   OfflineCPA/tests/TrueBalance.Tests/Reports/ScheduleCMapTests.cs: cc3e3d8f92923079d5ab7a0d1734554dd59445c2
-  OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: 3fd24f99aca514b5f5e37dd0ddee18b46ce6a0fe
+  OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
 ---
 # Tax maps
 

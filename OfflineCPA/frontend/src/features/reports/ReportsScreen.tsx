@@ -173,6 +173,14 @@ function inYear(period: PeriodRow, year: number): boolean {
   return MONTHS.some((_, index) => covers(period, year, index + 1));
 }
 
+/**
+ * F4: the last locked period, the one the picker opens on and the hint names. One helper, so the
+ * control and its phrase can never point at different months.
+ */
+function lastLocked(locked: PeriodRow[]): PeriodRow | null {
+  return locked[locked.length - 1] ?? null;
+}
+
 /** Every locked period inside the displayed year, oldest first; any of them can be reopened. */
 function lockedInYear(periods: PeriodRow[], year: number): PeriodRow[] {
   return periods
@@ -492,8 +500,9 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
   const unimportedPapers = papers.filter(isUnimportedPaper);
   const allUnimportedConfirmed = unimportedPapers.every((paper) => Boolean(leftOutPapers[paper.id]));
   const locked = lockedInYear(periods, year);
-  // The picked period, defaulting to the latest locked one until the owner chooses another.
-  const reopenTarget = locked.find((period) => period.id === targetId) ?? locked[locked.length - 1] ?? null;
+  // The picked period, defaulting to the latest locked one until the owner chooses another, so the
+  // picker and the phrase it asks for name the same month (F4).
+  const reopenTarget = locked.find((period) => period.id === targetId) ?? lastLocked(locked);
   const phrase = reopenTarget ? `UNLOCK ${reopenTarget.name}` : '';
   // The typed phrase is a safety rule: it must equal the expected phrase exactly, not contain it.
   const reopenReady = reopenTarget !== null && typed === phrase;
@@ -630,6 +639,8 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
             Period to reopen
             <select
               aria-label="Period to reopen"
+              // F4: keyed on the period, so the control always renders showing the month its phrase names.
+              key={reopenTarget.id}
               value={reopenTarget.id}
               onChange={(event) => {
                 setTargetId(event.target.value);
