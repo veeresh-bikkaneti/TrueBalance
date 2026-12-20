@@ -1,6 +1,8 @@
 version: 2
 updates:
   # Frontend (npm): one weekly PR for all minor and patch bumps.
+  # Majors are planned for a later slice, so they never open a version-update PR.
+  # The rule is scoped to version updates on purpose: security updates still open.
   - package-ecosystem: npm
     directory: /OfflineCPA/frontend
     schedule:
@@ -10,8 +12,16 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - version-update:semver-major
+        applies-to: version-updates
 
   # Backend (.NET): one weekly PR for all minor and patch bumps.
+  # Majors (the EF Core / Npgsql 9 wave and the like) are planned for a later
+  # slice, so they never open a version-update PR. The rule is scoped to version
+  # updates on purpose: security updates still open.
   - package-ecosystem: nuget
     directory: /OfflineCPA
     schedule:
@@ -21,9 +31,16 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - version-update:semver-major
+        applies-to: version-updates
 
   # GitHub Actions: one weekly PR for minor and patch bumps. The workflows pin
   # each action by commit SHA, so this is what moves those pins forward.
+  # Majors are planned for a later slice, so they never open a version-update PR.
+  # The rule is scoped to version updates on purpose: security updates still open.
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -33,6 +50,11 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - version-update:semver-major
+        applies-to: version-updates
 
 # Major version bumps and security updates stay ungrouped: `groups` applies to
 # version updates only by default, so security fixes still open their own PRs.

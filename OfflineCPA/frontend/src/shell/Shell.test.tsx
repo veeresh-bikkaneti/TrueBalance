@@ -184,7 +184,11 @@ describe('Shell canvas', () => {
     goTo('#/third');
 
     expect(screen.getByRole('link', { name: /Back/ }).getAttribute('href')).toBe('#/first');
-    expect(screen.getByRole('link', { name: /Continue/ }).getAttribute('href')).toBe('#/notes');
+    // BG-210: Continue is a real button, so keyboard and role-based navigation reach the next step.
+    const cont = screen.getByRole('button', { name: /Continue/ });
+    expect(screen.queryByRole('link', { name: /Continue/ })).toBeNull();
+    fireEvent.click(cont);
+    expect(window.location.hash).toBe('#/notes');
     expect(screen.getByText(/Esc back/)).toBeTruthy();
   });
 });

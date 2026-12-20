@@ -97,8 +97,8 @@ internal sealed class TestHost : IAsyncDisposable
         return ids.EnumerateArray().Single().GetGuid();
     }
 
-    /// <summary>A statement paper taken all the way to a staged batch, and the batch id back.</summary>
-    public async Task<Guid> AddStatementAsync(Guid paper, Guid bank)
+    /// <summary>A statement paper taken through kind and layout only, stopped at the check screen.</summary>
+    public async Task SaveStatementTemplateAsync(Guid paper)
     {
         await PostAsync($"/api/papers/{paper}/kind", new { kindId = "statement" });
         var preview = await GetAsync($"/api/papers/{paper}/preview?rows=50");
@@ -125,6 +125,12 @@ internal sealed class TestHost : IAsyncDisposable
             fieldMap,
             options = (object?)null,
         });
+    }
+
+    /// <summary>A statement paper taken all the way to a staged batch, and the batch id back.</summary>
+    public async Task<Guid> AddStatementAsync(Guid paper, Guid bank)
+    {
+        await SaveStatementTemplateAsync(paper);
         var added = await PostAsync($"/api/papers/{paper}/add", new { bankAccountId = bank });
         Assert.Equal("import", added.GetProperty("destination").GetString());
         return added.GetProperty("batchId").GetGuid();

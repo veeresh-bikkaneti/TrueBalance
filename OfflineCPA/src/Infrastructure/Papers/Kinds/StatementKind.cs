@@ -16,6 +16,12 @@ public sealed class StatementKind : IPaperKind
 {
     public const string KindId = "statement";
 
+    /// <summary>
+    /// BG-186: the sentence Add gives when no bank account is picked. The destination throws it and
+    /// the check screen returns it, so the two can never drift apart.
+    /// </summary>
+    public const string NoBankAccountSentence = "Pick the bank account these lines belong to.";
+
     public string Id => KindId;
     public string DisplayName => "Bank or card statement";
     public string DestinationLabel => "Goes to: Sort and post";
@@ -99,6 +105,15 @@ public sealed class StatementKind : IPaperKind
         }
         return records;
     }
+
+    /// <summary>
+    /// BG-186: the statement's Add check the check screen cannot fix, because the screen has no
+    /// bank-account field of its own to type into. A row with no readable date or amount already
+    /// refuses at Check, with the same sentence Add raises, so it is not repeated here.
+    /// </summary>
+    public string? AddRefusal(PaperRecord paper, IReadOnlyList<KindRecord> records, Guid? bankAccountId,
+        IReadOnlyCollection<int>? skipRows) =>
+        bankAccountId is null || bankAccountId == Guid.Empty ? NoBankAccountSentence : null;
 
     public IReadOnlyList<PaperCheck> Check(PaperDocument document, PaperTemplate template,
         IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows,

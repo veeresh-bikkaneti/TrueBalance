@@ -12,9 +12,26 @@
 export interface InboxPaperLike {
   status: string;
   ready?: string;
+  /** BG-179 backend half: "left out on purpose" is stored per paper, so the server agrees. */
+  leftOutOnPurpose?: boolean;
 }
 
-/** True when the paper still needs a person: its ready stage is not done, or its status is not Ready. */
+/** True when the paper still needs a person: not left out on purpose, and its ready stage is not done or its status is not Ready. */
 export function isUnimportedPaper(paper: InboxPaperLike): boolean {
+  if (paper.leftOutOnPurpose === true) return false;
   return paper.ready !== 'done' || paper.status !== 'Ready';
+}
+
+export interface InboxBatchLike {
+  status: 'queued' | 'staged' | 'failed';
+  /** BG-209: the server puts a discarded batch back to Queued and counts the reset. */
+  resetCount?: number;
+}
+
+/**
+ * BG-209: a discarded statement batch is thrown away, not waiting. The server keeps the batch
+ * as Queued with a reset count, so without this rule the list asks for work already discarded.
+ */
+export function isDiscardedBatch(batch: InboxBatchLike): boolean {
+  return batch.status !== 'staged' && (batch.resetCount ?? 0) > 0;
 }

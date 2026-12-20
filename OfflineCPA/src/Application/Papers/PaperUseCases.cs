@@ -18,7 +18,8 @@ public sealed record PaperUpload(Stream Content, long Length, string FileName, s
 public sealed record PaperInboxRow(
     Guid Id, string FileName, PaperFormat Format,
     PaperStageState Read, PaperStageState Mask, PaperStageState Identify, PaperStageState Layout, PaperStageState Ready,
-    string? SuggestedKindId, int SuggestedScore, string? MatchedTemplateName, string Status, string? ErrorMessage);
+    string? SuggestedKindId, int SuggestedScore, string? MatchedTemplateName, string Status, string? ErrorMessage,
+    bool LeftOutOnPurpose = false);
 
 public sealed record PaperFieldDto(string Name, bool Needed, string Meaning, string Type);
 
@@ -32,10 +33,14 @@ public sealed record PaperPreviewDto(
 
 public sealed record PaperTableDto(IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<PaperCell>> Rows);
 
+/// <summary>
+/// The check screen's data. <paramref name="Refusal"/> is BG-186: the exact sentence Add would
+/// refuse this paper with, or null when Add would go ahead, so a paper that will fail never shows Ready.
+/// </summary>
 public sealed record PaperReviewDto(
     string TemplateName, bool MatchedTemplate, IReadOnlyList<KindRecord> Records,
     IReadOnlyList<PaperCheck> Checks, int AddCount, string DestinationLabel, string PrimaryLabel,
-    IReadOnlyList<string?> RowNotes);
+    IReadOnlyList<string?> RowNotes, string? Refusal = null);
 
 /// <summary>
 /// Stores each dropped file in the vault through the existing upload path, then runs
@@ -191,9 +196,26 @@ public sealed class GetPaperInbox(IPaperStore papers, IPaperTemplateStore templa
             if (p.TemplateId is { } tid)
                 templateName = (await templates.FindAsync(tid, ct))?.Name;
             rows.Add(new PaperInboxRow(p.Id, p.FileName, p.Format, p.ReadStage, p.MaskStage, p.IdentifyStage,
-                p.LayoutStage, p.ReadyStage, p.SuggestedKindId, p.SuggestedScore, templateName, p.Status, p.ErrorMessage));
+                p.LayoutStage, p.ReadyStage, p.SuggestedKindId, p.SuggestedScore, templateName, p.Status, p.ErrorMessage,
+                p.LeftOutOnPurpose));
         }
         return rows;
+    }
+}
+
+/// <summary>
+/// BG-179 backend half: the person says a paper is left out on purpose. The flag is stored on the
+/// paper, so InboxRule.IsUnimported counts it as handled on the server too: Home can reach
+/// "Ready for your CPA", and the year close needs no allow-unimported override for it.
+/// </summary>
+public sealed class SetPaperLeftOut(IPaperStore papers)
+{
+    public async Task<PaperRecord> HandleAsync(Guid id, bool leftOut, CancellationToken ct = default)
+    {
+        var paper = await papers.FindAsync(id, ct) ?? throw new LedgerRuleException("That paper is not in the inbox.");
+        paper.LeftOutOnPurpose = leftOut;
+        await papers.SaveChangesAsync(ct);
+        return paper;
     }
 }
 
@@ -333,9 +355,13 @@ public sealed class SavePaperTemplate(
 }
 
 public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templates, IEnumerable<IPaperKind> kinds,
-    IImportStore imports, IExpenseStore expenses, IMileageLogStore mileage)
+    IImportStore imports, IExpenseStore expenses, IMileageLogStore mileage, ILedgerStore ledger)
 {
-    public async Task<PaperReviewDto> HandleAsync(Guid id, CancellationToken ct = default)
+    /// <summary>
+    /// BG-186: the screen passes the bank account it has picked, so this route runs the same checks
+    /// Add runs and hands back Add's own refusal sentence instead of letting a doomed paper look Ready.
+    /// </summary>
+    public async Task<PaperReviewDto> HandleAsync(Guid id, Guid? bankAccountId = null, CancellationToken ct = default)
     {
         var (paper, kind, template, records) = await LoadAsync(id, ct);
         var existing = await AllStagedRowsAsync(imports, ct);
@@ -346,6 +372,8 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
         // Rows already on file are marked per row and excluded from the Add count; Add skips them.
         var notes = kind.DuplicateNotes(template, records, existingExpenses, existingTrips);
         var addCount = records.Count - notes.Count(n => n is not null);
+        // BG-186: the same validator Add runs, so the sentence on the screen is the sentence Add gives.
+        var refusal = await PaperAddChecks.RefusalAsync(ledger, paper, kind, records, bankAccountId, null, ct);
         return new PaperReviewDto(
             template.Name,
             template.TimesUsed > 0,
@@ -354,7 +382,8 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
             addCount,
             kind.DestinationLabel,
             kind.AddLabel(addCount),
-            notes);
+            notes,
+            refusal);
     }
 
     internal async Task<(PaperRecord Paper, IPaperKind Kind, PaperTemplate Template, IReadOnlyList<KindRecord> Records)>
@@ -397,17 +426,13 @@ public sealed class AddPaper(
         // writes booked money's source, so a locked year refuses the Add before anything stages.
         await ledger.EnsureNoYearLockedAsync(ct);
 
-        var review = new GetPaperReview(papers, templates, kinds, imports, expenses, mileage);
+        var review = new GetPaperReview(papers, templates, kinds, imports, expenses, mileage, ledger);
         var (paper, kind, template, records) = await review.LoadAsync(id, ct);
 
-        // BG-182: a duplicate paper (same content hash as an earlier inbox paper) is refused
-        // at Add. No "Post anyway" — the earlier paper already staged these rows. The flag is
-        // the ingest-time bool, not the status word, so no layout step can talk its way past.
-        if (paper.IsDuplicate || paper.Status == "Duplicate")
-            throw new LedgerRuleException($"This paper was already added on {paper.CreatedUtc:yyyy-MM-dd}. {paper.ErrorMessage}");
-
-        if (paper.ReadyStage != PaperStageState.NeedsYou && paper.ReadyStage != PaperStageState.Done)
-            throw new LedgerRuleException("Finish the checks first.");
+        // BG-186: every check Add runs lives in one validator, which the check screen runs too,
+        // so a paper that will fail here never looked Ready there.
+        if (PaperAddChecks.Refusal(paper, kind, records, request.BankAccountId, request.LeftOutRows) is { } refusal)
+            throw new LedgerRuleException(refusal);
 
         // Fixes typed on the check screen, for example a missing business purpose on one trip.
         if (request.PurposeOverrides is { Count: > 0 })

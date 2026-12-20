@@ -95,6 +95,8 @@ export function PapersScreen() {
   /** F1/BG-202: the owner was told how many rows post to another year and has not answered yet. */
   const [confirmYear, setConfirmYear] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  /** BG-208: the paper opened last, so a re-open of the same paper keeps its bank-account pick. */
+  const lastOpened = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -158,8 +160,10 @@ export function PapersScreen() {
     setDone('');
     setError('');
     // BG-199: the bank account picked on the previous paper belongs to that paper. Opening
-    // another one starts with nothing picked, so Add stays off until the user picks again.
-    setAccountId('');
+    // a different one starts with nothing picked, so Add stays off until the user picks again.
+    // BG-208: re-opening the same paper keeps its pick, so nobody has to pick it twice.
+    if (lastOpened.current !== row.id) setAccountId('');
+    lastOpened.current = row.id;
     // BG-168: clear the previous paper's review so the layout banner never shows a
     // stale template name from a paper opened earlier.
     setReview(null);
@@ -231,6 +235,9 @@ export function PapersScreen() {
       setError(errorText(err));
     }
   };
+
+  /** BG-186: the sentence Add would refuse this paper with, or null when Add would go ahead. */
+  const refusal = review?.refusal ?? null;
 
   const confirmAdd = async () => {
     if (!selected) return;
@@ -737,7 +744,16 @@ export function PapersScreen() {
                 aria-label="Bank account"
                 value={accountId}
                 onFocus={() => void loadAccounts()}
-                onChange={(e) => setAccountId(e.target.value)}
+                onChange={(e) => {
+                  setAccountId(e.target.value);
+                  // BG-186: the review runs Add's checks for the account picked, so ask it again
+                  // and let its answer, not the screen, decide whether Add is on.
+                  if (selected) {
+                    void reviewPaper(selected, e.target.value)
+                      .then((next) => setReview(next))
+                      .catch(() => undefined);
+                  }
+                }}
               >
                 <option value="">Pick the bank account…</option>
                 {accounts.map((a) => (
@@ -750,8 +766,14 @@ export function PapersScreen() {
           )}
           {/* BG-186 (decision 11): the check Add runs is shown at review, so a paper
               that would fail never looks Ready. Add stays off until the account is picked. */}
-          {kind === 'statement' && accountId === '' && !addedAlready && (
+          {kind === 'statement' && accountId === '' && !addedAlready && !refusal && (
             <p className="muted">Pick the bank account these lines belong to.</p>
+          )}
+          {/* BG-186: the server ran Add's own checks, so this is the sentence Add would give. */}
+          {refusal && (
+            <p className="banner warn" role="status">
+              {refusal}
+            </p>
           )}
           {/* BG-200: the list is read when the review opens. When that read fails, Add stays off
               until someone retries, so the retry sits here instead of hiding behind the empty list. */}
@@ -785,7 +807,7 @@ export function PapersScreen() {
             <button
               type="button"
               className="btn btn-primary"
-              disabled={kind === 'statement' && accountId === ''}
+              disabled={(kind === 'statement' && accountId === '') || refusal !== null}
               onClick={() => {
                 if (yearPhrase && !confirmYear) {
                   setConfirmYear(true);

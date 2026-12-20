@@ -110,6 +110,8 @@ export interface ReviewDto {
   destinationLabel?: string;
   primaryLabel?: string;
   rowNotes?: (string | null)[];
+  /** BG-186: the sentence Add would refuse this paper with, or null when Add would go ahead. */
+  refusal?: string | null;
 }
 
 /** The check screen's data with every list a screen reads as a real array. */
@@ -122,6 +124,7 @@ export interface Review {
   destinationLabel: string;
   primaryLabel: string;
   rowNotes: (string | null)[];
+  refusal: string | null;
 }
 
 export interface SetKindResult {
@@ -169,6 +172,7 @@ export function normaliseReview(dto: ReviewDto | null | undefined): Review {
     destinationLabel: dto?.destinationLabel ?? '',
     primaryLabel: dto?.primaryLabel ?? '',
     rowNotes: list(dto?.rowNotes),
+    refusal: typeof dto?.refusal === 'string' ? dto.refusal : null,
   };
 }
 
@@ -181,7 +185,16 @@ export const saveTemplate = (
   id: string,
   body: { templateId?: string; name?: string; fieldMap?: Record<string, FieldMapEntryDto | null>; options?: unknown },
 ) => api<{ id: string; templateId: string | null }>(`/papers/${id}/template`, { method: 'POST', body });
-export const reviewPaper = async (id: string) => normaliseReview(await api<ReviewDto>(`/papers/${id}/review`));
+/**
+ * BG-186: the review runs every check Add runs, so the screen passes the bank account it has
+ * picked. A refusal sentence means Add would refuse this paper, so it is never shown Ready.
+ */
+export const reviewPaper = async (id: string, bankAccountId?: string) =>
+  normaliseReview(
+    await api<ReviewDto>(
+      `/papers/${id}/review${bankAccountId ? `?bankAccountId=${encodeURIComponent(bankAccountId)}` : ''}`,
+    ),
+  );
 export const addPaper = (
   id: string,
   bankAccountId: string | null,

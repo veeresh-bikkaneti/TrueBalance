@@ -14,6 +14,9 @@ export interface ImportBatch {
   createdAtUtc?: string;
   /** BG-192: the source paper's file name, so two same-extension batches read apart. */
   sourceName?: string | null;
+  /** BG-209: a discarded batch comes back as Queued with a reset count, so the list can say so. */
+  resetCount?: number;
+  lastResetAtUtc?: string | null;
 }
 
 export interface AccountBalance {

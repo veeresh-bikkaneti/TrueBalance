@@ -4,6 +4,20 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+### Fixed
+
+- A paper left out on purpose is stored as left out on the paper itself, so Home can reach "Ready for your CPA" and closing the year no longer needs the allow-unimported override for it. Books made before this change open with every paper still waiting.
+- Adding a paper whose ready stage is already done is refused with a plain sentence, so the same rows can never be staged twice through the API.
+- The paper check screen runs every check Add runs and shows Add's own sentence when it would refuse the paper, so a statement that cannot be added never looks Ready.
+- Re-opening the same paper keeps the bank account picked for it, while opening a different paper still starts with nothing picked.
+- A discarded statement batch reads as thrown away in the list instead of asking for work that was already discarded.
+- Setup's "Continue: Lock and privacy" is a real button, so keyboard and screen-reader navigation reach the last setup step.
+- The Schedule C left-out list labels Owner Equity 3000 as "Starting balances you entered - not income" instead of "Not sure what this is".
+
+### Changed
+
+- Dependabot no longer opens major version-update pull requests in any of the three ecosystems; security updates still open.
+
 ## [1.0.0] - 2026-12-20
 
 TrueBalance 1.0.0 for Windows. Recordkeeping support only, not tax or legal advice.

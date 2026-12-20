@@ -58,6 +58,31 @@ function install(handler: (call: Call) => Response) {
 }
 
 describe('SortScreen', () => {
+  // BG-209: the server keeps a discarded batch as Queued with a reset count. The list reads it as
+  // thrown away instead of asking for work that was already discarded.
+  it('reads a discarded batch as thrown away, not as not read yet', async () => {
+    install((call) => {
+      if (call.url === '/api/imports') {
+        return json([
+          { id: 'batch-1', extension: '.csv', status: 'queued', resetCount: 1, lastResetAtUtc: '2026-01-31T10:00:00Z' },
+          { id: 'batch-2', extension: '.csv', status: 'queued', resetCount: 0 },
+        ]);
+      }
+      if (call.url === '/api/books/settings') return json({ kinds: [], current: null, years: [] });
+      if (call.url === '/api/vendors') return json([]);
+      if (call.url === '/api/ledger/accounts') return json([bank]);
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<SortScreen routes={routes} />);
+
+    const buttons = await screen.findAllByRole('button', { name: 'Open CSV batch' });
+    expect(buttons).toHaveLength(2);
+    const text = buttons.map((button) => button.closest('li')?.textContent ?? '').join('|');
+    expect(text).toContain('thrown away, nothing waiting');
+    expect(text).toContain('not read yet');
+  });
+
   it('does not save a profile when the layout preview fails', async () => {
     const calls = install((call) => {
       if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'queued' }]);

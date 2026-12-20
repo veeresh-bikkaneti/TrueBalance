@@ -101,8 +101,9 @@ public class ChartSeedTests
         Assert.Equal(AccountKind.PayrollLiability, byCode["2250"].Kind);
         Assert.Equal(AccountKind.OwnerDraws, byCode["3200"].Kind);
         Assert.Equal(AccountKind.OwnerContributions, byCode["3300"].Kind);
-        // Owner Equity has no seeded kind, and income and expense accounts keep none.
-        Assert.Null(byCode["3000"].Kind);
+        // TD-087: Owner Equity carries its own kind so Schedule C can label it as starting
+        // balances; income and expense accounts keep none.
+        Assert.Equal(AccountKind.StartingBalances, byCode["3000"].Kind);
         Assert.Null(byCode["4000"].Kind);
         Assert.Null(byCode["4100"].Kind);
         Assert.Null(byCode["5800"].Kind);

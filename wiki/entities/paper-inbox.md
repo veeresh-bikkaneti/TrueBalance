@@ -1,28 +1,32 @@
 ---
 checked:
   OfflineCPA/src/Application/Papers/Ports/IPaperReader.cs: 61e3897ab9d8cbe88939906ba30fb0e17d4e9668
-  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: ffbc93116d1e5256279fe3b19d1056ea6b2a7270
+  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 10c8a82e620451760b4ca7ea2e7f90c5a4760b2a
   OfflineCPA/src/Application/Papers/Model/PaperModel.cs: 12df1a9279fb440fc5417106a9049bb8c50de206
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
   OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: eeef6674485033a8311fd0f18f460b4b51c898f4
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 8f67bdbd9ac00c9d14a898bc7bfc2e52a9c44688
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: a33c1b32fa3b23e68e8877ddd12f0e3c4a766242
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: d33d3924d80437be33b70df5c3b89a97f94d536e
-  OfflineCPA/src/Application/Papers/PaperUseCases.cs: f1fcf91db06739a4d81b3087acead1c0c44c049b
+  OfflineCPA/src/Application/Papers/PaperUseCases.cs: 5f33eb1e7042001a15004c1463682dda70b5685d
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs: 6e0ea49817dfb5fefeae9dd4fbaa32e02025f675
   OfflineCPA/src/Application/Papers/PaperTemplateMap.cs: 315d3993f1145b714edda4d5b5d16aa2771aa134
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 48ee9297f8c4294bffb1d705388f1f636d4be623
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 49e2bf2004ad597c00e4a5194e46c2b5a7dde7f2
   OfflineCPA/src/Domain/Entities/PaperTemplate.cs: 660357cff25bf64cf3d6e8b109774ef97706c0a0
   OfflineCPA/src/Application/Papers/PapersFingerprint.cs: d01a6844498056be253b31acd2627138bd9aa9bd
   OfflineCPA/src/Application/Papers/MapGuesser.cs: 4b0da720b8ba0d2494f760fabe9a2c938cc3c932
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 19874a17c8fac916da4314a107fca9e8c3a20447
-  OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs: a3f21bea42ceefa0ea797abd364802300317e317
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: c7cf5d8736e5531d726066390cbb88d774cec83a
+  OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs: f0df2286295397fa5e94c11ce3411b9d8fcb0cc9
   OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: 89ed292b0a483e66d6cbd4e04faa5bf68d728a17
   OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: 40f93de2a54e7e150d4854ef8aa12c9576c73242
-  OfflineCPA/frontend/src/features/papers/api.ts: 9554bc7c5584dbffe72ce14e28e9634ad231279a
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 2384207468bf64f65fda10dba7c4cdf826fe9e01
+  OfflineCPA/frontend/src/features/papers/api.ts: da739c66667756ffb4cb76618583f63d386f37f2
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 32034d747c2fd15ad37d1517432797308f6648fa
   OfflineCPA/frontend/src/features/papers/papers.css: b0d63fa78277f05f41918795f4ac7f8173b64773
   OfflineCPA/frontend/src/shared/postYear.ts: 9608fc35e94451b6b14e049706ed4c819af95711
+  OfflineCPA/src/Domain/Entities/PaperRecord.cs: 71dfbe00bc02d97179f625a0d5d6e237dca22aa2
+  OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
+  OfflineCPA/src/Application/Papers/PaperAddChecks.cs: 6ed00d2dd6edab1e0e7c4d4e4d38d977d0c54f47
+  OfflineCPA/tests/TrueBalance.Tests/Papers/AddChecksAtReviewRouteTests.cs: 0d8f7fd775e232992811ad01496fe7c31678feb8
 ---
 
 # Paper inbox
@@ -76,3 +80,9 @@ Opening another paper starts the review clean: `openPaper` clears the bank-accou
 ## Round 6: the year notice on the check screen (BG-202 / F1)
 
 A row whose date falls outside the books' tax year says so before Add, in the same words the journal form and Sort use: `This posts to 2025` (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L265-L282). The sentence comes from one shared helper, `yearOutsideBookYear`, which reads the four-digit year out of an ISO date or a paper's own `01/02/2026` style, so all three screens agree (repo: OfflineCPA/frontend/src/shared/postYear.ts). Add then asks one confirm that names the count, `2 rows post to 2025`, and nothing is added until the person answers (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L763-L800). Rows on a mileage log that were left out do not count towards that phrase. The notice sits in the row's first cell (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L682-L686). A locked year still refuses the Add with the server's lock sentence, because `AddPaper` runs the year-lock guard before anything stages (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L396-L399). `PapersScreen.test.tsx` holds the screen half: says which rows post to an earlier year and names the count before Add (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx#L189-L224).
+
+## Left out on purpose (BG-179 backend half)
+A paper the person leaves out on purpose now carries that decision on the record, not on the screen: `PaperRecord.LeftOutOnPurpose` (repo: OfflineCPA/src/Domain/Entities/PaperRecord.cs#L41-L47). `InboxRule.IsUnimported` reads it, so a left-out paper counts as handled everywhere the one rule is used — Home readiness, the reports readiness and the year close (repo: OfflineCPA/src/Application/Papers/InboxRule.cs#L1-L19). `POST /api/papers/{id}/left-out` with `{ "leftOut": true }` stores the flag and returns it, and the inbox row carries `leftOutOnPurpose` so the screen can show it (repo: OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs#L88-L101) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L200-L250). Add refuses a paper whose ready stage is already Done, so the API cannot stage the same rows twice (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L400-L412).
+
+BG-186 (decision 11) closes the last gap on the check screen: every check Add runs lives in one validator, `PaperAddChecks`, and both `AddPaper` and the review route call it, so the screen never shows a paper Ready that Add would refuse (repo: OfflineCPA/src/Application/Papers/PaperAddChecks.cs#L1-L49). It covers the duplicate flag, an already-added paper, a paper still in an earlier stage, the year lock (asked through `FindLockedThroughAsync` and answered as a sentence), then the kind's own check; a kind returns only what the person cannot fix by typing on that screen, which is why the statement's missing bank account is there and a trip's missing business purpose is not (repo: OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs#L68-L78) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L108-L118). `GET /api/papers/{id}/review` takes the bank account picked on screen as `bankAccountId` and returns the sentence as `refusal`, null when Add would go ahead (repo: OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs#L88-L95) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L35-L44) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L368-L378). The screen shows that sentence and keeps Add off while it is set, and asks the review again when the account is picked so the server, not the screen, decides (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L741-L760) (repo: OfflineCPA/frontend/src/features/papers/api.ts#L104-L120). `AddChecksAtReviewRouteTests.Review_names_the_sentence_Add_would_give_so_the_paper_never_shows_Ready` holds both directions on the real host: a statement with no account is refused at review word for word as Add refuses it and stages nothing, and the same paper with an account picked is Ready and adds (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/AddChecksAtReviewRouteTests.cs#L33-L75).
+

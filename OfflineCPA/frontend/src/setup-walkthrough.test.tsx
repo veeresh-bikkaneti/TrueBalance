@@ -103,7 +103,13 @@ describe('fresh setup', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Set up books' }));
 
     // Setup is one path: the same flow carries on to the passphrase, it does not stop here.
-    const cont = await screen.findByRole('link', { name: /Continue: Lock and privacy/ });
+    // BG-210: the Continue control is a real button, so role-based and keyboard navigation reach
+    // the last setup step. jsdom does not run a native button's Enter activation, so the test walks
+    // to the button by keyboard focus and then activates it.
+    const cont = await screen.findByRole('button', { name: /Continue: Lock and privacy/ });
+    expect(screen.queryByRole('link', { name: /Continue: Lock and privacy/ })).toBeNull();
+    cont.focus();
+    expect(document.activeElement).toBe(cont);
     fireEvent.click(cont);
 
     await waitFor(() => expect(window.location.hash).toBe('#/vault'));
