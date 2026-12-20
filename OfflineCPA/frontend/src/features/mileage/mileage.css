@@ -85,3 +85,14 @@
   font-size: 0.85rem;
   color: var(--ink2);
 }
+
+/* BG-197: the delete confirm step sits under the log, so the row it removes stays in view. */
+.mileage .mileage-box {
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+}
+.mileage .mileage-box p { margin: 0; font-size: 0.9rem; }

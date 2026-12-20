@@ -31,6 +31,9 @@ export interface MileageYear {
 export const getMileage = (year?: number) =>
   api<MileageYear>(`/mileage${year ? `?year=${year}` : ''}`);
 
+// BG-197: the route shipped in BG-187. This is the call the log screen makes from a row.
+export const deleteTrip = (id: string) => api<{ deleted: string }>(`/mileage/${id}`, { method: 'DELETE' });
+
 export const addTrip = (trip: {
   date: string;
   purpose: string;
