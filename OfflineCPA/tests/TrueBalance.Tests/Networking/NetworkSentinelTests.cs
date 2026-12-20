@@ -189,6 +189,34 @@ public class NetworkSentinelTests
         }
     }
 
+    /// <summary>BG-204: /proc writes IPv4 addresses in host byte order, so 127.0.0.1 is "0100007F", and
+    /// /proc/net/tcp6 writes the IPv4-mapped form "0000000000000000FFFF00000100007F". Both are loopback and
+    /// must never be counted as an outbound socket; they are the exact remotes the round 5 CI run reported.</summary>
+    [Fact]
+    public void Proc_rows_whose_remote_is_loopback_are_not_counted()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "tb-proc-tcp-" + Guid.NewGuid().ToString("N"));
+        File.WriteAllLines(path, new[]
+        {
+            "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode",
+            "   0: 0100007F:9AF7 0100007F:E446 01 00000000:00000000 00:00000000 00000000  1000        0 12345 1",
+            "   1: 0000000000000000FFFF00000100007F:9AF7 0000000000000000FFFF00000100007F:9AF7 02 00000000:00000000 00:00000000 00000000  1000        0 12346 1",
+            "   2: 0100007F:9AF8 0A00050A:01BB 01 00000000:00000000 00:00000000 00000000  1000        0 12347 1",
+        });
+        try
+        {
+            var own = new HashSet<string> { "12345", "12346", "12347" };
+
+            var offenders = ReadNonLoopbackSockets(path, own).ToList();
+
+            Assert.Equal(new[] { ("0A00050A:01BB", "01") }, offenders.Select(o => (o.Remote, o.State)).ToArray());
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     /// <summary>On Linux, a live loopback listener's socket inode must appear in the own-inode set.</summary>
     [LinuxFact]
     public void Own_inode_set_contains_a_live_listener_socket()
@@ -287,12 +315,25 @@ public class NetworkSentinelTests
         }
     }
 
-    /// <summary>IPv4 remotes 127.x.x.x and the IPv6 loopback ::1 are the local address family.</summary>
+    /// <summary>
+    /// IPv4 remotes 127.x.x.x and the IPv6 loopback ::1 are the local address family.
+    /// /proc prints the address in host byte order, so 127.0.0.1 is "0100007F" and the
+    /// IPv4-mapped form is "0000000000000000FFFF00000100007F"; the first octet is therefore
+    /// the LAST byte of the written hex, not the first. BG-204: reading it as a prefix made
+    /// every in-process loopback socket (the test host of the fresh-launch tests) look outbound.
+    /// </summary>
     private static bool IsLoopback(string remoteAddress)
     {
         var address = remoteAddress.Split(':')[0];
         if (address.Length == 32)
-            return address == "00000000000000000000000000000001";
-        return address.Length == 8 && address.StartsWith("7F", StringComparison.OrdinalIgnoreCase);
+            return address == "00000000000000000000000000000001" // ::1
+                || (address[..16] == "0000000000000000"           // ::ffff:a.b.c.d, the IPv4-mapped form
+                    && address.Substring(16, 4).Equals("FFFF", StringComparison.OrdinalIgnoreCase)
+                    && IsIpv4Loopback(address[^8..]));
+        return address.Length == 8 && IsIpv4Loopback(address);
     }
+
+    /// <summary>A /proc IPv4 address is written little-endian, so 127.0.0.1 is "0100007F" and the 127 is the last byte.</summary>
+    private static bool IsIpv4Loopback(string littleEndianHex) =>
+        littleEndianHex.EndsWith("7F", StringComparison.OrdinalIgnoreCase);
 }
