@@ -12,7 +12,7 @@ checked:
   OfflineCPA/src/Infrastructure/Pii/Detectors/AbaRoutingNumberDetector.cs: 9c7f47fe4ea374f862ae466ca2c7b4a57742c962
   OfflineCPA/src/Infrastructure/Pii/Detectors/BankAccountNumberDetector.cs: 11320bc9d91f88d638c89fe66db3aa295087602c
   OfflineCPA/src/Infrastructure/Pii/Detectors/DateOfBirthDetector.cs: 9f286594f11e24b0448283cbf7f77586159489fe
-  OfflineCPA/src/Infrastructure/Pii/Detectors/StreetAddressDetector.cs: bc456b3984b2a78a42eadf5adc5b730077bfce6c
+  OfflineCPA/src/Infrastructure/Pii/Detectors/StreetAddressDetector.cs: f49bd432fb8e9786082a61ac8480e19ebbd44883
   OfflineCPA/src/Infrastructure/Pii/Detectors/PhoneNumberDetector.cs: 42ff20a98eb4c2abda9baeca9d6cedde5b3fbb02
   OfflineCPA/src/Infrastructure/Pii/Detectors/EmailDetector.cs: 0d40ef03c2d9715aa534baf01fcb72cfe17a55f8
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 11ea4fe9e99ef9979a7ba929782c120691da370a
@@ -24,6 +24,9 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Pii/Fixtures/FakePii.cs: 862083bc55b6f480ea7f19694bc08750f2eaacf4
   OfflineCPA/tests/TrueBalance.Tests/Pii/PiiNoLeakTests.cs: af9cabd02f43abb0674ad4268e343f5200de9778
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
+  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 79af9c3ddc9681fbf64a084650c059b27443d01a
+  OfflineCPA/tests/TrueBalance.Tests/Pii/PiiGapTests.cs: bb198d1d6ecd492cabb0969d351eaa556c4e3329
+  OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: 3fd24f99aca514b5f5e37dd0ddee18b46ce6a0fe
 ---
 # PII masking core
 
@@ -52,3 +55,7 @@ Coverage, known false positives and negatives, and the contributor warning are i
 ## Change it safely
 
 Do not add a detector with a network call or an AI hook; local patterns only. Do not put a real or realistic SSN, EIN, ITIN, routing, or account number in a fixture, log line, or wiki page. Keep [[pii-boundary]] and docs/privacy/masking-coverage.md in sync with every detector change. A saved vendor name goes through this masker, and the tax ID is sealed instead of stored as text. See [[vendors]].
+
+## Our own words never go through the masker (BG-198)
+
+Mask user data, not app sentences. Report warnings are written by the app with counts and amounts only, so `ReportEndpoints` returns them whole on both the JSON body and the `X-Report-Warnings` header instead of running `masker.Mask` over them (repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L56-L70). The street detector also stopped reading an ordinary "row" as a street suffix: `Row` is not case-blind in the suffix list, so "12 staged statement row(s)" stays readable while "742 Savile Row" is still masked (repo: OfflineCPA/src/Infrastructure/Pii/Detectors/StreetAddressDetector.cs#L24-L30). `PiiGapTests` holds both directions and `ReportWarningTextRouteTests` reads the warning back through the real host (repo: OfflineCPA/tests/TrueBalance.Tests/Pii/PiiGapTests.cs#L92-L127) (repo: OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs#L26-L47).

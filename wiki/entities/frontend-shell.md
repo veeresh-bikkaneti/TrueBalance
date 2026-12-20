@@ -2,7 +2,7 @@
 checked:
   OfflineCPA/frontend/src/main.tsx: 22500dd20253d76885167fa8fed46b45e2db7770
   OfflineCPA/frontend/src/shell/ErrorBoundary.tsx: abe7776773a438be43c33f09a264e0d372fed7ec
-  OfflineCPA/frontend/src/features/home/Home.tsx: a82ed09a7e9f903f6eceaac876f76f41d75faa14
+  OfflineCPA/frontend/src/features/home/Home.tsx: feb2d13f0fda5a2f8a6134c989efeffc5ed4eb52
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
   AGENTS.md: 563d6ae8364a4c13f5b2eedc3540e00847dd4c25
   OfflineCPA/frontend/src/shared/route.ts: ba48b9129749341940f4626605722e3f5012d1a8
@@ -21,15 +21,16 @@ checked:
   OfflineCPA/frontend/package.json: fbf0aac92fc860b168c9c4cc0c99df0f7e904b01
   OfflineCPA/frontend/src/setup-walkthrough.test.tsx: a8bc456fab2cb4c239b2aff7d8d88918fa0ec3ba
   OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
-  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 878de5d4cb3b25da853e2516619d988a004ef392
+  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 79af9c3ddc9681fbf64a084650c059b27443d01a
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d989ea4fd6de3305b2d2338495ee798a98f7d419
   OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 75cabc949ae702b451ee3f17a635ff6bc430e811
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
-  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: a183edace4c3222d5ff7efbcf031d23d60522465
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: e4b3194742ffc925616fc9ed5bad7211a5da80ed
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/src/Application/Reports/BuildReport.cs: 08539c80f94edd2ad8621d12a761a28f8aff53b1
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 6a87622e7a5c7a4e013ea858a5d8f6d422afc1ec
   OfflineCPA/frontend/src/shared/contrast.test.ts: 643b09b336b5d80a65fcce9802abb7478a4b0a16
+  OfflineCPA/frontend/src/features/home/Home.test.tsx: ff8f71575e035a93cb519047f8db260cc104bfd0
 ---
 # Frontend shell
 
@@ -84,3 +85,7 @@ The close-year tab locks the calendar year on screen after a confirm panel (repo
 ## Escape, steps and the two checks
 
 Escape backs out of a screen only when the focus is not in a text field, a select or a contenteditable area (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L91-L103). The shell pills and the "Step N of M" line read one list of routes, so the two cannot disagree (repo: OfflineCPA/frontend/src/shared/steps.ts, repo: OfflineCPA/frontend/src/shared/StepEyebrow.tsx). Two checks ride in the normal frontend run: an axe pass over the main screens (repo: OfflineCPA/frontend/src/a11y-screens.test.tsx#L1-L203) and a contrast test that computes WCAG ratios from the theme in light and dark (repo: OfflineCPA/frontend/src/shared/contrast.test.ts#L1-L138).
+
+## Home counts in words (BG-201)
+
+The Needs you list reads one item in the singular: "1 paper waiting for you to check" and "1 statement line waiting to be posted", two in the plural, with the count in its own cell (repo: OfflineCPA/frontend/src/features/home/Home.tsx#L143-L170). `Home.test.tsx` holds the singular case next to the count rules (repo: OfflineCPA/frontend/src/features/home/Home.test.tsx#L173-L192).

@@ -23,7 +23,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 225e9f7f80cfc2f35b9735d79cc82121acbfae04
   OfflineCPA/tests/TrueBalance.Tests/Ledger/TypeNameHelper.cs: f04a70cc2a904c6be3bc1426315b5f50a10bf8d4
   OfflineCPA/tests/TrueBalance.Tests/Ledger/TypeNameHelperTests.cs: 6670dbca3b10d74c40588d8ce761a84a9e0642ad
-  OfflineCPA/tests/TrueBalance.Tests/Networking/NetworkSentinelTests.cs: f309775c46d161a03e95b3b5610baf2de46db357
+  OfflineCPA/tests/TrueBalance.Tests/Networking/NetworkSentinelTests.cs: 7819fb045b62c6f09e201ac716d51ddd636de363
   OfflineCPA/tests/TrueBalance.Tests/Networking/NoRawHttpClientTests.cs: c2ffcfc72addeae7fc558ade39b2506d19dbf415
 ---
 # Network gate
@@ -53,3 +53,7 @@ Each adapter folder in Infrastructure has one `IAdapterModule` class; `AddInfras
 ## Change it safely
 
 A new integration goes in its own adapter folder with its module class; it calls `TryOpenClientAsync` with its name and host and never builds its own `HttpClient`. Gate rows are append-only like the rest of [[event-log]]. See [[backend-host]] and [[uploads]].
+
+## The sentinel reads loopback correctly (BG-204)
+
+`/proc/net/tcp` writes IPv4 addresses in host byte order, so 127.0.0.1 appears as `0100007F` and the IPv4-mapped form as `0000000000000000FFFF00000100007F`. `IsLoopback` now decodes the last byte of the written hex (and the `::ffff:` mapped form) instead of reading it as a prefix, which had made every in-process loopback socket — the test host of the fresh-launch tests — look like an outbound connection and turned the backend check red on main (repo: OfflineCPA/tests/TrueBalance.Tests/Networking/NetworkSentinelTests.cs#L291-L310). The check still only allows loopback; what the app may open is unchanged (repo: OfflineCPA/tests/TrueBalance.Tests/Networking/NetworkSentinelTests.cs#L193-L215).

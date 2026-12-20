@@ -17,12 +17,13 @@ checked:
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   OfflineCPA/src/Backend/Dockerfile: 4291a2bdceb5a78cc6b42bf0379ff01ab31da483
   OfflineCPA/src/Application/Reports/ReportModels.cs: 3ed3ad0a72e0442765e6ee8de9e5a43057d38acb
-  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 878de5d4cb3b25da853e2516619d988a004ef392
+  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 79af9c3ddc9681fbf64a084650c059b27443d01a
   OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 75cabc949ae702b451ee3f17a635ff6bc430e811
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
   OfflineCPA/src/Application/Reports/BuildReport.cs: 08539c80f94edd2ad8621d12a761a28f8aff53b1
   docs/mockups/schedule-c-map.html: e7f56a8368cfd304821116dac3e849bac1f45ae0
   OfflineCPA/tests/TrueBalance.Tests/Reports/ScheduleCMapTests.cs: cc3e3d8f92923079d5ab7a0d1734554dd59445c2
+  OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: 3fd24f99aca514b5f5e37dd0ddee18b46ce6a0fe
 ---
 # Tax maps
 
@@ -55,3 +56,7 @@ For a new year, add a map file per chart with the new `taxYear` and a file in `y
 ## 1510 Accumulated Depreciation
 
 The 1120-S map gives 1510 the `1120S-NONE` line, so the chart test passes and the CPA packet shows no line for it until a source names one (repo: tax-maps/1120s-2026.json#L46-L48). Account 5630 stays unmapped for the same reason.
+
+## Report warnings reach the screen whole (BG-198)
+
+The warnings array is app-written text: "N staged statement row(s) have not been posted to the ledger", the trial-balance imbalance, the cash-basis note and the unreconciled note. They are returned without the PII masker, so the screen prints the sentence the builder wrote rather than a humanized mask token (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L81-L115) (repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L56-L70). `ReportWarningTextRouteTests` asserts the whole sentence over HTTP from fresh books (repo: OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs#L26-L47).

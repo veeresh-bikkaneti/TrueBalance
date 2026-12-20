@@ -8,7 +8,7 @@ checked:
   OfflineCPA/src/Application/Expenses/Expenses.cs: a3af8dd0b1a3898242d6b1dd4ece0fa93447fe25
   OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 3b71661d9c8665bbb9b00966cbc60d4b48c20fb6
   OfflineCPA/src/Domain/Entities/ExpenseRecord.cs: 4e322c7852537eec3c895588f27217ac29acd55a
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 2e9ab2057d3b921040b5a61d1547a2c4bea0e69b
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 73b8b6ae9f9f6b20d1b8e45cfa1343394bd9657d
   OfflineCPA/src/Application/Reports/BuildReport.cs: 08539c80f94edd2ad8621d12a761a28f8aff53b1
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 4d9a74a8ce2bfc1e421da4823703cb2666373b77
   OfflineCPA/src/Application/Mileage/MileageLog.cs: 3f6ec0d2e8db0a9b873269d2e6dab4c6c63a3d9c
@@ -19,6 +19,9 @@ checked:
   OfflineCPA/frontend/src/features/expenses/ExpensesScreen.tsx: 29f6868f0d4f310c50994108822cf6a128753e2d
   OfflineCPA/src/Application/Ledger/PostSplitEntry.cs: 71ce4dcedebf06f4205110dde552fa65f74f824c
   OfflineCPA/frontend/src/shared/splits.ts: fa11841cde4477a291c3f958eaf7a9e7ef81f74c
+  OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx: 47fe47d476cab015fb2a464a365a19282eb002a9
+  OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs: 4676c31199a4d029534996f5f3f668331c2d25a4
+  OfflineCPA/frontend/src/features/mileage/MileageScreen.test.tsx: c40837be8b2fc1fc02bfba0ab11e9415f0a2fb8b
 ---
 
 # Trips and expenses (slice M6)
@@ -65,3 +68,7 @@ Creating an expense writes `ExpenseCreated` (13), editing one writes `ExpenseCha
 An expense can be filed under more than one category. Each row carries a split editor and Post is offered only when the lines add up to the expense (repo: OfflineCPA/frontend/src/features/expenses/ExpensesScreen.tsx#L390-L410). The backend posts one entry: one debit line per category and one credit line for the whole amount (repo: OfflineCPA/src/Application/Expenses/Expenses.cs#L185-L209). The entry is built in the ledger namespace (repo: OfflineCPA/src/Application/Ledger/PostSplitEntry.cs#L1-L33), because only ledger namespaces may hold a period or a posting and `LedgerArchitectureTests` rejects the rest. The split maths is shared with the statement sorter (repo: OfflineCPA/frontend/src/shared/splits.ts#L1-L52).
 
 The posted entry keeps the full detail. The expense row keeps its first category only; persisting the per-line split needs a new table and is not built.
+
+## Deleting a trip from the screen (BG-197)
+
+Each trip row carries a Delete control; it opens a confirm step under the log that names the trip and says an audit row records the delete, and nothing is sent until the person confirms (repo: OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx#L184-L204) (repo: OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx#L219-L243). A locked year refuses the delete through `EnsureOpenForDateAsync`, and the screen shows the server's sentence with the trip still in the log; the delete is audited as `PostRefused` "trip on <date> of <miles> miles deleted" (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L69-L81) (repo: OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs#L51-L57). `MileageScreen.test.tsx` holds the confirm step and the lock refusal; `MileageDeleteRouteTests` holds the route (repo: OfflineCPA/frontend/src/features/mileage/MileageScreen.test.tsx#L101-L145).

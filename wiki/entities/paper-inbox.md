@@ -19,8 +19,9 @@ checked:
   OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: 40f93de2a54e7e150d4854ef8aa12c9576c73242
   OfflineCPA/frontend/src/features/papers/api.ts: 9554bc7c5584dbffe72ce14e28e9634ad231279a
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 2e9ab2057d3b921040b5a61d1547a2c4bea0e69b
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: caecf0cc15a48494b2a21ec27f5463799c9fe97a
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 73b8b6ae9f9f6b20d1b8e45cfa1343394bd9657d
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 88e40ab881709bf189f2ab3cdd3105bc4f47857a
+  OfflineCPA/frontend/src/features/papers/papers.css: b0d63fa78277f05f41918795f4ac7f8173b64773
 ---
 
 # Paper inbox
@@ -66,3 +67,7 @@ New formats go in a new reader plus one `ReaderStatementImporter` registration; 
 ## Readable stages
 
 The screen never trusts a list to be on the payload: `normalisePreview` and `normaliseReview` fill every list at the API boundary, so a preview with no suggestions or no table still draws instead of throwing during render (repo: OfflineCPA/frontend/src/features/papers/api.ts#L1-L140) (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L108-L120). A test opens every card in the inbox, and again with a list left out (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx#L1-L60). Every stage of the bar carries its name as text, so the bar is not colour alone, and the amount layout picker shows words while the stored code name sent to the API is unchanged (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L293-L303).
+
+## Round 5 screen fixes (BG-196, BG-199, BG-200)
+
+Opening another paper starts the review clean: `openPaper` clears the bank-account pick, so a card statement never inherits the account chosen on the bank statement before it and Add is off until the person picks again (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L151-L165). Every cell that holds paper text wraps, so a 700-character description cannot stretch the preview sheet to one long row (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L525-L537) (repo: OfflineCPA/frontend/src/features/papers/papers.css#L54-L62). The account list is read when the review opens, and a failed read now offers its own "Load your accounts again" control instead of leaving Add off (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L729-L742). `PapersScreen.test.tsx` holds all three: opens a second paper with no bank account picked and Add off, gives the preview cell a wrap rule, keeps Add off and reloads the list from the review (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx#L444-L478).
