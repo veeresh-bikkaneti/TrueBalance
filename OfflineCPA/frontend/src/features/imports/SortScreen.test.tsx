@@ -740,3 +740,77 @@ describe('BG-166 category picks survive refetch with real GUID row ids', () => {
     expect((screen.getByLabelText('Category for row 3') as HTMLSelectElement).value).toBe(office.accountId);
   });
 });
+
+// BG-196 (R-155): a long cell stretches the sort table the same way it stretches the paper
+// preview. The description is covered by BG-181; the vendor name shown on a posted row is not.
+describe('BG-196 a long vendor name wraps', () => {
+  type NodeFileSystem = { readFileSync: (path: string, encoding: 'utf8') => string };
+  type NodeRuntime = { cwd: () => string; getBuiltinModule: (id: string) => unknown };
+  const nodeRuntime = (globalThis as unknown as { process?: NodeRuntime }).process;
+
+  function readStylesheet(relativePath: string): string {
+    const fileSystem = nodeRuntime?.getBuiltinModule('node:fs') as NodeFileSystem | undefined;
+    const root = nodeRuntime?.cwd();
+    if (fileSystem === undefined || root === undefined) {
+      throw new Error('stylesheets are read from disk, so these tests need Node through Vitest');
+    }
+    return fileSystem.readFileSync(`${root}/${relativePath}`, 'utf8');
+  }
+
+  it('gives the vendor cell a wrap rule so a long name cannot stretch the row', async () => {
+    const vendorName = 'Northern Lights Bookkeeping and Advisory Collective';
+    install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
+      if (call.url === '/api/ledger/accounts') return json([account]);
+      if (call.url === '/api/vendors') {
+        return json({ vendors: [{ id: 'v1', name: vendorName, issue1099: false, taxIdType: null, taxIdLastFour: null }] });
+      }
+      if (call.url === '/api/imports/batch-1/rows') {
+        return json([{ ...stagedRow('r1', 1, { description: vendorName, status: 'posted' }), suggestedCategoryAccountId: account.accountId }]);
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+
+    // The name shows up in the description cell too (that is how the suggestion matched it),
+    // so every cell that holds it must wrap.
+    const cells = (await screen.findAllByText(vendorName)).map((node) => node.closest('td'));
+    expect(cells.length).toBeGreaterThan(1);
+    const classes = cells.map((td) => td?.className ?? '');
+    expect(classes.every((name) => name.includes('imports-text')), classes.join(' | ')).toBe(true);
+
+    const css = readStylesheet('src/features/imports/imports.css');
+    const rule = new RegExp(String.raw`\.imports-text[^{}]*\{([^}]*)\}`).exec(css);
+    expect(rule, 'imports.css has no .imports-text rule').not.toBeNull();
+    expect(rule?.[1]).toMatch(/overflow-wrap|word-wrap|word-break/);
+  });
+});
+
+// BG-202: a statement row dated in another year posts into that year's books, so the row names
+// the year before Post, the same way the journal entry form does (BG-183).
+describe('BG-202 a prior-year row names the year it posts to', () => {
+  it('shows This posts to 2025 on a 2025 row and nothing on a 2026 row', async () => {
+    install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
+      if (call.url === '/api/ledger/accounts') return json([bank, account]);
+      if (call.url === '/api/books/settings') return json({ kinds: [], current: { kind: 'sole-proprietor', taxYear: 2026 } });
+      if (call.url === '/api/imports/batch-1/rows') {
+        return json([
+          stagedRow('r1', 1, { date: '2025-12-20' }),
+          stagedRow('r2', 2, { date: '2026-01-05' }),
+        ]);
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+
+    const flag = await screen.findByText('This posts to 2025');
+    expect(flag.closest('tr')?.textContent).toContain('2025-12-20');
+    // The 2026 row posts where the books are, so it says nothing.
+    expect(screen.queryByText('This posts to 2026')).toBeNull();
+  });
+});

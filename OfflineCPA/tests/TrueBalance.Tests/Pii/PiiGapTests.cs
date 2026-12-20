@@ -92,6 +92,33 @@ public class PiiGapTests
         Assert.Equal(memo, Mask(memo));
     }
 
+    /// <summary>
+    /// BG-198 round 5: "row" is also an ordinary English word, so an app-written count sentence
+    /// was masked into "an address(s) have not been posted". A street name is a proper noun, so
+    /// the suffix only counts when it is written "Row" (or in full caps, the way addresses are
+    /// sometimes printed).
+    /// </summary>
+    [Theory]
+    [InlineData("12 staged statement row(s) have not been posted to the ledger.")]
+    [InlineData("12 staged statement rows have not been posted to the ledger.")]
+    [InlineData("3 pending row of this batch")]
+    [InlineData("100 duplicate row(s) in the batch")]
+    public void Leaves_a_staged_row_count_readable(string text)
+    {
+        Assert.Equal(text, Mask(text));
+    }
+
+    [Theory]
+    [InlineData("742 Savile Row", "")]
+    [InlineData("12 Example Row", "")]
+    [InlineData("742 SAVILE ROW", "")]
+    public void Still_masks_a_row_street_line(string address, string readableTail)
+    {
+        Assert.Matches(
+            $@"^Ship to \[ADDR fp:[0-9a-f]+\]{readableTail} today$",
+            Mask($"Ship to {address}{readableTail} today"));
+    }
+
     [Theory]
     [InlineData("742 Evergreen Terrace", "")]
     [InlineData("742 Jean-Luc Road", "")]

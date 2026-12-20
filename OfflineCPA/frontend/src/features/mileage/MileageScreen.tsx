@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useState } from 'react';
 
 import { ApiError } from '../../shared/api';
 
-import { addTrip, getMileage, type MileageYear } from './api';
+import { addTrip, deleteTrip, getMileage, type MileageTrip, type MileageYear } from './api';
 
 import { useBookTaxYear } from '../../shared/useBookTaxYear';
 
@@ -47,6 +47,8 @@ export function MileageScreen() {
   const [done, setDone] = useState('');
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState('');
+  /** BG-197: the trip waiting on a delete confirmation, or null. */
+  const [deleting, setDeleting] = useState<MileageTrip | null>(null);
 
   const load = useCallback(async (y: number) => {
     try {
@@ -60,6 +62,24 @@ export function MileageScreen() {
   useEffect(() => {
     void load(year);
   }, [load, year]);
+
+  /**
+   * BG-197: a trip leaves the log only after the user confirms, and only when the year is open.
+   * The server owns the lock rule and its sentence, so a refusal is shown as it comes back.
+   */
+  const onDelete = async (trip: NonNullable<MileageYear['trips']>[number]) => {
+    setError('');
+    setDone('');
+    try {
+      await deleteTrip(trip.id);
+      setDeleting(null);
+      setDone('Trip deleted from the log.');
+      await load(year);
+    } catch (err) {
+      setDeleting(null);
+      setError(errorText(err));
+    }
+  };
 
   const onAdd = async () => {
     setFormError('');
@@ -170,13 +190,14 @@ export function MileageScreen() {
                 <th>Miles</th>
                 <th>Vehicle</th>
                 <th>Source</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {[...byMonth.entries()].sort().map(([month, trips]) => (
                 <Fragment key={month}>
                   <tr className="month-row">
-                    <td colSpan={6}>{month}</td>
+                    <td colSpan={7}>{month}</td>
                   </tr>
                   {trips.map((t) => (
                     <tr key={t.id} className={t.isPersonal ? 'personal-row' : ''}>
@@ -186,27 +207,54 @@ export function MileageScreen() {
                       <td className="mono">{t.isPersonal ? '—' : t.miles.toFixed(1)}</td>
                       <td>{t.vehicle}</td>
                       <td className="muted">{t.sourcePaperId ? 'paper inbox' : 'typed'}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-quiet btn-sm"
+                          aria-label={`Delete trip on ${t.date}`}
+                          onClick={() => setDeleting(t)}
+                        >
+                          Delete
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </Fragment>
               ))}
               {data.trips.length === 0 && (
-                <tr><td colSpan={6} className="muted">No trips this year. Add one below or drop a trip log into the Paper inbox.</td></tr>
+                <tr><td colSpan={7} className="muted">No trips this year. Add one below or drop a trip log into the Paper inbox.</td></tr>
               )}
             </tbody>
             <tfoot>
               <tr className="total-row">
                 <td colSpan={3}>Total business miles</td>
                 <td className="mono">{data.totalBusinessMiles.toFixed(1)}</td>
-                <td colSpan={2} />
+                <td colSpan={3} />
               </tr>
               <tr className="total-row">
                 <td colSpan={3}>Total miles for the year</td>
                 <td className="mono">{data.totalMiles.toFixed(1)}</td>
-                <td colSpan={2} />
+                <td colSpan={3} />
               </tr>
             </tfoot>
           </table>
+        </div>
+      )}
+
+      {deleting && (
+        <div className="mileage-box confirm-box" role="group" aria-label="Confirm delete">
+          <p>
+            Delete this trip? {deleting.date} · {deleting.destination} · {deleting.miles.toFixed(1)} miles
+            in the {deleting.vehicle}. The trip leaves the log and an audit row records the delete.
+          </p>
+          <div className="row-bar">
+            <button type="button" className="btn btn-quiet" onClick={() => setDeleting(null)}>
+              Keep it
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => void onDelete(deleting)}>
+              Delete trip
+            </button>
+          </div>
         </div>
       )}
 

@@ -441,6 +441,38 @@ describe('PapersScreen', () => {
     expect((screen.getByRole('button', { name: 'Add 3 entries to the ledger' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  // BG-199: the bank account picked for one statement must not follow the user onto the next
+  // paper. Opening a card statement after a bank statement starts with nothing picked and Add off.
+  it('opens a second paper with no bank account picked and Add off', async () => {
+    const cardPaper = { ...paperRow, id: 'p4', fileName: 'card.csv', identify: 'done', layout: 'done', ready: 'needsYou' };
+    const bankPaper = { ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' };
+    install((call) => {
+      if (call.url === '/api/papers') return json([bankPaper, cardPaper]);
+      if (call.url.startsWith('/api/papers/p1/preview') || call.url.startsWith('/api/papers/p4/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/review' || call.url === '/api/papers/p4/review') return json(review);
+      if (call.url === '/api/ledger/accounts') {
+        return json([
+          { accountId: 'a1', code: '1000', name: 'Checking', type: 'asset', isActive: true, accountKind: 'bank' },
+          { accountId: 'a2', code: '2000', name: 'Store card', type: 'liability', isActive: true, accountKind: 'card' },
+        ]);
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+
+    fireEvent.click(await screen.findByText('statement.csv'));
+    await screen.findByRole('option', { name: '1000 Checking' });
+    fireEvent.change(screen.getByLabelText('Bank account'), { target: { value: 'a1' } });
+    expect((screen.getByRole('button', { name: 'Add 3 entries to the ledger' }) as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to inbox' }));
+    fireEvent.click(await screen.findByText('card.csv'));
+
+    const select = (await screen.findByLabelText('Bank account')) as HTMLSelectElement;
+    expect(select.value).toBe('');
+    expect((screen.getByRole('button', { name: 'Add 3 entries to the ledger' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   // BG-190: a paper that was already added and is opened again must not offer Add again.
   it('does not offer Add again on a paper that was already added', async () => {
     install((call) => {
@@ -549,5 +581,90 @@ describe('PapersScreen', () => {
     // The layout banner must not show the bank paper's template name.
     await screen.findByText('New layout. TrueBalance guessed every column below from the headings. Check them, name it, done.');
     expect(screen.queryByText(/Bank Template/)).toBeNull();
+  });
+});
+
+// BG-196 (R-155): a 700-character description made a 4157 px cell in the real window, because
+// the preview sheet lets a long cell stretch instead of wrapping. jsdom cannot measure layout,
+// so this reads the stylesheet from disk the way the BG-181 test does; the real window is round 6.
+describe('BG-196 a long description wraps in the preview', () => {
+  type NodeFileSystem = { readFileSync: (path: string, encoding: 'utf8') => string };
+  type NodeRuntime = { cwd: () => string; getBuiltinModule: (id: string) => unknown };
+  const nodeRuntime = (globalThis as unknown as { process?: NodeRuntime }).process;
+
+  function readStylesheet(relativePath: string): string {
+    const fileSystem = nodeRuntime?.getBuiltinModule('node:fs') as NodeFileSystem | undefined;
+    const root = nodeRuntime?.cwd();
+    if (fileSystem === undefined || root === undefined) {
+      throw new Error('stylesheets are read from disk, so these tests need Node through Vitest');
+    }
+    return fileSystem.readFileSync(`${root}/${relativePath}`, 'utf8');
+  }
+
+  it('gives the preview cell a wrap rule so a 700-character description cannot stretch it', async () => {
+    const long = 'B'.repeat(700);
+    install((call) => {
+      if (call.url === '/api/papers') return json([paperRow]);
+      if (call.url.startsWith('/api/papers/p1/preview')) {
+        return json({
+          ...preview,
+          tables: [
+            {
+              headers: ['Date', 'Description'],
+              rows: [
+                [
+                  { text: '01/02/2026', page: 1, row: 2, column: 0 },
+                  { text: long, page: 1, row: 2, column: 1 },
+                ],
+              ],
+            },
+          ],
+        });
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+
+    const cell = (await screen.findByText(long)).closest('td');
+    expect(cell?.className).toContain('preview-cell');
+
+    const css = readStylesheet('src/features/papers/papers.css');
+    const rule = new RegExp(String.raw`\.preview-cell[^{}]*\{([^}]*)\}`).exec(css);
+    expect(rule, 'papers.css has no .preview-cell rule').not.toBeNull();
+    expect(rule?.[1]).toMatch(/overflow-wrap|word-wrap|word-break/);
+  });
+});
+
+// BG-200: Add is off until the bank account is picked, and the account list is only read when
+// the review opens. When that read fails, the review must offer the retry itself instead of
+// leaving Add off until the person happens to click the empty list.
+describe('BG-200 a failed account read offers its own retry', () => {
+  it('keeps Add off and reloads the list from the review', async () => {
+    let failAccounts = true;
+    install((call) => {
+      if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/review') return json(review);
+      if (call.url === '/api/ledger/accounts') {
+        if (failAccounts) return json({ error: 'The accounts could not be read.' }, 500);
+        return json([{ accountId: 'a1', code: '1000', name: 'Checking', type: 'asset', isActive: true, accountKind: 'bank' }]);
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+
+    const add = (await screen.findByRole('button', { name: 'Add 3 entries to the ledger' })) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+
+    failAccounts = false;
+    fireEvent.click(await screen.findByRole('button', { name: 'Load your accounts again' }));
+
+    await screen.findByRole('option', { name: '1000 Checking' });
+    fireEvent.change(screen.getByLabelText('Bank account'), { target: { value: 'a1' } });
+    expect((screen.getByRole('button', { name: 'Add 3 entries to the ledger' }) as HTMLButtonElement).disabled).toBe(false);
   });
 });

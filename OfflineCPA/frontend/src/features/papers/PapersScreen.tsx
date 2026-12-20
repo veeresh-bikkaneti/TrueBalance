@@ -151,6 +151,9 @@ export function PapersScreen() {
     setSelected(row.id);
     setDone('');
     setError('');
+    // BG-199: the bank account picked on the previous paper belongs to that paper. Opening
+    // another one starts with nothing picked, so Add stays off until the user picks again.
+    setAccountId('');
     // BG-168: clear the previous paper's review so the layout banner never shows a
     // stale template name from a paper opened earlier.
     setReview(null);
@@ -420,7 +423,8 @@ export function PapersScreen() {
                     {table.rows.slice(0, 12).map((row, ri) => (
                       <tr key={ri}>
                         {row.map((c) => (
-                          <td key={c.column}>{c.text}</td>
+                          // BG-196: a 700-character description must wrap inside its cell.
+                          <td key={c.column} className="preview-cell">{c.text}</td>
                         ))}
                       </tr>
                     ))}
@@ -525,7 +529,7 @@ export function PapersScreen() {
                         {row.map((c) => (
                           <td
                             key={c.column}
-                            className={activeField && map[activeField]?.column === c.column ? 'lit' : ''}
+                            className={`preview-cell${activeField && map[activeField]?.column === c.column ? ' lit' : ''}`}
                             style={
                               (activeField && map[activeField]?.column === c.column
                                 ? { '--fcol': `var(--f${(c.column % 7) + 1})` }
@@ -650,7 +654,7 @@ export function PapersScreen() {
                   {records.map((r, i) => (
                     <tr key={i}>
                       {columns.map((c, ci) => (
-                        <td key={c} className="mono">
+                        <td key={c} className="mono preview-cell">
                           {ci === 0 && rowNotes[i] && (
                             <span className="status-pill warn">{rowNotes[i]}</span>
                           )}
@@ -722,6 +726,13 @@ export function PapersScreen() {
               that would fail never looks Ready. Add stays off until the account is picked. */}
           {kind === 'statement' && accountId === '' && !addedAlready && (
             <p className="muted">Pick the bank account these lines belong to.</p>
+          )}
+          {/* BG-200: the list is read when the review opens. When that read fails, Add stays off
+              until someone retries, so the retry sits here instead of hiding behind the empty list. */}
+          {kind === 'statement' && accounts.length === 0 && !addedAlready && (
+            <button type="button" className="btn btn-quiet" onClick={() => void loadAccounts()}>
+              Load your accounts again
+            </button>
           )}
           {addedAlready ? (
             <p className="ok-line">This paper was already added. Its rows are in your books; nothing here posts again.</p>

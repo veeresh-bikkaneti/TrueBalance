@@ -59,12 +59,16 @@ public sealed class ReportEndpoints : IEndpointModule
             // Same ReportResult the file export builds. csv and xlsx stay on the branch below.
             if (string.Equals(format, "json", StringComparison.OrdinalIgnoreCase))
             {
-                return Results.Ok(new ReportResult(result.Report, result.Warnings.Select(masker.Mask).ToArray()));
+                // BG-198: warnings are the app's own sentences (counts and amounts only). Masking them turned
+                // "1 staged statement row(s)" into "an address(s)", so user data is masked where it is
+                // read, never our own words here.
+                return Results.Ok(new ReportResult(result.Report, result.Warnings));
             }
 
             if (result.Warnings.Count > 0)
             {
-                http.Response.Headers["X-Report-Warnings"] = string.Join(" | ", result.Warnings.Select(masker.Mask));
+                // BG-198: same rule as the JSON branch; warnings are our own words, not user data.
+                http.Response.Headers["X-Report-Warnings"] = string.Join(" | ", result.Warnings);
             }
 
             var csv = string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase);

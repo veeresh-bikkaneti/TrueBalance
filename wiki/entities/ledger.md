@@ -37,9 +37,10 @@ checked:
   OfflineCPA/src/Application/Ledger/PostSplitEntry.cs: 71ce4dcedebf06f4205110dde552fa65f74f824c
   OfflineCPA/src/Application/Ledger/PostSimpleEntry.cs: 932365ac0b3f7be3708295b7dd76c3b3bdaba212
   OfflineCPA/tests/TrueBalance.Tests/Ledger/AuditLogGapTests.cs: e7125ba852e3d4dce0aef03c3f042366d3cae283
-  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: a183edace4c3222d5ff7efbcf031d23d60522465
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: e4b3194742ffc925616fc9ed5bad7211a5da80ed
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
   OfflineCPA/src/Application/Ledger/LedgerReads.cs: 7aed4ffe57f157b7d7288dc88bff5684c4c032fe
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx: 952b2b4129678d203939693d9d928a90c524ed85
 ---
 # Ledger
 
@@ -116,3 +117,7 @@ Reversing an entry releases every statement row posted to it back to waiting, in
 ## Reads that reports and packets use (Release 2)
 
 Reports and the CPA packet read the ledger through `LedgerReads`, the `AuditRowsAsync`, `EventLogRowsAsync` and `PeriodViewsAsync` extensions over `ILedgerStore`, so the reports layer never touches the journal, the period or the event log directly and the architecture test holds (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L9-L52). `EventLogRowsAsync` keeps the journal-entry and period ids on each row and resolves the entry's own date and the period name, which is how the event-log report gained its Entry date and Period columns (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L22-L45) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L707-L728).
+
+## A credit opening balance is confirmed (BG-203)
+
+A minus amount in Opening balances means that account starts with a credit balance, so the tab names the accounts and says the opposite side posts against Opening balance equity, and Post waits for a tick that reads "Yes, that account starts with a credit balance". Any amount edit asks again instead of carrying the old yes forward (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L1006-L1020) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L1113-L1137). `LedgerScreen.test.tsx` holds the whole step (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx#L254-L290).

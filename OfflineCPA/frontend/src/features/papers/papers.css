@@ -56,6 +56,9 @@
 .preview-table th.lit-head{border-top:3px solid var(--fcol,var(--accent));background:color-mix(in srgb,var(--fcol,var(--accent)) 14%,transparent)}
 .preview-table td{padding:3px 8px;border-bottom:1px solid var(--line)}
 .preview-table td.lit{background:color-mix(in srgb,var(--fcol,var(--accent)) 18%,transparent)}
+/* BG-196 (R-155): a 700-character description stretched one cell to 4157 px. Every cell that
+   holds paper text wraps instead, so the sheet stays the width of the pane. */
+.preview-table td.preview-cell,.data-grid td.preview-cell{overflow-wrap:anywhere;word-break:break-word;max-width:32ch}
 
 .banner{border-radius:var(--r-btn);padding:10px 14px;font-size:.88rem}
 .banner.accent{background:var(--accentSoft);color:var(--accent);border:1px solid var(--accent)}

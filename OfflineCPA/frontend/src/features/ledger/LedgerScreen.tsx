@@ -1003,12 +1003,19 @@ function OpeningTab({
   onPost: () => void;
 }) {
   const equity = openingEquity(accounts, kind);
+  // BG-203: a minus amount is a credit balance, so the person says yes to it instead of the
+  // sign flipping quietly. Any amount edit asks again.
+  const [creditConfirmed, setCreditConfirmed] = useState(false);
   const start = bookYear ? formatBookDate(`${bookYear}-01-01`, bookYear) : '';
   const entryIso = bookYear ? openingEntryIso(bookYear) : '';
   const entryLabel = entryIso ? formatBookDate(entryIso, bookYear) : '';
   const items = accounts.filter((account) => account.isActive && (account.type === 'asset' || account.type === 'liability'));
   const draft = equity ? openingDraft(accounts, amounts, equity.accountId) : null;
   const byId = new Map(accounts.map((account) => [account.accountId, account]));
+  const negativeNames = items
+    .filter((account) => (parseMoney((amounts[account.accountId] ?? '').trim() || '0') ?? 0) < 0)
+    .map((account) => `${account.code} ${account.name}`);
+  const needsCreditConfirm = negativeNames.length > 0;
 
   return (
     <section>
@@ -1049,7 +1056,10 @@ function OpeningTab({
                       aria-label={`Amount for ${account.name}`}
                       aria-invalid={draft?.unreadable.includes(account.accountId) ?? false}
                       value={amounts[account.accountId] ?? ''}
-                      onChange={(event) => onAmount(account.accountId, event.target.value)}
+                      onChange={(event) => {
+                        setCreditConfirmed(false);
+                        onAmount(account.accountId, event.target.value);
+                      }}
                     />
                   </td>
                 </tr>
@@ -1100,7 +1110,28 @@ function OpeningTab({
           Run this again and TrueBalance reverses JE-OB, dated {entryLabel}, before it posts the new opening entry.
         </p>
       )}
-      <button type="button" className="btn btn-primary" disabled={!draft?.ok || busy} onClick={onPost}>
+      {needsCreditConfirm && (
+        <p className="ledger-flag warn">
+          A minus amount means that account starts with a credit balance, so TrueBalance posts the
+          opposite side against {equity ? equity.name : 'Opening balance equity'}: {negativeNames.join(', ')}.
+          {' '}
+          <label>
+            <input
+              type="checkbox"
+              aria-label="Yes, that account starts with a credit balance"
+              checked={creditConfirmed}
+              onChange={(event) => setCreditConfirmed(event.target.checked)}
+            />
+            Yes, that account starts with a credit balance
+          </label>
+        </p>
+      )}
+      <button
+        type="button"
+        className="btn btn-primary"
+        disabled={!draft?.ok || busy || (needsCreditConfirm && !creditConfirmed)}
+        onClick={onPost}
+      >
         Post opening balances
       </button>
     </section>

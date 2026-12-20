@@ -10,6 +10,7 @@ import {
   type SplitDraft,
 } from '../../shared/splits';
 import { filterBankOrCardAccounts } from '../../shared/accounts';
+import { useBookTaxYear } from '../../shared/useBookTaxYear';
 import {
   discardBatch,
   errorText,
@@ -131,6 +132,15 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   const [bulkCategory, setBulkCategory] = useState('');
   const [posting, setPosting] = useState(false);
   const [postAllNote, setPostAllNote] = useState('');
+  const bookYear = useBookTaxYear();
+
+  /** BG-202: the year this row posts to, when it is not the book year; null when it is. */
+  const postYear = (rowDate: string): number | null => {
+    const iso = String(rowDate).slice(0, 10);
+    if (bookYear === null || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+    const year = Number(iso.slice(0, 4));
+    return year === bookYear ? null : year;
+  };
   const [confirmAll, setConfirmAll] = useState(false);
   const [startBalance, setStartBalance] = useState<number | null>(null);
   const [broughtIn, setBroughtIn] = useState(false);
@@ -641,8 +651,15 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
               const categoryName = accounts.find((account) => account.accountId === category)?.name;
               return (
                 <tr key={row.id}>
-                  <td>{String(row.date).slice(0, 10)}</td>
-                  <td className="imports-desc">
+                  <td>
+                    {String(row.date).slice(0, 10)}
+                    {/* BG-202: a row dated in another year posts into that year, so it says so
+                        before Post, the same way the journal entry form does (BG-183). */}
+                    {postYear(row.date) !== null && (
+                      <div className="imports-year">This posts to {postYear(row.date)}</div>
+                    )}
+                  </td>
+                  <td className="imports-desc imports-text">
                     {row.description}
                     {duplicate && <div className="imports-dup">Looks like a line from an earlier import</div>}
                     {item.label ? <div className="imports-dup">{item.label}</div> : null}
@@ -690,7 +707,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
                       </select>
                     )}
                   </td>
-                  <td>
+                  <td className={posted ? 'imports-text' : undefined}>
                     {posted ? (
                       vendors.find((vendor) => vendor.id === (vendorPick[row.id] ?? suggestedVendorId(row)))?.name ?? 'None'
                     ) : Number(row.amount) > 0 ? (

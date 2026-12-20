@@ -98,6 +98,53 @@ describe('MileageScreen', () => {
     expect(calls.some((call) => call.url === `/api/mileage?year=${booksYear}`)).toBe(true);
   });
 
+  // BG-197: the delete route shipped in BG-187, but the log had no control that calls it.
+  it('deletes a trip after a confirm step and reloads the log', async () => {
+    let trips = year.trips;
+    const calls = install((call) => {
+      if (call.url.startsWith('/api/mileage') && call.method === 'GET') return json({ ...year, trips });
+      if (call.url === '/api/mileage/t1' && call.method === 'DELETE') {
+        trips = trips.filter((trip) => trip.id !== 't1');
+        return json({ deleted: 't1' });
+      }
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<MileageScreen />);
+    await waitFor(() => expect(screen.getByText('Client meeting')).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete trip on 2026-01-03' }));
+    // Nothing leaves the books until the user confirms.
+    expect(calls.some((call) => call.method === 'DELETE')).toBe(false);
+    expect(screen.getByText(/Delete this trip\?/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete trip' }));
+
+    await waitFor(() => expect(calls.some((call) => call.url === '/api/mileage/t1' && call.method === 'DELETE')).toBe(true));
+    await waitFor(() => expect(screen.queryByText('Client meeting')).toBeNull());
+    expect(screen.getByText('Trip deleted from the log.')).toBeTruthy();
+  });
+
+  // BG-197: a locked year refuses the delete with the lock sentence, and the trip stays.
+  it('keeps the trip and shows the lock sentence when the year is locked', async () => {
+    install((call) => {
+      if (call.url.startsWith('/api/mileage') && call.method === 'GET') return json(year);
+      if (call.url === '/api/mileage/t1' && call.method === 'DELETE') {
+        return json({ error: "Period 'January 2026' is locked; reopen the period before making changes." }, 400);
+      }
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<MileageScreen />);
+    await waitFor(() => expect(screen.getByText('Client meeting')).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete trip on 2026-01-03' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete trip' }));
+
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('is locked'));
+    expect(screen.getByText('Client meeting')).toBeTruthy();
+  });
+
   it('shows the server error when adding a trip without a purpose', async () => {
     install((call) => {
       if (call.url.startsWith('/api/mileage') && call.method === 'GET') return json(year);

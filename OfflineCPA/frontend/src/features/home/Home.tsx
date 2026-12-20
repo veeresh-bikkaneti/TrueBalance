@@ -143,11 +143,24 @@ function StartHere({ waiting }: { waiting: Waiting }) {
   );
 }
 
+/** BG-201: one paper reads "1 paper waiting", two read "2 papers waiting". */
+const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
+
 function NeedsYou({ waiting }: { waiting: Waiting }) {
   const items = [
-    { count: waiting.lines, text: 'statement lines waiting to be posted', href: '#/imports', go: 'Sort and post' },
+    {
+      count: waiting.lines,
+      text: plural(waiting.lines, 'statement line waiting to be posted', 'statement lines waiting to be posted'),
+      href: '#/imports',
+      go: 'Sort and post',
+    },
     { count: waiting.expenses, text: 'expenses missing a purpose, a category, how they were paid or the account they came out of', href: '#/expenses', go: 'Finish expenses' },
-    { count: waiting.papers, text: 'papers waiting for you to check', href: '#/papers', go: 'Open Paper inbox' },
+    {
+      count: waiting.papers,
+      text: plural(waiting.papers, 'paper waiting for you to check', 'papers waiting for you to check'),
+      href: '#/papers',
+      go: 'Open Paper inbox',
+    },
   ].filter((item) => item.count > 0);
   return (
     <section className="home-card">
