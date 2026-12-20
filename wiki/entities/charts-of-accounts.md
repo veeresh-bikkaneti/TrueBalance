@@ -15,7 +15,7 @@ checked:
   OfflineCPA/src/Infrastructure/Data/EfChartAccountCounter.cs: f256cd2e5d686c64ef4f4b81ec06c9512c0ab02f
   OfflineCPA/src/Infrastructure/TaxMaps/JsonTaxMapCatalog.cs: e8cb3f209b6e5ac52814fc0cd30035ec34ec56f4
   OfflineCPA/tests/TrueBalance.Tests/TaxLineTests.cs: 2456449fa97e03033f218a6fc9da93306388957d
-  OfflineCPA/tests/TrueBalance.Tests/ChartSeedTests.cs: edefda2cc084fcd6988735a49be57edf90e3bcff
+  OfflineCPA/tests/TrueBalance.Tests/ChartSeedTests.cs: bf0a63e48dcb6be30dcdf29d008cc788d9898f50
   OfflineCPA/tests/TrueBalance.Tests/Charts/BookSettingsTests.cs: a90f2be4e91f78688bfb4ab1018727595d76ba75
   OfflineCPA/src/Domain/Entities/Account.cs: 84f47caca3b2f73d24467ce1023cd3f96e367e13
   OfflineCPA/frontend/src/features/ledger/format.ts: eae35466e038577b7c8071991187781ce84f9eb4

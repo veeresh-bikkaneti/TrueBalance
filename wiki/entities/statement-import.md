@@ -1,6 +1,6 @@
 ---
 checked:
-  OfflineCPA/frontend/src/shared/wire-enums.json: 26b4f40745a3aaae657bac04a2a49024946bfd20
+  OfflineCPA/frontend/src/shared/wire-enums.json: 9026f9710850bd94bd855f01b668a1e55637932d
   OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 310c49927b97dd9c2e13c4393d473672cb50015a
   OfflineCPA/src/Application/Imports/ImportUseCases.cs: 2873cdc5bafd184d1adda1ec21919e9264b9052b
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
@@ -8,6 +8,8 @@ checked:
   OfflineCPA/src/Application/Imports/ImportReview.cs: 8b84ca5d00ba5ba8fd5fd628e09499b4fa59fcce
   OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: 1af7f45155bf53ec160e963947b76ae5696f5cd7
   OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: d5c29566aa88e6774736304f672048557752eacb
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 49e2bf2004ad597c00e4a5194e46c2b5a7dde7f2
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: c7cf5d8736e5531d726066390cbb88d774cec83a
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: f2de78d21fb057fa9742734682bc6dc9e31f8f84
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: 05d1968589c9e9fbbce4a99cc5316a406f19063e
@@ -46,6 +48,8 @@ Import and preview refuse with "Unlock the books first." while the vault is lock
 ## Sign layouts
 
 A CSV file never decides its own signs. The bank profile holds one of four layouts and a confirmed flag, and `ImportStatement` refuses an unconfirmed CSV batch before parsing it; a layout sent with the request is saved as confirmed (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L99-L123). `SaveCsvProfile` validates and masks the columns and takes any confirmation back (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L133-L200). `PreviewCsvLayout` proposes a layout and writes nothing (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L209-L288).
+
+A statement can only be added when a bank account is picked, and that is the one statement check the check screen cannot fix by typing, so the paper inbox runs it before Add is offered: the sentence lives once, in `StatementKind.NoBankAccountSentence`, and both the destination's refusal and the review's `refusal` field use it (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L16-L22) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs#L20-L30). See [[paper-inbox]] for the shared validator.
 
 The running balance is checked in both file orders; any row without a balance, or a file that fits both signs, means not available (repo: OfflineCPA/src/Domain/Ledger/RunningBalance.cs#L5-L32). A failed check makes every row of the batch need review before posting (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L60-L72).
 
