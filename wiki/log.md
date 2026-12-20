@@ -39,7 +39,8 @@ Parse recent entries with: `grep "^## \[" wiki/log.md | tail -5`
 - Route groups implement `IEndpointModule` and are found by the host; the books, transactions and export routes moved out of `Program.cs`, and `wiki_lint.py --refresh` rewrites stale `checked:` hashes.
 
 ## [2026-12-14] update | Opening balances, payroll template, tax lines (PR 89)
-- Opening balances keep the typed sign and load from the live entry; payroll resolves per chart; account 5630 has no 1120-S line until a source names one.
+- Opening balances keep the typed sign and load from the live entry; payroll resolves per chart; account 5630 has no 1120-S line until a source names one.
+
 
 ## [2026-12-17] update | S2 and S4 finished (expense splits, payroll, dark mode, steps)
 - Expense splits post one entry with a debit per category through the ledger namespace; payroll records keep gross to net with tests and a mockup; theme text reaches 4.5:1 with a contrast test; axe runs in the frontend job; Escape, step counts, year pickers and screen labels fixed.
@@ -60,3 +61,7 @@ Parse recent entries with: `grep "^## \[" wiki/log.md | tail -5`
 
 ## [2026-12-20] update | W1j QA round 5 fixes (BG-196..BG-204)
 - BG-204: the network sentinel decodes /proc's host-byte-order hex, so 127.0.0.1 (0100007F) and its ::ffff: mapped form no longer count as outbound sockets and the backend check is green again; BG-198: report warnings are app-written and never masked, and Row only counts as a street suffix as a proper noun, so "1 staged statement row(s) have not been posted" reads whole while "742 Savile Row" is still masked; BG-199: opening another paper clears the bank-account pick; BG-197: the mileage log gained a per-trip Delete with a confirm step that shows the lock sentence and leaves the trip; BG-196: every paper-preview cell and the Sort description and vendor cell wrap; BG-200: a failed account read offers its own retry; BG-201: Home reads one item in the singular; BG-202: a prior-year sort row says "This posts to 2025"; BG-203: a negative opening balance is confirmed as a credit balance. Pages touched: [[network-gate]], [[pii-masking]], [[tax-maps]], [[paper-inbox]], [[statement-import]], [[trips-and-expenses]], [[ledger]], [[frontend-shell]].
+
+## [2026-12-20] ingest | QA round 6 fixes (BG-202 preview half, BG-205, BG-206, BG-207)
+
+Four findings from round 6 on main ed93d59, each with a test that fails on that commit: the paper check screen now says "This posts to 2025" on every row outside the books' tax year and Add asks one confirm that names the count ([[paper-inbox]]); a duplicate staged row whose twin is posted no longer counts as unposted in report warnings ([[statement-import]]); Home names the year after a full-year lock ([[frontend-shell]]); the reopen picker opens on the last locked month, the same month its phrase names ([[frontend-shell]]).

@@ -11,6 +11,7 @@ import {
 } from '../../shared/splits';
 import { filterBankOrCardAccounts } from '../../shared/accounts';
 import { useBookTaxYear } from '../../shared/useBookTaxYear';
+import { yearOutsideBookYear } from '../../shared/postYear';
 import {
   discardBatch,
   errorText,
@@ -135,12 +136,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   const bookYear = useBookTaxYear();
 
   /** BG-202: the year this row posts to, when it is not the book year; null when it is. */
-  const postYear = (rowDate: string): number | null => {
-    const iso = String(rowDate).slice(0, 10);
-    if (bookYear === null || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
-    const year = Number(iso.slice(0, 4));
-    return year === bookYear ? null : year;
-  };
+  const postYear = (rowDate: string): number | null => yearOutsideBookYear(rowDate, bookYear);
   const [confirmAll, setConfirmAll] = useState(false);
   const [startBalance, setStartBalance] = useState<number | null>(null);
   const [broughtIn, setBroughtIn] = useState(false);

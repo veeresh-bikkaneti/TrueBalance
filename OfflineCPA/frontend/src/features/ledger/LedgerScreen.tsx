@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ApiError, api } from '../../shared/api';
+import { yearOutsideBookYear } from '../../shared/postYear';
 import {
   BUILT_IN_CODES,
   TEMPLATES,
@@ -973,10 +974,7 @@ function JournalTab({
  * before Post so the entry never posts silently into another year.
  */
 function postsToYear(entryDate: string, bookYear: number | null): number | null {
-  const iso = parseBookDate(entryDate, bookYear);
-  if (!iso || bookYear === null) return null;
-  const year = Number(iso.slice(0, 4));
-  return year === bookYear ? null : year;
+  return yearOutsideBookYear(parseBookDate(entryDate, bookYear), bookYear);
 }
 
 function openingEquity(accounts: readonly ChartAccount[], kind: string | null): ChartAccount | null {
