@@ -87,6 +87,8 @@ export interface PreviewDto {
   tables?: PaperTableDto[];
   warnings?: string[];
   suggestions?: SuggestionDto[];
+  /** BG-189: when the preview truncates rows, the backend says so here. */
+  rowCountNotice?: string | null;
 }
 
 /** The read-back with every list a screen reads as a real array. */
@@ -95,6 +97,8 @@ export interface Preview {
   tables: PaperTable[];
   warnings: string[];
   suggestions: Suggestion[];
+  /** BG-189: "Showing 12 of 13 rows…" when the preview cut rows, null when nothing was cut. */
+  rowCountNotice: string | null;
 }
 
 export interface ReviewDto {
@@ -150,6 +154,7 @@ export function normalisePreview(dto: PreviewDto | null | undefined): Preview {
     tables: list(dto?.tables).map((t) => ({ headers: list(t?.headers), rows: list(t?.rows) })),
     warnings: list(dto?.warnings),
     suggestions: list(dto?.suggestions).map(normaliseSuggestion),
+    rowCountNotice: typeof dto?.rowCountNotice === 'string' ? dto.rowCountNotice : null,
   };
 }
 

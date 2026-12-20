@@ -5,7 +5,7 @@ checked:
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: 1c99831fec9ea6253eb5317adc331239a2e4c665
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c61efb620e2001b465fc51ef21fa4160cd12dd22
-  OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs: e45c087ac019534dbcbb296dc9a2ac759f2c0513
+  OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs: bb7cab64026e3a5c58326e72d3bd0270f0746c33
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 187d66b9e9f562ddbdafb02393271212419fe96a
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: c415dfe5da0a6f06d4afd1ac843063e72b8964bf
   OfflineCPA/src/Infrastructure/Services/ServicesModule.cs: 410217432b6871b0d41edb2b43e9a2b63aa5d98f

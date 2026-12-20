@@ -680,6 +680,8 @@ public sealed class BuildReport(
 
         // First row: one plain sentence built from the real numbers (SC1b council decision). A
         // clause drops out entirely when its amount is zero; a negative book net reads as a loss.
+        // BG-195: the sentence names every adjustment the tie-out table shows — meals, unmapped
+        // accounts, and the not-on-Schedule-C take-out — each built from the same numbers.
         string Signed(decimal amount) => (amount < 0m ? "-" : "+") + "$" + Fmt(Math.Abs(amount));
         var clauses = new List<string>();
         if (mealsAddBack != 0m)
@@ -689,6 +691,10 @@ public sealed class BuildReport(
         if (unmappedAddBack != 0m)
         {
             clauses.Add($"{unmapped.Count} account(s) aren't on a line yet ({Signed(unmappedAddBack)})");
+        }
+        if (noneAddBack != 0m)
+        {
+            clauses.Add($"items not on Schedule C come out ({Signed(noneAddBack)})");
         }
         var because = clauses.Count == 0 ? string.Empty : " because " + string.Join(" and ", clauses);
         rows.Add(Row(string.Empty, string.Empty, string.Empty,

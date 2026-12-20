@@ -18,9 +18,9 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: d33d3924d80437be33b70df5c3b89a97f94d536e
   OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: 40f93de2a54e7e150d4854ef8aa12c9576c73242
-  OfflineCPA/frontend/src/features/papers/api.ts: ad54ae4143258f56ad2bb24be0c4f71e3fde3a49
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 75420b60dbd20d93e30e84a74338fe09be46aa48
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 7f81248749f86d5e2489cb0e83f13cfd142d7e7b
+  OfflineCPA/frontend/src/features/papers/api.ts: 9554bc7c5584dbffe72ce14e28e9634ad231279a
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 2e9ab2057d3b921040b5a61d1547a2c4bea0e69b
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: caecf0cc15a48494b2a21ec27f5463799c9fe97a
 ---
 
 # Paper inbox

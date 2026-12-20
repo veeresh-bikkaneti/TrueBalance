@@ -1,8 +1,10 @@
 using Application.Imports;
 using Application.Interfaces;
 using Application.Ledger;
+using Application.Papers.Ports;
 using Application.Vendors;
 using Domain.Ledger;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Endpoints;
@@ -22,8 +24,35 @@ public static class ImportEndpoints
     public static void MapImportEndpoints(this IEndpointRouteBuilder app)
     {
         // Watched files get their batch id here; there is no other way to learn it.
-        app.MapGet("/api/imports", async (IImportStore store, CancellationToken ct)
-            => Results.Ok(await store.GetBatchesAsync(ct)));
+        // BG-192: each batch carries its source paper's file name so two batches of the
+        // same extension on the same day still read as different rows on the Sort screen.
+        app.MapGet("/api/imports", async (IImportStore store, [FromServices] IPaperStore papers, CancellationToken ct) =>
+        {
+            var batches = await store.GetBatchesAsync(ct);
+            var result = new List<object>(batches.Count);
+            foreach (var batch in batches)
+            {
+                string? sourceName = null;
+                var paper = await papers.FindAsync(batch.DocumentId, ct);
+                if (paper is not null)
+                    sourceName = paper.FileName;
+                result.Add(new
+                {
+                    batch.Id,
+                    batch.DocumentId,
+                    batch.Extension,
+                    batch.Status,
+                    batch.FailureReason,
+                    batch.CreatedAtUtc,
+                    batch.BalanceCheck,
+                    batch.BalanceReason,
+                    batch.ResetCount,
+                    batch.LastResetAtUtc,
+                    sourceName,
+                });
+            }
+            return Results.Ok(result);
+        });
 
         app.MapPost("/api/imports/{batchId:guid}/import",
             (Guid batchId, ImportBatchRequest request, ImportStatement useCase, IPiiMasker masker, CancellationToken ct)

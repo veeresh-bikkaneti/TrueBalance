@@ -151,6 +151,9 @@ export function PapersScreen() {
     setSelected(row.id);
     setDone('');
     setError('');
+    // BG-168: clear the previous paper's review so the layout banner never shows a
+    // stale template name from a paper opened earlier.
+    setReview(null);
     // BG-190: a paper whose ready stage is done was already added; opening it again
     // draws the review read-only instead of offering Add a second time.
     setAddedAlready(row.ready === 'done');
@@ -424,6 +427,7 @@ export function PapersScreen() {
                   </tbody>
                 </table>
               )}
+              {preview.rowCountNotice && <p className="muted">{preview.rowCountNotice}</p>}
             </div>
             <div
               className="kind-list"
@@ -536,6 +540,7 @@ export function PapersScreen() {
                   </tbody>
                 </table>
               )}
+              {preview.rowCountNotice && <p className="muted">{preview.rowCountNotice}</p>}
             </div>
             <div className="field-list">
               {suggestion.fields.map((f, fi) => (
