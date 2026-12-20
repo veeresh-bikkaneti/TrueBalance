@@ -1,8 +1,12 @@
 # Changelog
 
-All notable changes to TrueBalance are listed here, newest first. The format follows Keep a Changelog. The release workflow reads the section that matches the version in `OfflineCPA/frontend/package.json` and fails when that section is missing.
+All notable changes to TrueBalance are listed here, newest first. The format follows Keep a Changelog. The release workflow takes the version from the pushed tag (`v1.0.0` reads `## [1.0.0]`) and fails when that section is missing or empty.
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-20
+
+TrueBalance 1.0.0 for Windows. Recordkeeping support only, not tax or legal advice.
 
 ### Added
 
@@ -10,6 +14,14 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 - Payroll records: a period, gross to net, and withholding lines that must add up, posted as one balanced entry. The screen waits on `docs/mockups/payroll.html`.
 - S corporation books get an accumulated depreciation account and owner contribution and depreciation templates.
 - An axe accessibility pass and a theme contrast test run with the frontend tests.
+- A Schedule C map on the Reports tab: every 2026 form line in form order with its subtotal, a readiness pill, a to-do that assigns an account to a line, the excluded and unmapped lists, the tie-out, and a CSV of the same rows.
+- A draft headline while any account is unmapped: "Draft line 29, before N unmapped account(s) ($X)", with lines 28 and 29 marked not final until every account has a line.
+- Schedule C line 3, line 5 and line 6, with their own Other Income account, word-for-word 2026 form labels, a Part V total named as line 48, and preparer notes on lines 4 and 13.
+- A payroll warning on Schedule C when payroll is recorded and the officer pay line is not mapped.
+- The 6900 Not deductible (fines, penalties, personal) account for sole proprietors, tied to Schedule C's not-on-Schedule-C line.
+- A duplicate flag in the paper inbox: an upload whose content matches an earlier paper names that earlier file.
+- A Delete control on every mileage trip, with a confirm step under the log.
+- A retry in the paper check screen when the account list fails to read, so Add is never left with no way back.
 
 ### Changed
 
@@ -17,6 +29,44 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 - Escape no longer leaves a screen while a field is being typed in.
 - Year pickers and the 1099 summary follow the book's tax year, not the computer clock.
 - One list of steps drives the pills and the step line; the folder step names only the files it reads; the paper stage bar and layout picker read as words.
+- The offline claim says only what is measured: the app never sends your books anywhere, and the Windows web component may send its own diagnostic data.
+- Every export and download is written by the app itself into `Documents\TrueBalance\Exports`, and the screen names the real file and folder.
+- The Cash/Accrual toggle is gone; the report itself says when an unpaid payable or receivable makes a cash-basis figure different.
+- Reopening a locked period takes the exact phrase `UNLOCK 2026` and reopens that one period.
+- The audit log carries the entry date and the period name in words, and a refused post leaves its own audit row.
+- A year close makes Home name the year it locked, while a single-month lock names that month.
+- The register running balance follows posting order whatever the display sort, with one stable order for rows on the same date.
+- Report warnings are the app's own counts and amounts, so a number in a warning is not masked as personal details.
+
+### Fixed
+
+- The paper inbox works again: the app and the screens now agree on how fixed lists are worded, so a paper can be checked and added.
+- A prior-year row says which year it posts to before Post, on the paper check screen as well as Sort and the journal form, and Add asks once and names how many rows.
+- Every write path refuses in a locked year: journal, papers, mileage, opening balances, payroll, expenses, transfers and vendor payments.
+- The bank account list on a new book shows the chart's real accounts, and a newly opened paper starts with no account picked, so a card statement cannot inherit the account picked before it.
+- A first launch no longer answers 500 when two screens ask at once, and Sort picks survive a reload.
+- A second paper no longer shows the first paper's layout banner, and the paper check screen shows the backend's own row count notice instead of "N of N of N".
+- Two statement batches imported the same day read differently, each named after its own paper's file.
+- The paper preview masks labelled account numbers again.
+- The odometer is optional on a manual trip, and a bad field shows a plain sentence instead of a raw error.
+- A consistent card CSV no longer shows a false balance warning while no account is picked.
+- An amount with a minus sign or more than two decimals shows a visible error instead of a silent $0.00.
+- A journal draft survives leaving the screen and coming back, and a bad date shows a hint on the field instead of posting silently.
+- The CPA packet button answers at once, shows a busy state, and names the saved file.
+- The lock banner follows the newest lock event, and Home refreshes when you come back to it.
+- Mileage totals keep full precision, and a trip outside the book's tax year is refused on the screen and in a trip paper.
+- Long text wraps instead of stretching a column off the screen.
+- Back to inbox, Escape and Enter on a ready paper all work, and the last setup step offers its Continue button.
+- A report warning reads as a whole sentence again, so a staged-row count is no longer masked as an address.
+- The Settings network-attempts list no longer counts the app's own loopback sockets as outbound.
+- A minus opening balance is named a credit balance in words and asks for one confirmation before Post.
+- A staged statement row that is already in the books no longer counts as unposted, so the warning clears when both registers tie out.
+- The reopen picker opens on the month its hint names.
+- The Schedule C tie-out sentence names every adjustment the table shows, including the items that come out as not on Schedule C.
+
+### Known limits
+
+- The Windows exe is not code-signed yet.
 
 ## [0.1.0] - 2026-12-17
 
