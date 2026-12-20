@@ -23,12 +23,15 @@ namespace Infrastructure.Pii.Detectors;
 /// </summary>
 public sealed partial class StreetAddressDetector : IPiiDetector
 {
+    // BG-198: "Row" is also an ordinary English word, so "12 staged statement row" was masked as
+    // an address. A street name is a proper noun, so that suffix only counts when it is written
+    // "Row" or in full caps. Every other suffix stays case-blind.
     private const string Suffix =
         "Alley|Aly|Avenue|Ave|Bend|Bnd|Boulevard|Blvd|Bypass|Byp|Causeway|Cswy|Center|Ctr|Circle|Cir|" +
         "Commons|Cmns|Court|Ct|Cove|Cv|Creek|Crk|Crescent|Cres|Crossing|Xing|Drive|Dr|Estates|Ests|" +
         "Expressway|Expy|Freeway|Fwy|Gardens|Gdns|Glen|Gln|Green|Grn|Grove|Grv|Heights|Hts|Highway|Hwy|" +
         "Hills|Hls|Hill|Hl|Hollow|Holw|Landing|Lndg|Lane|Ln|Loop|Manor|Mnr|Meadows|Mdws|Mews|Park|" +
-        "Parkway|Pkwy|Pass|Path|Pike|Place|Pl|Plaza|Plz|Point|Pt|Ridge|Rdg|Road|Rd|Route|Rte|Row|Run|" +
+        "Parkway|Pkwy|Pass|Path|Pike|Place|Pl|Plaza|Plz|Point|Pt|Ridge|Rdg|Road|Rd|Route|Rte|(?-i:Row|ROW)|Run|" +
         "Square|Sq|Station|Sta|Street|St|Terrace|Ter|Trace|Trce|Trail|Trl|Turnpike|Tpke|View|Vw|" +
         "Village|Vlg|Vista|Vis|Walk|Way|" +
         "Allee|Ally|Anex|Annex|Annx|Anx|Arc|Arcade|Av|Aven|Avenu|Avn|Avnue|Bayoo|Bayou|Bch|Beach|Bg|" +
