@@ -479,6 +479,27 @@ describe('PapersScreen', () => {
     expect((screen.getByRole('button', { name: 'Add 3 entries to the ledger' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  // BG-186: the backend review now runs every check Add runs and answers Add's own sentence,
+  // so the screen shows that sentence and keeps Add off. Shape change covered here.
+  it('shows the refusal the server gives and keeps Add off on a paper Add would refuse', async () => {
+    const refused = { ...review, refusal: 'This paper was already added on 2026-01-05.' };
+    install((call) => {
+      if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url.startsWith('/api/papers/p1/review')) return json(refused);
+      if (call.url === '/api/ledger/accounts') {
+        return json([{ accountId: 'a1', code: '1000', name: 'Checking', type: 'asset', isActive: true, accountKind: 'bank' }]);
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+
+    expect(await screen.findByText('This paper was already added on 2026-01-05.')).toBeTruthy();
+    const add = (await screen.findByRole('button', { name: 'Add 3 entries to the ledger' })) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+  });
+
   // BG-199: the bank account picked for one statement must not follow the user onto the next
   // paper. Opening a card statement after a bank statement starts with nothing picked and Add off.
   it('opens a second paper with no bank account picked and Add off', async () => {

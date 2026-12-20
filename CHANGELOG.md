@@ -8,6 +8,7 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 - A paper left out on purpose is stored as left out on the paper itself, so Home can reach "Ready for your CPA" and closing the year no longer needs the allow-unimported override for it. Books made before this change open with every paper still waiting.
 - Adding a paper whose ready stage is already done is refused with a plain sentence, so the same rows can never be staged twice through the API.
+- The paper check screen runs every check Add runs and shows Add's own sentence when it would refuse the paper, so a statement that cannot be added never looks Ready.
 - Re-opening the same paper keeps the bank account picked for it, while opening a different paper still starts with nothing picked.
 - A discarded statement batch reads as thrown away in the list instead of asking for work that was already discarded.
 - Setup's "Continue: Lock and privacy" is a real button, so keyboard and screen-reader navigation reach the last setup step.

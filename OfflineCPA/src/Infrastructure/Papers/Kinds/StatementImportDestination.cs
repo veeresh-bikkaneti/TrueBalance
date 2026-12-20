@@ -23,7 +23,7 @@ public sealed class StatementImportDestination(IImportStore imports) : IPaperKin
         if (kind.Id != StatementKind.KindId)
             throw new LedgerRuleException("This kind of paper has no destination yet.");
         if (bankAccountId is null || bankAccountId == Guid.Empty)
-            throw new LedgerRuleException("Pick the bank account these lines belong to.");
+            throw new LedgerRuleException(StatementKind.NoBankAccountSentence);
         if (!await imports.AccountExistsAsync(bankAccountId.Value, ct))
             throw new LedgerRuleException("The bank account does not exist.");
 

@@ -68,6 +68,14 @@ public interface IPaperKind
         IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows,
         IReadOnlyList<ExpenseRecord>? existingExpenses = null, IReadOnlyList<MileageLogEntry>? existingTrips = null);
 
+    /// <summary>
+    /// BG-186: what this kind refuses at Add that the check screen cannot fix by typing, as the exact
+    /// sentence Add gives; null when Add would go ahead. A row the person can fix on the check screen
+    /// (a trip with no business purpose) stays Add's own refusal, so the screen keeps letting them type.
+    /// </summary>
+    string? AddRefusal(PaperRecord paper, IReadOnlyList<KindRecord> records, Guid? bankAccountId,
+        IReadOnlyCollection<int>? skipRows) => null;
+
     /// <summary>One note per record when that row is already on file (for example "Already in Expenses"), else null. Add skips noted rows; the default marks nothing.</summary>
     IReadOnlyList<string?> DuplicateNotes(PaperTemplate template, IReadOnlyList<KindRecord> records,
         IReadOnlyList<ExpenseRecord>? existingExpenses = null, IReadOnlyList<MileageLogEntry>? existingTrips = null)

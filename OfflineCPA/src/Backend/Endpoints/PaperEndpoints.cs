@@ -86,8 +86,11 @@ public sealed class PaperEndpoints : IEndpointModule
                 return new { paper.Id, paper.TemplateId, paper.LayoutStage, paper.ReadyStage };
             })).WithName("SavePaperTemplate");
 
-        app.MapGet("/api/papers/{id:guid}/review", (Guid id, GetPaperReview useCase, IPiiMasker masker, CancellationToken ct)
-            => RunAsync(masker, () => useCase.HandleAsync(id, ct))).WithName("GetPaperReview");
+        // BG-186: the screen passes the bank account it has picked, so the check screen runs the
+        // same checks Add runs and says Add's own sentence when the paper would be refused.
+        app.MapGet("/api/papers/{id:guid}/review", (Guid id, Guid? bankAccountId, GetPaperReview useCase,
+                IPiiMasker masker, CancellationToken ct)
+            => RunAsync(masker, () => useCase.HandleAsync(id, bankAccountId, ct))).WithName("GetPaperReview");
 
         app.MapPost("/api/papers/{id:guid}/add", (Guid id, AddPaperRequest request, AddPaper useCase, IPiiMasker masker,
                 CancellationToken ct) => RunAsync(masker, () => useCase.HandleAsync(id, request, ct)))
