@@ -46,7 +46,13 @@ public sealed class GetBackupStatus(
         if (latest is { Action: LedgerAction.PeriodLocked, PeriodId: { } periodId })
         {
             var period = await ledger.FindPeriodAsync(periodId, ct);
-            lockedPending = period?.Name;
+            // F3: a year close locks all twelve months in one action, so all twelve events carry the same
+            // instant. Naming one of them picks a month at random; name the year that was locked instead.
+            var sameInstant = lockEvents.Count(l =>
+                l.Action == LedgerAction.PeriodLocked && l.OccurredAtUtc == latest.OccurredAtUtc);
+            lockedPending = period is null ? null
+                : sameInstant > 1 ? $"{period.StartDate.Year}"
+                : period.Name;
         }
 
         var sameVolume = !string.IsNullOrWhiteSpace(folder)

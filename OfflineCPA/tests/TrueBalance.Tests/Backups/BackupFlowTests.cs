@@ -278,6 +278,32 @@ public class BackupFlowTests
     }
 
     [Fact]
+    public async Task Locking_every_month_in_one_action_makes_home_name_the_year_it_locked()
+    {
+        using var h = new BackupHarness();
+        var (entryId, periodId) = await h.SeedEntryAsync();
+        await h.SetBackupFolderAsync();
+        await h.MakeBackup().HandleAsync(null);
+
+        // A year close locks all twelve months in one action, so every PeriodLocked row carries one
+        // instant. The banner must name the year, not one month picked out of the twelve.
+        var at = h.Clock.UtcNow.AddHours(1);
+        var january = h.Db.Periods.First();
+        january.Lock(at);
+        h.Db.LedgerAuditRecords.Add(Domain.Entities.LedgerAuditRecord.For(
+            LedgerAction.PeriodLocked, "PeriodLocked", "local", at, periodId: january.Id));
+        var february = Domain.Entities.Period.Create("February 2026", new DateOnly(2026, 2, 1), new DateOnly(2026, 2, 28));
+        february.Lock(at);
+        h.Db.Periods.Add(february);
+        h.Db.LedgerAuditRecords.Add(Domain.Entities.LedgerAuditRecord.For(
+            LedgerAction.PeriodLocked, "PeriodLocked", "local", at, periodId: february.Id));
+        await h.Db.SaveChangesAsync();
+
+        var status = await h.Status().HandleAsync();
+        Assert.Equal("2026", status.LockedPeriodPending);
+    }
+
+    [Fact]
     public async Task Reopening_the_period_after_the_backup_clears_the_home_lock_banner()
     {
         using var h = new BackupHarness();
