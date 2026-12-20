@@ -16,7 +16,7 @@ checked:
   OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs: e9a88657b2bea914a76921239982eba4df689c19
   OfflineCPA/src/Application/Ledger/LedgerNetworkAttemptLog.cs: 97acf66ec4e0ad83f2dffc3397c4a2bf57d5d27a
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
-  OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs: 76987a6331407568265fbc898ef28d9e1240a2a0
+  OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs: bd02c934dbdcb2d8d6d4715aa4d463f9e8e14808
   OfflineCPA/src/Application/Ledger/LedgerReads.cs: 7aed4ffe57f157b7d7288dc88bff5684c4c032fe
   OfflineCPA/src/Application/Reports/BuildReport.cs: fa6ea6cf31a46859c2ce726e6212957ed4cfcead
 ---
