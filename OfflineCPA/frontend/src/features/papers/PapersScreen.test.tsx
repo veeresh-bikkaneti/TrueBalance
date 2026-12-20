@@ -493,4 +493,61 @@ describe('PapersScreen', () => {
     await screen.findByText('What is it?');
     expect(screen.queryByText(/Showing \d+ of \d+ rows/)).toBeNull();
   });
+
+  // BG-168: opening a second paper must not show the first paper's template name
+  // in the layout banner. The bank paper loads a review with its template name;
+  // the trip log then opens into the layout step and the banner must not read
+  // the bank's template name from stale review state.
+  it('does not show a stale template name when opening a second paper into the layout step', async () => {
+    const bankReview = {
+      ...review,
+      templateName: 'Bank Template',
+      matchedTemplate: true,
+    };
+    const tripPreview = {
+      ...preview,
+      suggestions: [
+        {
+          kindId: 'trip-log',
+          displayName: 'Trip log (mileage)',
+          enabled: true,
+          score: 90,
+          evidence: ['A date column and a miles column.'],
+          destinationLabel: 'Goes to: Mileage log',
+          fields: [
+            { name: 'date', needed: true, meaning: 'The day of the trip.', type: 'Date' },
+            { name: 'miles', needed: true, meaning: 'The miles driven.', type: 'Number' },
+          ],
+          guessedMap: { date: { column: 0 }, miles: { column: 2 } },
+        },
+      ],
+    };
+    install((call) => {
+      if (call.url === '/api/papers') {
+        return json([
+          { ...paperRow, id: 'p1', fileName: 'bank.csv', identify: 'done', layout: 'done', ready: 'needsYou', status: 'Ready' },
+          { ...paperRow, id: 'p2', fileName: 'trips.csv', identify: 'done', layout: 'needsYou', ready: 'notReached', suggestedKindId: 'trip-log' },
+        ]);
+      }
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/review') return json(bankReview);
+      if (call.url.startsWith('/api/papers/p2/preview')) return json(tripPreview);
+      if (call.url === '/api/ledger/accounts') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<PapersScreen />);
+
+    // Open the bank paper — it goes to the review step and loads its review.
+    fireEvent.click(await screen.findByText('bank.csv'));
+    await screen.findByText(/Add \d+ entries/);
+
+    // Back to the inbox, then open the trip log — it goes to the layout step.
+    fireEvent.click(screen.getByRole('button', { name: 'Back to inbox' }));
+    fireEvent.click(await screen.findByText('trips.csv'));
+
+    // The layout banner must not show the bank paper's template name.
+    await screen.findByText('New layout. TrueBalance guessed every column below from the headings. Check them, name it, done.');
+    expect(screen.queryByText(/Bank Template/)).toBeNull();
+  });
 });
