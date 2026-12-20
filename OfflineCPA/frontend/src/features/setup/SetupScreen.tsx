@@ -34,26 +34,39 @@ const errorText = (error: unknown) => (error instanceof ApiError ? error.message
 export function SetupScreen({ routes }: { routes: readonly Route[] }) {
   const [settings, setSettings] = useState<BookSettings | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    api<BookSettings>('/books/settings')
-      .then((data) => {
-        if (active) setSettings(data);
-      })
-      .catch((error: unknown) => {
-        if (active) setLoadError(errorText(error));
-      });
+    setLoadError(null);
+    // BG-164: on a fresh launch the first read can fail while the books are still
+    // opening, so the read retries once before the screen shows an error. A retry
+    // that answers clears the error; one that keeps failing leaves the screen
+    // usable through the Try again button instead of a dead end.
+    const load = (retried: boolean): Promise<void> =>
+      api<BookSettings>('/books/settings')
+        .then((data) => {
+          if (active) setSettings(data);
+        })
+        .catch((error: unknown) => {
+          if (!active) return;
+          if (!retried) return load(true);
+          setLoadError(errorText(error));
+        });
+    void load(false);
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
 
   if (loadError) {
     return (
       <section>
         <StepEyebrow routes={routes} path="/setup" />
         <p role="alert" className="setup-error">{loadError}</p>
+        <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+          Try again
+        </button>
       </section>
     );
   }

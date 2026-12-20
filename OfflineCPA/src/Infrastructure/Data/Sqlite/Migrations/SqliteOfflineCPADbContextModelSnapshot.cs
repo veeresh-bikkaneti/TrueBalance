@@ -389,6 +389,9 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.Property<int>("IdentifyStage")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsDuplicate")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("KindId")
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");

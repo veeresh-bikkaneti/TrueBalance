@@ -122,7 +122,9 @@ public sealed class IngestPapers(
             paper.Status = "Needs you";
             if (duplicateOf is not null)
             {
-                // Flag it before anyone builds a second batch from the same content.
+                // Flag it before anyone builds a second batch from the same content. The bool
+                // survives every later step; the status word is what the inbox shows (BG-182).
+                paper.IsDuplicate = true;
                 paper.Status = "Duplicate";
                 paper.ErrorMessage = $"Same content as {duplicateOf.FileName}.";
             }
@@ -321,7 +323,9 @@ public sealed class SavePaperTemplate(
         paper.TemplateId = template.Id;
         paper.LayoutStage = PaperStageState.Done;
         paper.ReadyStage = PaperStageState.NeedsYou;
-        paper.Status = "Needs you";
+        // BG-182: saving a fresh layout must not wipe the duplicate flag — a duplicate paper
+        // keeps its flag (IsDuplicate) and its inbox word either way.
+        paper.Status = paper.IsDuplicate ? "Duplicate" : "Needs you";
         await papers.SaveChangesAsync(ct);
         await templates.SaveChangesAsync(ct);
         return paper;
@@ -397,8 +401,9 @@ public sealed class AddPaper(
         var (paper, kind, template, records) = await review.LoadAsync(id, ct);
 
         // BG-182: a duplicate paper (same content hash as an earlier inbox paper) is refused
-        // at Add. No "Post anyway" — the earlier paper already staged these rows.
-        if (paper.Status == "Duplicate")
+        // at Add. No "Post anyway" — the earlier paper already staged these rows. The flag is
+        // the ingest-time bool, not the status word, so no layout step can talk its way past.
+        if (paper.IsDuplicate || paper.Status == "Duplicate")
             throw new LedgerRuleException($"This paper was already added on {paper.CreatedUtc:yyyy-MM-dd}. {paper.ErrorMessage}");
 
         if (paper.ReadyStage != PaperStageState.NeedsYou && paper.ReadyStage != PaperStageState.Done)

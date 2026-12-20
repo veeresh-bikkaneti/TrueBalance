@@ -35,6 +35,7 @@ const json = (body: unknown, status = 200) =>
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  window.sessionStorage.clear();
 });
 
 interface Call {
@@ -501,5 +502,180 @@ describe('the empty sort screen', () => {
     expect(link.getAttribute('href')).toBe('#/papers');
     expect(screen.getByText(/once you check it and press Add/)).toBeTruthy();
     expect(screen.queryByText(/Bring your papers in on step 3/)).toBeNull();
+  });
+});
+
+describe('BG-165 Post all ready with the real wire shape', () => {
+  // The rows route answers canPost from the split gate, which is false for every
+  // plain row (no split lines to add up). Post all must still enable once each
+  // plain row has a category.
+  it('enables Post all ready for plain rows the server marks canPost false', async () => {
+    install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
+      if (call.url === '/api/ledger/accounts') return json([bank, account]);
+      if (call.url === '/api/imports/batch-1/rows') {
+        return json([
+          { ...stagedRow('r1', 1), canPost: false },
+          { ...stagedRow('r2', 2, { description: 'Client payment', amount: 200 }), canPost: false },
+        ]);
+      }
+      if (call.method === 'POST') return json({ ok: true });
+      return json({ vendors: [] });
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+
+    const button = (await screen.findByRole('button', { name: 'Post all ready (2)' })) as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+  });
+
+  it('still keeps a row with server split lines that do not add up out of Post all', async () => {
+    install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
+      if (call.url === '/api/ledger/accounts') return json([bank, account]);
+      if (call.url === '/api/imports/batch-1/rows') {
+        return json([
+          { ...stagedRow('r1', 1), canPost: false },
+          {
+            ...stagedRow('r2', 2),
+            canPost: false,
+            splitLines: [{ categoryAccountId: account.accountId, amount: 1 }],
+          },
+        ]);
+      }
+      if (call.method === 'POST') return json({ ok: true });
+      return json({ vendors: [] });
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+
+    expect(await screen.findByRole('button', { name: 'Post all ready (1)' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Post all ready (2)' })).toBeNull();
+  });
+});
+
+describe('BG-166 category picks survive navigation', () => {
+  it('keeps a picked category when the screen unmounts and remounts', async () => {
+    install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
+      if (call.url === '/api/ledger/accounts') return json([bank, account, office]);
+      if (call.url === '/api/imports/batch-1/rows') {
+        return json([{ ...stagedRow('r1', 1), suggestedCategoryAccountId: null }]);
+      }
+      return json({ vendors: [] });
+    });
+
+    const first = render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+    const select = (await screen.findByLabelText('Category for row 1')) as HTMLSelectElement;
+    expect(select.value).toBe('');
+    fireEvent.change(select, { target: { value: office.accountId } });
+    expect((screen.getByLabelText('Category for row 1') as HTMLSelectElement).value).toBe(office.accountId);
+    first.unmount();
+
+    // Navigating away and back remounts the screen; the pick must still be there.
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+    const again = (await screen.findByLabelText('Category for row 1')) as HTMLSelectElement;
+    expect(again.value).toBe(office.accountId);
+  });
+
+  it('keeps a picked category when the rows reload (a suggestion never overrides a pick)', async () => {
+    let rowLoads = 0;
+    install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
+      if (call.url === '/api/ledger/accounts') return json([bank, account, office, savings]);
+      if (call.url === '/api/imports/batch-1/rows') {
+        rowLoads += 1;
+        return json([
+          { ...stagedRow('r1', 1, { amount: -200, description: 'To savings' }), suggestedCategoryAccountId: null, pairRowId: 'r2', pairAccountId: savings.accountId },
+          { ...stagedRow('r2', 2, { amount: 200, description: 'From checking' }), suggestedCategoryAccountId: account.accountId, pairRowId: 'r1', pairAccountId: bank.accountId },
+        ]);
+      }
+      if (call.url === '/api/imports/rows/r1/unmatch') return json({ unmatched: true });
+      return json({ vendors: [] });
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+    // Row 2 carries a server suggestion; the person overrides it with their own pick.
+    const select = (await screen.findByLabelText('Category for row 2')) as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: office.accountId } });
+
+    // Unmatching row 1 reloads the rows; the pick on row 2 must survive the reload.
+    fireEvent.click(screen.getByRole('button', { name: 'Unmatch row 1' }));
+    await waitFor(() => expect(rowLoads).toBe(2));
+    expect((screen.getByLabelText('Category for row 2') as HTMLSelectElement).value).toBe(office.accountId);
+  });
+});
+
+describe('BG-167 matched transfer rows keep a Post button', () => {
+  it('posts a paired row against the other side account', async () => {
+    const calls = install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
+      if (call.url === '/api/ledger/accounts') return json([bank, savings]);
+      if (call.url === '/api/imports/batch-1/rows') {
+        return json([
+          { ...stagedRow('r1', 1, { amount: -200, description: 'To savings' }), suggestedCategoryAccountId: null, pairRowId: 'r2', pairAccountId: savings.accountId },
+          { ...stagedRow('r2', 2, { amount: 200, description: 'From checking' }), suggestedCategoryAccountId: null, pairRowId: 'r1', pairAccountId: bank.accountId },
+        ]);
+      }
+      if (call.url === '/api/imports/rows/r1/post') return json({ id: 'entry-1' });
+      return json({ vendors: [] });
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+    expect(await screen.findByText(/Matched with row 2, From checking/)).toBeTruthy();
+
+    const post = screen.getByRole('button', { name: 'Post row 1' }) as HTMLButtonElement;
+    expect(post.disabled).toBe(false);
+    fireEvent.click(post);
+
+    await waitFor(() => expect(calls.some((call) => call.url === '/api/imports/rows/r1/post')).toBe(true));
+    const body = calls.find((call) => call.url === '/api/imports/rows/r1/post')?.body as { categoryAccountId: string };
+    expect(body.categoryAccountId).toBe(savings.accountId);
+  });
+});
+
+describe('BG-181 long memo wraps', () => {
+  // Vitest replaces CSS imports with an empty module, so the stylesheet is read
+  // from disk the same way contrast.test.ts reads theme.css.
+  type NodeFileSystem = { readFileSync: (path: string, encoding: 'utf8') => string };
+  type NodeRuntime = { cwd: () => string; getBuiltinModule: (id: string) => unknown };
+
+  const nodeRuntime = (globalThis as unknown as { process?: NodeRuntime }).process;
+
+  function readStylesheet(relativePath: string): string {
+    const fileSystem = nodeRuntime?.getBuiltinModule('node:fs') as NodeFileSystem | undefined;
+    const root = nodeRuntime?.cwd();
+    if (fileSystem === undefined || root === undefined) {
+      throw new Error('stylesheets are read from disk, so these tests need Node through Vitest');
+    }
+    return fileSystem.readFileSync(`${root}/${relativePath}`, 'utf8');
+  }
+
+  it('gives the description cell a wrap rule so a long memo cannot overflow the table', async () => {
+    install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
+      if (call.url === '/api/ledger/accounts') return json([bank, account]);
+      if (call.url === '/api/imports/batch-1/rows') {
+        return json([{ ...stagedRow('r1', 1, { description: 'A'.repeat(200) }), suggestedCategoryAccountId: null }]);
+      }
+      return json({ vendors: [] });
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+    const memo = await screen.findByText('A'.repeat(200));
+    const cell = memo.closest('td');
+    expect(cell?.className).toContain('imports-desc');
+
+    const css = readStylesheet('src/features/imports/imports.css');
+    const rule = new RegExp(`\\.imports-desc[^{}]*\\{([^}]*)\\}`).exec(css);
+    expect(rule, 'imports.css has no .imports-desc rule').not.toBeNull();
+    expect(rule?.[1]).toMatch(/overflow-wrap|word-wrap|word-break/);
   });
 });

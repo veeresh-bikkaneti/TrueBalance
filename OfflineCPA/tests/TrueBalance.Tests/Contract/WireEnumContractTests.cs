@@ -47,6 +47,7 @@ public sealed class WireEnumContractTests : IDisposable
         ("PersonalCardChoice", typeof(PersonalCardChoice)),
         ("JournalEntryStatus", typeof(JournalEntryStatus)),
         ("AccountType", typeof(AccountType)),
+        ("AccountKind", typeof(AccountKind)),
         ("PaperCheckStatus", typeof(Application.Papers.Ports.PaperCheckStatus)),
     };
 

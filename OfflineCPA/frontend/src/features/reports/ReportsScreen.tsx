@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError, api, apiFile } from '../../shared/api';
-import { saveBlob } from '../../shared/downloads';
+import { ApiError, api } from '../../shared/api';
+import { isUnimportedPaper } from '../../shared/inboxRule';
+import { humanizeMaskTokens } from '../../shared/maskTokens';
+import { ExportResult, openContainingFolder } from '../../shared/exportResult';
 import { ScheduleCMapPanel } from './ScheduleCMapPanel';
 import './reports.css';
 
@@ -248,7 +250,7 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
   const [report, setReport] = useState<ReportResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [packetBusy, setPacketBusy] = useState(false);
-  const [packetNote, setPacketNote] = useState('');
+  const [saved, setSaved] = useState<ExportResult | null>(null);
 
   const fromIso = range === 'custom' ? parseBookDate(fromText, year) : null;
   const toIso = range === 'custom' ? parseBookDate(toText, year) : null;
@@ -296,17 +298,14 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
     };
   }, [kind, query, rangeReady, onError]);
 
+  // BG-149: the backend writes the export file to disk itself and answers with the
+  // path it saved to; there is no blob to download in the page any more.
   const download = async (format: 'csv' | 'xlsx') => {
-    setPacketNote('');
+    setSaved(null);
     try {
-      const blob = await apiFile(`/reports/${kind}?${query}&format=${format}`);
-      const res = await saveBlob(blob, `${kind}.${format}`);
-      if (res.ok || res.cancelled) {
-        onError('');
-        setPacketNote(res.message);
-      } else {
-        onError(res.message);
-      }
+      const result = await api<ExportResult>(`/reports/${kind}?${query}&format=${format}`);
+      onError('');
+      setSaved(result);
     } catch (err) {
       onError(errorText(err));
     }
@@ -315,17 +314,11 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
   // BG-139: the button used to give no feedback at all, so a click looked like a no-op.
   const packet = async () => {
     setPacketBusy(true);
-    setPacketNote('');
+    setSaved(null);
     try {
-      const blob = await apiFile('/exports/cpa-packet', { method: 'POST', body: { taxYear: year } });
-      const filename = `TrueBalance_CPA_Packet_${year}.zip`;
-      const res = await saveBlob(blob, filename);
-      if (res.ok || res.cancelled) {
-        onError('');
-        setPacketNote(res.message);
-      } else {
-        onError(res.message);
-      }
+      const result = await api<ExportResult>('/exports/cpa-packet', { method: 'POST', body: { taxYear: year } });
+      onError('');
+      setSaved(result);
     } catch (err) {
       onError(errorText(err));
     } finally {
@@ -395,7 +388,14 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
             <button type="button" className="btn btn-quiet" disabled={!rangeReady} onClick={() => void download('xlsx')}>Download XLSX</button>
             <button type="button" className="btn btn-primary" disabled={packetBusy} onClick={() => void packet()}>{packetBusy ? 'Building…' : 'Build CPA packet'}</button>
           </div>
-          {packetNote && <p className="reports-note" role="status">{packetNote}</p>}
+          {saved && (
+            <p className="reports-note" role="status">
+              Saved to {saved.savedTo}{' '}
+              <button type="button" className="btn btn-quiet" onClick={() => openContainingFolder(saved.savedTo)}>
+                Open folder
+              </button>
+            </p>
+          )}
           <p className="reports-lede">Recordkeeping basis: {basis}. Build CPA packet saves a zip.</p>
         </>
       )}
@@ -423,7 +423,7 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
             </div>
           )}
           {report?.warnings.map((warning) => (
-            <p key={warning} className="reports-warn">{warning}</p>
+            <p key={warning} className="reports-warn">{humanizeMaskTokens(warning)}</p>
           ))}
           {loading && <p className="reports-note">Building the report.</p>}
           {!loading && report && report.report.rows.length === 0 && (
@@ -487,7 +487,9 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
     refresh();
   }, [refresh]);
 
-  const unimportedPapers = papers.filter((paper) => (paper.ready ? paper.ready !== 'done' : paper.status !== 'Ready'));
+  // BG-173 + BG-179 (decision 8): Close the year reads the same one inbox rule as
+  // Home and the inbox chips (shared/inboxRule, mirroring the backend InboxRule.IsUnimported).
+  const unimportedPapers = papers.filter(isUnimportedPaper);
   const allUnimportedConfirmed = unimportedPapers.every((paper) => Boolean(leftOutPapers[paper.id]));
   const locked = lockedInYear(periods, year);
   // The picked period, defaulting to the latest locked one until the owner chooses another.

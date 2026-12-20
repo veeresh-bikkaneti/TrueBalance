@@ -38,11 +38,11 @@ public sealed class BuildReport(
         var book = await settings.GetAsync(ct);
         // The basis is a recordkeeping label only; it is stated on the report as recorded, and the preparer confirms line F.
         var basis = string.IsNullOrWhiteSpace(book?.AccountingBasis) ? "cash" : book.AccountingBasis;
-        // BG-153: on the cash basis, open payables or receivables mean unpaid bills and
-        // customer balances are not in the numbers. The warning rides on Schedule C and
-        // the P&L, and the Schedule C readiness stays a draft while it applies.
-        var cashUnpaid = query.Kind is ReportKind.ScheduleCMap or ReportKind.ProfitAndLoss
-            && string.Equals(basis, "cash", StringComparison.OrdinalIgnoreCase)
+        // BG-153/BG-175: on the cash basis, open payables or receivables mean unpaid bills and
+        // customer balances are not in the numbers. Decision 9: the warning rides on every
+        // report view and every export, not just the Schedule C map and the P&L; the Schedule C
+        // readiness stays a draft while it applies.
+        var cashUnpaid = string.Equals(basis, "cash", StringComparison.OrdinalIgnoreCase)
             && OpenPayableReceivableCount(accounts, throughEnd) > 0;
         var warnings = await BuildWarningsAsync(accounts, lines, ct, cashUnpaid);
         var carry = CarryBalances(accounts, throughEnd, range, book?.Chart);

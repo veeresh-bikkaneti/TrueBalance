@@ -88,7 +88,7 @@ public class UseCaseMaskingTests
         var client = app.GetTestClient();
 
         var response = await client.PostAsJsonAsync("/api/ledger/entries", new CreateEntryRequest(
-            Day, "memo", period.Id, [new(Expense().Id, 5m, "line"), new(Checking().Id, -5m, null)]));
+            Day.ToString("yyyy-MM-dd"), "memo", period.Id, [new(Expense().Id, 5m, "line"), new(Checking().Id, -5m, null)]));
         response.EnsureSuccessStatusCode();
         var entry = (await store.FindEntryAsync((await response.Content.ReadFromJsonAsync<Created>())!.Id))!;
         Assert.Equal("masked(memo)", entry.Memo);
@@ -96,7 +96,7 @@ public class UseCaseMaskingTests
 
         (await client.PostAsync($"/api/ledger/entries/{entry.Id}/post", null)).EnsureSuccessStatusCode();
         var reversed = await client.PostAsJsonAsync(
-            $"/api/ledger/entries/{entry.Id}/reverse", new ReverseEntryRequest(Day, "undo"));
+            $"/api/ledger/entries/{entry.Id}/reverse", new ReverseEntryRequest(Day.ToString("yyyy-MM-dd"), "undo"));
         reversed.EnsureSuccessStatusCode();
         var reversal = (await store.FindEntryAsync((await reversed.Content.ReadFromJsonAsync<Created>())!.Id))!;
         Assert.Equal("masked(undo)", reversal.Memo);

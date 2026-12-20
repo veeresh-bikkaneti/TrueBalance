@@ -31,6 +31,13 @@ function install(handler: (call: Call) => Response) {
 
 const settings = () => json({ kinds: [], current: { kind: 'household', taxYear: 2026 } });
 
+/** Watches URL.createObjectURL so a test can assert the blob path is never used (BG-149). */
+function watchObjectURL() {
+  const createObjectURL = vi.fn(() => 'blob:fake');
+  Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
+  return createObjectURL;
+}
+
 const emptyReport = () => json({
   report: {
     name: 'profit-and-loss',
@@ -295,51 +302,69 @@ describe('ReportsScreen', () => {
     expect(screen.queryByText('2025-12-31T15:00:00Z')).toBeNull();
   });
 
-  it('builds the CPA packet with feedback and names the saved file (BG-139)', async () => {
-    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:fake'), revokeObjectURL: vi.fn() });
-    // Simulate the WebView2 host: when the anchor is clicked, the host saves the file
-    // and posts back a tb-download-result message naming the real folder and file.
-    const listeners: Array<(event: MessageEvent<unknown>) => void> = [];
-    (window as unknown as { chrome: unknown }).chrome = {
-      webview: {
-        addEventListener: (_type: string, listener: (event: MessageEvent<unknown>) => void) => { listeners.push(listener); },
-        removeEventListener: (_type: string, listener: (event: MessageEvent<unknown>) => void) => {
-          const i = listeners.indexOf(listener);
-          if (i >= 0) listeners.splice(i, 1);
-        },
-      },
-    };
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {
-      for (const listener of [...listeners]) {
-        listener({
-          data: JSON.stringify({
-            type: 'tb-download-result',
-            ok: true,
-            folder: 'C:\\Users\\veere\\Documents\\TrueBalance',
-            fileName: 'TrueBalance_CPA_Packet_2026.zip',
-          }),
-        } as MessageEvent<unknown>);
-      }
-    });
+  it('builds the CPA packet from the savedTo JSON, shows the path, and never creates a blob URL (BG-149)', async () => {
+    const createObjectURL = watchObjectURL();
+    // Simulate the WebView2 host bridge the Open folder button talks to.
+    const postMessage = vi.fn();
+    (window as unknown as { chrome: unknown }).chrome = { webview: { postMessage } };
+    const savedTo = 'C:/Users/veere/Documents/TrueBalance/Exports/TrueBalance_CPA_Packet_2026.zip';
     install((call) => {
       if (call.url.includes('/api/books/settings')) return settings();
       if (call.url.includes('format=json')) return emptyReport();
       if (call.url.includes('/api/exports/cpa-packet')) {
-        return new Response(new Blob(['zip']), { status: 200, headers: { 'Content-Type': 'application/zip' } });
+        return json({ savedTo, fileName: 'TrueBalance_CPA_Packet_2026.zip' });
       }
       return json({ error: 'nope' }, 400);
     });
 
     render(<ReportsScreen />);
-    const button = await screen.findByRole('button', { name: 'Build CPA packet' });
-    fireEvent.click(button);
+    fireEvent.click(await screen.findByRole('button', { name: 'Build CPA packet' }));
 
-    // Afterwards the screen names the file and the button is back.
+    // Afterwards the screen names the full path the backend saved to.
     const status = await screen.findByRole('status');
-    expect(status.textContent).toContain('TrueBalance_CPA_Packet_2026.zip');
-    expect(status.textContent).toContain('Saved');
-    expect(await screen.findByRole('button', { name: 'Build CPA packet' })).toBeTruthy();
+    expect(status.textContent).toContain(`Saved to ${savedTo}`);
+    expect(createObjectURL).not.toHaveBeenCalled();
+
+    // The Open folder button asks the host to open the containing folder.
+    fireEvent.click(screen.getByRole('button', { name: 'Open folder' }));
+    expect(postMessage).toHaveBeenCalledWith({ type: 'tb-open-folder', path: savedTo });
     delete (window as unknown as { chrome?: unknown }).chrome;
+  });
+
+  it('shows where a report CSV export was saved and never calls URL.createObjectURL (BG-149)', async () => {
+    const createObjectURL = watchObjectURL();
+    install((call) => {
+      if (call.url.includes('/api/books/settings')) return settings();
+      if (call.url.includes('format=json')) return emptyReport();
+      if (call.url.includes('format=csv')) {
+        return json({ savedTo: '/fake/path/file.csv', fileName: 'file.csv' });
+      }
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ReportsScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Download CSV' }));
+
+    expect((await screen.findByRole('status')).textContent).toContain('Saved to /fake/path/file.csv');
+    expect(createObjectURL).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Open folder' })).toBeTruthy();
+  });
+
+  it('shows the error when the export route fails (BG-149)', async () => {
+    install((call) => {
+      if (call.url.includes('/api/books/settings')) return settings();
+      if (call.url.includes('format=json')) return emptyReport();
+      if (call.url.includes('format=csv')) {
+        return json({ error: 'The export could not be written. Nothing was saved.' }, 500);
+      }
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ReportsScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Download CSV' }));
+
+    expect((await screen.findByRole('alert')).textContent).toContain('The export could not be written');
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('shows the packet error when the export fails (BG-139)', async () => {

@@ -16,8 +16,11 @@ public static class LedgerEndpoints
         app.MapPost("/api/ledger/entries", async (CreateEntryRequest request, CreateDraftEntry useCase, IPiiMasker masker, CancellationToken ct)
             => await ApiErrors.RunAsync(masker, async () =>
             {
+                // BG-157: the date is parsed here, not by JSON binding, so both yyyy-MM-dd
+                // and M/d/yyyy are accepted and a bad date names the field.
+                var date = AppDateParser.Parse(request.Date, "date");
                 var lines = request.Lines.Select(l => new DraftPostingLine(l.AccountId, l.Amount, l.Memo)).ToList();
-                var id = await useCase.HandleAsync(new CreateDraftEntryCommand(request.Date, request.Memo ?? string.Empty, request.PeriodId, lines, LocalUserId, request.Reference), ct);
+                var id = await useCase.HandleAsync(new CreateDraftEntryCommand(date, request.Memo ?? string.Empty, request.PeriodId, lines, LocalUserId, request.Reference), ct);
                 return new { id };
             }))
         .WithName("CreateLedgerEntry")
@@ -35,7 +38,8 @@ public static class LedgerEndpoints
         app.MapPost("/api/ledger/entries/{id:guid}/reverse", async (Guid id, ReverseEntryRequest request, ReverseEntry useCase, IPiiMasker masker, CancellationToken ct)
             => await ApiErrors.RunAsync(masker, async () =>
             {
-                var reversalId = await useCase.HandleAsync(new ReverseEntryCommand(id, request.ReversalDate, request.Memo ?? string.Empty, LocalUserId), ct);
+                var reversalDate = AppDateParser.Parse(request.ReversalDate, "reversal date");
+                var reversalId = await useCase.HandleAsync(new ReverseEntryCommand(id, reversalDate, request.Memo ?? string.Empty, LocalUserId), ct);
                 return new { id = reversalId };
             }))
         .WithName("ReverseLedgerEntry")

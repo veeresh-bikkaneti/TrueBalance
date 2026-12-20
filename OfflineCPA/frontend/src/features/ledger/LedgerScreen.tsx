@@ -423,6 +423,7 @@ export function LedgerScreen() {
           onLines={setLines}
           onPost={() => void postJournal()}
           dateOk={parseBookDate(entryDate, bookYear) !== null}
+          postsToYear={postsToYear(entryDate, bookYear)}
         />
       )}
       {phase === 'ready' && tab === 'opening' && (
@@ -810,6 +811,7 @@ function JournalTab({
   math,
   busy,
   dateOk,
+  postsToYear,
   onTemplate,
   onDate,
   onReference,
@@ -827,6 +829,8 @@ function JournalTab({
   math: ReturnType<typeof journalMath>;
   busy: boolean;
   dateOk: boolean;
+  /** The year the entry posts to when it is not the book year (BG-183). */
+  postsToYear: number | null;
   onTemplate: (id: TemplateId) => void;
   onDate: (value: string) => void;
   onReference: (value: string) => void;
@@ -867,6 +871,9 @@ function JournalTab({
           <input type="text" value={entryDate} onChange={(event) => onDate(event.target.value)} placeholder="Jan 3" />
           {entryDate.trim() !== '' && !dateOk && (
             <span className="ledger-note">Use a date like Jan 31 2026 or 2026-01-31</span>
+          )}
+          {postsToYear !== null && (
+            <span className="ledger-flag warn">This posts to {postsToYear}</span>
           )}
         </label>
         <label className="ledger-field">
@@ -958,6 +965,18 @@ function JournalTab({
       </div>
     </section>
   );
+}
+
+/**
+ * BG-183: the year a readable journal date posts to, when it is not the book year.
+ * A prior-year date into an unlocked year is allowed, but the form names the year
+ * before Post so the entry never posts silently into another year.
+ */
+function postsToYear(entryDate: string, bookYear: number | null): number | null {
+  const iso = parseBookDate(entryDate, bookYear);
+  if (!iso || bookYear === null) return null;
+  const year = Number(iso.slice(0, 4));
+  return year === bookYear ? null : year;
 }
 
 function openingEquity(accounts: readonly ChartAccount[], kind: string | null): ChartAccount | null {

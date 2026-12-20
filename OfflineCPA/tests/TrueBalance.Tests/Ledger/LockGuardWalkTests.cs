@@ -72,6 +72,10 @@ public class LockGuardWalkTests
         Assert.Contains(writeUseCases, t => t.Name == "AddTrip");
         Assert.Contains(writeUseCases, t => t.Name == "PostSimpleEntry");
         Assert.Contains(writeUseCases, t => t.Name == "PostStagedRow");
+        // BG-177/BG-178: the paper Add and the opening-balances post are in the walk's scope,
+        // so a future change that drops their store dependency cannot silently leave the walk.
+        Assert.Contains(writeUseCases, t => t.Name == "AddPaper");
+        Assert.Contains(writeUseCases, t => t.Name == "PostOpeningBalances");
 
         var missing = writeUseCases
             .Where(t => !Exemptions.ContainsKey(t.FullName ?? t.Name))

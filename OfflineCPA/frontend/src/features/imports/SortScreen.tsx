@@ -52,6 +52,25 @@ function rowState(status: StagedRow['status']): RowState {
 
 const BATCH_WORDS: Record<BatchState, string> = { queued: 'not read yet', staged: 'ready to sort', failed: 'could not be read' };
 
+/** BG-166: category picks live in sessionStorage, so navigating away and back loses nothing. */
+const CATEGORIES_KEY = 'truebalance.sort.categories';
+
+function loadSavedCategories(): Record<string, string> {
+  try {
+    const raw = sessionStorage.getItem(CATEGORIES_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const saved: Record<string, string> = {};
+    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof value === 'string') saved[key] = value;
+    }
+    return saved;
+  } catch {
+    return {};
+  }
+}
+
 /** The direction the server sends for a preview row, in words a person reads. */
 const DIRECTIONS: Record<string, string> = { MoneyIn: 'money in', MoneyOut: 'money out' };
 
@@ -87,7 +106,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [rows, setRows] = useState<RowEnvelope[] | null>(null);
   const [rowsError, setRowsError] = useState<string | null>(null);
-  const [categories, setCategories] = useState<Record<string, string>>({});
+  const [categories, setCategories] = useState<Record<string, string>>(loadSavedCategories);
   const [anyway, setAnyway] = useState<Record<string, boolean>>({});
   const [reviewed, setReviewed] = useState<Record<string, boolean>>({});
   const [vendors, setVendors] = useState<VendorRef[]>([]);
@@ -147,6 +166,15 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     };
   }, []);
 
+  // BG-166: every pick is written through, so a nav-away or a reload keeps it.
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories));
+    } catch {
+      // A full or blocked sessionStorage must not break sorting; the picks stay in memory.
+    }
+  }, [categories]);
+
   // With no balance column, the estimate starts from what the account register held before the first line.
   useEffect(() => {
     const needsEstimate = (rows ?? []).some((item) => item.row.balance == null);
@@ -172,16 +200,22 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     setPreview(null);
   };
 
+  // BG-166: a reload merges suggestions under the picks already made — a server
+  // suggestion never overrides what the person picked, and a pick is never dropped.
   const loadRows = async (batchId: string) => {
     try {
       const next = await listRows(batchId);
       setRows(next);
       setRowsError(null);
-      const initial: Record<string, string> = {};
-      for (const item of next) {
-        if (item.suggestedCategoryAccountId) initial[item.row.id] = item.suggestedCategoryAccountId;
-      }
-      setCategories(initial);
+      setCategories((current) => {
+        const merged = { ...current };
+        for (const item of next) {
+          if (item.suggestedCategoryAccountId && !merged[item.row.id]) {
+            merged[item.row.id] = item.suggestedCategoryAccountId;
+          }
+        }
+        return merged;
+      });
     } catch (error) {
       setRowsError(errorText(error));
     }
@@ -270,9 +304,11 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     }
   };
 
-  const post = async (row: StagedRow): Promise<boolean> => {
+  // BG-167: a row matched as one side of a transfer posts against the other side's
+  // account, so the entry moves the money between your own accounts once.
+  const post = async (row: StagedRow, categoryOverride?: string): Promise<boolean> => {
     const lines = splits[row.id];
-    const category = lines ? lines[0]?.categoryAccountId : categories[row.id];
+    const category = categoryOverride ?? (lines ? lines[0]?.categoryAccountId : categories[row.id]);
     if (!category) return false;
     const duplicate = rowState(row.status) === 'duplicate';
     const needsReview = row.isExperimental || row.balanceCheckFailed;
@@ -363,6 +399,9 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     return !postedLocal[item.row.id] && (state === 'pending' || state === 'duplicate');
   });
   // Post all takes only the plain lines. Anything that asks a question waits for a person.
+  // BG-165: the server answers canPost from the split gate, which is false for every plain
+  // row (there are no split lines to add up), so that answer only blocks a row that
+  // actually carries server split lines.
   const ready = waiting.filter(
     (item) =>
       rowState(item.row.status) === 'pending' &&
@@ -370,7 +409,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
       !splits[item.row.id] &&
       !item.pairRowId &&
       !item.bookedEntryId &&
-      item.canPost !== false &&
+      ((item.splitLines?.length ?? 0) === 0 || item.canPost !== false) &&
       (!(item.row.isExperimental || item.row.balanceCheckFailed) || Boolean(reviewed[item.row.id])),
   );
 
@@ -602,7 +641,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
               return (
                 <tr key={row.id}>
                   <td>{String(row.date).slice(0, 10)}</td>
-                  <td>
+                  <td className="imports-desc">
                     {row.description}
                     {duplicate && <div className="imports-dup">Looks like a line from an earlier import</div>}
                     {item.label ? <div className="imports-dup">{item.label}</div> : null}
@@ -685,6 +724,19 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
                           {other ? `Matched with row ${other.rowNumber}, ${other.description}` : 'Matched with a row in another batch'}
                         </div>
                         <button type="button" onClick={() => void unmatch(row.id, item.pairRowId as string)}>{`Unmatch row ${row.rowNumber}`}</button>
+                        {/* BG-167: a matched transfer row still posts — against the other side's account. */}
+                        <button
+                          type="button"
+                          aria-label={`Post row ${row.rowNumber}`}
+                          disabled={
+                            (!item.pairAccountId && !category) ||
+                            (duplicate && !anyway[row.id]) ||
+                            (needsReview && !reviewed[row.id])
+                          }
+                          onClick={() => void post(row, item.pairAccountId ?? undefined)}
+                        >
+                          Post
+                        </button>
                         {rowError[row.id] && <Problem message={rowError[row.id]} routes={routes} />}
                       </>
                     ) : (

@@ -55,6 +55,22 @@ internal sealed class TestHost : IAsyncDisposable
     public async Task<JsonElement> PostAsync(string route, object? body = null)
         => await Read(await _client.PostAsJsonAsync(route, body ?? new { }), route);
 
+    /// <summary>Raw POST for routes expected to refuse: answers the response without asserting success.</summary>
+    public async Task<HttpResponseMessage> PostResponseAsync(string route, object? body = null)
+        => await _client.PostAsJsonAsync(route, body ?? new { });
+
+    /// <summary>Raw DELETE for routes expected to refuse or to delete: no success assert.</summary>
+    public async Task<HttpResponseMessage> DeleteResponseAsync(string route)
+        => await _client.DeleteAsync(route);
+
+    /// <summary>The response body as text, for error-message assertions on refusals.</summary>
+    public static async Task<string> BodyAsync(HttpResponseMessage response)
+        => await response.Content.ReadAsStringAsync();
+
+    /// <summary>Raw POST that returns the response without asserting success — for refusal tests.</summary>
+    public async Task<HttpResponseMessage> PostRawAsync(string route, object? body = null)
+        => await _client.PostAsJsonAsync(route, body ?? new { });
+
     public async Task<Guid> FirstAccountAsync(string type)
         => (await GetAsync("/api/ledger/accounts")).EnumerateArray()
             .First(a => a.GetProperty("type").GetString() == type).GetProperty("accountId").GetGuid();

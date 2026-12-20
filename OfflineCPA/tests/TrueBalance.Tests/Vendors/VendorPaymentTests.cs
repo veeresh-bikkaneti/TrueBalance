@@ -428,9 +428,9 @@ public sealed class VendorPaymentTests
         var linkRows = rig.Ledger.AuditRecords.Where(r => r.Action == LedgerAction.VendorPaymentLinked).ToList();
         Assert.Equal(2, linkRows.Count);
         Assert.All(linkRows, r => Assert.Equal("VendorPaymentLinked", r.EventType));
-        Assert.Contains(linkRows, r => r.JournalEntryId == first.Id && r.Details == $"vendor {rig.Vendor.Id} entry {first.Id}");
-        Assert.Contains(linkRows, r => r.JournalEntryId == second.Id && r.Details == $"vendor {rig.Vendor.Id} entry {second.Id}");
-        // Ids only: never a name or a memo.
+        Assert.Contains(linkRows, r => r.JournalEntryId == first.Id && r.Details == "vendor payment linked");
+        Assert.Contains(linkRows, r => r.JournalEntryId == second.Id && r.Details == "vendor payment linked");
+        // Human words only: never an id, a name or a memo.
         Assert.All(linkRows, r =>
         {
             Assert.DoesNotContain("Fake Vendor 7", r.Details, StringComparison.Ordinal);
@@ -441,7 +441,7 @@ public sealed class VendorPaymentTests
         var unlinkRows = rig.Ledger.AuditRecords.Where(r => r.Action == LedgerAction.VendorPaymentUnlinked).ToList();
         var unlinkRow = Assert.Single(unlinkRows);
         Assert.Equal("VendorPaymentUnlinked", unlinkRow.EventType);
-        Assert.Equal($"vendor {rig.Vendor.Id} entry {first.Id}", unlinkRow.Details);
+        Assert.Equal("vendor payment unlinked", unlinkRow.Details);
         Assert.DoesNotContain("Fake Vendor 7", unlinkRow.Details, StringComparison.Ordinal);
         Assert.DoesNotContain("invoice", unlinkRow.Details, StringComparison.Ordinal);
         Assert.Single(rig.Payments.Payments);
@@ -528,7 +528,7 @@ public sealed class VendorPaymentTests
         Assert.Equal(2, rig.Ledger.SaveCount - savesBefore);
         var auditRow = Assert.Single(rig.Ledger.AuditRecords, r =>
             r.Action == LedgerAction.VendorPaymentLinked && r.JournalEntryId == entryId);
-        Assert.Equal($"vendor {rig.Vendor.Id} entry {entryId}", auditRow.Details);
+        Assert.Equal("vendor payment linked", auditRow.Details);
         Assert.DoesNotContain("Fake Vendor 7", auditRow.Details, StringComparison.Ordinal);
         Assert.DoesNotContain("invoice", auditRow.Details, StringComparison.Ordinal);
 
@@ -780,12 +780,12 @@ public sealed class VendorPaymentTests
         Assert.False(afterRow.HasNotKnown);
         Assert.Equal("Card only", afterRow.Status);
 
-        // One audit row: ids and the old and new PaidBy names only — never a name or memo.
+        // One audit row: human words and the old and new PaidBy names only — never an id, name or memo.
         var audit = Assert.Single(rig.Ledger.AuditRecords, r => r.Action == LedgerAction.VendorPaymentChanged);
         Assert.Equal("VendorPaymentChanged", audit.EventType);
         Assert.Equal((int)LedgerAction.VendorPaymentChanged, (int)audit.Action);
         Assert.Equal(8, (int)LedgerAction.VendorPaymentChanged);
-        Assert.Equal($"vendor {rig.Vendor.Id} entry {entry.Id} paidBy NotKnown -> Card", audit.Details);
+        Assert.Equal("vendor payment paidBy NotKnown -> Card", audit.Details);
         Assert.DoesNotContain("Fake Vendor 7", audit.Details, StringComparison.Ordinal);
         Assert.DoesNotContain("invoice", audit.Details, StringComparison.Ordinal);
 

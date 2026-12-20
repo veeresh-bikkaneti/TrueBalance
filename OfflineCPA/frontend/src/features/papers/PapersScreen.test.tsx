@@ -366,4 +366,99 @@ describe('PapersScreen', () => {
     expect(words).not.toContain('DebitCredit');
     expect(words).toContain('One signed amount, signs swapped');
   });
+
+  // BG-173 + BG-179 (decision 8): one inbox rule drives the chips and the counter.
+  it('counts every unimported paper by the one inbox rule, not by status alone', async () => {
+    const papers = [
+      { ...paperRow, id: 'p1', fileName: 'a.csv', status: 'Needs you', ready: 'needsYou' },
+      { ...paperRow, id: 'p2', fileName: 'b.csv', status: "Can't read", ready: 'failed' },
+      { ...paperRow, id: 'p3', fileName: 'c.csv', status: 'Ready', ready: 'done' },
+    ];
+    install((call) => (call.url === '/api/papers' ? json(papers) : json({ error: 'unexpected' }, 500)));
+    render(<PapersScreen />);
+
+    // The unreadable paper is unimported too: it needs a person just like the rest.
+    expect(await screen.findByText(/Need you: 2/)).toBeTruthy();
+    expect(screen.getByText(/Ready: 1/)).toBeTruthy();
+
+    // The Needs you chip lists both unimported papers and not the imported one.
+    fireEvent.click(screen.getByRole('button', { name: 'Needs you (2)' }));
+    expect(screen.getByText('b.csv')).toBeTruthy();
+    expect(screen.queryByText('c.csv')).toBeNull();
+  });
+
+  // BG-170 (decision 10): the bank picker uses the kind-based list, labels are names.
+  it('lists only bank and card accounts in the bank picker, labeled with their names', async () => {
+    install((call) => {
+      if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/review') return json(review);
+      if (call.url === '/api/ledger/accounts') {
+        return json([
+          { accountId: 'a1', code: '1000', name: 'Checking', type: 'asset', isActive: true, accountKind: 'bank' },
+          { accountId: 'a2', code: '2000', name: 'Store card', type: 'liability', isActive: true, accountKind: 'creditcard' },
+          { accountId: 'a3', code: '1500', name: 'Equipment', type: 'asset', isActive: true, accountKind: 'fixedasset' },
+          { accountId: 'a4', code: '5000', name: 'Rent', type: 'expense', isActive: true, accountKind: null },
+          { accountId: 'a5', code: '1100', name: 'Old savings', type: 'asset', isActive: false, accountKind: 'bank' },
+        ]);
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+
+    const select = (await screen.findByLabelText('Bank account')) as HTMLSelectElement;
+    const labels = Array.from(select.querySelectorAll('option')).map((option) => option.textContent ?? '');
+    expect(labels).toContain('1000 Checking');
+    expect(labels).toContain('2000 Store card');
+    expect(labels).not.toContain('1500 Equipment');
+    expect(labels).not.toContain('5000 Rent');
+    expect(labels).not.toContain('1100 Old savings');
+    // No raw id ever reaches the label.
+    expect(labels.some((label) => /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}/i.test(label))).toBe(false);
+  });
+
+  // BG-186 (decision 11): a paper that would fail at Add never looks Ready — the
+  // bank-account check Add runs is shown at review, and Add stays off until it passes.
+  it('shows the bank-account check at review and keeps Add off until an account is picked', async () => {
+    install((call) => {
+      if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/review') return json(review);
+      if (call.url === '/api/ledger/accounts') {
+        return json([{ accountId: 'a1', code: '1000', name: 'Checking', type: 'asset', isActive: true, accountKind: 'bank' }]);
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+
+    const add = (await screen.findByRole('button', { name: 'Add 3 entries to the ledger' })) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    expect(screen.getByText('Pick the bank account these lines belong to.')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Bank account'), { target: { value: 'a1' } });
+    expect((screen.getByRole('button', { name: 'Add 3 entries to the ledger' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  // BG-190: a paper that was already added and is opened again must not offer Add again.
+  it('does not offer Add again on a paper that was already added', async () => {
+    install((call) => {
+      if (call.url === '/api/papers') {
+        return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'done', status: 'Ready' }]);
+      }
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/review') return json(review);
+      if (call.url === '/api/ledger/accounts') {
+        return json([{ accountId: 'a1', code: '1000', name: 'Checking', type: 'asset', isActive: true, accountKind: 'bank' }]);
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+
+    expect(await screen.findByText(/already added/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Add \d+ entries/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Add \d+ trips/ })).toBeNull();
+  });
 });

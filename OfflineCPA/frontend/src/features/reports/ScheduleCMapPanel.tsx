@@ -1,8 +1,9 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { ApiError, api, apiFile } from '../../shared/api';
-import { saveBlob } from '../../shared/downloads';
+import { ApiError, api } from '../../shared/api';
+import { humanizeMaskTokens } from '../../shared/maskTokens';
+import { ExportResult, openContainingFolder } from '../../shared/exportResult';
 
 import './reports.css';
 
@@ -31,6 +32,10 @@ interface ScheduleCMapPanelProps {
 const READY_TEXT = 'Ready for your CPA';
 const NOT_READY_TEXT = 'Not ready for your CPA';
 const NOT_LOCKED_SENTENCE = 'Numbers can still change until you lock the year';
+/** BG-194 (decision 12): the fixed-asset purchases row, as the backend labels it, and the approved sentence when none were found. */
+const FIXED_ASSET_PURCHASES_LABEL = 'Equipment and other asset purchases - goes to depreciation, preparer to handle';
+const NO_FIXED_ASSET_PURCHASES_WORDING =
+  'No fixed-asset purchases found (items expensed directly, like small equipment, stay on their expense line)';
 const COMPUTED_LINES = new Set(['SCHC-3', 'SCHC-5', 'SCHC-7', 'SCHC-28', 'SCHC-29']);
 const LEDGER_PATH = '/ledger';
 const DRILL_REGION_ID = 'scm-drill-region';
@@ -119,7 +124,11 @@ function parseModel(rows: string[][]): MapModel {
     recordsFooter: null,
     worksheet: [],
   };
-  rows.forEach((cells, index) => {
+  rows.forEach((rawCells, index) => {
+    // BG-180: composed text reads raw PII mask tokens ([ADDR fp:...]) as artifacts, so
+    // every cell is humanized once here, in the one place the rows are parsed. Raw
+    // record views (the drill-down table) do not come through here and keep their tokens.
+    const cells = rawCells.map((cell) => humanizeMaskTokens(cell ?? ''));
     const section = cells[6] ?? '';
     // Label text sits in cell 3 per the row contract; cell 1 is the fallback so a row
     // shaped the old way (text in the name cell) still renders instead of disappearing.
@@ -146,11 +155,15 @@ function parseModel(rows: string[][]): MapModel {
         // The transfers note row carries only its text.
         model.transfersNote = cells[1] ?? null;
       } else {
+        // BG-194 (decision 12): when no fixed-asset purchases were found, the row says
+        // the approved sentence instead of the raw label plus "none found".
+        const noneFound = (cells[4] ?? '') === 'none found';
+        const fixedAssetPurchases = (cells[3] ?? '') === FIXED_ASSET_PURCHASES_LABEL;
         model.excluded.push({
           code: cells[0] ?? '',
           name: cells[1] ?? '',
-          label: cells[3] ?? '',
-          amount: cells[4] ?? '',
+          label: noneFound && fixedAssetPurchases ? NO_FIXED_ASSET_PURCHASES_WORDING : (cells[3] ?? ''),
+          amount: noneFound && fixedAssetPurchases ? '' : (cells[4] ?? ''),
         });
       }
     } else if (section === 'Tie-out') {
@@ -247,7 +260,7 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
   const [drillLoading, setDrillLoading] = useState(false);
   const [drillError, setDrillError] = useState('');
   const [csvBusy, setCsvBusy] = useState(false);
-  const [csvNote, setCsvNote] = useState('');
+  const [savedCsv, setSavedCsv] = useState<ExportResult | null>(null);
 
   useEffect(() => {
     if (!rangeReady) {
@@ -347,16 +360,11 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
 
   const downloadCsv = async () => {
     setCsvBusy(true);
-    setCsvNote('');
+    setSavedCsv(null);
     try {
-      const blob = await apiFile(`/reports/schedule-c-map?${query}&format=csv`);
-      const res = await saveBlob(blob, 'schedule-c-map.csv');
-      if (res.ok || res.cancelled) {
-        onError('');
-        setCsvNote(res.message);
-      } else {
-        onError(res.message);
-      }
+      const result = await api<ExportResult>(`/reports/schedule-c-map?${query}&format=csv`);
+      onError('');
+      setSavedCsv(result);
     } catch (error) {
       onError(errorText(error));
     } finally {
@@ -368,10 +376,12 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
   // The basis row's label cell carries the preparer sentence now, so match the field by
   // prefix rather than the old exact "Basis" wording; the value cell is what the pill shows.
   const basis = model.facts.find((fact) => fact.field.startsWith('Basis'))?.value ?? '';
+  // BG-180: the response-level warnings bypass parseModel, so they are humanized here.
   const allWarnings = useMemo(() => {
     const seen = new Set<string>();
     const combined: string[] = [];
-    for (const warning of [...model.warningRows, ...(result?.warnings ?? [])]) {
+    for (const raw of [...model.warningRows, ...(result?.warnings ?? [])]) {
+      const warning = humanizeMaskTokens(raw);
       if (!seen.has(warning)) {
         seen.add(warning);
         combined.push(warning);
@@ -911,9 +921,12 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
           Download CSV
         </button>
       </div>
-      {csvNote !== '' && (
+      {savedCsv !== null && (
         <p role="status" className="reports-note">
-          {csvNote}
+          Saved to {savedCsv.savedTo}{' '}
+          <button type="button" className="btn btn-quiet" onClick={() => openContainingFolder(savedCsv.savedTo)}>
+            Open folder
+          </button>
         </p>
       )}
     </div>

@@ -13,5 +13,6 @@
   "PersonalCardChoice": ["payMeBackLater", "moneyIPutIn"],
   "JournalEntryStatus": ["draft", "posted", "reversed"],
   "AccountType": ["asset", "liability", "equity", "revenue", "expense"],
+  "AccountKind": ["bank", "receivable", "inventory", "fixedAsset", "accumulatedDepreciation", "creditCard", "payable", "payrollLiability", "loan", "ownerDraws", "ownerContributions", "notSure"],
   "PaperCheckStatus": ["passed", "warning"]
 }
