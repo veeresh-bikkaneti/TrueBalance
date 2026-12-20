@@ -262,6 +262,42 @@ describe('LedgerScreen', () => {
     expect((screen.getByLabelText('Amount for Card') as HTMLInputElement).value).toBe('25.50');
   });
 
+  // BG-203: a minus amount is a credit balance. The form says so in words and asks the person to
+  // confirm it, instead of flipping the sign quietly and posting the opposite entry.
+  it('asks the person to confirm a negative opening balance is a credit balance', async () => {
+    const card = { accountId: 'a2', code: '2300', name: 'Card', type: 'liability', isActive: true };
+    const equity = { accountId: 'a3', code: '3000', name: 'Opening balance equity', type: 'equity', isActive: true };
+    install((call) => {
+      if (call.url === '/api/ledger/opening-balances' && call.method === 'GET') return json({ lines: [] });
+      if (call.url === '/api/ledger/accounts') return json([checking, card, equity]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url === '/api/ledger/opening-balances' && call.method === 'POST') return json({ lines: [] });
+      return json({ id: 'e1', openingBalance: 0, rows: [] });
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Opening balances' }));
+
+    const post = () => screen.getByRole('button', { name: 'Post opening balances' }) as HTMLButtonElement;
+
+    // An ordinary balance posts straight away.
+    fireEvent.change(await screen.findByLabelText('Amount for Checking'), { target: { value: '500' } });
+    fireEvent.change(screen.getByLabelText('Amount for Card'), { target: { value: '200' } });
+    expect(post().disabled).toBe(false);
+
+    // A minus amount is named as a credit balance and Post waits for the confirmation.
+    fireEvent.change(screen.getByLabelText('Amount for Checking'), { target: { value: '-500' } });
+    expect(await screen.findByText(/A minus amount means that account starts with a credit balance/)).toBeTruthy();
+    expect(post().disabled).toBe(true);
+
+    fireEvent.click(screen.getByLabelText(/Yes, .*credit balance/));
+    expect(post().disabled).toBe(false);
+
+    // Changing an amount asks again rather than carrying the old yes forward.
+    fireEvent.change(screen.getByLabelText('Amount for Card'), { target: { value: '300' } });
+    expect(post().disabled).toBe(true);
+  });
+
   // BG-183: a prior-year date into an unlocked year is allowed, but the form says
   // which year the entry posts to before Post.
   it('says "This posts to 2025" before Post when the journal date is in a prior year', async () => {

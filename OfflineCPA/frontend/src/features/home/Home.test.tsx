@@ -132,7 +132,7 @@ describe('Home, what needs you', () => {
   it('counts what is waiting and keeps the first-run list until it is done', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => (url in answers ? json(answers[url]) : json({ error: 'no' }, 500))));
     render(<Home routes={all} />);
-    expect(await screen.findByText('statement lines waiting to be posted')).toBeTruthy();
+    expect(await screen.findByText('statement line waiting to be posted')).toBeTruthy();
     expect(screen.getByText('Start here: 4 steps')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Opening balances' })).toBeTruthy();
     expect(screen.queryByText('papers waiting for you to check')).toBeNull();
@@ -151,8 +151,30 @@ describe('Home, what needs you', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => (url in quiet ? json(quiet[url]) : json({ error: 'no' }, 500))));
     render(<Home routes={all} />);
 
-    expect(await screen.findByText('papers waiting for you to check')).toBeTruthy();
+    expect(await screen.findByText('paper waiting for you to check')).toBeTruthy();
     expect(screen.queryByText(/All caught up/)).toBeNull();
+  });
+
+  // BG-201: one paper is "1 paper waiting for you to check", not "1 papers".
+  it('reads one waiting paper and one waiting line in the singular', async () => {
+    const one: Record<string, unknown> = {
+      '/api/imports': [{ id: 'b1', status: 'staged' }],
+      '/api/imports/b1/rows': [
+        { row: { status: 'pending' }, bookedEntryId: null },
+      ],
+      '/api/expenses': [],
+      '/api/papers': [{ id: 'p1', status: 'Needs you', ready: 'needsYou' }],
+      '/api/ledger/opening-balances': { lines: [{}] },
+    };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url in one ? json(one[url]) : json({ error: 'no' }, 500))));
+    render(<Home routes={all} />);
+
+    const papers = (await screen.findByText('paper waiting for you to check')).closest('li') as HTMLElement;
+    expect(papers.querySelector('.home-count')?.textContent).toBe('1');
+    const lines = screen.getByText('statement line waiting to be posted').closest('li') as HTMLElement;
+    expect(lines.querySelector('.home-count')?.textContent).toBe('1');
+    expect(screen.queryByText('papers waiting for you to check')).toBeNull();
+    expect(screen.queryByText('statement lines waiting to be posted')).toBeNull();
   });
 
   it('says All caught up when every paper is imported per the one inbox rule', async () => {
