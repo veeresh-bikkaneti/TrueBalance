@@ -1,25 +1,26 @@
 ---
 checked:
-  OfflineCPA/src/Domain/Enums/AccountKind.cs: a0d5b83ac47a28b28fc35fca8948d6cd5e7a173f
   OfflineCPA/src/Infrastructure/Seed/household.json: 603fc448b8da598e21a8e99942e64fe4013f49e1
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: 1c99831fec9ea6253eb5317adc331239a2e4c665
+  OfflineCPA/src/Domain/Enums/AccountKind.cs: 790c9fc92ab6bf6c168e0d1b03134df2dd45d58e
+  OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json: 3a2e4a6f79c5c878951ad46296512c219d2a63cf
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c61efb620e2001b465fc51ef21fa4160cd12dd22
   OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs: bb7cab64026e3a5c58326e72d3bd0270f0746c33
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 187d66b9e9f562ddbdafb02393271212419fe96a
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: c415dfe5da0a6f06d4afd1ac843063e72b8964bf
-  OfflineCPA/src/Infrastructure/Services/ServicesModule.cs: 410217432b6871b0d41edb2b43e9a2b63aa5d98f
   OfflineCPA/src/Application/Charts/GetBookSettings.cs: 97a0741208df2fb6ed160a8da94784ace788fb5c
+  OfflineCPA/src/Infrastructure/Services/ServicesModule.cs: 410217432b6871b0d41edb2b43e9a2b63aa5d98f
   OfflineCPA/src/Application/Charts/BookKinds.cs: bcc3b91c94fc1b327712832abe151d0d6fac275d
   OfflineCPA/src/Infrastructure/Data/EfChartAccountCounter.cs: f256cd2e5d686c64ef4f4b81ec06c9512c0ab02f
   OfflineCPA/src/Infrastructure/TaxMaps/JsonTaxMapCatalog.cs: e8cb3f209b6e5ac52814fc0cd30035ec34ec56f4
   OfflineCPA/tests/TrueBalance.Tests/TaxLineTests.cs: 2456449fa97e03033f218a6fc9da93306388957d
   OfflineCPA/tests/TrueBalance.Tests/ChartSeedTests.cs: edefda2cc084fcd6988735a49be57edf90e3bcff
   OfflineCPA/tests/TrueBalance.Tests/Charts/BookSettingsTests.cs: a90f2be4e91f78688bfb4ab1018727595d76ba75
-  OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json: e8f0bf0da7dab75ac174022c6263c48950884e04
-  OfflineCPA/frontend/src/features/ledger/format.ts: eae35466e038577b7c8071991187781ce84f9eb4
   OfflineCPA/src/Domain/Entities/Account.cs: 84f47caca3b2f73d24467ce1023cd3f96e367e13
+  OfflineCPA/frontend/src/features/ledger/format.ts: eae35466e038577b7c8071991187781ce84f9eb4
   OfflineCPA/src/Infrastructure/Seed/s-corporation.json: 6913ae7c5284a7d347d1de2397378c05c7f684a8
+  OfflineCPA/src/Application/Reports/BuildReport.cs: fd6a5ef54e233ed0d55473bdc57dac78d7bbdff8
 ---
 # Charts of accounts
 
@@ -52,3 +53,6 @@ Add an account in the JSON file and extend `ChartSeedTests` if the shape changes
 ## S corporation fixed assets
 
 The s-corporation seed carries `1510 Accumulated Depreciation`, a contra asset, so the depreciation template has both accounts it needs (repo: OfflineCPA/src/Infrastructure/Seed/s-corporation.json#L1-L37). The owner contribution and depreciation templates now exist for the s-corporation chart as well as the sole-proprietor one (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L81-L111). Account 5630 still has no 1120-S line and stays mapped to none.
+
+## Starting balances (TD-087)
+Sole-proprietor `3000 Owner Equity` carries `"kind": "startingBalances"` in the seed, and `AccountKind.StartingBalances` is appended after `NotSure` on purpose because the kind is stored as its ordinal (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L7-L7) (repo: OfflineCPA/src/Domain/Enums/AccountKind.cs#L1-L22). The Schedule C left-out list labels it "Starting balances you entered - not income", apart from the not-sure catch-all (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L490-L500).

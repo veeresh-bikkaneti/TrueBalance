@@ -17,12 +17,13 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 57546c1bf1bc6f85b08de4b221693a6d9130a86f
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 9221a42ae7ce127a61f1fd2325f093beadf92845
   OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 2666aeb57303ded0493f83a9d10d72f16588311e
-  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 64230456f7715ad6c9a93f2d4a45e824cb39acdc
+  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 529f1435fbbbabebd866b4c0aaa7fe5fc464f6c2
   OfflineCPA/src/Application/Imports/TransferGuard.cs: a69849c53d99339b09c9216134dfa4ababf87f83
   OfflineCPA/frontend/src/features/imports/imports.css: eb7df1ae15919667c2ee399876e4c2755eb47a65
-  OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: 12b1ee30bf4cb864c554bc14e2d5f47bdb6e29c9
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 108854b12aa9f97e4b8f0d70ace7486982b4e4b5
+  OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: 77ec1cffa5cdd66bf018a22e8f483d2a86b9300f
+  OfflineCPA/src/Application/Reports/BuildReport.cs: fd6a5ef54e233ed0d55473bdc57dac78d7bbdff8
   OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
+  OfflineCPA/frontend/src/shared/inboxRule.ts: 3f3d35f0536685381f15fcc8c21dbae96cad5732
 ---
 # Statement import
 
@@ -101,3 +102,6 @@ The sort table wraps every text cell, including the description and the vendor n
 ## Round 6: a duplicate row is not waiting once its twin posts (BG-205 / F2)
 
 Report warnings count staged rows that still wait for a person. A duplicate row is the same money as an earlier row, so when that twin is already posted the duplicate is in the books and the warning must say nothing about it (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L96-L104). Before this, every duplicate counted as unposted, so a second statement whose date range overlapped the first kept "1 staged statement row(s) have not been posted to the ledger" on Reports and Schedule C long after both registers tied out. `ReportWarningTextRouteTests.Warning_clears_once_every_staged_row_is_posted_or_already_in_the_books` posts the first statement's rows, imports an overlapping statement, and asserts the warning is gone from both reports (repo: OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs#L48-L84).
+
+## A discarded batch reads as handled (BG-209)
+Discarding a batch puts it back to Queued with `ResetCount` raised, so the batch list used to read it as not read yet. The frontend now reads it through the one inbox rule: `isDiscardedBatch` in `shared/inboxRule.ts`, and Sort and post says "thrown away, nothing waiting" instead (repo: OfflineCPA/frontend/src/shared/inboxRule.ts#L18-L37) (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L38-L62).

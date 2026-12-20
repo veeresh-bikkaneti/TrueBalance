@@ -8,7 +8,7 @@ checked:
   OfflineCPA/frontend/src/shared/route.ts: ba48b9129749341940f4626605722e3f5012d1a8
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
   OfflineCPA/frontend/src/features/setup/route.tsx: 983b396b7c5cd9b6ef83ea77cd17623a23b2cc4b
-  OfflineCPA/frontend/src/shell/Shell.tsx: 35265d46f18010cd8fe40e977c7bfb7d7deec56a
+  OfflineCPA/frontend/src/shell/Shell.tsx: e5d8093d824f9dd53774c25fce5dc49ee5129db0
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 1fa250dd3fb4d3fbcea039e7ccff87c2836021f4
   OfflineCPA/frontend/src/features/vault/route.tsx: f605972044707e2e13156a801043b2bd2a9c6394
   OfflineCPA/frontend/src/features/setup/SetupScreen.tsx: d4886bcba53c31fba42696221d518d3726901e95
@@ -19,7 +19,7 @@ checked:
   OfflineCPA/frontend/src/shared/assets.ts: a94a45eac44167b3219c71a1fad38229085c51ea
   OfflineCPA/src/Backend/Security/SecurityHeadersMiddleware.cs: ecb0ca04ab03af661475d5a3deda00575c6fef45
   OfflineCPA/frontend/package.json: fbf0aac92fc860b168c9c4cc0c99df0f7e904b01
-  OfflineCPA/frontend/src/setup-walkthrough.test.tsx: a8bc456fab2cb4c239b2aff7d8d88918fa0ec3ba
+  OfflineCPA/frontend/src/setup-walkthrough.test.tsx: 9fd438260ae31ff2300ce9b506def975daadf6f1
   OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 79af9c3ddc9681fbf64a084650c059b27443d01a
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d989ea4fd6de3305b2d2338495ee798a98f7d419
@@ -27,7 +27,7 @@ checked:
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 896609f24466f1315b6aa700bdd6618991e96b89
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 108854b12aa9f97e4b8f0d70ace7486982b4e4b5
+  OfflineCPA/src/Application/Reports/BuildReport.cs: fd6a5ef54e233ed0d55473bdc57dac78d7bbdff8
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 6a87622e7a5c7a4e013ea858a5d8f6d422afc1ec
   OfflineCPA/frontend/src/shared/contrast.test.ts: 643b09b336b5d80a65fcce9802abb7478a4b0a16
   OfflineCPA/frontend/src/features/home/Home.test.tsx: ff8f71575e035a93cb519047f8db260cc104bfd0
@@ -98,3 +98,6 @@ The Needs you list reads one item in the singular: "1 paper waiting for you to c
 After a full-year lock Home names the year — "You locked 2026" — and a single month lock still names its month. A year close locks all twelve months in one dispatch, so all twelve audit rows carry one instant; the banner reads that and names the year instead of picking one month out of the twelve (repo: OfflineCPA/src/Application/Backups/BackupStatus.cs#L43-L56). `BackupFlowTests.Locking_every_month_in_one_action_makes_home_name_the_year_it_locked` proves it against the use case (repo: OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs#L281-L304).
 
 The reopen picker opens on the last locked month through one named helper, `lastLocked`, and the select is keyed on the period it opens on, so the control and the phrase it asks for always name the same month (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L176-L184) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L636-L646). `ReportsScreen.test.tsx` renders the twelve-locked-month shape the route returns and asserts the picker opens on December while the hint says `UNLOCK December 2026` (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.test.tsx#L257-L292).
+
+## Setup Continue is a button (BG-210)
+The action bar's Continue control is a real `<button type="button">` that sets the hash, not an anchor, so role-based and keyboard navigation reach the last setup step (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L176-L190).

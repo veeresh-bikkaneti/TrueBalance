@@ -493,6 +493,7 @@ public sealed class BuildReport(
         ExcludedRow("Loan principal", excluded.Where(a => KindOf(a) == AccountKind.Loan && balances[a.Id] > 0m));
         ExcludedRow("Money you took out - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.OwnerDraws));
         ExcludedRow("Money you put in - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.OwnerContributions));
+        ExcludedRow("Starting balances you entered - not income", excluded.Where(a => KindOf(a) == AccountKind.StartingBalances));
         ExcludedRow("Not sure what this is - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.NotSure));
         rows.Add(Row(string.Empty, "Transfers between your own accounts are not income or expense.",
             string.Empty, string.Empty, string.Empty, string.Empty, "Excluded on purpose"));

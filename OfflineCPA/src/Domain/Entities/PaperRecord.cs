@@ -39,6 +39,12 @@ public class PaperRecord
     /// kind) can wipe the flag and let a second batch be built from the same content.
     /// </summary>
     public bool IsDuplicate { get; set; }
+    /// <summary>
+    /// BG-179: the person said this paper is left out on purpose. Stored per paper, so
+    /// InboxRule.IsUnimported counts it as handled on the server too (Home readiness, the year
+    /// close and the reports readiness all read one rule). Existing books migrate as not left out.
+    /// </summary>
+    public bool LeftOutOnPurpose { get; set; }
     /// <summary>A fixed sentence, or one naming a page or row only. Never a value from the file.</summary>
     public string? ErrorMessage { get; set; }
     public string? MaskedModelJson { get; set; }

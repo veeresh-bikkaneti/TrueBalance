@@ -404,6 +404,9 @@ namespace Infrastructure.Migrations
                     b.Property<int>("LayoutStage")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("LeftOutOnPurpose")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("MaskStage")
                         .HasColumnType("integer");
 

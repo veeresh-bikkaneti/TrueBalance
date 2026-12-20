@@ -399,6 +399,9 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.Property<int>("LayoutStage")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("LeftOutOnPurpose")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("MaskStage")
                         .HasColumnType("INTEGER");
 

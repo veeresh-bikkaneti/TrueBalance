@@ -9,6 +9,11 @@ public static class InboxRule
     /// A paper is unimported until Add set its ready stage to Done and its status to Ready.
     /// Mirrors the Close-the-year screen, which counts a paper whose ready stage is not done.
     /// </summary>
+    /// <summary>
+    /// BG-179: a paper the person left out on purpose is handled, even though Add never ran on it.
+    /// The flag is stored on the paper, not held on the screen, so Home, the year close and the
+    /// reports readiness all agree with what the person decided.
+    /// </summary>
     public static bool IsUnimported(PaperRecord paper) =>
-        paper.ReadyStage != PaperStageState.Done || paper.Status != "Ready";
+        !paper.LeftOutOnPurpose && (paper.ReadyStage != PaperStageState.Done || paper.Status != "Ready");
 }

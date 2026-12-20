@@ -18,7 +18,8 @@ public sealed record PaperUpload(Stream Content, long Length, string FileName, s
 public sealed record PaperInboxRow(
     Guid Id, string FileName, PaperFormat Format,
     PaperStageState Read, PaperStageState Mask, PaperStageState Identify, PaperStageState Layout, PaperStageState Ready,
-    string? SuggestedKindId, int SuggestedScore, string? MatchedTemplateName, string Status, string? ErrorMessage);
+    string? SuggestedKindId, int SuggestedScore, string? MatchedTemplateName, string Status, string? ErrorMessage,
+    bool LeftOutOnPurpose = false);
 
 public sealed record PaperFieldDto(string Name, bool Needed, string Meaning, string Type);
 
@@ -191,9 +192,26 @@ public sealed class GetPaperInbox(IPaperStore papers, IPaperTemplateStore templa
             if (p.TemplateId is { } tid)
                 templateName = (await templates.FindAsync(tid, ct))?.Name;
             rows.Add(new PaperInboxRow(p.Id, p.FileName, p.Format, p.ReadStage, p.MaskStage, p.IdentifyStage,
-                p.LayoutStage, p.ReadyStage, p.SuggestedKindId, p.SuggestedScore, templateName, p.Status, p.ErrorMessage));
+                p.LayoutStage, p.ReadyStage, p.SuggestedKindId, p.SuggestedScore, templateName, p.Status, p.ErrorMessage,
+                p.LeftOutOnPurpose));
         }
         return rows;
+    }
+}
+
+/// <summary>
+/// BG-179 backend half: the person says a paper is left out on purpose. The flag is stored on the
+/// paper, so InboxRule.IsUnimported counts it as handled on the server too: Home can reach
+/// "Ready for your CPA", and the year close needs no allow-unimported override for it.
+/// </summary>
+public sealed class SetPaperLeftOut(IPaperStore papers)
+{
+    public async Task<PaperRecord> HandleAsync(Guid id, bool leftOut, CancellationToken ct = default)
+    {
+        var paper = await papers.FindAsync(id, ct) ?? throw new LedgerRuleException("That paper is not in the inbox.");
+        paper.LeftOutOnPurpose = leftOut;
+        await papers.SaveChangesAsync(ct);
+        return paper;
     }
 }
 
@@ -405,6 +423,11 @@ public sealed class AddPaper(
         // the ingest-time bool, not the status word, so no layout step can talk its way past.
         if (paper.IsDuplicate || paper.Status == "Duplicate")
             throw new LedgerRuleException($"This paper was already added on {paper.CreatedUtc:yyyy-MM-dd}. {paper.ErrorMessage}");
+
+        // BG-190: the screen draws an already-added paper read-only, and the API refuses it too,
+        // so a second Add can never stage the same rows twice.
+        if (paper.ReadyStage == PaperStageState.Done)
+            throw new LedgerRuleException("This paper was already added. Nothing was saved twice.");
 
         if (paper.ReadyStage != PaperStageState.NeedsYou && paper.ReadyStage != PaperStageState.Done)
             throw new LedgerRuleException("Finish the checks first.");

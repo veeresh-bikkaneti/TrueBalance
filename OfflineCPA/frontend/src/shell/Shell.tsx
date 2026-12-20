@@ -178,9 +178,17 @@ export function Shell({ routes }: { routes: readonly Route[] }) {
           <div className="action-right">
             <span className="kbd-hints mono">Tab moves · Enter opens · Esc back</span>
             {continueTo && (
-              <a className="btn btn-primary" href={`#${continueTo.path}`}>
+              // BG-210: a real button, so keyboard and role-based navigation reach the
+              // last setup step. As an anchor it was clickable but had no button role.
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  window.location.hash = continueTo.path;
+                }}
+              >
                 Continue: {continueTo.label}
-              </a>
+              </button>
             )}
           </div>
         </div>

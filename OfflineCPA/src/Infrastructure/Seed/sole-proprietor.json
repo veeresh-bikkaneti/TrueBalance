@@ -4,7 +4,7 @@
   "accounts": [
     { "code": "1000", "name": "Operating Checking", "type": "Asset", "kind": "bank", "taxLineId": "SCHC-NONE", "description": "Business operating account" },
     { "code": "2000", "name": "Accounts Payable", "type": "Liability", "kind": "payable", "taxLineId": "SCHC-NONE" },
-    { "code": "3000", "name": "Owner Equity", "type": "Equity", "taxLineId": "SCHC-NONE" },
+    { "code": "3000", "name": "Owner Equity", "type": "Equity", "kind": "startingBalances", "taxLineId": "SCHC-NONE", "description": "Starting balances the owner put in. Not income and not a Schedule C line." },
     { "code": "4000", "name": "Business Income", "type": "Revenue", "taxLineId": "SCHC-1", "description": "Gross receipts from sales or services" },
     { "code": "4100", "name": "Other Income", "type": "Revenue", "taxLineId": "SCHC-6", "description": "Other income not from sales, such as credits or refunds" },
     { "code": "4900", "name": "Sales Returns and Allowances", "type": "Revenue", "taxLineId": "SCHC-2", "description": "Customer refunds and allowances post here" },

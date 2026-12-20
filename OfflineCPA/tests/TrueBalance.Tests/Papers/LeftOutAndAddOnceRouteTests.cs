@@ -1,0 +1,72 @@
+using System.Net;
+using TrueBalance.Tests.Contract;
+
+namespace TrueBalance.Tests.Papers;
+
+/// <summary>
+/// BG-179 backend half and BG-190 backend guard, through the real HTTP host from fresh seeded books.
+/// A paper the person leaves out on purpose is stored on the paper, so the server counts it as
+/// handled: the year close needs no allow-unimported override for it. A paper whose stage is already
+/// Done is refused at Add, so the same rows can never be staged twice.
+/// </summary>
+public sealed class LeftOutAndAddOnceRouteTests : IDisposable
+{
+    private const string StatementCsv = """
+        Date,Description,Amount,Balance
+        01/02/2026,Coffee shop,-4.50,995.50
+        01/05/2026,Client payment,200.00,1195.50
+        01/10/2026,Office supplies,-500.00,695.50
+        """;
+
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "truebalance-left-out", Guid.NewGuid().ToString("N"));
+
+    public LeftOutAndAddOnceRouteTests() => Directory.CreateDirectory(_root);
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
+    }
+
+    [Fact]
+    public async Task Left_out_paper_lets_the_year_close_without_the_allow_unimported_override()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var paper = await host.UploadAsync(StatementCsv, "january.csv");
+
+        // Without the flag the close is still refused and names the paper: the unimported rule holds.
+        var refused = await host.PostResponseAsync("/api/ledger/years/2026/close", new { allowUnimportedPapers = false });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("not imported yet", await TestHost.BodyAsync(refused), StringComparison.OrdinalIgnoreCase);
+
+        // The person says the paper is left out on purpose. The flag is stored on the paper.
+        var leftOut = await host.PostAsync($"/api/papers/{paper}/left-out", new { leftOut = true });
+        Assert.True(leftOut.GetProperty("leftOutOnPurpose").GetBoolean());
+        var inbox = await host.GetAsync("/api/papers");
+        Assert.True(inbox.EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == paper)
+            .GetProperty("leftOutOnPurpose").GetBoolean());
+
+        // The same close now goes through with no override: a left-out paper is handled on the server.
+        var closed = await host.PostResponseAsync("/api/ledger/years/2026/close", new { allowUnimportedPapers = false });
+        Assert.Equal(HttpStatusCode.OK, closed.StatusCode);
+    }
+
+    [Fact]
+    public async Task Add_on_an_already_added_paper_is_refused_with_a_plain_sentence()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var accounts = await host.GetAsync("/api/ledger/accounts");
+        var bank = accounts.EnumerateArray().First(a => a.GetProperty("code").GetString() == "1000")
+            .GetProperty("accountId").GetGuid();
+
+        var paper = await host.UploadAsync(StatementCsv, "january.csv");
+        await host.AddStatementAsync(paper, bank);
+
+        // A second Add through the API, not the screen: refused, and no second batch is staged.
+        var again = await host.PostResponseAsync($"/api/papers/{paper}/add", new { bankAccountId = bank });
+
+        Assert.Equal(HttpStatusCode.BadRequest, again.StatusCode);
+        Assert.Contains("already added", await TestHost.BodyAsync(again), StringComparison.OrdinalIgnoreCase);
+        var imports = await host.GetAsync("/api/imports");
+        Assert.Single(imports.EnumerateArray());
+    }
+}

@@ -95,6 +95,8 @@ export function PapersScreen() {
   /** F1/BG-202: the owner was told how many rows post to another year and has not answered yet. */
   const [confirmYear, setConfirmYear] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  /** BG-208: the paper opened last, so a re-open of the same paper keeps its bank-account pick. */
+  const lastOpened = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -158,8 +160,10 @@ export function PapersScreen() {
     setDone('');
     setError('');
     // BG-199: the bank account picked on the previous paper belongs to that paper. Opening
-    // another one starts with nothing picked, so Add stays off until the user picks again.
-    setAccountId('');
+    // a different one starts with nothing picked, so Add stays off until the user picks again.
+    // BG-208: re-opening the same paper keeps its pick, so nobody has to pick it twice.
+    if (lastOpened.current !== row.id) setAccountId('');
+    lastOpened.current = row.id;
     // BG-168: clear the previous paper's review so the layout banner never shows a
     // stale template name from a paper opened earlier.
     setReview(null);
