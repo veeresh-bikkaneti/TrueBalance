@@ -29,4 +29,21 @@ public static class RunningBalance
         // If the opposite signs fit too (two equal fees, say), the balance proves nothing.
         return Holds(1, -1) || Holds(-1, -1) ? BalanceCheck.NotAvailable : BalanceCheck.Passed;
     }
+
+    /// <summary>
+    /// BG-159: when the account kind is not yet known (preview before the bank pick),
+    /// try both directions. A card balance runs opposite to a bank balance (Owed vs
+    /// Available); a consistent card CSV must not warn just because the Available
+    /// direction fails. Pass when either direction holds cleanly; fail only when
+    /// neither does.
+    /// </summary>
+    public static BalanceCheck CheckEitherDirection(IReadOnlyList<(decimal Amount, decimal? Balance)> rows)
+    {
+        if (rows.Count < 2 || rows.Any(r => r.Balance is null)) return BalanceCheck.NotAvailable;
+        var available = Check(rows, BalanceMeaning.Available);
+        var owed = Check(rows, BalanceMeaning.Owed);
+        if (available == BalanceCheck.Passed || owed == BalanceCheck.Passed) return BalanceCheck.Passed;
+        if (available == BalanceCheck.Failed && owed == BalanceCheck.Failed) return BalanceCheck.Failed;
+        return BalanceCheck.NotAvailable;
+    }
 }

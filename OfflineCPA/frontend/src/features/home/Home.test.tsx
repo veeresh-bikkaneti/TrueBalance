@@ -122,7 +122,7 @@ describe('Home, what needs you', () => {
     '/api/imports': [{ id: 'b1', extension: '.csv', status: 'staged' }],
     '/api/imports/b1/rows': [{ row: { id: 'r1', status: 'pending' } }, { row: { id: 'r2', status: 'posted' } }],
     '/api/expenses': [{ id: 'e1', status: 'needsPaidWith', categoryAccountId: null }],
-    '/api/papers': [{ id: 'p1', status: 'Ready' }],
+    '/api/papers': [{ id: 'p1', status: 'Ready', ready: 'done' }],
     '/api/ledger/opening-balances': { lines: [] },
   };
   const all = ['/ledger', '/expenses', '/mileage', '/vendors', '/reports', '/settings', '/privacy'].map(
@@ -135,6 +135,37 @@ describe('Home, what needs you', () => {
     expect(await screen.findByText('statement lines waiting to be posted')).toBeTruthy();
     expect(screen.getByText('Start here: 4 steps')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Opening balances' })).toBeTruthy();
+    expect(screen.queryByText('papers waiting for you to check')).toBeNull();
+  });
+
+  // BG-173: one inbox rule (the backend InboxRule.IsUnimported) drives the Home
+  // count, so a paper that is not 'Needs you' but still unimported keeps Home from
+  // saying "All caught up".
+  it('does not say All caught up while an unimported paper sits in the inbox', async () => {
+    const quiet: Record<string, unknown> = {
+      '/api/imports': [],
+      '/api/expenses': [],
+      '/api/papers': [{ id: 'p1', status: "Can't read", ready: 'failed' }],
+      '/api/ledger/opening-balances': { lines: [{}] },
+    };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url in quiet ? json(quiet[url]) : json({ error: 'no' }, 500))));
+    render(<Home routes={all} />);
+
+    expect(await screen.findByText('papers waiting for you to check')).toBeTruthy();
+    expect(screen.queryByText(/All caught up/)).toBeNull();
+  });
+
+  it('says All caught up when every paper is imported per the one inbox rule', async () => {
+    const quiet: Record<string, unknown> = {
+      '/api/imports': [],
+      '/api/expenses': [],
+      '/api/papers': [{ id: 'p1', status: 'Ready', ready: 'done' }],
+      '/api/ledger/opening-balances': { lines: [{}] },
+    };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url in quiet ? json(quiet[url]) : json({ error: 'no' }, 500))));
+    render(<Home routes={all} />);
+
+    expect(await screen.findByText(/All caught up/)).toBeTruthy();
     expect(screen.queryByText('papers waiting for you to check')).toBeNull();
   });
 

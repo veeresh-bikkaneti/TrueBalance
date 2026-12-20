@@ -39,25 +39,26 @@ public sealed class VendorPaymentConflictException(string message) : Exception(m
 public sealed class VendorPaymentNotFoundException() : Exception("That payment is not linked to a vendor.");
 
 /// <summary>
-/// Writes the one audit row a link or unlink produces. The row holds ids only —
-/// never a vendor name, payee text or memo.
+/// Writes the one audit row a link or unlink produces. The row carries the entry id in its
+/// structured column and human words in the details — never a raw id, a vendor name,
+/// payee text or a memo (BG-161).
 /// </summary>
 public static class VendorPaymentAudit
 {
     public static async Task AppendAsync(ILedgerStore ledger, LedgerAction action, string localUserId,
-        DateTime occurredAtUtc, Guid vendorId, Guid entryId, CancellationToken ct = default)
+        DateTime occurredAtUtc, Guid entryId, string details, CancellationToken ct = default)
     {
         var record = LedgerAuditRecord.For(action, action.ToEventName(), localUserId, occurredAtUtc,
-            entryId, null, $"vendor {vendorId} entry {entryId}");
+            entryId, null, details);
         await ledger.AppendAuditAsync(record, ct);
     }
 
-    /// <summary>One row for a corrected "how paid": ids and the old and new PaidBy names only.</summary>
+    /// <summary>One row for a corrected "how paid": the entry id column and the old and new PaidBy names only.</summary>
     public static async Task AppendChangedAsync(ILedgerStore ledger, string localUserId,
-        DateTime occurredAtUtc, Guid vendorId, Guid entryId, PaidBy oldPaidBy, PaidBy newPaidBy, CancellationToken ct = default)
+        DateTime occurredAtUtc, Guid entryId, PaidBy oldPaidBy, PaidBy newPaidBy, CancellationToken ct = default)
     {
         var record = LedgerAuditRecord.For(LedgerAction.VendorPaymentChanged, LedgerAction.VendorPaymentChanged.ToEventName(),
-            localUserId, occurredAtUtc, entryId, null, $"vendor {vendorId} entry {entryId} paidBy {oldPaidBy} -> {newPaidBy}");
+            localUserId, occurredAtUtc, entryId, null, $"vendor payment paidBy {oldPaidBy} -> {newPaidBy}");
         await ledger.AppendAuditAsync(record, ct);
     }
 }
@@ -101,7 +102,7 @@ public static class PaymentOutRule
 /// <summary>
 /// Links posted ledger entries to a vendor. Every link is validated (vendor exists, entry exists
 /// and is Posted, entry not linked to any vendor yet), added, and written to the audit log with
-/// ids only — all committed by one SaveChangesAsync.
+/// human words only — all committed by one SaveChangesAsync.
 /// </summary>
 public sealed class LinkPayments(IVendorStore vendors, ILedgerStore ledger, IVendorPaymentStore payments, IClock clock)
 {
@@ -129,7 +130,8 @@ public sealed class LinkPayments(IVendorStore vendors, ILedgerStore ledger, IVen
 
             var payment = VendorPayment.Create(vendor.Id, entry.Id, input.PaidBy, now);
             await payments.AddAsync(payment, ct);
-            await VendorPaymentAudit.AppendAsync(ledger, LedgerAction.VendorPaymentLinked, command.LocalUserId, now, vendor.Id, entry.Id, ct);
+            await VendorPaymentAudit.AppendAsync(ledger, LedgerAction.VendorPaymentLinked, command.LocalUserId, now, entry.Id,
+                "vendor payment linked", ct);
             rows.Add(new VendorPaymentRow(payment.Id, payment.LedgerEntryId, payment.PaidBy));
         }
 
@@ -138,7 +140,7 @@ public sealed class LinkPayments(IVendorStore vendors, ILedgerStore ledger, IVen
     }
 }
 
-/// <summary>Removes one link. The link must exist and belong to the vendor; one audit row is written, ids only.</summary>
+/// <summary>Removes one link. The link must exist and belong to the vendor; one audit row is written, human words only.</summary>
 public sealed class UnlinkPayment(IVendorStore vendors, ILedgerStore ledger, IVendorPaymentStore payments, IClock clock)
 {
     public async Task HandleAsync(Guid vendorId, Guid entryId, string localUserId, CancellationToken ct = default)
@@ -150,7 +152,8 @@ public sealed class UnlinkPayment(IVendorStore vendors, ILedgerStore ledger, IVe
         await PaymentLockRule.EnsureOpenAsync(ledger, entryId, ct);
 
         await payments.RemoveAsync(payment, ct);
-        await VendorPaymentAudit.AppendAsync(ledger, LedgerAction.VendorPaymentUnlinked, localUserId, clock.UtcNow, vendor.Id, entryId, ct);
+        await VendorPaymentAudit.AppendAsync(ledger, LedgerAction.VendorPaymentUnlinked, localUserId, clock.UtcNow, entryId,
+            "vendor payment unlinked", ct);
         await ledger.SaveChangesAsync(ct);
     }
 }
@@ -159,7 +162,7 @@ public sealed record ChangePaymentPaidByCommand(Guid VendorId, Guid EntryId, Pai
 
 /// <summary>
 /// Corrects how one linked payment was made. The link must exist and belong to the vendor;
-/// one audit row (VendorPaymentChanged) holds the ids and the old and new PaidBy names only.
+/// one audit row (VendorPaymentChanged) holds the old and new PaidBy names only.
 /// </summary>
 public sealed class ChangePaymentPaidBy(IVendorStore vendors, ILedgerStore ledger, IVendorPaymentStore payments, IClock clock)
 {
@@ -176,7 +179,7 @@ public sealed class ChangePaymentPaidBy(IVendorStore vendors, ILedgerStore ledge
         var oldPaidBy = payment.PaidBy;
         payment.ChangePaidBy(command.PaidBy);
         await VendorPaymentAudit.AppendChangedAsync(ledger, command.LocalUserId, clock.UtcNow,
-            vendor.Id, payment.LedgerEntryId, oldPaidBy, command.PaidBy, ct);
+            payment.LedgerEntryId, oldPaidBy, command.PaidBy, ct);
         await ledger.SaveChangesAsync(ct);
         return new VendorPaymentRow(payment.Id, payment.LedgerEntryId, payment.PaidBy);
     }

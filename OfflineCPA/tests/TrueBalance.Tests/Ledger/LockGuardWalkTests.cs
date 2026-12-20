@@ -46,7 +46,6 @@ public class LockGuardWalkTests
         ["Application.Imports.QueueImport"] = "queues a batch; stages no posted money",
         ["Application.Imports.ImportStatement"] = "stages rows; posting guards later in PostStagedRow",
         ["Application.Imports.SaveCsvProfile"] = "mapping metadata only",
-        ["Application.Papers.AddPaper"] = "its destinations call the guarding use cases (PostStagedRow, AddTrip, PostExpense)",
         ["Application.Backups.MakeBackup"] = "writes a backup file; reads ledger summaries, dates no entry",
         ["Application.Backups.OpenRestore"] = "restore replaces the whole database; lock state travels with it",
     };
@@ -73,6 +72,10 @@ public class LockGuardWalkTests
         Assert.Contains(writeUseCases, t => t.Name == "AddTrip");
         Assert.Contains(writeUseCases, t => t.Name == "PostSimpleEntry");
         Assert.Contains(writeUseCases, t => t.Name == "PostStagedRow");
+        // BG-177/BG-178: the paper Add and the opening-balances post are in the walk's scope,
+        // so a future change that drops their store dependency cannot silently leave the walk.
+        Assert.Contains(writeUseCases, t => t.Name == "AddPaper");
+        Assert.Contains(writeUseCases, t => t.Name == "PostOpeningBalances");
 
         var missing = writeUseCases
             .Where(t => !Exemptions.ContainsKey(t.FullName ?? t.Name))

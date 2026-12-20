@@ -394,6 +394,9 @@ namespace Infrastructure.Migrations
                     b.Property<int>("IdentifyStage")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsDuplicate")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("KindId")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");

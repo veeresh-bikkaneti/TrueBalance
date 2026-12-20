@@ -21,6 +21,41 @@ afterEach(() => {
 });
 
 describe('SetupScreen', () => {
+  // BG-164: on a fresh launch the first settings read can fail while the books are
+  // still opening; the screen retries once and only then shows an error.
+  it('loads step 1 without an error when the first fresh-launch read fails and the retry answers', async () => {
+    let reads = 0;
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => {
+      reads += 1;
+      if (reads === 1) return new Response(JSON.stringify({ error: 'Request failed (500)' }), { status: 500 });
+      return json({ kinds, current: null } satisfies BookSettings);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<SetupScreen routes={routes} />);
+
+    expect(await screen.findByRole('heading', { name: 'Who are these books for?' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(reads).toBe(2);
+  });
+
+  it('offers Try again when the settings read keeps failing, and recovers on the next attempt', async () => {
+    let reads = 0;
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => {
+      reads += 1;
+      if (reads <= 2) return new Response(JSON.stringify({ error: 'Request failed (500)' }), { status: 500 });
+      return json({ kinds, current: null } satisfies BookSettings);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<SetupScreen routes={routes} />);
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: 'Who are these books for?' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('lists the kinds and the tax years before any books exist', async () => {
     const fetchMock = vi.fn().mockResolvedValue(json({ kinds, current: null } satisfies BookSettings));
     vi.stubGlobal('fetch', fetchMock);

@@ -33,6 +33,12 @@ public class PaperRecord
     public Guid? TemplateId { get; set; }
     /// <summary>All, Needs you, Ready, Can't read, Duplicate.</summary>
     public string Status { get; set; } = "Needs you";
+    /// <summary>
+    /// BG-182: set once at ingest when this paper's content hashes the same as an earlier
+    /// inbox paper. Kept apart from Status so no later step (saving a layout, confirming a
+    /// kind) can wipe the flag and let a second batch be built from the same content.
+    /// </summary>
+    public bool IsDuplicate { get; set; }
     /// <summary>A fixed sentence, or one naming a page or row only. Never a value from the file.</summary>
     public string? ErrorMessage { get; set; }
     public string? MaskedModelJson { get; set; }

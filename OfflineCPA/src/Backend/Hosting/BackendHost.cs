@@ -145,6 +145,7 @@ public static class BackendHost
         builder.Services.AddScoped<Application.Imports.MatchStagedRow>();
         builder.Services.Configure<UploadOptions>(builder.Configuration.GetSection(UploadOptions.SectionName));
         builder.Services.Configure<PiiOptions>(builder.Configuration.GetSection(PiiOptions.SectionName));
+        builder.Services.Configure<ExportOptions>(builder.Configuration.GetSection(ExportOptions.SectionName));
         if (mode == HostMode.Desktop)
         {
             // Every path the app writes lives under the data folder, created for

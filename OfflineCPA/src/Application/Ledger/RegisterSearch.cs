@@ -46,9 +46,13 @@ public sealed class GetAccountRegister
 
     internal static AccountRegister Build(Guid accountId, DateOnly? from, DateOnly? to, IReadOnlyList<LedgerLine> lines)
     {
+        // BG-188: posting order is date, then the order the entries were created (CreatedAtUtc),
+        // then the entry id as a final tiebreaker. EntryId alone is a random GUID, so same-date
+        // entries ordered by it alone produced wrong intermediate balances.
         var mine = lines
             .Where(l => l.AccountId == accountId)
             .OrderBy(l => l.Date)
+            .ThenBy(l => l.CreatedAtUtc)
             .ThenBy(l => l.EntryId)
             .ToList();
 

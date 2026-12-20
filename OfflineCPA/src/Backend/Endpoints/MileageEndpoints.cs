@@ -20,6 +20,7 @@ public sealed class MileageEndpoints : IEndpointModule
     {
         services.TryAddScoped<GetMileageLog>();
         services.TryAddScoped<AddTrip>();
+        services.TryAddScoped<DeleteTrip>();
     }
 
     public void Map(IEndpointRouteBuilder app)
@@ -30,13 +31,21 @@ public sealed class MileageEndpoints : IEndpointModule
         app.MapPost("/api/mileage", async (AddTripRequest request, AddTrip useCase, IPiiMasker masker, CancellationToken ct)
             => await RunAsync(masker, async () =>
             {
-                if (!DateOnly.TryParse(request.Date, out var date))
-                    throw new LedgerRuleException("The trip date is not readable. Use yyyy-MM-dd.");
+                // BG-157: one date parser for every write path.
+                var date = AppDateParser.Parse(request.Date, "trip date");
                 var id = await useCase.HandleAsync(new AddTripCommand(date, request.Purpose, request.Miles,
                     request.StartOdometer, request.EndOdometer, request.Destination, request.StartingPoint,
                     request.Vehicle), ct);
                 return new { id };
             })).WithName("AddTrip");
+
+        // BG-187: delete one trip, only in an unlocked year, audit-logged.
+        app.MapDelete("/api/mileage/{id:guid}", async (Guid id, DeleteTrip useCase, IPiiMasker masker, CancellationToken ct)
+            => await RunAsync(masker, async () =>
+            {
+                await useCase.HandleAsync(id, ct);
+                return Results.Ok(new { deleted = id });
+            })).WithName("DeleteTrip");
     }
 
     internal static async Task<IResult> RunAsync<T>(IPiiMasker masker, Func<Task<T>> action)

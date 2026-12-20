@@ -1,5 +1,4 @@
-import { api, apiFile, ApiError } from './api';
-import { saveBlob } from './downloads';
+import { api, ApiError } from './api';
 
 /* ---- Backups (Settings > Backups, and the Home reminder) ---- */
 
@@ -140,14 +139,48 @@ export const openRestoreFile = (path: string, secret: string, recovery: boolean)
 export const confirmRestore = (id: string, confirmation: string, unlockConfirmation: string | null, reason: string | null) =>
   api<ConfirmRestoreResult>(`/backups/restore/${id}/confirm`, { method: 'POST', body: { confirmation, unlockConfirmation, reason } });
 
+/**
+ * These two routes still answer with the raw file bytes, not the { savedTo, fileName }
+ * JSON the export routes return. Fetch directly and save the bytes through a temporary
+ * link: the desktop host's download handler shows the save dialog, a plain browser uses
+ * its own downloads folder.
+ */
+async function downloadRawFile(path: string, fileName: string): Promise<void> {
+  const base = import.meta.env.VITE_API_URL || '/api';
+  const headers: Record<string, string> = {};
+  const token = document.querySelector<HTMLMetaElement>('meta[name="tb-token"]')?.content ?? '';
+  if (token) {
+    headers['X-TrueBalance-Token'] = token;
+  }
+
+  const response = await fetch(`${base}${path}`, { headers });
+  if (!response.ok) {
+    let message = `Request failed (${response.status})`;
+    try {
+      const data = (await response.json()) as { error?: unknown } | null;
+      if (typeof data?.error === 'string') message = data.error;
+    } catch {
+      // keep the status-based message
+    }
+    throw new ApiError(message, response.status);
+  }
+
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 /** The calendar reminder file, saved locally through the same guarded call as every other API request. */
 export async function downloadReminderIcs(): Promise<void> {
-  const result = await saveBlob(await apiFile('/backups/reminder.ics'), 'TrueBalance-backup-reminder.ics');
-  if (!result.ok && !result.cancelled) throw new ApiError(result.message, 500);
+  await downloadRawFile('/backups/reminder.ics', 'TrueBalance-backup-reminder.ics');
 }
 
 /** The CSV of entries a restore would remove, for re-entering them later. */
 export async function downloadRemovedEntries(restoreId: string): Promise<void> {
-  const result = await saveBlob(await apiFile(`/backups/restore/${restoreId}/removed-entries.csv`), 'removed-entries.csv');
-  if (!result.ok && !result.cancelled) throw new ApiError(result.message, 500);
+  await downloadRawFile(`/backups/restore/${restoreId}/removed-entries.csv`, 'removed-entries.csv');
 }

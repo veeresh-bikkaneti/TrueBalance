@@ -43,6 +43,17 @@ public static class BookPeriods
             throw new LedgerRuleException($"Period '{period.Name}' is locked; reopen the period before making changes.");
     }
 
+    /// <summary>
+    /// BG-177/BG-178: some writes move a locked year even when their own date is not in
+    /// a locked period — paper Add stages rows, opening balances move the balance sheet.
+    /// This guard refuses when any year is locked at all.
+    /// </summary>
+    public static async Task EnsureNoYearLockedAsync(this ILedgerStore store, CancellationToken ct = default)
+    {
+        if (await store.FindLockedThroughAsync(ct) is { } through)
+            throw new LedgerRuleException($"The books are locked through {through:yyyy-MM-dd}. Unlock the books first.");
+    }
+
     public static async Task<Period> ForDateAsync(this ILedgerStore store, DateOnly date, CancellationToken ct = default)
     {
         var period = await store.FindPeriodForDateAsync(date, ct);

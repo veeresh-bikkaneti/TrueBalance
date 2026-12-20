@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '../../shared/api';
 import { filterBankOrCardAccounts, type AccountOption } from '../../shared/accounts';
+import { isUnimportedPaper } from '../../shared/inboxRule';
 import {
   STAGES,
   STAGE_LABELS,
@@ -86,6 +87,8 @@ export function PapersScreen() {
   const [done, setDone] = useState('');
   const [purposeFixes, setPurposeFixes] = useState<Record<number, string>>({});
   const [leftOut, setLeftOut] = useState<Record<number, boolean>>({});
+  /** BG-190: the opened paper was already added, so the review draws read-only. */
+  const [addedAlready, setAddedAlready] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(async () => {
@@ -109,6 +112,7 @@ export function PapersScreen() {
     setError('');
     setPurposeFixes({});
     setLeftOut({});
+    setAddedAlready(false);
   }, []);
 
   useEffect(() => {
@@ -147,6 +151,9 @@ export function PapersScreen() {
     setSelected(row.id);
     setDone('');
     setError('');
+    // BG-190: a paper whose ready stage is done was already added; opening it again
+    // draws the review read-only instead of offering Add a second time.
+    setAddedAlready(row.ready === 'done');
     try {
       const p = await previewPaper(row.id);
       setPreview(p);
@@ -241,11 +248,19 @@ export function PapersScreen() {
   const checks = review?.checks ?? [];
   const rowNotes = review?.rowNotes ?? [];
 
+  // BG-173 + BG-179 (decision 8): the one inbox rule (shared/inboxRule, mirroring the
+  // backend InboxRule.IsUnimported) drives the chips and the counter, so every surface
+  // agrees on what still needs a person.
   const suggestion: Suggestion | undefined = suggestions.find((s) => s.kindId === kind);
-  const visible = papers.filter((p) => filter === 'all' || p.status === filter);
+  const visible = papers.filter((p) => {
+    if (filter === 'all') return true;
+    if (filter === 'Needs you') return isUnimportedPaper(p);
+    if (filter === 'Ready') return !isUnimportedPaper(p);
+    return p.status === filter;
+  });
   const counts = {
-    ready: papers.filter((p) => p.status === 'Ready').length,
-    need: papers.filter((p) => p.status === 'Needs you').length,
+    ready: papers.filter((p) => !isUnimportedPaper(p)).length,
+    need: papers.filter(isUnimportedPaper).length,
     cant: papers.filter((p) => p.status === "Can't read").length,
   };
 
@@ -698,11 +713,25 @@ export function PapersScreen() {
               </select>
             </label>
           )}
-          <button type="button" className="btn btn-primary" onClick={() => void confirmAdd()}>
-            {kind === 'trip-log'
-              ? `Add ${Math.max(0, review.addCount - Object.values(leftOut).filter(Boolean).length)} trips to the mileage log`
-              : review.primaryLabel}
-          </button>
+          {/* BG-186 (decision 11): the check Add runs is shown at review, so a paper
+              that would fail never looks Ready. Add stays off until the account is picked. */}
+          {kind === 'statement' && accountId === '' && !addedAlready && (
+            <p className="muted">Pick the bank account these lines belong to.</p>
+          )}
+          {addedAlready ? (
+            <p className="ok-line">This paper was already added. Its rows are in your books; nothing here posts again.</p>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={kind === 'statement' && accountId === ''}
+              onClick={() => void confirmAdd()}
+            >
+              {kind === 'trip-log'
+                ? `Add ${Math.max(0, review.addCount - Object.values(leftOut).filter(Boolean).length)} trips to the mileage log`
+                : review.primaryLabel}
+            </button>
+          )}
         </div>
       )}
     </div>

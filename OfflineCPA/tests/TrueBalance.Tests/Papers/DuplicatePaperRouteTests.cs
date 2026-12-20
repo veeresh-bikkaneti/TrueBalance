@@ -1,0 +1,132 @@
+using System.Net;
+using TrueBalance.Tests.Contract;
+
+namespace TrueBalance.Tests.Papers;
+
+/// <summary>
+/// BG-182 round 3, through the real HTTP host from fresh seeded books: the same CSV dropped twice
+/// flags the second paper Duplicate, and adding it is refused with an "already added on <date>"
+/// message — no second batch, no "Post anyway" path.
+/// </summary>
+public sealed class DuplicatePaperRouteTests : IDisposable
+{
+    private const string StatementCsv = """
+        Date,Description,Amount,Balance
+        01/02/2026,Coffee shop,-4.50,995.50
+        01/05/2026,Client payment,200.00,1195.50
+        01/10/2026,Office supplies,-500.00,695.50
+        """;
+
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "truebalance-duplicate-paper", Guid.NewGuid().ToString("N"));
+
+    public DuplicatePaperRouteTests() => Directory.CreateDirectory(_root);
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
+    }
+
+    [Fact]
+    public async Task Duplicate_paper_refused_at_add_with_already_added_message()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var accounts = await host.GetAsync("/api/ledger/accounts");
+        var bank = accounts.EnumerateArray().First(a => a.GetProperty("code").GetString() == "1000")
+            .GetProperty("accountId").GetGuid();
+
+        // The same content dropped twice: the second inbox row is flagged Duplicate.
+        var first = await host.UploadAsync(StatementCsv, "january.csv");
+        var second = await host.UploadAsync(StatementCsv, "january.csv");
+        var inbox = await host.GetAsync("/api/papers");
+        var duplicate = inbox.EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == second);
+        Assert.Equal("Duplicate", duplicate.GetProperty("status").GetString());
+
+        // The first paper adds normally; its confirmed layout is now on file.
+        await host.AddStatementAsync(first, bank);
+
+        // The second paper, opened the way the screen opens it after the first add: confirming
+        // the kind matches the confirmed layout (same content, same headers), so it goes straight
+        // to review with the Duplicate flag still on the row.
+        var kind = await host.PostAsync($"/api/papers/{second}/kind", new { kindId = "statement" });
+        Assert.Equal("done", kind.GetProperty("layoutStage").GetString());
+
+        var add = await host.PostResponseAsync($"/api/papers/{second}/add", new { bankAccountId = bank });
+
+        Assert.Equal(HttpStatusCode.BadRequest, add.StatusCode);
+        var body = await TestHost.BodyAsync(add);
+        Assert.Contains("already added on", body, StringComparison.OrdinalIgnoreCase);
+
+        // No second batch was staged — there is no "Post anyway" route around the refusal.
+        var imports = await host.GetAsync("/api/imports");
+        Assert.Single(imports.EnumerateArray());
+    }
+
+    /// <summary>
+    /// BG-182 bypass: the second drop of the same CSV is flagged Duplicate at ingest, but saving
+    /// a fresh layout on it used to overwrite the status word and let the Add stage a second
+    /// batch. The flag now lives on its own bool, so the Add is refused either way.
+    /// </summary>
+    [Fact]
+    public async Task Duplicate_paper_with_a_fresh_saved_layout_is_still_refused_at_add()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var accounts = await host.GetAsync("/api/ledger/accounts");
+        var bank = accounts.EnumerateArray().First(a => a.GetProperty("code").GetString() == "1000")
+            .GetProperty("accountId").GetGuid();
+
+        // The same content dropped twice: the second inbox row is flagged Duplicate.
+        var first = await host.UploadAsync(StatementCsv, "january.csv");
+        var second = await host.UploadAsync(StatementCsv, "january.csv");
+        var inbox = await host.GetAsync("/api/papers");
+        Assert.Equal("Duplicate", inbox.EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == second)
+            .GetProperty("status").GetString());
+
+        // The bypass path: no template exists yet, so the second paper takes the fresh-layout
+        // road — confirm the kind, then save a brand-new template on it.
+        await host.PostAsync($"/api/papers/{second}/kind", new { kindId = "statement" });
+        var preview = await host.GetAsync($"/api/papers/{second}/preview?rows=50");
+        var table = preview.GetProperty("tables").EnumerateArray()
+            .OrderByDescending(t => t.GetProperty("rows").GetArrayLength())
+            .Select(t => t.GetProperty("headers").EnumerateArray().Select(h => (h.GetString() ?? "").ToLowerInvariant()).ToList())
+            .First();
+        var fieldMap = new Dictionary<string, object?>();
+        foreach (var (field, words) in new[]
+                 {
+                     ("date", new[] { "date" }),
+                     ("description", new[] { "description", "details" }),
+                     ("amount", new[] { "amount" }),
+                 })
+        {
+            var column = table.FindIndex(header => words.Any(word => header.Contains(word)));
+            Assert.True(column >= 0, $"no {field} column among [{string.Join(", ", table)}]");
+            fieldMap[field] = new { column };
+        }
+        await host.PostAsync($"/api/papers/{second}/template", new
+        {
+            templateId = (Guid?)null,
+            name = "Fresh layout on the duplicate",
+            fieldMap,
+            options = (object?)null,
+        });
+
+        // The inbox still shows the duplicate word — saving the layout must not launder it.
+        var afterSave = await host.GetAsync("/api/papers");
+        Assert.Equal("Duplicate", afterSave.EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == second)
+            .GetProperty("status").GetString());
+
+        // The Add is refused all the same, and no second batch is staged.
+        var add = await host.PostResponseAsync($"/api/papers/{second}/add", new { bankAccountId = bank });
+        Assert.Equal(HttpStatusCode.BadRequest, add.StatusCode);
+        var body = await TestHost.BodyAsync(add);
+        Assert.Contains("already added on", body, StringComparison.OrdinalIgnoreCase);
+
+        var imports = await host.GetAsync("/api/imports");
+        Assert.Empty(imports.EnumerateArray());
+
+        // The first paper still adds normally afterwards — the refusal is about the duplicate,
+        // not about the fresh template poisoned the pipeline.
+        await host.AddStatementAsync(first, bank);
+        var importsAfter = await host.GetAsync("/api/imports");
+        Assert.Single(importsAfter.EnumerateArray());
+    }
+}

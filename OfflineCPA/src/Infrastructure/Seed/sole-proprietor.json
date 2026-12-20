@@ -44,6 +44,7 @@
     { "code": "6400", "name": "Taxes and Licenses", "type": "Expense", "taxLineId": "SCHC-23" },
     { "code": "6410", "name": "Wages", "type": "Expense", "taxLineId": "SCHC-26" },
     { "code": "6420", "name": "Energy Efficient Commercial Buildings", "type": "Expense", "taxLineId": "SCHC-27A" },
-    { "code": "6430", "name": "Employer Payroll Taxes", "type": "Expense", "taxLineId": "SCHC-23", "description": "Employer share of Social Security, Medicare, and unemployment taxes" }
+    { "code": "6430", "name": "Employer Payroll Taxes", "type": "Expense", "taxLineId": "SCHC-23", "description": "Employer share of Social Security, Medicare, and unemployment taxes" },
+    { "code": "6900", "name": "Not deductible (fines, penalties, personal)", "type": "Expense", "taxLineId": "SCHC-NONE", "description": "Fines, penalties, tickets and personal costs. Never deductible (IRC 162(f)). Take out on the Schedule C tie-out." }
   ]
 }

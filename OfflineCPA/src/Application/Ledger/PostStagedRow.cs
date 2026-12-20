@@ -60,7 +60,7 @@ public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, ICl
             var payment = VendorPayment.Create(vendorId, entryId, PaidBy.NotKnown, clock.UtcNow);
             await vendorPayments.AddAsync(payment, ct);
             await VendorPaymentAudit.AppendAsync(once, LedgerAction.VendorPaymentLinked, command.LocalUserId,
-                clock.UtcNow, vendorId, entryId, ct);
+                clock.UtcNow, entryId, "vendor payment linked", ct);
         }
 
         await ledger.SaveChangesAsync(ct);

@@ -169,7 +169,10 @@ public sealed class PaperPreviewRouteTests : SqliteStoreTestBase
         await using var host = await Host.OpenAsync(Root);
         var bank = await host.FirstAccountAsync("asset");
         var uncheckedPaper = await host.UploadAsync(StatementCsv, "statement.csv");
-        var waitingBatch = await host.AddStatementAsync(StatementCsv, "second.csv", bank);
+        // Different content from the unchecked paper: the same bytes would be flagged Duplicate
+        // at ingest and refused at Add (BG-182), and this walk only needs a staged batch.
+        var waitingBatch = await host.AddStatementAsync(StatementCsv.Replace("01/02/2026", "02/02/2026")
+            .Replace("01/05/2026", "02/05/2026").Replace("01/10/2026", "02/10/2026"), "second.csv", bank);
 
         var walked = 0;
         var answered = new List<string>();

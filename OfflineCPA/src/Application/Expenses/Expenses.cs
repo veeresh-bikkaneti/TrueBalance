@@ -219,7 +219,7 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
         if (await vendorPayments.FindByEntryAsync(entryId, ct) is not null)
             throw new VendorPaymentConflictException("That payment is already linked to a vendor.");
         await vendorPayments.AddAsync(VendorPayment.Create(vendorId, entryId, paidBy, clock.UtcNow), ct);
-        await VendorPaymentAudit.AppendAsync(ledger, LedgerAction.VendorPaymentLinked, "local", clock.UtcNow, vendorId, entryId, ct);
+        await VendorPaymentAudit.AppendAsync(ledger, LedgerAction.VendorPaymentLinked, "local", clock.UtcNow, entryId, "vendor payment linked", ct);
     }
 
     /// <summary>

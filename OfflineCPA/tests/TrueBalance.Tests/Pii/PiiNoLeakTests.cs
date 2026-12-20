@@ -193,7 +193,7 @@ public class PiiNoLeakTests
         try
         {
             var response = await app.GetTestClient().PostAsJsonAsync("/api/ledger/entries", new CreateEntryRequest(
-                new DateOnly(2024, 11, 25), "memo", period.Id,
+                "2024-11-25", "memo", period.Id,
                 [new(Guid.NewGuid(), 5m, null), new(Guid.NewGuid(), -5m, null)]));
             var body = await response.Content.ReadAsStringAsync();
 

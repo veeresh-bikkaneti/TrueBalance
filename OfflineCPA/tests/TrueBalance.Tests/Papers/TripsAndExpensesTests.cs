@@ -766,7 +766,7 @@ public class TripsAndExpensesTests
     // --- BG-009: audit rows for new trips, new expenses and posting ---
 
     [Fact]
-    public async Task Delivering_a_trip_paper_writes_one_TripCreated_row_per_trip_with_ids_only()
+    public async Task Delivering_a_trip_paper_writes_one_TripCreated_row_per_trip_with_human_words()
     {
         var ledger = LedgerTestData.StoreWith(LedgerTestData.YearPeriod());
         var kind = new TripLogKind();
@@ -782,12 +782,13 @@ public class TripsAndExpensesTests
         var audit = await ledger.GetAuditRecordsAsync(Enum.GetValues<LedgerAction>(), 100);
         Assert.Equal(2, audit.Count);
         Assert.All(audit, r => Assert.Equal(LedgerAction.TripCreated, r.Action));
-        Assert.All(audit, r => Assert.Contains(paper.Id.ToString(), r.Details, StringComparison.Ordinal));
+        Assert.Contains(audit, r => r.Details == "trip on 2026-01-03 of 12.5 miles from an inbox paper");
+        Assert.Contains(audit, r => r.Details == "trip on 2026-01-07 of 34 miles from an inbox paper");
         Assert.All(audit, r => Assert.DoesNotContain("Client", r.Details, StringComparison.Ordinal));
     }
 
     [Fact]
-    public async Task Delivering_an_expense_paper_writes_one_ExpenseCreated_row_per_expense_with_ids_only()
+    public async Task Delivering_an_expense_paper_writes_one_ExpenseCreated_row_per_expense_with_human_words()
     {
         var ledger = LedgerTestData.StoreWith(LedgerTestData.YearPeriod());
         var expenses = new FakeExpenseStore();
@@ -803,12 +804,13 @@ public class TripsAndExpensesTests
         var audit = await ledger.GetAuditRecordsAsync(Enum.GetValues<LedgerAction>(), 100);
         Assert.Equal(2, audit.Count);
         Assert.All(audit, r => Assert.Equal(LedgerAction.ExpenseCreated, r.Action));
+        Assert.Contains(audit, r => r.Details == "expense on 2026-01-04 for 45.20 status ReadyToPost from an inbox paper");
+        Assert.Contains(audit, r => r.Details == "expense on 2026-01-09 for 23.00 status ReadyToPost from an inbox paper");
         Assert.All(audit, r => Assert.DoesNotContain("Taxi", r.Details, StringComparison.Ordinal));
-        Assert.All(expenses.Records, e => Assert.Contains(audit, r => r.Details.Contains(e.Id.ToString(), StringComparison.Ordinal)));
     }
 
     [Fact]
-    public async Task Posting_an_expense_writes_one_ExpensePosted_row_with_the_entry_id()
+    public async Task Posting_an_expense_writes_one_ExpensePosted_row_with_human_words()
     {
         var (ledger, _, cash, expenseAcct, _, _) = LedgerWithAccounts();
         var expenses = new FakeExpenseStore();
@@ -823,7 +825,7 @@ public class TripsAndExpensesTests
         var rows = await ledger.GetAuditRecordsAsync(new[] { LedgerAction.ExpensePosted }, 10);
         var row = Assert.Single(rows);
         Assert.Equal(result.EntryId, row.JournalEntryId);
-        Assert.Contains(expense.Id.ToString(), row.Details, StringComparison.Ordinal);
+        Assert.Equal("expense posted as the entry dated 2026-01-09", row.Details);
         Assert.DoesNotContain("Taxi", row.Details, StringComparison.Ordinal);
     }
 

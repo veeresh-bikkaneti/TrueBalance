@@ -42,6 +42,11 @@ public sealed class PostOpeningBalances(
     {
         var books = await settings.GetAsync(ct)
             ?? throw new LedgerRuleException("These books are not set up yet.");
+
+        // BG-178: opening balances move the balance sheet, so they refuse once any year
+        // is locked — not just when the specific opening-date period happens to be locked.
+        await store.EnsureNoYearLockedAsync(ct);
+
         var code = EquityCodeFor(books.Chart)
             ?? throw new LedgerRuleException("These books have no opening equity account for this chart.");
         var accounts = await store.GetAccountsAsync(ct);

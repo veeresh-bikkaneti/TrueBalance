@@ -20,7 +20,8 @@ namespace TrueBalance.Tests.Papers;
 
 /// <summary>
 /// BG-009: expense and trip changes write an audit row in the same save as the change. Rows hold
-/// ids, status names and field names only, never free text. Fake data only.
+/// human words built from structured data only (BG-161: never a raw id, never free text).
+/// Fake data only.
 /// </summary>
 public sealed class ExpenseTripAuditTests : SqliteStoreTestBase
 {
@@ -30,18 +31,18 @@ public sealed class ExpenseTripAuditTests : SqliteStoreTestBase
         => await ledger.GetAuditRecordsAsync(Enum.GetValues<LedgerAction>(), 100);
 
     [Fact]
-    public async Task Adding_a_trip_by_hand_writes_one_TripCreated_row_with_ids_only()
+    public async Task Adding_a_trip_by_hand_writes_one_TripCreated_row_with_human_words()
     {
         var ledger = StoreWith(YearPeriod());
         var mileage = new FakeMileageLogStore();
 
-        var id = await new AddTrip(mileage, Masker, ledger, new FakeClock(), new FakeBookSettingsStore())
+        await new AddTrip(mileage, Masker, ledger, new FakeClock(), new FakeBookSettingsStore())
             .HandleAsync(new AddTripCommand(Day, "Fake client call", 10m, 100m, 110m, "Fake Place", "Fake Start", "Fake Car"));
 
         var row = Assert.Single(await RowsAsync(ledger));
         Assert.Equal(LedgerAction.TripCreated, row.Action);
         Assert.Equal("TripCreated", row.EventType);
-        Assert.Contains(id.ToString(), row.Details, StringComparison.Ordinal);
+        Assert.Equal("trip on 2026-06-15 of 10 miles by hand", row.Details);
         Assert.DoesNotContain("Fake", row.Details, StringComparison.Ordinal);
     }
 
@@ -71,9 +72,7 @@ public sealed class ExpenseTripAuditTests : SqliteStoreTestBase
 
         var row = Assert.Single(await RowsAsync(ledger));
         Assert.Equal(LedgerAction.ExpenseChanged, row.Action);
-        Assert.Contains(expense.Id.ToString(), row.Details, StringComparison.Ordinal);
-        Assert.Contains("category", row.Details, StringComparison.Ordinal);
-        Assert.Contains("purpose", row.Details, StringComparison.Ordinal);
+        Assert.Equal("expense on 2026-06-15 changed: category, purpose", row.Details);
         Assert.DoesNotContain("secret", row.Details, StringComparison.Ordinal);
         Assert.DoesNotContain("Fake Shop", row.Details, StringComparison.Ordinal);
     }
@@ -127,7 +126,7 @@ public sealed class ExpenseTripAuditTests : SqliteStoreTestBase
             var db = scope.Db;
             Assert.Single(db.MileageLog.Where(t => t.Id == tripId));
             var row = Assert.Single(db.LedgerAuditRecords.Where(r => r.Action == LedgerAction.TripCreated));
-            Assert.Contains(tripId.ToString(), row.Details, StringComparison.Ordinal);
+            Assert.Equal("trip on 2026-06-15 of 10 miles by hand", row.Details);
         }
     }
 
@@ -163,7 +162,7 @@ public sealed class ExpenseTripAuditTests : SqliteStoreTestBase
             var db = scope.Db;
             Assert.Equal(categoryId, db.Expenses.Single(e => e.Id == expenseId).CategoryAccountId);
             var row = Assert.Single(db.LedgerAuditRecords.Where(r => r.Action == LedgerAction.ExpenseChanged));
-            Assert.Contains(expenseId.ToString(), row.Details, StringComparison.Ordinal);
+            Assert.Equal("expense on 2026-06-15 changed: category", row.Details);
         }
     }
 }

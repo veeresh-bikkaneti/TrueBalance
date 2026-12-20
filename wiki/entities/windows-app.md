@@ -1,11 +1,11 @@
 ---
 checked:
   OfflineCPA/src/Backend/Security/LaunchPage.cs: 6fa27a0f8a10eedb62c148690f1a5d44442a6732
-  OfflineCPA/frontend/src/shared/api.ts: eee7f548a1d46fee90d6b0613dc12d78cb8f863c
+  OfflineCPA/frontend/src/shared/api.ts: 8bb52b159e176a72f44ad7586adae9fe0b0c3b19
   OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs: 69a9a580a08baf7aec2591a4022c2edc420f1c46
   OfflineCPA/src/Desktop/Core/SingleInstanceGate.cs: 565fb31ff3ef6fdbd68bafaa0702b7ac7570dcc7
   OfflineCPA/src/Desktop/Program.cs: dca261e8da685a295d478f56f5632b57847064e8
-  OfflineCPA/src/Desktop/MainForm.cs: e0dfbdafe32ded791e355b0db2a8d1bd78834229
+  OfflineCPA/src/Desktop/MainForm.cs: 6fd467b1c68acc5dc71ec413b7db49636a5e28c3
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   OfflineCPA/src/Desktop/Core/AppArgs.cs: 4a9e760f08cc09f4f4baff6e684d015158ad4113
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
@@ -15,7 +15,7 @@ checked:
   OfflineCPA/frontend/src/shell/Shell.tsx: 35265d46f18010cd8fe40e977c7bfb7d7deec56a
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 1fa250dd3fb4d3fbcea039e7ccff87c2836021f4
   OfflineCPA/src/Desktop/SelfTestRunner.cs: 86acdc371fdc7ff4f7f5285b94352f3d50dd02aa
-  OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: b177419502a57fc2e88387f18203a89b5e381ef1
+  OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: addce7a70ab2e81d250aa257b67c0ecdc4322df6
   OfflineCPA/src/Desktop/AppHost.cs: 43830c8213b9bec06df240e7dee025ede8798d34
   .github/workflows/ci.yml: 777dce4f9e63a2ef846d2fcf59fcd7b6168ba2a6
   .github/workflows/release.yml: 08319e6fe87b64fb4bf18cc313c4710e95d7ddf3

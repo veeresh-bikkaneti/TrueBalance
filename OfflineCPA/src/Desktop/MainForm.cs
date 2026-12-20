@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -208,6 +210,10 @@ public sealed class MainForm : Form
         // goes nowhere. Hold a deferral across the modal dialog, let the runtime write the
         // file, verify it exists on disk, and post the real path back to the page.
         core.DownloadStarting += DownloadStarting;
+
+        // BG-149: exports are written to disk by the backend now, so the page asks the
+        // host to open the containing folder instead of downloading a blob.
+        core.WebMessageReceived += WebMessageReceived;
     }
 
     private void DownloadStarting(object? sender, CoreWebView2DownloadStartingEventArgs e)
@@ -306,6 +312,47 @@ public sealed class MainForm : Form
         catch (InvalidOperationException)
         {
             // The WebView2 core is no longer available.
+        }
+    }
+
+    /// <summary>
+    /// Listens for page messages. Today only { type: 'tb-open-folder', path }: the page
+    /// has just been told where an export was saved and the owner asked to see the folder,
+    /// so Explorer opens with the file itself selected.
+    /// </summary>
+    private void WebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(e.WebMessageAsJson);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return;
+            }
+            if (!root.TryGetProperty("type", out var type) || type.GetString() != "tb-open-folder")
+            {
+                return;
+            }
+            if (!root.TryGetProperty("path", out var pathElement))
+            {
+                return;
+            }
+            var path = pathElement.GetString();
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return;
+            }
+            if (!File.Exists(path))
+            {
+                AppLog.Error($"The export folder was not opened; the file is gone: {path}");
+                return;
+            }
+            Process.Start("explorer.exe", $"/select,\"{path}\"");
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            AppLog.Error($"The export folder could not be opened: {ex.Message}");
         }
     }
 

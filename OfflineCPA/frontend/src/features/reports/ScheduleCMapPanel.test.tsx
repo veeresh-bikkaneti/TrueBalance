@@ -300,7 +300,10 @@ function installMap(rows: string[][], calls?: Call[]) {
     if (call.url.includes('/api/reports/schedule-c-map/drill-down')) return json(drillResult);
     if (call.url.includes('/api/reports/schedule-c-map') && call.url.includes('format=json')) return json(mapResult(rows));
     if (call.url.includes('format=csv')) {
-      return new Response(new Blob(['a,b']), { status: 200, headers: { 'Content-Type': 'text/csv' } });
+      return json({
+        savedTo: 'C:/Users/veere/Documents/TrueBalance/Exports/schedule-c-map.csv',
+        fileName: 'schedule-c-map.csv',
+      });
     }
     return json({ error: 'nope' }, 400);
   });
@@ -489,33 +492,9 @@ describe('ScheduleCMapPanel', () => {
     expect(drillCall?.url).toContain('account=5800');
   });
 
-  it('downloads the CSV through the save path', async () => {
+  it('shows where the CSV was saved and never creates a blob URL (BG-149)', async () => {
     const createObjectURL = vi.fn(() => 'blob:fake');
     Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
-    // Simulate the WebView2 host: when the anchor is clicked, the host saves the file
-    // and posts back a tb-download-result message naming the real folder and file.
-    const listeners: Array<(event: MessageEvent<unknown>) => void> = [];
-    (window as unknown as { chrome: unknown }).chrome = {
-      webview: {
-        addEventListener: (_type: string, listener: (event: MessageEvent<unknown>) => void) => { listeners.push(listener); },
-        removeEventListener: (_type: string, listener: (event: MessageEvent<unknown>) => void) => {
-          const i = listeners.indexOf(listener);
-          if (i >= 0) listeners.splice(i, 1);
-        },
-      },
-    };
-    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {
-      for (const listener of [...listeners]) {
-        listener({
-          data: JSON.stringify({
-            type: 'tb-download-result',
-            ok: true,
-            folder: 'C:\\Users\\veere\\Documents\\TrueBalance',
-            fileName: 'schedule-c-map.csv',
-          }),
-        } as MessageEvent<unknown>);
-      }
-    });
     const calls: Call[] = [];
     installMap(mapRows(), calls);
     renderPanel();
@@ -528,10 +507,12 @@ describe('ScheduleCMapPanel', () => {
         calls.some((call) => call.url.includes('/api/reports/schedule-c-map?') && call.url.includes('format=csv')),
       ).toBe(true);
     });
-    expect(createObjectURL).toHaveBeenCalled();
-    expect(anchorClick).toHaveBeenCalled();
-    expect(await screen.findByText(/Saved schedule-c-map\.csv/)).toBeTruthy();
-    delete (window as unknown as { chrome?: unknown }).chrome;
+    expect(createObjectURL).not.toHaveBeenCalled();
+    // The lock banner also carries role="status", so pick the saved-path note out of the list.
+    const statuses = await screen.findAllByRole('status');
+    const saved = statuses.find((el) => el.textContent?.includes('Saved to'));
+    expect(saved?.textContent).toContain('Saved to C:/Users/veere/Documents/TrueBalance/Exports/schedule-c-map.csv');
+    expect(screen.getByRole('button', { name: 'Open folder' })).toBeTruthy();
   });
 
   it('renders the not-ready and non-zero-difference states with warn and bad styling plus the causing accounts', async () => {

@@ -262,6 +262,31 @@ describe('LedgerScreen', () => {
     expect((screen.getByLabelText('Amount for Card') as HTMLInputElement).value).toBe('25.50');
   });
 
+  // BG-183: a prior-year date into an unlocked year is allowed, but the form says
+  // which year the entry posts to before Post.
+  it('says "This posts to 2025" before Post when the journal date is in a prior year', async () => {
+    const sales = { accountId: 'a2', code: '4000', name: 'Sales', type: 'revenue', isActive: true };
+    install((call) => {
+      if (call.url === '/api/ledger/accounts') return json([checking, sales]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url.includes('/register')) return json({ accountId: 'a1', openingBalance: 0, rows: [] });
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Journal entry' }));
+
+    // The book year is 2026; a 2025 date is allowed but must be named before Post.
+    fireEvent.change(await screen.findByPlaceholderText('Jan 3'), { target: { value: 'Dec 31, 2025' } });
+    expect(await screen.findByText('This posts to 2025')).toBeTruthy();
+
+    // A date inside the book year shows no such warning.
+    fireEvent.change(screen.getByPlaceholderText('Jan 3'), { target: { value: 'Jan 31, 2026' } });
+    expect(screen.queryByText('This posts to 2025')).toBeNull();
+    expect(screen.queryByText(/This posts to/)).toBeNull();
+  });
+
   it('accepts an ISO date in the journal date field', async () => {
     const sales = { accountId: 'a2', code: '4000', name: 'Sales', type: 'revenue', isActive: true };
     install((call) => {

@@ -1,4 +1,5 @@
 import { api } from '../../shared/api';
+import { isUnimportedPaper } from '../../shared/inboxRule';
 
 // Home reads only the fields it counts; a feature may not import another feature's types.
 interface Batch {
@@ -28,7 +29,7 @@ export async function countWaiting(): Promise<Waiting> {
   const [batches, expenses, papers, opening] = await Promise.all([
     api<Batch[]>('/imports'),
     api<Expense[]>('/expenses'),
-    api<{ status: string }[]>('/papers'),
+    api<{ status: string; ready?: string }[]>('/papers'),
     api<{ lines: unknown[] }>('/ledger/opening-balances'),
   ]);
   const staged = batches.filter((b) => b.status === 'staged');
@@ -40,7 +41,10 @@ export async function countWaiting(): Promise<Waiting> {
     expenses: expenses.filter(
       (e) => e.status !== 'posted' && e.status !== 'matched' && (e.status !== 'readyToPost' || !e.categoryAccountId || !e.creditAccountId),
     ).length,
-    papers: papers.filter((p) => p.status === 'Needs you').length,
+    // BG-173: the one inbox rule (shared/inboxRule, mirroring the backend InboxRule.IsUnimported)
+    // counts the papers, so a paper that is not status 'Needs you' but still unimported — unreadable,
+    // duplicate, half-added — still keeps Home from saying "All caught up".
+    papers: papers.filter(isUnimportedPaper).length,
     hasOpeningBalances: opening.lines.length > 0,
     hasStatement: batches.length > 0,
   };

@@ -45,6 +45,14 @@ public sealed class FakeMileageLogStore : IMileageLogStore
 
     public Task<IReadOnlyList<MileageLogEntry>> ListAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<MileageLogEntry>>(Entries.OrderBy(e => e.Date).ToList());
+
+    public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        Entries.RemoveAll(e => e.Id == id);
+        return Task.CompletedTask;
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
 
 public sealed class FakeExpenseStore : IExpenseStore

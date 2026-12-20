@@ -969,9 +969,11 @@ public class ScheduleCMapTests
             // BG-154: readiness needs the year locked; balanced books and an empty inbox close cleanly.
             await host.PostAsync($"/api/ledger/years/{Year}/close", new { });
 
-            using var response = await host.GetResponseAsync($"/api/reports/schedule-c-map?year={Year}&format=csv");
-            Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
-            var csv = await response.Content.ReadAsStringAsync();
+            // BG-149: the export route writes the file to disk and returns { savedTo, fileName }.
+            var export = await host.GetAsync($"/api/reports/schedule-c-map?year={Year}&format=csv");
+            var savedTo = export.GetProperty("savedTo").GetString();
+            Assert.True(File.Exists(savedTo), $"Export file not on disk: {savedTo}");
+            var csv = await File.ReadAllTextAsync(savedTo);
             Assert.Contains("Section", csv);
             Assert.Contains("Subtotal", csv);
             Assert.Contains("Ready for your CPA", csv);

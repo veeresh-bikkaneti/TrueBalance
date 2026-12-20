@@ -1,6 +1,7 @@
 using Application.Ledger;
 using Application.Interfaces;
 using Domain.Entities;
+using Domain.Ledger;
 
 namespace Application.Mileage;
 
@@ -57,5 +58,25 @@ public sealed class AddTrip(IMileageLogStore store, IPiiMasker masker, ILedgerSt
         await ExpenseTripAudit.TripCreatedAsync(ledger, clock, entry, ct);
         await store.AddAsync(entry, ct);
         return entry.Id;
+    }
+}
+
+/// <summary>
+/// BG-187: deletes one trip. Only in an unlocked year — a locked year's mileage feeds
+/// the Schedule C car-and-truck line, so the lock guard refuses before anything is removed.
+/// The delete is audit-logged.
+/// </summary>
+public sealed class DeleteTrip(IMileageLogStore store, ILedgerStore ledger, IClock clock)
+{
+    public async Task HandleAsync(Guid id, CancellationToken ct = default)
+    {
+        var trips = await store.ListAsync(ct);
+        var trip = trips.FirstOrDefault(t => t.Id == id)
+            ?? throw new LedgerRuleException("That trip is not in the mileage log.");
+        await ledger.EnsureOpenForDateAsync(trip.Date, ct);
+        await store.DeleteAsync(id, ct);
+        await ExpenseTripAudit.TripDeletedAsync(ledger, clock, trip, ct);
+        await store.SaveChangesAsync(ct);
+        await ledger.SaveChangesAsync(ct);
     }
 }

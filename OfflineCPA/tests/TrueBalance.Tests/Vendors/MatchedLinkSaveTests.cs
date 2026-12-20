@@ -85,7 +85,7 @@ public sealed class MatchedLinkSaveTests : SqliteStoreTestBase
             var audit = db.LedgerAuditRecords.SingleOrDefault(r =>
                 r.Action == LedgerAction.VendorPaymentLinked && r.JournalEntryId == entryId);
             Assert.NotNull(audit);
-            Assert.Equal($"vendor {vendorId} entry {entryId}", audit!.Details);
+            Assert.Equal("vendor payment linked", audit!.Details);
         }
     }
 

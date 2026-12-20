@@ -29,5 +29,5 @@ public interface ILedgerStore
 
 public sealed record AccountBalance(Guid AccountId, string Code, string Name, decimal Balance);
 
-/// <summary>One posted ledger line flattened for reports: the signed amount is positive for a debit, negative for a credit. Reference is JournalEntries.Reference when one was set. ReversesEntryId is set only on a reversal.</summary>
-public sealed record LedgerLine(DateOnly Date, Guid EntryId, string Memo, Guid AccountId, decimal Amount, string? Reference = null, Guid? ReversesEntryId = null, JournalEntryStatus Status = JournalEntryStatus.Posted, DateTime? PostedAtUtc = null);
+/// <summary>One posted ledger line flattened for reports: the signed amount is positive for a debit, negative for a credit. Reference is JournalEntries.Reference when one was set. ReversesEntryId is set only on a reversal. CreatedAtUtc orders same-date entries in posting order (BG-188).</summary>
+public sealed record LedgerLine(DateOnly Date, Guid EntryId, string Memo, Guid AccountId, decimal Amount, string? Reference = null, Guid? ReversesEntryId = null, JournalEntryStatus Status = JournalEntryStatus.Posted, DateTime? PostedAtUtc = null, DateTime CreatedAtUtc = default);
