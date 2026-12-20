@@ -15,7 +15,7 @@ checked:
   OfflineCPA/src/Application/Backups/BackupStatus.cs: 7faf9cdc2e9b38ea22ffc268a473fb626e0bb361
   OfflineCPA/frontend/src/features/home/Home.tsx: a82ed09a7e9f903f6eceaac876f76f41d75faa14
   OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs: 8becb2b89d2ea806dcc2ee5a2b8fd20cb50d201a
-  OfflineCPA/frontend/src/features/home/Home.test.tsx: c11f052765d9bca844c0dc6f4985688f01c023b3
+  OfflineCPA/frontend/src/features/home/Home.test.tsx: c6b08d19eeab49fa51e14dd6783c4fd6ff13c6c7
   OfflineCPA/src/Application/Backups/OpenRestore.cs: b4fcee1f651622af78c11466ecf401555c12da7c
   OfflineCPA/src/Application/Backups/ConfirmRestore.cs: 04803a0dbd53047dd91fd1261ab840446aeb9852
   OfflineCPA/src/Infrastructure/Backups/DataFolderSwap.cs: a81d69ae52067258f98c07c19e69523812816150

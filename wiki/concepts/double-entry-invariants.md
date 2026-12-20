@@ -1,6 +1,6 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: e577bf4f0d15a63844551d2603435f9c1fa01852
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d989ea4fd6de3305b2d2338495ee798a98f7d419
   OfflineCPA/src/Domain/Entities/Posting.cs: a3ccfafecd9474d5b4f0d7e8f60e1271078a1521
   OfflineCPA/src/Domain/Ledger/Money.cs: b08e63d30eb0d492f57ca86d3da055ebd9653059
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c61efb620e2001b465fc51ef21fa4160cd12dd22

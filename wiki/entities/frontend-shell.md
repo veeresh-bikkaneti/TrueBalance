@@ -11,9 +11,9 @@ checked:
   OfflineCPA/frontend/src/shell/Shell.tsx: 35265d46f18010cd8fe40e977c7bfb7d7deec56a
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 1fa250dd3fb4d3fbcea039e7ccff87c2836021f4
   OfflineCPA/frontend/src/features/vault/route.tsx: f605972044707e2e13156a801043b2bd2a9c6394
-  OfflineCPA/frontend/src/features/setup/SetupScreen.tsx: 2275e1749a1b31cf8db68e21f687a8134a9901a6
+  OfflineCPA/frontend/src/features/setup/SetupScreen.tsx: d4886bcba53c31fba42696221d518d3726901e95
   OfflineCPA/frontend/src/shell/useHashPath.ts: 10cd8757d2da966c2282cc5f5398ee38a244e586
-  OfflineCPA/frontend/src/shared/api.ts: eee7f548a1d46fee90d6b0613dc12d78cb8f863c
+  OfflineCPA/frontend/src/shared/api.ts: 8bb52b159e176a72f44ad7586adae9fe0b0c3b19
   OfflineCPA/frontend/vite.config.ts: 52eac5977b1a4fea6c882acf796094afa12a0111
   OfflineCPA/frontend/.eslintrc.cjs: ce2ca463a55b5470104563a55db8ef1b3e1fa13e
   OfflineCPA/frontend/src/shared/assets.ts: a94a45eac44167b3219c71a1fad38229085c51ea
@@ -22,12 +22,12 @@ checked:
   OfflineCPA/frontend/src/setup-walkthrough.test.tsx: a8bc456fab2cb4c239b2aff7d8d88918fa0ec3ba
   OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 878de5d4cb3b25da853e2516619d988a004ef392
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: e577bf4f0d15a63844551d2603435f9c1fa01852
-  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: b7314c68d19cce5067aa5d150dde38f49c17fb75
-  OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: f6266375f2b0f321bfb2b4be982732a2fcdf775b
-  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 3bb6ea5bc673480b4892f503872fdaa6ce13f51a
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d989ea4fd6de3305b2d2338495ee798a98f7d419
+  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 75cabc949ae702b451ee3f17a635ff6bc430e811
+  OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: a183edace4c3222d5ff7efbcf031d23d60522465
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
-  OfflineCPA/src/Application/Reports/BuildReport.cs: fa6ea6cf31a46859c2ce726e6212957ed4cfcead
+  OfflineCPA/src/Application/Reports/BuildReport.cs: cd96eb7953824a5a40d333a9e71540a44eb8821f
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 6a87622e7a5c7a4e013ea858a5d8f6d422afc1ec
   OfflineCPA/frontend/src/shared/contrast.test.ts: 643b09b336b5d80a65fcce9802abb7478a4b0a16
 ---

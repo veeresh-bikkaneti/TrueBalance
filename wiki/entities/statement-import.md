@@ -1,7 +1,7 @@
 ---
 checked:
-  OfflineCPA/frontend/src/shared/wire-enums.json: e5faa87f0975884e55e8e5014740d5021a9e3476
-  OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 9cafdef1ab1aca032102c9af66ceab3c50289111
+  OfflineCPA/frontend/src/shared/wire-enums.json: 26b4f40745a3aaae657bac04a2a49024946bfd20
+  OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 310c49927b97dd9c2e13c4393d473672cb50015a
   OfflineCPA/src/Application/Imports/ImportUseCases.cs: 2873cdc5bafd184d1adda1ec21919e9264b9052b
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Domain/Entities/StagedRow.cs: fefaa84b05f6ab40540d4b38f1537b3692e988e2
@@ -11,13 +11,13 @@ checked:
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: f2de78d21fb057fa9742734682bc6dc9e31f8f84
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: 05d1968589c9e9fbbce4a99cc5316a406f19063e
-  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 56b3e9f941b0912e8edd321fc08e52c786a9ceee
+  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 4e1692ade33d2e29948cdf59488f7c8e1e90d7f0
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportFlowTests.cs: 8cb8c2d1c61d0424a664f17a6aedbb75630adc45
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 57546c1bf1bc6f85b08de4b221693a6d9130a86f
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 9221a42ae7ce127a61f1fd2325f093beadf92845
-  OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 89d2158dcc8bd7d83021941ca69186c7f52a14b7
-  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 549ee7049629e90f05c25e873175744f5ebbd0c2
+  OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 2666aeb57303ded0493f83a9d10d72f16588311e
+  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 0e05eb8f15837e55e15dc616e5ac8a8c5b7e9520
   OfflineCPA/src/Application/Imports/TransferGuard.cs: a69849c53d99339b09c9216134dfa4ababf87f83
 ---
 # Statement import

@@ -5,7 +5,7 @@ checked:
   OfflineCPA/src/Application/Papers/Model/PaperModel.cs: 12df1a9279fb440fc5417106a9049bb8c50de206
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
   OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: eeef6674485033a8311fd0f18f460b4b51c898f4
-  OfflineCPA/src/Application/Papers/PaperUseCases.cs: 2b47fe8316ee53fb1a7d3372a82e51d9052cecbb
+  OfflineCPA/src/Application/Papers/PaperUseCases.cs: f1fcf91db06739a4d81b3087acead1c0c44c049b
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs: 6e0ea49817dfb5fefeae9dd4fbaa32e02025f675
   OfflineCPA/src/Application/Papers/PaperTemplateMap.cs: 315d3993f1145b714edda4d5b5d16aa2771aa134
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 48ee9297f8c4294bffb1d705388f1f636d4be623
@@ -15,12 +15,12 @@ checked:
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 19874a17c8fac916da4314a107fca9e8c3a20447
   OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs: a3f21bea42ceefa0ea797abd364802300317e317
   OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: 89ed292b0a483e66d6cbd4e04faa5bf68d728a17
-  OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: 40710a31e62a4731d6557464c13377a669aac8ab
+  OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: d33d3924d80437be33b70df5c3b89a97f94d536e
   OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: 40f93de2a54e7e150d4854ef8aa12c9576c73242
   OfflineCPA/frontend/src/features/papers/api.ts: ad54ae4143258f56ad2bb24be0c4f71e3fde3a49
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: d81c4af8e7361317db502b44e9beeb0b90481236
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 7e3eff2b7cafd4f391649e62a48936a127ea6a96
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 75420b60dbd20d93e30e84a74338fe09be46aa48
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 7f81248749f86d5e2489cb0e83f13cfd142d7e7b
 ---
 
 # Paper inbox
