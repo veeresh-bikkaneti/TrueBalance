@@ -5,10 +5,10 @@ checked:
   OfflineCPA/src/Application/Papers/Model/PaperModel.cs: 12df1a9279fb440fc5417106a9049bb8c50de206
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
   OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: eeef6674485033a8311fd0f18f460b4b51c898f4
-  OfflineCPA/src/Application/Papers/PaperUseCases.cs: 8866e846e6fe8a885907a83128835a29dbb41213
+  OfflineCPA/src/Application/Papers/PaperUseCases.cs: f3d44476b74b83cd3890755320efc8c4ce72d125
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs: 6e0ea49817dfb5fefeae9dd4fbaa32e02025f675
   OfflineCPA/src/Application/Papers/PaperTemplateMap.cs: 315d3993f1145b714edda4d5b5d16aa2771aa134
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 7a48f6ef658d8e33817dfeeae8b1ad78b32b81d3
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 48ee9297f8c4294bffb1d705388f1f636d4be623
   OfflineCPA/src/Domain/Entities/PaperTemplate.cs: 660357cff25bf64cf3d6e8b109774ef97706c0a0
   OfflineCPA/src/Application/Papers/PapersFingerprint.cs: d01a6844498056be253b31acd2627138bd9aa9bd
   OfflineCPA/src/Application/Papers/MapGuesser.cs: 4b0da720b8ba0d2494f760fabe9a2c938cc3c932
@@ -17,7 +17,7 @@ checked:
   OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: 89ed292b0a483e66d6cbd4e04faa5bf68d728a17
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: 40710a31e62a4731d6557464c13377a669aac8ab
   OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
-  OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: f61f86dd3bc43321f6f81de460803f3d0bcf661e
+  OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: 40f93de2a54e7e150d4854ef8aa12c9576c73242
   OfflineCPA/frontend/src/features/papers/api.ts: ad54ae4143258f56ad2bb24be0c4f71e3fde3a49
   OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: d81c4af8e7361317db502b44e9beeb0b90481236
   OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 7e3eff2b7cafd4f391649e62a48936a127ea6a96

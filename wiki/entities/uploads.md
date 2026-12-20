@@ -12,7 +12,7 @@ checked:
   OfflineCPA/src/Application/Uploads/PurgeOriginals.cs: 0be9488eb3fbae8596b74925e8332eb09fe16df1
   OfflineCPA/src/Infrastructure/Options/UploadOptions.cs: fc001e7133419e9f39b450e2ec17defc33b9f264
   OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 1a0363005fd7d633d8386337df21739131ee4e79
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 136e1292d7f0a128e12a624b2a6bf1ee9b27f165
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 187d66b9e9f562ddbdafb02393271212419fe96a
   OfflineCPA/src/Backend/Services/LocalFileProcessorService.cs: 9a1d499f1921d0157cc59696e23bcdcb79ddf9ee
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultTests.cs: e4a0ae2b52e53e98b621c74d038804318ea30c11
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultPassphraseTests.cs: d97c3a30d288898337afaaefdbcf0a38a0c7edc5

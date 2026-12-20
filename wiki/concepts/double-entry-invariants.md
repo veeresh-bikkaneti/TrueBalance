@@ -5,9 +5,9 @@ checked:
   OfflineCPA/src/Domain/Ledger/Money.cs: b08e63d30eb0d492f57ca86d3da055ebd9653059
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c61efb620e2001b465fc51ef21fa4160cd12dd22
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 55d1f65aa1043ef8739653d958fa3cd0a875c299
-  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: b8ff98354722844dcacd50fc2c3dfd65d010e9b0
+  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: c37317a40de1707cc1a467ba4a57d7767208d0cb
   OfflineCPA/src/Domain/Entities/Period.cs: b1f38f82f6668a4eba80b9e8d8f9487d3eb3c4d5
-  OfflineCPA/src/Application/Ledger/YearClose.cs: b2ff5812b6bd4fdf7753d994cfa7c9e5e474ad64
+  OfflineCPA/src/Application/Ledger/YearClose.cs: aaf0ee9b2db3387c173695acda586e96a9d8fd83
   OfflineCPA/src/Domain/Ledger/LedgerRuleException.cs: 92027b237a61fba254c7ea8da00f866c1ecf3788
   OfflineCPA/src/Backend/Program.cs: 4d72d8c1e5798e7106b93ac9c6181a391c03953e
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs: afc1cdc58770ccf3c05ad0aa6ba2b61f35fbd665

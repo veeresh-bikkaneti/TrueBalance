@@ -8,7 +8,7 @@ checked:
   OfflineCPA/src/Application/Imports/ImportReview.cs: 8b84ca5d00ba5ba8fd5fd628e09499b4fa59fcce
   OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: 1af7f45155bf53ec160e963947b76ae5696f5cd7
   OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: 6118c57c283f4e90fad1f2673737599102bd51ad
-  OfflineCPA/src/Domain/Ledger/RunningBalance.cs: 7a503963374e18376d00fbeebd049f72a72bd08c
+  OfflineCPA/src/Domain/Ledger/RunningBalance.cs: f2de78d21fb057fa9742734682bc6dc9e31f8f84
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: 05d1968589c9e9fbbce4a99cc5316a406f19063e
   OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 56b3e9f941b0912e8edd321fc08e52c786a9ceee
@@ -16,7 +16,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 57546c1bf1bc6f85b08de4b221693a6d9130a86f
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 9221a42ae7ce127a61f1fd2325f093beadf92845
-  OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 9083b848bb300ce81bf90b91cdaf4bdd1ba0d925
+  OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 89d2158dcc8bd7d83021941ca69186c7f52a14b7
   OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 549ee7049629e90f05c25e873175744f5ebbd0c2
   OfflineCPA/src/Application/Imports/TransferGuard.cs: a69849c53d99339b09c9216134dfa4ababf87f83
 ---

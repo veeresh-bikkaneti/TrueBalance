@@ -2,7 +2,7 @@
 checked:
   OfflineCPA/src/Infrastructure/Migrations/20261219025223_AccountKind.cs: 1a1c74154a4da393a092f3e57f30028e0f1c1277
   OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261219025230_AccountKind.cs: 633b58b3da58aa7dfedc8295d8ac0c42cffdfaf1
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 136e1292d7f0a128e12a624b2a6bf1ee9b27f165
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 187d66b9e9f562ddbdafb02393271212419fe96a
   OfflineCPA/src/Domain/Entities/BookSettings.cs: f8f1bf7d62b8ef47bb5079af47f2a7b8c389cc80
   OfflineCPA/src/Infrastructure/Data/EfBookSettingsStore.cs: a411f3430bcc6128d6816cef4acfa067294a8036
   OfflineCPA/src/Infrastructure/Data/ImportConfigurations.cs: dcab12a9e4ec604cd77ac8fa57b7892344848e0d
