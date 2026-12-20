@@ -20,7 +20,7 @@ checked:
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 878de5d4cb3b25da853e2516619d988a004ef392
   OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 75cabc949ae702b451ee3f17a635ff6bc430e811
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
-  OfflineCPA/src/Application/Reports/BuildReport.cs: cd96eb7953824a5a40d333a9e71540a44eb8821f
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 08539c80f94edd2ad8621d12a761a28f8aff53b1
   docs/mockups/schedule-c-map.html: e7f56a8368cfd304821116dac3e849bac1f45ae0
   OfflineCPA/tests/TrueBalance.Tests/Reports/ScheduleCMapTests.cs: cc3e3d8f92923079d5ab7a0d1734554dd59445c2
 ---

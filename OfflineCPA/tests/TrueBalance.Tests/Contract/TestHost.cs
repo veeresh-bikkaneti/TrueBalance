@@ -27,6 +27,18 @@ internal sealed class TestHost : IAsyncDisposable
 
     public static async Task<TestHost> OpenAsync(string root)
     {
+        var host = await OpenFreshAsync(root);
+        await host.PostAsync("/api/books/setup", new { kind = "sole-proprietor" });
+        await host.PostAsync("/api/vault/setup", new { passphrase = "fake passphrase for tests" });
+        return host;
+    }
+
+    /// <summary>
+    /// BG-164: a host on a completely fresh data folder — no books setup, no vault setup.
+    /// The first call the setup screen makes must not 500.
+    /// </summary>
+    public static async Task<TestHost> OpenFreshAsync(string root)
+    {
         var args = new[]
         {
             "--contentRoot", root,
@@ -41,13 +53,13 @@ internal sealed class TestHost : IAsyncDisposable
         var token = app.Services.GetRequiredService<LaunchToken>();
         var client = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{port}/") };
         client.DefaultRequestHeaders.Add(LocalRequestGuardMiddleware.TokenHeader, token.Value);
-        var host = new TestHost(app, client);
-        await host.PostAsync("/api/books/setup", new { kind = "sole-proprietor" });
-        await host.PostAsync("/api/vault/setup", new { passphrase = "fake passphrase for tests" });
-        return host;
+        return new TestHost(app, client);
     }
 
     public async Task<JsonElement> GetAsync(string route) => await Read(await _client.GetAsync(route), route);
+
+    /// <summary>Raw GET that returns the response without asserting success — for fresh-launch probes.</summary>
+    public async Task<HttpResponseMessage> GetRawAsync(string route) => await _client.GetAsync(route);
 
     /// <summary>Raw GET for routes that answer a file download or an error instead of success JSON.</summary>
     public async Task<HttpResponseMessage> GetResponseAsync(string route) => await _client.GetAsync(route);

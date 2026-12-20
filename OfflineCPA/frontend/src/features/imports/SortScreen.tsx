@@ -481,6 +481,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
           {batches.map((batch) => (
             <li key={batch.id}>
               <span>
+                {batch.sourceName ? `${batch.sourceName} · ` : ''}
                 {extLabel(batch.extension)}, {BATCH_WORDS[batchState(batch.status)]}
                 {batch.createdAtUtc ? `, added ${batch.createdAtUtc.slice(0, 10)}` : ''}
               </span>
@@ -791,7 +792,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
           </tbody>
           <tfoot>
             <tr>
-              <td colSpan={4}>Showing {rows.length} of {rows.length} rows</td>
+              <td colSpan={4}>{rows.length} {rows.length === 1 ? 'row' : 'rows'}</td>
               <td className="num">{money(total)}</td>
               <td />
               <td />

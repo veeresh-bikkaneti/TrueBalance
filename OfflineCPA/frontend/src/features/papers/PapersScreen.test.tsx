@@ -461,4 +461,36 @@ describe('PapersScreen', () => {
     expect(screen.queryByRole('button', { name: /Add \d+ entries/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Add \d+ trips/ })).toBeNull();
   });
+
+  // BG-189: when the preview truncates rows, the notice the backend sends is shown.
+  it('shows the row-count notice when the preview cuts rows', async () => {
+    install((call) => {
+      if (call.url === '/api/papers') return json([paperRow]);
+      if (call.url.startsWith('/api/papers/p1/preview')) {
+        return json({
+          ...preview,
+          rowCountNotice: 'Showing 12 of 13 rows. Narrow the file or raise the row limit to see the rest.',
+        });
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+
+    expect(await screen.findByText(/Showing 12 of 13 rows/)).toBeTruthy();
+  });
+
+  // BG-189: when nothing is cut, no notice is shown.
+  it('shows no row-count notice when nothing is cut', async () => {
+    install((call) => {
+      if (call.url === '/api/papers') return json([paperRow]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json({ ...preview, rowCountNotice: null });
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+
+    await screen.findByText('What is it?');
+    expect(screen.queryByText(/Showing \d+ of \d+ rows/)).toBeNull();
+  });
 });

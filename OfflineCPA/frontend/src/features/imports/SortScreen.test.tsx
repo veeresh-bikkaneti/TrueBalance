@@ -679,3 +679,64 @@ describe('BG-181 long memo wraps', () => {
     expect(rule?.[1]).toMatch(/overflow-wrap|word-wrap|word-break/);
   });
 });
+
+describe('BG-192 two batches read apart', () => {
+  it('labels each batch with its own source file name', async () => {
+    install((call) => {
+      if (call.url === '/api/imports') {
+        return json([
+          { id: 'batch-1', extension: '.csv', status: 'staged', createdAtUtc: '2026-01-15T10:00:00Z', sourceName: 'january-checking.csv' },
+          { id: 'batch-2', extension: '.csv', status: 'staged', createdAtUtc: '2026-01-15T11:00:00Z', sourceName: 'january-savings.csv' },
+        ]);
+      }
+      if (call.url === '/api/ledger/accounts') return json([bank]);
+      return json({ vendors: [] });
+    });
+
+    render(<SortScreen routes={routes} />);
+
+    expect(await screen.findByText(/january-checking\.csv/)).toBeTruthy();
+    expect(await screen.findByText(/january-savings\.csv/)).toBeTruthy();
+  });
+});
+
+describe('BG-166 category picks survive refetch with real GUID row ids', () => {
+  it('keeps picks on 3 rows when the rows reload with the real wire shape', async () => {
+    // Real wire shape: GUID row ids, camelCase enum status, GUID account ids.
+    const rowId1 = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+    const rowId2 = 'b2c3d4e5-f6a7-8901-bcde-f12345678901';
+    const rowId3 = 'c3d4e5f6-a7b8-9012-cdef-123456789012';
+    let rowLoads = 0;
+    install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
+      if (call.url === '/api/ledger/accounts') return json([bank, account, office]);
+      if (call.url === '/api/imports/batch-1/rows') {
+        rowLoads += 1;
+        return json([
+          { row: { id: rowId1, rowNumber: 1, date: '2026-01-05', description: 'Coffee', amount: -4.5, balance: null, status: 'pending', isExperimental: false, balanceCheckFailed: false, bankAccountId: bank.accountId }, suggestedCategoryAccountId: null },
+          { row: { id: rowId2, rowNumber: 2, date: '2026-01-06', description: 'Lunch', amount: -12.0, balance: null, status: 'pending', isExperimental: false, balanceCheckFailed: false, bankAccountId: bank.accountId }, suggestedCategoryAccountId: null },
+          { row: { id: rowId3, rowNumber: 3, date: '2026-01-07', description: 'Supplies', amount: -30.0, balance: null, status: 'pending', isExperimental: false, balanceCheckFailed: false, bankAccountId: bank.accountId }, suggestedCategoryAccountId: account.accountId },
+        ]);
+      }
+      if (call.url.startsWith('/api/ledger/accounts/') && call.url.includes('/register')) return json({ openingBalance: 0 });
+      return json({ vendors: [] });
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+
+    // Pick categories on all 3 rows.
+    fireEvent.change(await screen.findByLabelText('Category for row 1'), { target: { value: office.accountId } });
+    fireEvent.change(screen.getByLabelText('Category for row 2'), { target: { value: account.accountId } });
+    fireEvent.change(screen.getByLabelText('Category for row 3'), { target: { value: office.accountId } });
+
+    // Trigger the refetch the real screen does: re-open the same batch.
+    fireEvent.click(screen.getByRole('button', { name: 'Open CSV batch' }));
+    await waitFor(() => expect(rowLoads).toBe(2));
+
+    // All 3 picks remain, keyed by stable GUID row id.
+    expect((screen.getByLabelText('Category for row 1') as HTMLSelectElement).value).toBe(office.accountId);
+    expect((screen.getByLabelText('Category for row 2') as HTMLSelectElement).value).toBe(account.accountId);
+    expect((screen.getByLabelText('Category for row 3') as HTMLSelectElement).value).toBe(office.accountId);
+  });
+});

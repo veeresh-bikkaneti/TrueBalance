@@ -12,6 +12,8 @@ export interface ImportBatch {
   status: 'queued' | 'staged' | 'failed';
   failureReason?: string | null;
   createdAtUtc?: string;
+  /** BG-192: the source paper's file name, so two same-extension batches read apart. */
+  sourceName?: string | null;
 }
 
 export interface AccountBalance {
