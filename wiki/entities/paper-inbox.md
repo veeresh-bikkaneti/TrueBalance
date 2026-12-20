@@ -20,7 +20,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: 40f93de2a54e7e150d4854ef8aa12c9576c73242
   OfflineCPA/frontend/src/features/papers/api.ts: 9554bc7c5584dbffe72ce14e28e9634ad231279a
   OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 2e9ab2057d3b921040b5a61d1547a2c4bea0e69b
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 8bafbc900922a6760312458b3e3570a6ff15c8ed
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: caecf0cc15a48494b2a21ec27f5463799c9fe97a
 ---
 
 # Paper inbox
