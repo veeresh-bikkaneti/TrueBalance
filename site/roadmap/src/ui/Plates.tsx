@@ -19,14 +19,6 @@ export function Plates({ stop }: { stop: Stop }) {
           </li>
         ))}
       </ul>
-      {stop.total > stop.plates.length && (
-        <p className="panel__note">
-          Showing {stop.plates.length} of {stop.total} plates.{' '}
-          <a href="https://github.com/veeresh-bikkaneti/TrueBalance/blob/main/docs/backlog/backlog.md">
-            Every row on the board
-          </a>
-        </p>
-      )}
     </>
   );
 }

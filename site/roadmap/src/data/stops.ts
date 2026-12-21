@@ -26,8 +26,6 @@ export type Stop = {
   total: number;
 };
 
-/** Boards show the first plates; the panel lists every id. Keeps the 3D scene light. */
-export const DISPLAY_CAP = 24;
 
 const BOARD_FILE = 'https://github.com/veeresh-bikkaneti/TrueBalance/blob/main/docs/backlog/backlog.md';
 
@@ -71,7 +69,8 @@ export function buildStops(board: Board, mission: Mission, releases: Release[] =
     eyebrow: 'Shipped',
     title: 'On main today',
     body: `${doneIds.length} of ${board.total} rows on the board are Done.${tags ? ` Released: ${tags}.` : ''}`,
-    plates: doneIds.slice(0, DISPLAY_CAP).map(plate),
+    // Every row of the board, in its true state, so the card and the plates never hide one.
+    plates: board.rows.map((row) => plate(row.id)),
     done: doneIds.length,
     total: board.total,
   });
@@ -90,7 +89,7 @@ export function buildStops(board: Board, mission: Mission, releases: Release[] =
         eyebrow: wave,
         title: chunk.title,
         body: `${chunk.done} of ${chunk.total} tickets done.${chunk.tickets.length ? '' : ' Counted by the board, not listed.'}`,
-        plates: chunk.tickets.slice(0, DISPLAY_CAP).map(plate),
+        plates: chunk.tickets.map(plate),
         done: chunk.done,
         total: chunk.total,
       });

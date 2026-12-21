@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import mission from '../src/content/mission.json';
 import { parseBoard, parseReleases } from '../src/data/parseBacklog';
-import { DISPLAY_CAP, buildStops, overall, type Mission } from '../src/data/stops';
+import { buildStops, overall, type Mission } from '../src/data/stops';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const board = parseBoard(read('../../../docs/backlog/backlog.md'));
@@ -30,7 +30,7 @@ describe('the road', () => {
       for (const plate of stop.plates) {
         expect(board.byId.get(plate.id)?.done ?? false).toBe(plate.done);
       }
-      if (stop.total <= DISPLAY_CAP) expect(stop.plates.length).toBe(stop.total);
+      expect(stop.plates.length).toBe(stop.total);
     }
   });
 
