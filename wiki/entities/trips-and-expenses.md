@@ -1,14 +1,14 @@
 ---
 checked:
   OfflineCPA/src/Infrastructure/Papers/Kinds/KindsModule.cs: 9141a9f124843da35deb33b263970372db0873c2
-  OfflineCPA/src/Application/Papers/PaperUseCases.cs: 5f33eb1e7042001a15004c1463682dda70b5685d
-  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 10c8a82e620451760b4ca7ea2e7f90c5a4760b2a
+  OfflineCPA/src/Application/Papers/PaperUseCases.cs: 40e7b62be7bd585405bc6fe15e49b3861865505d
+  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 3e81dcb3a05bca236d160f6625ca47bce3b2f8ca
   OfflineCPA/src/Domain/Entities/MileageLogEntry.cs: ef5b3917464842df6a386a9f94044c012e425f00
   OfflineCPA/src/Infrastructure/Papers/Kinds/Expense/ExpenseReportKind.cs: 04ed3025a4c9f23206f23dbaa104d38564b0bae6
   OfflineCPA/src/Application/Expenses/Expenses.cs: a3af8dd0b1a3898242d6b1dd4ece0fa93447fe25
   OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 3b71661d9c8665bbb9b00966cbc60d4b48c20fb6
   OfflineCPA/src/Domain/Entities/ExpenseRecord.cs: 4e322c7852537eec3c895588f27217ac29acd55a
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: f5ab9cc788689235cd84d5dc2df377246088a8a6
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 4aeb035425bb310ef31c3e2c34994d5de00ce8f9
   OfflineCPA/src/Application/Reports/BuildReport.cs: fd6a5ef54e233ed0d55473bdc57dac78d7bbdff8
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 4d9a74a8ce2bfc1e421da4823703cb2666373b77
   OfflineCPA/src/Application/Mileage/MileageLog.cs: 3f6ec0d2e8db0a9b873269d2e6dab4c6c63a3d9c
@@ -22,6 +22,7 @@ checked:
   OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx: 47fe47d476cab015fb2a464a365a19282eb002a9
   OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs: 4676c31199a4d029534996f5f3f668331c2d25a4
   OfflineCPA/frontend/src/features/mileage/MileageScreen.test.tsx: c40837be8b2fc1fc02bfba0ab11e9415f0a2fb8b
+  OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs: 3ecb8ed4d93d750bebdc824a2a6daf5193e3837b
 ---
 
 # Trips and expenses (slice M6)
@@ -72,3 +73,7 @@ The posted entry keeps the full detail. The expense row keeps its first category
 ## Deleting a trip from the screen (BG-197)
 
 Each trip row carries a Delete control; it opens a confirm step under the log that names the trip and says an audit row records the delete, and nothing is sent until the person confirms (repo: OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx#L184-L204) (repo: OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx#L219-L243). A locked year refuses the delete through `EnsureOpenForDateAsync`, and the screen shows the server's sentence with the trip still in the log; the delete is audited as `PostRefused` "trip on <date> of <miles> miles deleted" (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L69-L81) (repo: OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs#L51-L57). `MileageScreen.test.tsx` holds the confirm step and the lock refusal; `MileageDeleteRouteTests` holds the route (repo: OfflineCPA/frontend/src/features/mileage/MileageScreen.test.tsx#L101-L145).
+
+## Two port defaults the trip and expense kinds keep (v1.0.2)
+
+The paper port gained two members for the statement kind and left these kinds alone: `NotRead` returns nothing, so a trip log or an expense report still reads every row it maps or refuses the whole paper, and `MissingNeeded` keeps the "every needed field must resolve" rule these kinds already relied on (repo: OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs#L60-L102). Nothing in `TripLogKind` or `ExpenseReportKind` changed; their layout-pack tests and route tests pass unchanged (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs#L215-L250).

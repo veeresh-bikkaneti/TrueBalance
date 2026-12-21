@@ -768,3 +768,72 @@ describe('BG-200 a failed account read offers its own retry', () => {
     expect((screen.getByRole('button', { name: 'Add 3 entries to the ledger' }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
+
+describe('PapersScreen, the fixes v1.0.2 lands', () => {
+  it('keeps the kind the person confirmed when a paper is reopened with no template (BG-211)', async () => {
+    // The row carries the kind saved on the paper; the suggestion is a different, disabled kind.
+    const saved = { ...paperRow, kindId: 'receipt' };
+    install((call) => {
+      if (call.url === '/api/papers') return json([saved]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+
+    const checked = await screen.findByRole('radio', { checked: true });
+    expect(checked.textContent).toContain('Receipt');
+  });
+
+  it('lists the lines it could not read instead of failing the whole paper (BG-215)', async () => {
+    install((call) => {
+      if (call.url === '/api/papers') return json([readyPaper]);
+      if (call.url.startsWith('/api/papers/p3/preview')) return json(preview);
+      if (call.url.startsWith('/api/papers/p3/review')) {
+        return json({
+          ...review,
+          addCount: 2,
+          records: review.records.slice(0, 2),
+          rowNotes: [null, null],
+          notRead: [{ row: 4, text: 'Totals | | -500.00', reason: 'No readable date on this line.' }],
+        });
+      }
+      if (call.url === '/api/ledger/accounts') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('ready.csv'));
+
+    expect(await screen.findByText('Lines not read')).toBeTruthy();
+    expect(screen.getByText(/Totals \| \| -500.00/)).toBeTruthy();
+  });
+
+  it('opens a saved template for correction from the papers route (BG-216)', async () => {
+    window.location.hash = '#/papers?fix=t1';
+    const calls = install((call) => {
+      if (call.url === '/api/templates/t1') {
+        return json({
+          id: 't1',
+          name: 'My bank',
+          kindId: 'statement',
+          format: 'csv',
+          fieldMap: { date: { column: 0 }, description: { column: 1 }, amount: { column: 2 } },
+          options: { dateStyle: 'MM/dd/yyyy', amountLayout: 'Signed' },
+          papers: [{ id: 'p2', fileName: 'layout.csv', status: 'Needs you', layout: 'needsYou', ready: 'notReached' }],
+        });
+      }
+      if (call.url === '/api/papers') return json([layoutPaper]);
+      if (call.url.startsWith('/api/papers/p2/preview')) return json(preview);
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<PapersScreen />);
+
+    expect(await screen.findByText(/Fixing the columns for “My bank”/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save and re-read' })).toBeTruthy();
+    expect(calls.some((c) => c.url === '/api/templates/t1')).toBe(true);
+    window.location.hash = '';
+  });
+});

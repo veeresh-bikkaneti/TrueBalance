@@ -1,4 +1,5 @@
 using System.Text;
+using Application.Papers;
 using Application.Papers.Ports;
 using Domain.Enums;
 using Infrastructure.Papers.Readers;
@@ -43,10 +44,15 @@ public class CsvPaperReaderTests
 
         var document = await ReaderTestHost.ReadAsync(_reader, Encoding.UTF8.GetBytes(csv), ".csv");
 
+        // BG-214: no row reads as a header, so the columns are numbered instead of left unnamed.
+        // The labels are the reader's own, never a value from the paper, and the fingerprint knows it.
         var table = Assert.Single(document.Tables);
-        Assert.Empty(table.Headers);
+        Assert.False(table.HeadersDetected);
+        Assert.Equal(new[] { "Column 1", "Column 2", "Column 3" }, table.Headers);
         Assert.Equal(2, table.Rows.Count);
         Assert.Equal(1, table.Rows[0][0].Row);
+        Assert.Equal(PapersFingerprint.ComputeHeaderless(PaperFormat.Csv, 3),
+            PapersFingerprint.Compute(PaperFormat.Csv, table));
     }
 
     [Fact]

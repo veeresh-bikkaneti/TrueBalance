@@ -10,7 +10,7 @@ import {
   type SplitDraft,
 } from '../../shared/splits';
 import { filterBankOrCardAccounts } from '../../shared/accounts';
-import { isDiscardedBatch } from '../../shared/inboxRule';
+import { batchCaption, batchState } from '../../shared/inboxRule';
 import { useBookTaxYear } from '../../shared/useBookTaxYear';
 import { yearOutsideBookYear } from '../../shared/postYear';
 import {
@@ -36,17 +36,7 @@ import { listVendorRefs, vendorMatchesPayee, type VendorRef } from '../../shared
 
 import './imports.css';
 
-type BatchState = 'queued' | 'staged' | 'failed' | 'discarded';
 type RowState = 'pending' | 'duplicate' | 'posted' | 'discarded' | 'other';
-
-function batchState(status: ImportBatch['status'], resetCount = 0): BatchState {
-  if (status === 'staged') return 'staged';
-  // BG-209: the one inbox rule. A discarded batch comes back as Queued with a reset count,
-  // so the list reads it as handled instead of asking for work already thrown away.
-  if (isDiscardedBatch({ status, resetCount })) return 'discarded';
-  if (status === 'failed') return 'failed';
-  return 'queued';
-}
 
 function rowState(status: StagedRow['status']): RowState {
   if (status === 'duplicate') return 'duplicate';
@@ -55,13 +45,6 @@ function rowState(status: StagedRow['status']): RowState {
   if (status === 'pending') return 'pending';
   return 'other';
 }
-
-const BATCH_WORDS: Record<BatchState, string> = {
-  queued: 'not read yet',
-  staged: 'ready to sort',
-  failed: 'could not be read',
-  discarded: 'thrown away, nothing waiting',
-};
 
 /** BG-166: category picks live in sessionStorage, so navigating away and back loses nothing. */
 const CATEGORIES_KEY = 'truebalance.sort.categories';
@@ -497,7 +480,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
             <li key={batch.id}>
               <span>
                 {batch.sourceName ? `${batch.sourceName} · ` : ''}
-                {extLabel(batch.extension)}, {BATCH_WORDS[batchState(batch.status, batch.resetCount)]}
+                {batchCaption(batch.extension, batch.status, batch.resetCount)}
                 {batch.createdAtUtc ? `, added ${batch.createdAtUtc.slice(0, 10)}` : ''}
               </span>
               <button type="button" onClick={() => void open(batch)}>Open {extLabel(batch.extension)} batch</button>

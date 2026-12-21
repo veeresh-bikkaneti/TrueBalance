@@ -64,3 +64,15 @@ describe('TemplatesScreen', () => {
     });
   });
 });
+
+describe('TemplatesScreen, fixing a saved layout', () => {
+  it('sends a row to the paper inbox with that template loaded (BG-216)', async () => {
+    install(() => json([template]));
+    render(<TemplatesScreen />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Fix columns for My bank' }));
+
+    expect(window.location.hash).toBe('#/papers?fix=t1');
+    window.location.hash = '';
+  });
+});

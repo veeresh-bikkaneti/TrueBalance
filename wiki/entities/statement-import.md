@@ -8,7 +8,7 @@ checked:
   OfflineCPA/src/Application/Imports/ImportReview.cs: 8b84ca5d00ba5ba8fd5fd628e09499b4fa59fcce
   OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: 1af7f45155bf53ec160e963947b76ae5696f5cd7
   OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: d5c29566aa88e6774736304f672048557752eacb
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 49e2bf2004ad597c00e4a5194e46c2b5a7dde7f2
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 8c4152b2bd46d7e53a01c21022305a531c1acedc
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: c7cf5d8736e5531d726066390cbb88d774cec83a
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: f2de78d21fb057fa9742734682bc6dc9e31f8f84
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
@@ -19,13 +19,13 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 57546c1bf1bc6f85b08de4b221693a6d9130a86f
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 9221a42ae7ce127a61f1fd2325f093beadf92845
   OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 2666aeb57303ded0493f83a9d10d72f16588311e
-  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 529f1435fbbbabebd866b4c0aaa7fe5fc464f6c2
+  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 8f986faac299c819c71076e608663144cce2affa
   OfflineCPA/src/Application/Imports/TransferGuard.cs: a69849c53d99339b09c9216134dfa4ababf87f83
   OfflineCPA/frontend/src/features/imports/imports.css: eb7df1ae15919667c2ee399876e4c2755eb47a65
   OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: 77ec1cffa5cdd66bf018a22e8f483d2a86b9300f
   OfflineCPA/src/Application/Reports/BuildReport.cs: fd6a5ef54e233ed0d55473bdc57dac78d7bbdff8
   OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
-  OfflineCPA/frontend/src/shared/inboxRule.ts: 3f3d35f0536685381f15fcc8c21dbae96cad5732
+  OfflineCPA/frontend/src/shared/inboxRule.ts: 9993c3799888b577d0b6caa8c3aa0188d796f1bc
 ---
 # Statement import
 
@@ -109,3 +109,7 @@ Report warnings count staged rows that still wait for a person. A duplicate row 
 
 ## A discarded batch reads as handled (BG-209)
 Discarding a batch puts it back to Queued with `ResetCount` raised, so the batch list used to read it as not read yet. The frontend now reads it through the one inbox rule: `isDiscardedBatch` in `shared/inboxRule.ts`, and Sort and post says "thrown away, nothing waiting" instead (repo: OfflineCPA/frontend/src/shared/inboxRule.ts#L18-L37) (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L38-L62).
+
+## The caption words live in the inbox rule (BG-212)
+
+The batch words a person reads moved out of the Sort screen and into the one inbox rule, beside `isDiscardedBatch`: `BATCH_WORDS` holds the four captions, `batchState` maps a status and reset count onto them, and `batchCaption` prints "CSV, thrown away, nothing waiting" for both surfaces (repo: OfflineCPA/frontend/src/shared/inboxRule.ts#L35-L60). Sort and post reads it instead of keeping its own copy, so the two lists cannot drift again (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L13-L14). This is a rule-location cleanup: the discarded caption already read "thrown away, nothing waiting" and `SortScreen.test.tsx` proved it (repo: OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx#L63-L84).

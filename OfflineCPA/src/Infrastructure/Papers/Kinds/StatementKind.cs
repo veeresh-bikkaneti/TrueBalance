@@ -1,5 +1,6 @@
 using System.Globalization;
 using Application.Papers;
+using Application.Papers.Headers;
 using Application.Papers.Model;
 using Application.Papers.Ports;
 using Domain.Entities;
@@ -15,6 +16,8 @@ namespace Infrastructure.Papers.Kinds;
 public sealed class StatementKind : IPaperKind
 {
     public const string KindId = "statement";
+
+    private const int MaxNotReadText = 200;
 
     /// <summary>
     /// BG-186: the sentence Add gives when no bank account is picked. The destination throws it and
@@ -37,14 +40,6 @@ public sealed class StatementKind : IPaperKind
         new PaperField("credit", false, "Money in, when the paper splits amounts.", PaperFieldType.Amount)
     };
 
-    private static readonly string[] DateWords = { "date", "posted", "post date", "transaction date" };
-    private static readonly string[] AmountWords = { "amount", "amt" };
-    private static readonly string[] DebitWords = { "debit", "withdrawal", "money out", "charges" };
-    private static readonly string[] CreditWords = { "credit", "deposit", "money in", "payments" };
-    private static readonly string[] BalanceWords = { "balance", "running balance" };
-    private static readonly string[] DescriptionWords = { "description", "payee", "details", "memo", "narrative" };
-    private static readonly string[] StatementWords = { "statement period", "opening balance", "closing balance", "account summary" };
-
     public KindSuggestion Score(PaperDocument document)
     {
         var evidence = new List<string>();
@@ -53,14 +48,16 @@ public sealed class StatementKind : IPaperKind
         if (table is null || table.Rows.Count == 0)
             return new KindSuggestion(0, new[] { "No table was found on this paper." });
 
-        var headers = table.Headers.Select(h => h.Trim().ToLowerInvariant()).ToList();
-        var hasDate = headers.Any(h => DateWords.Any(w => h.Contains(w)));
-        var hasAmount = headers.Any(h => AmountWords.Any(w => h.Contains(w)))
-                        || headers.Any(h => DebitWords.Any(w => h.Contains(w)) && CreditWords.Any(w => h.Contains(w)));
-        var hasBalance = headers.Any(h => BalanceWords.Any(w => h.Contains(w)));
-        var hasDescription = headers.Any(h => DescriptionWords.Any(w => h.Contains(w)));
-        var headerWords = document.Lines.Any(l => StatementWords.Any(w =>
-            l.Text.ToLowerInvariant().Contains(w)));
+        var headers = table.Headers.ToList();
+        // BG-217: the same vocabulary the guesser and the header detector read, so a plural header
+        // ("Withdrawals", "Deposits") scores this kind as a statement instead of falling through.
+        var hasDate = headers.Any(h => HeaderVocabulary.MatchesField(h, "date"));
+        var hasAmount = headers.Any(h => HeaderVocabulary.MatchesField(h, "amount"))
+                        || (headers.Any(h => HeaderVocabulary.MatchesField(h, "debit"))
+                            && headers.Any(h => HeaderVocabulary.MatchesField(h, "credit")));
+        var hasBalance = headers.Any(h => HeaderVocabulary.MatchesField(h, "balance"));
+        var hasDescription = headers.Any(h => HeaderVocabulary.MatchesField(h, "description"));
+        var headerWords = document.Lines.Any(l => HeaderVocabulary.MatchesKindLine(l.Text, KindId));
 
         if (hasDate) { score += 30; evidence.Add("A date column in the table."); }
         if (hasAmount) { score += 25; evidence.Add("An amount column in the table."); }
@@ -73,10 +70,51 @@ public sealed class StatementKind : IPaperKind
     }
 
     public IReadOnlyList<KindRecord> BuildRecords(PaperDocument document, PaperTemplate template)
+        => MapRows(document, template).Records;
+
+    /// <summary>BG-215: the rows this kind read but could not turn into records, listed not dropped.</summary>
+    public IReadOnlyList<NotReadLine> NotRead(PaperDocument document, PaperTemplate template)
+        => MapRows(document, template).NotRead;
+
+    /// <summary>
+    /// BG-218: a statement needs an amount column, or the debit and credit columns. Without this the
+    /// person who maps a debit/credit statement is told to "map the amount column first" on a paper
+    /// that has no amount column at all, and the layout can never be saved.
+    /// </summary>
+    public IReadOnlyList<string> MissingNeeded(IReadOnlyDictionary<string, FieldMapEntry?> map, IReadOnlyList<string> headers)
+    {
+        int? ColumnOf(string field)
+            => map.TryGetValue(field, out var entry) ? entry?.ResolveColumn(headers) : null;
+
+        var missing = new List<string>();
+        foreach (var field in Fields.Where(f => f.Needed))
+        {
+            if (field.Name == "amount")
+            {
+                if (ColumnOf("amount") is not null) continue;
+                if (ColumnOf("debit") is not null || ColumnOf("credit") is not null) continue;
+                missing.Add(field.Name);
+                continue;
+            }
+
+            if (ColumnOf(field.Name) is null) missing.Add(field.Name);
+        }
+
+        return missing;
+    }
+
+    /// <summary>
+    /// BG-215: one place decides which rows become records. A row with no readable date is left out
+    /// and reported (a trailing totals row is the common case); a row with neither a date nor an
+    /// amount was never a statement line. If more than half the rows have no readable date the paper
+    /// is still refused with the sentence it gave before, because that is a wrong column, not a tail.
+    /// </summary>
+    private (List<KindRecord> Records, List<NotReadLine> NotRead) MapRows(PaperDocument document, PaperTemplate template)
     {
         var table = document.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault()
             ?? throw new PaperReadException("No table was found on this paper.");
         var map = FieldMapEntry.ParseFieldMap(template.FieldMapJson);
+        var options = PaperOptions.Parse(template.OptionsJson);
         var columns = new Dictionary<string, int?>();
         foreach (var field in Fields)
         {
@@ -85,6 +123,8 @@ public sealed class StatementKind : IPaperKind
         }
 
         var records = new List<KindRecord>();
+        var notRead = new List<NotReadLine>();
+        var undated = 0;
         foreach (var row in table.Rows)
         {
             string? Cell(int? column) => column is { } c && c < row.Count ? row[c].Text : null;
@@ -97,13 +137,34 @@ public sealed class StatementKind : IPaperKind
                 ["debit"] = Cell(columns["debit"]) ?? string.Empty,
                 ["credit"] = Cell(columns["credit"]) ?? string.Empty
             };
+            var hasAmount = !string.IsNullOrWhiteSpace(values["amount"])
+                            || !string.IsNullOrWhiteSpace(values["debit"])
+                            || !string.IsNullOrWhiteSpace(values["credit"]);
             // A row with no date and no amount is not a statement line.
-            if (string.IsNullOrWhiteSpace(values["date"]) && string.IsNullOrWhiteSpace(values["amount"])
-                && string.IsNullOrWhiteSpace(values["debit"]) && string.IsNullOrWhiteSpace(values["credit"]))
+            if (string.IsNullOrWhiteSpace(values["date"]) && !hasAmount)
                 continue;
+
+            if (!DateTryParse(values["date"], options, out _))
+            {
+                undated++;
+                notRead.Add(new NotReadLine(row.Count > 0 ? row[0].Row : 0, RowText(row), "No readable date on this line."));
+                continue;
+            }
+
             records.Add(new KindRecord(values));
         }
-        return records;
+
+        if (undated > 0 && undated * 2 > table.Rows.Count)
+            throw new PaperReadException("A row has no readable date.");
+
+        return (records, notRead);
+    }
+
+    /// <summary>The masked cell text of one row, so a person can recognise the line that was not read.</summary>
+    private static string RowText(IReadOnlyList<PaperCell> row)
+    {
+        var text = string.Join(" | ", row.Select(cell => cell.Text.Trim()).Where(text => text.Length > 0));
+        return text.Length > MaxNotReadText ? text[..MaxNotReadText] : text;
     }
 
     /// <summary>

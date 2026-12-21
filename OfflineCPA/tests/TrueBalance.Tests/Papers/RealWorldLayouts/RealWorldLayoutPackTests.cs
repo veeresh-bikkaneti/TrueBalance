@@ -139,38 +139,39 @@ public sealed class RealWorldLayoutPackTests
     }
 
     [Fact]
-    public async Task The_guess_leaves_the_plural_withdrawal_and_deposit_headers_for_a_person()
+    public async Task The_plural_withdrawal_and_deposit_headers_guess_like_their_singular_forms()
     {
-        // Documents gap BG-217: the guesser matches whole words, so "Withdrawals" and "Deposits"
-        // never match "withdrawal" and "deposit", and a person picks both columns by hand.
+        // BG-217: the vocabulary folds a trailing plural on both sides, so "Withdrawals" and
+        // "Deposits" map without a person picking them, and the kind's own score sees them too.
         var document = await ReadAsync("bank-debit-credit-details.csv");
         var table = Table(document);
 
         var guess = Guess(Statements, table.Headers);
 
-        Assert.Null(guess["debit"]);
-        Assert.Null(guess["credit"]);
+        Assert.Equal(2, guess["debit"]?.Column);
+        Assert.Equal(3, guess["credit"]?.Column);
         Assert.Equal(0, guess["date"]?.Column);
         Assert.Equal(1, guess["description"]?.Column);
+        Assert.True(Statements.Score(document).Score >= 70);
     }
 
     [Fact]
-    public async Task A_debit_and_credit_paper_cannot_save_a_template_because_the_amount_field_is_required()
+    public async Task A_debit_and_credit_paper_saves_a_template_because_debit_or_credit_satisfies_amount()
     {
-        // Documents gap BG-218: SavePaperTemplate refuses a map that leaves a needed field unmapped
-        // (Application/Papers/PaperUseCases.cs:328-331), and the statement kind marks "amount" as
-        // needed (Infrastructure/Papers/Kinds/StatementKind.cs:34-40), so a paper with Debit and
-        // Credit columns and no Amount column never saves a template. The mapping itself works:
-        // the row above parses the same fixture to -4.50 once a map is supplied.
+        // BG-218: the statement kind owns the needed rule, so "amount, or debit and credit" is one
+        // statement of intent rather than a branch in the save path. A paper with no amount column
+        // saves; a paper with none of the three still says which column to map.
         var document = await ReadAsync("bank-transdate-memo-debit-credit.csv");
         var table = Table(document);
-        var neededUnmapped = Statements.Fields
-            .Where(f => f.Needed)
-            .Where(f => Guess(Statements, table.Headers)[f.Name] is null)
-            .Select(f => f.Name)
-            .ToList();
+        var guess = Guess(Statements, table.Headers);
 
-        Assert.Contains("amount", neededUnmapped);
+        var map = Columns(MapByHeader("date", "description", "debit", "credit"),
+            ("date", 0), ("description", 1), ("debit", 2), ("credit", 3));
+        Assert.NotNull(guess["debit"]);
+        Assert.Empty(Statements.MissingNeeded(map, table.Headers));
+
+        var withoutAmounts = Columns(MapByHeader("date", "description"), ("date", 0), ("description", 1));
+        Assert.Equal(new[] { "amount" }, Statements.MissingNeeded(withoutAmounts, table.Headers));
     }
 
     [Fact]
@@ -272,12 +273,10 @@ public sealed class RealWorldLayoutPackTests
     }
 
     [Fact]
-    public async Task A_text_layer_pdf_reads_its_table_but_carries_no_headers_for_the_guess()
+    public async Task A_text_layer_pdf_reads_its_printed_header_line_and_the_amount_column_maps()
     {
-        // Documents gap BG-214: the PDF reader builds a position table with no header row
-        // (Infrastructure/Papers/Readers/PdfPaperReader.cs:130), and FieldMapEntry.ResolveColumn
-        // refuses a column index when the table has no headers (Application/Papers/PaperTemplateMap.cs:31-33),
-        // so a PDF statement reaches "Map the date column first" whatever the person picks.
+        // BG-214: the reader looks for the printed header line inside the position table, so a PDF
+        // statement maps like a CSV one instead of reaching "Map the date column first" forever.
         var pdf = FakePdf.WithWords(
             (40, 750, "Date"), (200, 750, "Description"), (400, 750, "Amount"),
             (40, 736, "01/02/2026"), (200, 736, "FAKE COFFEE CO"), (400, 736, "-4.50"),
@@ -286,10 +285,36 @@ public sealed class RealWorldLayoutPackTests
         var document = await ReaderTestHost.ReadAsync(new PdfPaperReader(), pdf, ".pdf");
         var table = Table(document);
 
+        Assert.True(table.HeadersDetected);
+        Assert.Equal(2, table.Rows.Count);
+        var amount = table.Headers.ToList().FindIndex(h => h == "Amount");
+        Assert.True(amount >= 0, $"no Amount column among [{string.Join(", ", table.Headers)}]");
+        Assert.Equal(amount, new FieldMapEntry(amount).ResolveColumn(table.Headers));
+        Assert.Equal(0, Guess(Statements, table.Headers)["date"]?.Column);
+        Assert.Equal(amount, Guess(Statements, table.Headers)["amount"]?.Column);
+        Assert.Contains("FAKE COFFEE CO", string.Join(' ', table.Rows[0].Select(c => c.Text)));
+    }
+
+    [Fact]
+    public async Task A_pdf_with_no_printed_header_line_gets_numbered_columns_a_person_can_map()
+    {
+        // BG-214 second half: with no header line to find, the columns are named Column 1..N, so the
+        // amount column still resolves and the layout can be saved by picking by sample value.
+        var pdf = FakePdf.WithWords(
+            (40, 750, "01/02/2026"), (200, 750, "FAKE COFFEE CO"), (400, 750, "-4.50"),
+            (40, 736, "01/03/2026"), (200, 736, "FAKE PAYROLL DEPOSIT"), (400, 736, "1200.00"),
+            (40, 722, "01/04/2026"), (200, 722, "FAKE PETROL STATION"), (400, 722, "-31.10"));
+
+        var document = await ReaderTestHost.ReadAsync(new PdfPaperReader(), pdf, ".pdf");
+        var table = Table(document);
+
+        Assert.False(table.HeadersDetected);
+        Assert.All(table.Headers, (header, index) => Assert.Equal($"Column {index + 1}", header));
         Assert.Equal(3, table.Rows.Count);
-        Assert.Empty(table.Headers);
-        Assert.Null(new FieldMapEntry(0).ResolveColumn(table.Headers));
-        Assert.All(Guess(Statements, table.Headers).Values, entry => Assert.Null(entry));
+        Assert.NotNull(new FieldMapEntry(table.Headers.Count - 1).ResolveColumn(table.Headers));
+        Assert.Contains(document.Warnings, warning => warning.Contains("numbered"));
+        Assert.Equal(PapersFingerprint.ComputeHeaderless(PaperFormat.Pdf, table.Headers.Count),
+            PapersFingerprint.Compute(PaperFormat.Pdf, table));
     }
 
     [Fact]
@@ -318,15 +343,24 @@ public sealed class RealWorldLayoutPackTests
         Assert.Equal("This PDF is a scan. Reading scans comes later.", refused.Message);
     }
 
-    [Fact(Skip = "Documents gap BG-213: a preamble before the header leaves the CSV with no headers, so nothing can be mapped.")]
+    [Fact]
     public async Task A_statement_with_a_preamble_before_its_header_reads_its_columns()
     {
+        // BG-213: the header is found inside the first records, and the preamble is kept as lines with
+        // a warning, so nothing above the header is silently thrown away.
         var document = await ReadAsync("bank-with-preamble.csv");
+        var table = Table(document);
 
-        Assert.Equal(new[] { "Date", "Description", "Amount" }, Table(document).Headers);
+        Assert.Equal(new[] { "Date", "Description", "Amount" }, table.Headers);
+        Assert.Equal(2, table.Rows.Count);
+        Assert.Equal(5, table.Rows[0][0].Row);
+        // Nothing above the header is dropped: the title line is still there, and no data row became a line.
+        Assert.Contains(document.Lines, line => line.Text.Contains("STATEMENT OF ACCOUNT"));
+        Assert.DoesNotContain(document.Lines, line => line.Text.StartsWith("01/03/2026", StringComparison.Ordinal));
+        Assert.Contains(document.Warnings, warning => warning.Contains("above the header"));
     }
 
-    [Fact(Skip = "Documents gap BG-215: a trailing totals row becomes a record whose date does not parse, so the paper fails at read.")]
+    [Fact]
     public async Task A_statement_with_a_trailing_totals_row_reads_only_its_lines()
     {
         var document = await ReadAsync("bank-trailing-totals.csv");
@@ -337,11 +371,6 @@ public sealed class RealWorldLayoutPackTests
         Assert.Equal(2, records.Count);
     }
 
-    [Fact(Skip = "Documents gap BG-216: PUT /api/templates/{id} renames a saved template only, so a column map saved wrong cannot be corrected later.")]
-    public async Task A_saved_template_can_be_corrected_when_a_statement_reads_wrong()
-    {
-        await Task.CompletedTask;
-        Assert.Fail("No route edits a saved template's field map or options; see Backend/Endpoints/TemplateEndpoints.cs:31.");
-    }
+    // BG-216 is proved in TemplateFixRouteTests: A_saved_template_can_be_corrected_when_a_statement_reads_wrong.
 }
 

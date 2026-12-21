@@ -20,6 +20,15 @@ public sealed record PaperDocument(
 public sealed record PaperLine(string Text, int Page, int Line);
 
 /// <summary>One table: header labels plus rows of cells that carry their source position.</summary>
-public sealed record PaperTable(IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<PaperCell>> Rows, int Page);
+public sealed record PaperTable(IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<PaperCell>> Rows, int Page)
+{
+    /// <summary>
+    /// False when no header line was found and <see cref="Headers"/> holds the labels the reader
+    /// made up ("Column 1..N") so a person can still map by the sample value (BG-214). The layout
+    /// fingerprint reads this: a made-up label never becomes part of a saved layout's identity.
+    /// A model stored before this flag existed has a real header, so the default is true.
+    /// </summary>
+    public bool HeadersDetected { get; init; } = true;
+}
 
 public sealed record PaperCell(string Text, int Page, int Row, int Column);

@@ -18,6 +18,8 @@ export interface PaperRow {
   matchedTemplateName: string | null;
   status: string;
   errorMessage: string | null;
+  /** BG-211: the kind the person confirmed, kept on the paper even when no template was saved. */
+  kindId?: string | null;
 }
 
 export interface PaperFieldDto {
@@ -112,6 +114,8 @@ export interface ReviewDto {
   rowNotes?: (string | null)[];
   /** BG-186: the sentence Add would refuse this paper with, or null when Add would go ahead. */
   refusal?: string | null;
+  /** BG-215: rows the kind read but could not turn into records, with their masked text. */
+  notRead?: { row?: number; text?: string; reason?: string }[] | null;
 }
 
 /** The check screen's data with every list a screen reads as a real array. */
@@ -125,6 +129,30 @@ export interface Review {
   primaryLabel: string;
   rowNotes: (string | null)[];
   refusal: string | null;
+  notRead: { row: number; text: string; reason: string }[];
+}
+
+/** BG-216: a saved template with what the check screen needs to correct it. */
+export interface TemplateFixDto {
+  id?: string;
+  name?: string;
+  kindId?: string;
+  format?: string;
+  fieldMap?: Record<string, FieldMapEntryDto | null> | null;
+  options?: { dateStyle?: string | null; amountLayout?: string | null } | null;
+  papers?: { id?: string; fileName?: string; status?: string; layout?: string; ready?: string }[] | null;
+  paperId?: string | null;
+}
+
+export interface TemplateFix {
+  id: string;
+  name: string;
+  kindId: string;
+  format: string;
+  fieldMap: Record<string, FieldMapEntryDto | null>;
+  options: { dateStyle: string | null; amountLayout: string | null } | null;
+  papers: { id: string; fileName: string; status: string; layout: string; ready: string }[];
+  paperId: string | null;
 }
 
 export interface SetKindResult {
@@ -173,6 +201,34 @@ export function normaliseReview(dto: ReviewDto | null | undefined): Review {
     primaryLabel: dto?.primaryLabel ?? '',
     rowNotes: list(dto?.rowNotes),
     refusal: typeof dto?.refusal === 'string' ? dto.refusal : null,
+    notRead: list(dto?.notRead).map((line) => ({
+      row: typeof line?.row === 'number' ? line.row : 0,
+      text: line?.text ?? '',
+      reason: line?.reason ?? '',
+    })),
+  };
+}
+
+/** A saved template as the correction screen reads it: every list a real array. */
+export function normaliseTemplateFix(dto: TemplateFixDto | null | undefined): TemplateFix {
+  return {
+    id: dto?.id ?? '',
+    name: dto?.name ?? '',
+    kindId: dto?.kindId ?? '',
+    format: dto?.format ?? '',
+    fieldMap: dto?.fieldMap ?? {},
+    options: {
+      dateStyle: dto?.options?.dateStyle ?? null,
+      amountLayout: dto?.options?.amountLayout ?? null,
+    },
+    papers: list(dto?.papers).map((paper) => ({
+      id: paper?.id ?? '',
+      fileName: paper?.fileName ?? '',
+      status: paper?.status ?? '',
+      layout: paper?.layout ?? '',
+      ready: paper?.ready ?? '',
+    })),
+    paperId: dto?.paperId ?? null,
   };
 }
 
@@ -195,6 +251,16 @@ export const reviewPaper = async (id: string, bankAccountId?: string) =>
       `/papers/${id}/review${bankAccountId ? `?bankAccountId=${encodeURIComponent(bankAccountId)}` : ''}`,
     ),
   );
+/** BG-216: the saved template and the papers in its layout, so the check screen can open one. */
+export const getTemplateFix = async (id: string) =>
+  normaliseTemplateFix(await api<TemplateFixDto>(`/templates/${id}`));
+
+/** BG-216: the correction goes through the same rule save uses, and never touches a posted entry. */
+export const correctTemplate = async (
+  id: string,
+  body: { name?: string; fieldMap?: Record<string, FieldMapEntryDto | null>; options?: unknown },
+) => normaliseTemplateFix(await api<TemplateFixDto>(`/templates/${id}`, { method: 'PUT', body }));
+
 export const addPaper = (
   id: string,
   bankAccountId: string | null,
