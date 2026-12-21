@@ -1,0 +1,94 @@
+/**
+ * Where the mascot is on the road, and which stop it is reading.
+ * Plain module state, not React context: the scene reads it every frame inside the canvas,
+ * and the page shell subscribes to the one thing it needs to re-render (the stop index).
+ */
+
+export type Snapshot = { index: number; settled: boolean };
+
+let stops: number[] = [];
+let progress = 0;
+let target = 0;
+let idle = 1;
+let index = 0;
+let settled = true;
+let snap: Snapshot = { index: 0, settled: true };
+const listeners = new Set<() => void>();
+
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+
+export function nearestStop(list: number[], value: number): number {
+  let best = 0;
+  for (let i = 1; i < list.length; i += 1) {
+    if (Math.abs(list[i] - value) < Math.abs(list[best] - value)) best = i;
+  }
+  return best;
+}
+
+function notify() {
+  if (snap.index === index && snap.settled === settled) return;
+  snap = { index, settled };
+  listeners.forEach((fn) => fn());
+}
+
+export const walk = {
+  get progress() {
+    return progress;
+  },
+  get target() {
+    return target;
+  },
+  get index() {
+    return index;
+  },
+  get settled() {
+    return settled;
+  },
+  /** 0 while walking freely, 1 once it has stopped at a stop to read. */
+  get reading() {
+    return settled && idle > 0.3 ? 1 : 0;
+  },
+  setStops(list: number[]) {
+    stops = list;
+  },
+  subscribe(fn: () => void) {
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  },
+  snapshot() {
+    return snap;
+  },
+  /** Move the goal by a fraction of the whole road. The mascot eases toward it. */
+  advance(amount: number) {
+    if (!stops.length) return;
+    target = clamp01(target + amount);
+    idle = 0;
+    settled = false;
+    notify();
+  },
+  jumpTo(i: number) {
+    if (!stops.length) return;
+    target = stops[Math.min(stops.length - 1, Math.max(0, i))];
+    idle = 0;
+    settled = false;
+    notify();
+  },
+  /** One frame. Returns how fast the mascot is moving in road fractions per second. */
+  tick(dt: number) {
+    const step = Math.min(dt, 0.1);
+    idle += step;
+    if (!stops.length) return 0;
+    // Left alone, drift to the nearest stop so every section gets read.
+    if (idle > 0.3) target = stops[nearestStop(stops, target)];
+    const before = progress;
+    progress += (target - progress) * (1 - Math.exp(-4.2 * step));
+    if (Math.abs(target - progress) < 0.0005) progress = target;
+    const speed = Math.abs(progress - before) / Math.max(step, 1e-3);
+    const here = nearestStop(stops, progress);
+    const at = Math.abs(progress - stops[here]) < 0.004;
+    settled = at && speed < 0.02;
+    if (settled && idle > 0.3) index = here;
+    notify();
+    return speed;
+  },
+};
