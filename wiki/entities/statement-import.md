@@ -9,7 +9,7 @@ checked:
   OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: 1af7f45155bf53ec160e963947b76ae5696f5cd7
   OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: d5c29566aa88e6774736304f672048557752eacb
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 8c4152b2bd46d7e53a01c21022305a531c1acedc
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: c7cf5d8736e5531d726066390cbb88d774cec83a
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 879bc605c58598bc990bce16ed319aa0a2722ab7
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: f2de78d21fb057fa9742734682bc6dc9e31f8f84
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: 05d1968589c9e9fbbce4a99cc5316a406f19063e

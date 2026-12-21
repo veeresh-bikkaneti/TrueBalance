@@ -17,6 +17,15 @@ public sealed class DuplicatePaperRouteTests : IDisposable
         01/10/2026,Office supplies,-500.00,695.50
         """;
 
+    private const string StatementQfx = """
+        OFXHEADER:100
+        DATA:OFXSGML
+        <OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><BANKTRANLIST>
+        <STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20260102<TRNAMT>-4.50<NAME>COFFEE SHOP
+        <STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20260103<TRNAMT>1200.00<MEMO>SALARY
+        </BANKTRANLIST></STMTRS></OFX>
+        """;
+
     private readonly string _root = Path.Combine(Path.GetTempPath(), "truebalance-duplicate-paper", Guid.NewGuid().ToString("N"));
 
     public DuplicatePaperRouteTests() => Directory.CreateDirectory(_root);
@@ -59,6 +68,27 @@ public sealed class DuplicatePaperRouteTests : IDisposable
         // No second batch was staged — there is no "Post anyway" route around the refusal.
         var imports = await host.GetAsync("/api/imports");
         Assert.Single(imports.EnumerateArray());
+    }
+
+    /// <summary>
+    /// BG-220: a second copy of the same bytes always gets the duplicate badge, whatever the
+    /// file's extension. A .qfx statement is stored under .qfx but its format reads back as
+    /// ofx, whose canonical extension is .ofx — the scan used to never find its bytes, so the
+    /// second copy arrived with no badge.
+    /// </summary>
+    [Fact]
+    public async Task A_second_copy_of_the_same_qfx_bytes_gets_the_duplicate_badge()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+
+        var first = await host.UploadAsync(StatementQfx, "january.qfx");
+        var second = await host.UploadAsync(StatementQfx, "january.qfx");
+
+        var inbox = await host.GetAsync("/api/papers");
+        var original = inbox.EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == first);
+        var duplicate = inbox.EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == second);
+        Assert.Equal("Needs you", original.GetProperty("status").GetString());
+        Assert.Equal("Duplicate", duplicate.GetProperty("status").GetString());
     }
 
     /// <summary>

@@ -18,6 +18,9 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 - A saved template can be corrected: "Fix columns" on the templates list opens the paper's check screen with that template loaded, and saving keeps the template's fingerprint, so the same layout keeps matching while the paper on screen is re-read. Entries already added never change.
 - A paper reopened without a saved template shows the kind that was confirmed for it instead of an empty pick.
 - The batch caption words live in the one inbox rule, so Sort and post and the paper list cannot disagree about a thrown-away batch.
+- A double-submitted statement Add can no longer strand a paper's rows (BG-219): the marked-added flag and the staged rows now save together, a second Add on a paper whose rows are on file is a no-op that answers the existing batch instead of refusing, and a paper marked added whose rows are nowhere stages them again, so Add always comes back instead of dead-ending.
+- One file drop makes one inbox paper (BG-220): a second drop or change call while one upload is in flight is dropped, and a second copy of the same statement bytes always gets the duplicate badge, including a `.qfx` statement stored under its own extension.
+- The window title reads "TrueBalance - <business name>" once books are open and "TrueBalance" alone before setup (BG-222); the app bar shows the name it already kept.
 
 ## [1.0.1] - 2026-12-21
 

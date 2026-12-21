@@ -312,3 +312,66 @@ describe('Shell status and first run', () => {
     expect(screen.getByRole('heading', { name: 'Third screen' })).toBeTruthy();
   });
 });
+
+describe('BG-222 the business name in the window title', () => {
+  const settingsResponse = (businessName: string) =>
+    new Response(
+      JSON.stringify({
+        kinds: [{ kind: 'sole-proprietor', label: 'Sole proprietor', description: '', taxYears: [2026] }],
+        current: {
+          kind: 'sole-proprietor',
+          chartName: 'Sole proprietor',
+          accountCount: 30,
+          taxYear: 2026,
+          taxFormMap: null,
+          accountingBasis: 'cash',
+          businessName,
+        },
+      }),
+      { status: 200 },
+    );
+
+  const byUrl = (handlers: Record<string, () => Response>) =>
+    vi.fn().mockImplementation(async (url: string) => {
+      for (const [fragment, respond] of Object.entries(handlers)) {
+        if (url.includes(fragment)) return respond();
+      }
+      return vaultResponse(true, true);
+    });
+
+  it('reads TrueBalance - <business name> once books are open, and the app bar shows the name', async () => {
+    vi.stubGlobal(
+      'fetch',
+      byUrl({
+        'vault/status': () => vaultResponse(true, true),
+        'books/settings': () => settingsResponse('Example Studio'),
+      }),
+    );
+    render(<Shell routes={routes} />);
+
+    expect(await screen.findByText('Books unlocked')).toBeTruthy();
+    await waitFor(() => expect(document.title).toBe('TrueBalance - Example Studio'));
+    expect(screen.getByText('Example Studio · 2026')).toBeTruthy();
+  });
+
+  it('keeps the window TrueBalance alone before the books exist', async () => {
+    vi.stubGlobal(
+      'fetch',
+      byUrl({
+        'vault/status': () => vaultResponse(false, false),
+        'books/settings': () =>
+          new Response(
+            JSON.stringify({
+              kinds: [{ kind: 'sole-proprietor', label: 'Sole proprietor', description: '', taxYears: [2026] }],
+              current: null,
+            }),
+            { status: 200 },
+          ),
+      }),
+    );
+    render(<Shell routes={routes} />);
+
+    await waitFor(() => expect(document.title).toBe('TrueBalance'));
+    expect(screen.queryByText(/· 20\d\d/)).toBeNull();
+  });
+});

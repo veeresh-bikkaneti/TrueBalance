@@ -150,6 +150,16 @@ internal sealed class TestHost : IAsyncDisposable
         return JsonDocument.Parse(text).RootElement.Clone();
     }
 
+    /// <summary>
+    /// Direct service access for seeding a state no route can produce — the stranded paper
+    /// states the BG-219 recovery has to handle (marked added, rows nowhere, flags set).
+    /// </summary>
+    public async Task<T> WithServicesAsync<T>(Func<IServiceProvider, Task<T>> seed)
+    {
+        using var scope = _app.Services.CreateScope();
+        return await seed(scope.ServiceProvider);
+    }
+
     public async ValueTask DisposeAsync()
     {
         _client.Dispose();

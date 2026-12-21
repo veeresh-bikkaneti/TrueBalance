@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Application.Interfaces;
@@ -158,7 +159,13 @@ public sealed class IngestPapers(
         {
             if (seen.Contains(existing.Id))
                 continue;
-            await using var stream = await vault.OpenReadAsync(existing.Id, Papers.ExtensionOf(existing.Format), ct);
+            // BG-220: a .qfx file is stored under .qfx but its format reads back as ofx, whose
+            // canonical extension is .ofx. Without the second try its bytes are never found and
+            // a second copy of the same statement gets no duplicate badge.
+            var stream = await vault.OpenReadAsync(existing.Id, Papers.ExtensionOf(existing.Format), ct)
+                         ?? (existing.Format == PaperFormat.Ofx
+                             ? await vault.OpenReadAsync(existing.Id, ".qfx", ct)
+                             : null);
             if (stream is null)
                 continue;
             candidates.Add((existing.CreatedUtc, Convert.ToHexString(SHA256.HashData(stream)), existing));
@@ -348,7 +355,8 @@ public sealed class SavePaperTemplate(
 }
 
 public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templates, IEnumerable<IPaperKind> kinds,
-    IImportStore imports, IExpenseStore expenses, IMileageLogStore mileage, ILedgerStore ledger)
+    IImportStore imports, IExpenseStore expenses, IMileageLogStore mileage, ILedgerStore ledger,
+    IEnumerable<IPaperKindDestination> destinations)
 {
     /// <summary>
     /// BG-186: the screen passes the bank account it has picked, so this route runs the same checks
@@ -366,7 +374,22 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
         var notes = kind.DuplicateNotes(template, records, existingExpenses, existingTrips);
         var addCount = records.Count - notes.Count(n => n is not null);
         // BG-186: the same validator Add runs, so the sentence on the screen is the sentence Add gives.
-        var refusal = await PaperAddChecks.RefusalAsync(ledger, paper, kind, records, bankAccountId, null, ct);
+        // BG-219: a paper marked added whose rows are gone is recoverable — Add stages them
+        // again, running every check but the already-added one — so the screen shows exactly
+        // what that recovering Add would say, never the dead-end sentence and never silence
+        // over a real refusal (a duplicate still refuses here, as it does at Add).
+        string? refusal;
+        if (paper.ReadyStage == PaperStageState.Done && await ledger.FindLockedThroughAsync(ct) is null)
+        {
+            var destination = destinations.FirstOrDefault(d => d.KindId == kind.Id);
+            refusal = destination is not null && await destination.AlreadyDeliveredAsync(paper, ct) is null
+                ? PaperAddChecks.RefusalForRecovery(paper, kind, records, bankAccountId, null)
+                : await PaperAddChecks.RefusalAsync(ledger, paper, kind, records, bankAccountId, null, ct);
+        }
+        else
+        {
+            refusal = await PaperAddChecks.RefusalAsync(ledger, paper, kind, records, bankAccountId, null, ct);
+        }
         return new PaperReviewDto(
             template.Name,
             template.TimesUsed > 0,
@@ -414,19 +437,57 @@ public sealed class AddPaper(
     IEnumerable<IPaperKindDestination> destinations, IPiiMasker masker, IClock clock,
     IExpenseStore expenses, IMileageLogStore mileage, ILedgerStore ledger)
 {
+    // BG-219: two Adds on the same paper fired back to back (a double submit) both read the
+    // paper before either commits, both pass the already-added check, and both stage the rows.
+    // The offline app is one process, so a gate per paper serializes them: the second Add runs
+    // after the first has saved and becomes the no-op below.
+    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> PaperGates = new();
+
     public async Task<AddPaperResult> HandleAsync(Guid id, AddPaperRequest request, CancellationToken ct = default)
+    {
+        var gate = PaperGates.GetOrAdd(id, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(ct);
+        try
+        {
+            return await AddAsync(id, request, ct);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private async Task<AddPaperResult> AddAsync(Guid id, AddPaperRequest request, CancellationToken ct)
     {
         // BG-177: the year lock gates paper intake too. Staging rows into an import batch
         // writes booked money's source, so a locked year refuses the Add before anything stages.
         await ledger.EnsureNoYearLockedAsync(ct);
 
-        var review = new GetPaperReview(papers, templates, kinds, imports, expenses, mileage, ledger);
+        var review = new GetPaperReview(papers, templates, kinds, imports, expenses, mileage, ledger, destinations);
         var (paper, kind, template, records, _) = await review.LoadAsync(id, ct);
 
-        // BG-186: every check Add runs lives in one validator, which the check screen runs too,
-        // so a paper that will fail here never looked Ready there.
-        if (PaperAddChecks.Refusal(paper, kind, records, request.BankAccountId, request.LeftOutRows) is { } refusal)
+        var destination = destinations.FirstOrDefault(d => d.KindId == kind.Id)
+            ?? throw new LedgerRuleException("This kind of paper has no destination yet.");
+
+        // BG-219: a paper already added is never a dead end. When its rows are on file the
+        // second Add is a no-op that answers where they live; when they are nowhere (a
+        // discarded batch, or a crash between the two old saves) the Add falls through and
+        // stages them again, so stranded rows can always be recovered. Recovery still runs
+        // every other check: a duplicate is refused and the kind's own check holds.
+        if (paper.ReadyStage == PaperStageState.Done)
+        {
+            if (await destination.AlreadyDeliveredAsync(paper, ct) is { } done)
+                return done;
+            if (PaperAddChecks.RefusalForRecovery(paper, kind, records, request.BankAccountId, request.LeftOutRows)
+                is { } refusal)
+                throw new LedgerRuleException(refusal);
+        }
+        else if (PaperAddChecks.Refusal(paper, kind, records, request.BankAccountId, request.LeftOutRows) is { } refusal)
+        {
+            // BG-186: every check Add runs lives in one validator, which the check screen runs too,
+            // so a paper that will fail here never looked Ready there.
             throw new LedgerRuleException(refusal);
+        }
 
         // Fixes typed on the check screen, for example a missing business purpose on one trip.
         if (request.PurposeOverrides is { Count: > 0 })
@@ -444,9 +505,6 @@ public sealed class AddPaper(
             records = fixedRecords;
         }
 
-        var destination = destinations.FirstOrDefault(d => d.KindId == kind.Id)
-            ?? throw new LedgerRuleException("This kind of paper has no destination yet.");
-
         // Rows already on file are skipped, and rows the person left out on the check screen are skipped too.
         var skipRows = new HashSet<int>();
         var notes = kind.DuplicateNotes(template, records, await expenses.ListAsync(ct), await mileage.ListAsync(ct));
@@ -456,11 +514,15 @@ public sealed class AddPaper(
             foreach (var row in request.LeftOutRows)
                 if (row >= 0 && row < records.Count) skipRows.Add(row);
 
-        var result = await destination.DeliverAsync(kind, paper, template, records, request.BankAccountId, skipRows, ct);
+        // BG-219: marked added before the rows stage, and saved by the same save the rows
+        // travel in (every store here shares the one scoped context), so a paper can never
+        // be marked added without its rows: one commit carries both, or neither does.
         template.TimesUsed++;
         template.LastUsedUtc = clock.UtcNow;
         paper.ReadyStage = PaperStageState.Done;
         paper.Status = "Ready";
+
+        var result = await destination.DeliverAsync(kind, paper, template, records, request.BankAccountId, skipRows, ct);
         await papers.SaveChangesAsync(ct);
         await templates.SaveChangesAsync(ct);
         return result;
@@ -477,4 +539,11 @@ public interface IPaperKindDestination
     Task<AddPaperResult> DeliverAsync(IPaperKind kind, PaperRecord paper, PaperTemplate template,
         IReadOnlyList<KindRecord> records, Guid? bankAccountId, IReadOnlyCollection<int>? skipRows = null,
         CancellationToken ct = default);
+
+    /// <summary>
+    /// BG-219: where this paper's rows already live, or null when none are on file. A second
+    /// Add on a paper already added is a no-op that returns this, never a dead end; null is
+    /// the recovery signal that lets Add stage the rows again.
+    /// </summary>
+    Task<AddPaperResult?> AlreadyDeliveredAsync(PaperRecord paper, CancellationToken ct = default);
 }

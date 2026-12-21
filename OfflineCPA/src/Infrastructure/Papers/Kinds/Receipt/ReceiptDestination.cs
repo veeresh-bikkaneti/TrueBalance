@@ -80,4 +80,10 @@ public sealed class ReceiptDestination(IExpenseStore expenses, IImportStore impo
 
         return new AddPaperResult("expenses", paper.Id, added);
     }
+
+    /// <summary>BG-219: the paper's rows are on file as expenses (new or attached), so a second Add answers where they went.</summary>
+    public async Task<AddPaperResult?> AlreadyDeliveredAsync(PaperRecord paper, CancellationToken ct = default)
+        => (await expenses.ListAsync(ct)).Any(e => e.SourcePaperId == paper.Id || e.ReceiptPaperId == paper.Id)
+            ? new AddPaperResult("expenses", paper.Id, 0)
+            : null;
 }
