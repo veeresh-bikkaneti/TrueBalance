@@ -532,14 +532,22 @@ describe('PapersScreen', () => {
     expect((screen.getByRole('button', { name: 'Add 3 entries to the ledger' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  // BG-208: Back to inbox then reopening the SAME paper keeps the bank-account pick, so nobody
-  // picks it twice. A different paper still starts with nothing picked (the BG-199 test above).
-  it('keeps the bank account pick when the same paper is opened again', async () => {
+  // BG-208 (round 8): Back to inbox then reopening the SAME paper keeps the bank-account pick
+  // AND the review judges that pick, so Add stays on. The review route runs Add's own
+  // bank-account check, so a review asked without the account answers with Add's refusal.
+  // A different paper still starts with nothing picked (the BG-199 test above).
+  it('keeps the bank account pick and Add on when the same paper is opened again', async () => {
     const bankPaper = { ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' };
     install((call) => {
       if (call.url === '/api/papers') return json([bankPaper]);
       if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
-      if (call.url === '/api/papers/p1/review') return json(review);
+      if (call.url.startsWith('/api/papers/p1/review')) {
+        return json(
+          call.url.includes('bankAccountId=a1')
+            ? review
+            : { ...review, refusal: 'Pick the bank account these lines belong to.' },
+        );
+      }
       if (call.url === '/api/ledger/accounts') {
         return json([
           { accountId: 'a1', code: '1000', name: 'Checking', type: 'asset', isActive: true, accountKind: 'bank' },
@@ -553,13 +561,16 @@ describe('PapersScreen', () => {
     fireEvent.click(await screen.findByText('statement.csv'));
     await screen.findByRole('option', { name: '1000 Checking' });
     fireEvent.change(screen.getByLabelText('Bank account'), { target: { value: 'a1' } });
+    const addButton = () => screen.getByRole('button', { name: 'Add 3 entries to the ledger' }) as HTMLButtonElement;
+    await waitFor(() => expect(addButton().disabled).toBe(false));
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to inbox' }));
     fireEvent.click(await screen.findByText('statement.csv'));
 
     const select = (await screen.findByLabelText('Bank account')) as HTMLSelectElement;
     expect(select.value).toBe('a1');
-    expect((screen.getByRole('button', { name: 'Add 3 entries to the ledger' }) as HTMLButtonElement).disabled).toBe(false);
+    await waitFor(() => expect(addButton().disabled).toBe(false));
+    expect(screen.queryByText('Pick the bank account these lines belong to.')).toBeNull();
   });
 
   // BG-190: a paper that was already added and is opened again must not offer Add again.

@@ -162,8 +162,13 @@ export function PapersScreen() {
     // BG-199: the bank account picked on the previous paper belongs to that paper. Opening
     // a different one starts with nothing picked, so Add stays off until the user picks again.
     // BG-208: re-opening the same paper keeps its pick, so nobody has to pick it twice.
-    if (lastOpened.current !== row.id) setAccountId('');
+    const keepsPick = lastOpened.current === row.id;
+    if (!keepsPick) setAccountId('');
     lastOpened.current = row.id;
+    // BG-208 (round 8): the check screen's review asks Add's own bank-account check, so it
+    // must be asked about the account the select shows. A kept pick goes with the request;
+    // a cleared pick sends nothing, so a fresh paper still refuses Add until one is picked.
+    const pickedAccountId = keepsPick ? accountId || undefined : undefined;
     // BG-168: clear the previous paper's review so the layout banner never shows a
     // stale template name from a paper opened earlier.
     setReview(null);
@@ -181,7 +186,7 @@ export function PapersScreen() {
       if (row.identify === 'needsYou') setStep('kind');
       else if (row.layout === 'needsYou') setStep('layout');
       else if (row.ready === 'needsYou' || row.ready === 'done' || row.status === 'Ready') {
-        setReview(await reviewPaper(row.id));
+        setReview(await reviewPaper(row.id, pickedAccountId));
         setStep('review');
         void loadAccounts();
       }
@@ -204,7 +209,8 @@ export function PapersScreen() {
     try {
       const result = await setKind(selected, kind);
       if (result.layoutStage === 'done') {
-        setReview(await reviewPaper(selected));
+        // BG-208: a pick made before this paper was re-opened still judges the review.
+        setReview(await reviewPaper(selected, accountId || undefined));
         setStep('review');
         void loadAccounts();
       } else {
@@ -228,7 +234,8 @@ export function PapersScreen() {
           balanceMeaning: 'FromAccountType',
         },
       });
-      setReview(await reviewPaper(selected));
+      // BG-208: a pick made before this paper was re-opened still judges the review.
+      setReview(await reviewPaper(selected, accountId || undefined));
       setStep('review');
       void loadAccounts();
     } catch (err) {
