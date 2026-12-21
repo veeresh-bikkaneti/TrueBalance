@@ -1,4 +1,8 @@
 using System.Net;
+using Application.Papers.Ports;
+using Domain.Entities;
+using Domain.Enums;
+using Microsoft.Extensions.DependencyInjection;
 using TrueBalance.Tests.Contract;
 
 namespace TrueBalance.Tests.Papers;
@@ -114,6 +118,73 @@ public sealed class CardDoubleAddRouteTests
         Assert.True(again.IsSuccessStatusCode, $"recovery add answered {(int)again.StatusCode}: {await TestHost.BodyAsync(again)}");
         var (_, rows2) = await BatchShapeAsync(host);
         Assert.Equal(7, rows2);
+    }
+
+    /// <summary>
+    /// Recovery runs every check except the already-added one: a duplicate paper that sits in
+    /// the stranded state (marked added, no rows anywhere) is still refused at Add. The state
+    /// is seeded directly, because no route can produce it — a duplicate is refused before it
+    /// could ever be marked added.
+    /// </summary>
+    [Fact]
+    public async Task A_recovered_duplicate_paper_is_still_refused()
+    {
+        var (host, paper, card) = await WalkToChecksAsync();
+        await host.AddStatementAsync(paper, card);
+
+        // A second paper with the same bytes: ingest flags it Duplicate.
+        var duplicate = await host.UploadAsync(CardCsv, "card-january-again.csv");
+        await host.PostAsync($"/api/papers/{duplicate}/kind", new { kindId = "statement" });
+
+        var copyId = await host.WithServicesAsync(async services =>
+        {
+            var store = services.GetRequiredService<IPaperStore>();
+            var original = await store.FindAsync(paper) ?? throw new InvalidOperationException("seed paper missing");
+            var copy = new PaperRecord
+            {
+                Id = Guid.NewGuid(),
+                FileName = original.FileName,
+                Format = original.Format,
+                CreatedUtc = original.CreatedUtc,
+                ReadStage = PaperStageState.Done,
+                MaskStage = PaperStageState.Done,
+                IdentifyStage = PaperStageState.Done,
+                LayoutStage = PaperStageState.Done,
+                ReadyStage = PaperStageState.Done,
+                Status = "Ready",
+                KindId = "statement",
+                TemplateId = original.TemplateId,
+                MaskedModelJson = original.MaskedModelJson,
+                IsDuplicate = true,
+                ErrorMessage = $"Same content as {original.FileName}.",
+            };
+            await store.AddAsync(copy);
+            await store.SaveChangesAsync();
+            return copy.Id;
+        });
+
+        var refused = await host.PostResponseAsync($"/api/papers/{copyId}/add", new { bankAccountId = card });
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("already added on", await TestHost.BodyAsync(refused), StringComparison.OrdinalIgnoreCase);
+        var (_, rows) = await BatchShapeAsync(host);
+        Assert.Equal(7, rows);
+    }
+
+    /// <summary>Recovery still holds the kind's own check: no bank account picked, no re-stage.</summary>
+    [Fact]
+    public async Task A_recovered_paper_with_no_account_picked_is_refused()
+    {
+        var (host, paper, card) = await WalkToChecksAsync();
+        var batch = await host.AddStatementAsync(paper, card);
+        await host.PostAsync($"/api/imports/{batch}/discard", new { });
+
+        var refused = await host.PostResponseAsync($"/api/papers/{paper}/add", new { bankAccountId = (Guid?)null });
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("Pick the bank account", await TestHost.BodyAsync(refused), StringComparison.OrdinalIgnoreCase);
+        var (_, rows) = await BatchShapeAsync(host);
+        Assert.Equal(0, rows);
     }
 
     /// <summary>Card side gate: the round 10 path end to end, register against statement balance at 0.00.</summary>

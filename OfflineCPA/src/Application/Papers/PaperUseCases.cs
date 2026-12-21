@@ -374,16 +374,21 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
         var notes = kind.DuplicateNotes(template, records, existingExpenses, existingTrips);
         var addCount = records.Count - notes.Count(n => n is not null);
         // BG-186: the same validator Add runs, so the sentence on the screen is the sentence Add gives.
-        var refusal = await PaperAddChecks.RefusalAsync(ledger, paper, kind, records, bankAccountId, null, ct);
-        // BG-219: a paper marked added with no rows anywhere is recoverable — Add stages them
-        // again — so the check screen must not dead-end it behind the already-added sentence.
-        // The lock sentence stays: with the books locked, Add really would refuse.
-        if (refusal is not null && paper.ReadyStage == PaperStageState.Done
-            && await ledger.FindLockedThroughAsync(ct) is null)
+        // BG-219: a paper marked added whose rows are gone is recoverable — Add stages them
+        // again, running every check but the already-added one — so the screen shows exactly
+        // what that recovering Add would say, never the dead-end sentence and never silence
+        // over a real refusal (a duplicate still refuses here, as it does at Add).
+        string? refusal;
+        if (paper.ReadyStage == PaperStageState.Done && await ledger.FindLockedThroughAsync(ct) is null)
         {
             var destination = destinations.FirstOrDefault(d => d.KindId == kind.Id);
-            if (destination is not null && await destination.AlreadyDeliveredAsync(paper, ct) is null)
-                refusal = null;
+            refusal = destination is not null && await destination.AlreadyDeliveredAsync(paper, ct) is null
+                ? PaperAddChecks.RefusalForRecovery(paper, kind, records, bankAccountId, null)
+                : await PaperAddChecks.RefusalAsync(ledger, paper, kind, records, bankAccountId, null, ct);
+        }
+        else
+        {
+            refusal = await PaperAddChecks.RefusalAsync(ledger, paper, kind, records, bankAccountId, null, ct);
         }
         return new PaperReviewDto(
             template.Name,
@@ -440,10 +445,6 @@ public sealed class AddPaper(
 
     public async Task<AddPaperResult> HandleAsync(Guid id, AddPaperRequest request, CancellationToken ct = default)
     {
-        // BG-177: the year lock gates paper intake too. Staging rows into an import batch
-        // writes booked money's source, so a locked year refuses the Add before anything stages.
-        await ledger.EnsureNoYearLockedAsync(ct);
-
         var gate = PaperGates.GetOrAdd(id, _ => new SemaphoreSlim(1, 1));
         await gate.WaitAsync(ct);
         try
@@ -471,11 +472,15 @@ public sealed class AddPaper(
         // BG-219: a paper already added is never a dead end. When its rows are on file the
         // second Add is a no-op that answers where they live; when they are nowhere (a
         // discarded batch, or a crash between the two old saves) the Add falls through and
-        // stages them again, so stranded rows can always be recovered.
+        // stages them again, so stranded rows can always be recovered. Recovery still runs
+        // every other check: a duplicate is refused and the kind's own check holds.
         if (paper.ReadyStage == PaperStageState.Done)
         {
             if (await destination.AlreadyDeliveredAsync(paper, ct) is { } done)
                 return done;
+            if (PaperAddChecks.RefusalForRecovery(paper, kind, records, request.BankAccountId, request.LeftOutRows)
+                is { } refusal)
+                throw new LedgerRuleException(refusal);
         }
         else if (PaperAddChecks.Refusal(paper, kind, records, request.BankAccountId, request.LeftOutRows) is { } refusal)
         {

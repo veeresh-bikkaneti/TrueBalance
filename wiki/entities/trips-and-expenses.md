@@ -1,7 +1,7 @@
 ---
 checked:
   OfflineCPA/src/Infrastructure/Papers/Kinds/KindsModule.cs: 9141a9f124843da35deb33b263970372db0873c2
-  OfflineCPA/src/Application/Papers/PaperUseCases.cs: b55c1a83f40f2d50f4de96589cc3f14ba18f8242
+  OfflineCPA/src/Application/Papers/PaperUseCases.cs: 2a812807627430afe6194edf61346637740cc160
   OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 3e81dcb3a05bca236d160f6625ca47bce3b2f8ca
   OfflineCPA/src/Domain/Entities/MileageLogEntry.cs: ef5b3917464842df6a386a9f94044c012e425f00
   OfflineCPA/src/Infrastructure/Papers/Kinds/Expense/ExpenseReportKind.cs: 04ed3025a4c9f23206f23dbaa104d38564b0bae6
