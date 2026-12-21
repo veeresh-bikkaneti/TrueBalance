@@ -36,6 +36,9 @@ _scripts/*.json
 # Private sources (statements, tax forms, receipts, any PII). Never commit.
 raw/private/
 
+# QA round secrets: the harness keeps its throwaway test passphrase here, never in a commit.
+.secret/
+
 # Financial / Bank Statements & Data
 *.csv
 *.tsv

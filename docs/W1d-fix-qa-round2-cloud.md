@@ -56,3 +56,6 @@ Also from the CPA seat: a $750 1099-NEC contract labor payee over $600 isn't fla
 ## Report (pstack:teach + i-have-adhd)
 One-line verdict, then 3-5 bullets: head SHA, CI, root causes (tag each [Tested] or [Inferred]), what's left. Tokens, turns and cost. One question at the end only if a decision is truly Veeresh's.
 Never name a vendor or an AI model in commits or the PR. Recordkeeping support only, not tax or legal advice.
+
+## QA harness note (round 10)
+- A QA round writes its test passphrase to a git-ignored `roundN/.secret/pass.txt` so a later round can reopen the same test books.
