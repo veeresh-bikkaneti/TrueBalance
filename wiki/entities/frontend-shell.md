@@ -8,7 +8,8 @@ checked:
   OfflineCPA/frontend/src/shared/route.ts: 87723a8ce17fddb0e249c41fe9e7df24af493c8f
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
   OfflineCPA/frontend/src/features/setup/route.tsx: e1c9cebe250ad44d7e38250a6d435dce28e3ed32
-  OfflineCPA/frontend/src/shell/Shell.tsx: bd0b6091c6dd75b3f23d0a7500b783d1a2f911e3
+  OfflineCPA/frontend/src/shell/Shell.tsx: b12553475e91301eefe3601b8f73bb07dc750e23
+  OfflineCPA/frontend/src/shell/Shell.test.tsx: 2a8efb4c2265348758f6f1917d749b1b4f7b649d
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 1fa250dd3fb4d3fbcea039e7ccff87c2836021f4
   OfflineCPA/frontend/src/features/vault/route.tsx: d2d4a626710aa9d7eb1e7109f710e5004465a948
   OfflineCPA/frontend/src/features/setup/SetupScreen.tsx: d4886bcba53c31fba42696221d518d3726901e95
@@ -107,3 +108,7 @@ The action bar's Continue control is a real `<button type="button">` that sets t
 ## Only the wizard is numbered (BG-129, BG-130)
 
 The step chrome used to count menu sections: the setup group held four screens (Books, Lock and privacy, Templates, Settings) and the main group ten, so Settings read "Step 4 of 4" and Choose a folder read "Step 1 of 10". A route now says whether the setup wizard really walks it: `Route.wizard`, and `wizardFlowOf` filters the one sorted list, so the step text, the step pills and the Continue button all read the same two screens the approved mockup walks, Books then Lock (repo: OfflineCPA/frontend/src/shared/route.ts#L30-L38) (repo: OfflineCPA/frontend/src/shared/steps.ts#L1-L26) (repo: docs/mockups/setup-wizard.html#L81-L95). A screen that is not a wizard step shows no step line, no pills and no Continue; Escape still walks the whole section, because Back is navigation, not a step (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L88-L105). Templates stops being a setup step at all (BG-129): a template is made on the first paper, and Home's first-run card says so in one line (repo: OfflineCPA/frontend/src/features/home/Home.tsx#L114-L135). The title bar names the business the person typed during setup and falls back to the entity line only when the books have no name, re-reading when the books unlock so the name appears at the end of setup without a restart (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L22-L48). `setup-walkthrough.test.tsx` holds it: "Step 1 of 2" on Books, "Step 2 of 2" on the lock screen, and the business name in the title bar (repo: OfflineCPA/frontend/src/setup-walkthrough.test.tsx#L92-L115).
+
+## Round 11: the business name in the window title (BG-222)
+
+BG-130's other half: the app bar's meta line already read the name, but `document.title` — the native window title — was never set, so the real window stayed "TrueBalance" whatever the books said. `Shell`'s books meta read now names the window too: `TrueBalance - <business name>` once books are open, `TrueBalance` alone before the books exist or when the read fails (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L16-L50). `Shell.test.tsx` holds both directions: the title reads `TrueBalance - Example Studio` and the app bar shows `Example Studio · 2026` when the books are open, and the window stays `TrueBalance` alone with no books (repo: OfflineCPA/frontend/src/shell/Shell.test.tsx#L316-L377).

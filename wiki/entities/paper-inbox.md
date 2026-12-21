@@ -5,16 +5,16 @@ checked:
   OfflineCPA/src/Application/Papers/Model/PaperModel.cs: 038c444e817909bb16754b815d32bcbc9b215411
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
   OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: eeef6674485033a8311fd0f18f460b4b51c898f4
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 4aeb035425bb310ef31c3e2c34994d5de00ce8f9
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 1d38716bce990fe2f45806ed2f843d4c88b36aca
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: d33d3924d80437be33b70df5c3b89a97f94d536e
-  OfflineCPA/src/Application/Papers/PaperUseCases.cs: 40e7b62be7bd585405bc6fe15e49b3861865505d
+  OfflineCPA/src/Application/Papers/PaperUseCases.cs: b55c1a83f40f2d50f4de96589cc3f14ba18f8242
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs: 6e0ea49817dfb5fefeae9dd4fbaa32e02025f675
   OfflineCPA/src/Application/Papers/PaperTemplateMap.cs: 315d3993f1145b714edda4d5b5d16aa2771aa134
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 8c4152b2bd46d7e53a01c21022305a531c1acedc
   OfflineCPA/src/Domain/Entities/PaperTemplate.cs: 660357cff25bf64cf3d6e8b109774ef97706c0a0
   OfflineCPA/src/Application/Papers/PapersFingerprint.cs: b7781345db7e4966ed330adb5797424db9d0b2eb
   OfflineCPA/src/Application/Papers/MapGuesser.cs: 07b57a26913ef0c380ace60d9dc421b7bb2211d2
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: c7cf5d8736e5531d726066390cbb88d774cec83a
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 879bc605c58598bc990bce16ed319aa0a2722ab7
   OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs: f0df2286295397fa5e94c11ce3411b9d8fcb0cc9
   OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: a1f95420a53d18f3955b92c4f5f8df6ac29fd4ca
   OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
@@ -22,7 +22,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs: 3ecb8ed4d93d750bebdc824a2a6daf5193e3837b
   OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs: b847c0384f2991f584c2238573d167798a8bf10d
   OfflineCPA/frontend/src/features/papers/api.ts: 50056b8688e322311558823fb05aece3cc0c3c9b
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 3657031f621bd0ac1bba24034d9cfc4a9e80bf72
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: e7737f9b741b1d70c2f417ad2b474db7bda4ae12
   OfflineCPA/frontend/src/features/papers/papers.css: b0d63fa78277f05f41918795f4ac7f8173b64773
   OfflineCPA/frontend/src/shared/postYear.ts: 9608fc35e94451b6b14e049706ed4c819af95711
   OfflineCPA/src/Domain/Entities/PaperRecord.cs: 71dfbe00bc02d97179f625a0d5d6e237dca22aa2
@@ -36,6 +36,8 @@ checked:
   OfflineCPA/src/Application/Papers/TemplateFieldMap.cs: 7d8a1316ca4acb4b8d5aea2ed7520a9bb99f397b
   OfflineCPA/frontend/src/shared/inboxRule.ts: 9993c3799888b577d0b6caa8c3aa0188d796f1bc
   OfflineCPA/tests/TrueBalance.Tests/Papers/TemplateFixRouteTests.cs: e9a14e490394514ec8b8f063aa463e0a2fcc2a74
+  OfflineCPA/tests/TrueBalance.Tests/Papers/CardDoubleAddRouteTests.cs: 1bcaf7f94635ceb5feb6cf0f5204db110f955c8c
+  OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicatePaperRouteTests.cs: 5fd8e7b0a8b266fcfc78e41b599621ce79601d60
 ---
 
 # Paper inbox
@@ -113,3 +115,9 @@ The CSV reader now offers every non-blank record in the first 20, keeps the ones
 Rows a kind read but could not use are now reported instead of failing the paper: `IPaperKind.NotRead` returns them, the review sends `notRead` with each row's masked text, and the check screen lists them under "Lines not read"; more than half the rows undated still refuses with the sentence it always gave (repo: OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs#L60-L90) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L75-L165) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L35-L45). The needed-field rule belongs to the kind: `IPaperKind.MissingNeeded` defaults to "every needed field must resolve", and the statement kind answers "amount, or debit and credit", so a Debit/Credit paper saves a template at all (repo: OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs#L88-L102) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L80-L110).
 
 A saved template can finally be corrected: `GET /api/templates/{id}` returns the template with the papers in its layout, `PUT /api/templates/{id}` takes the field map and options through the same `TemplateFieldMap.Check` the save path runs, and the fingerprint stays because the headers did not change; "Fix columns" on the templates list opens the check screen at `/papers?fix=<id>` with the saved map loaded, and saving re-reads that paper while posted entries never change (repo: OfflineCPA/src/Application/Papers/TemplateFix.cs#L1-L112) (repo: OfflineCPA/src/Application/Papers/TemplateFieldMap.cs#L1-L30) (repo: OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs#L25-L60) (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L100-L160). The inbox row also carries `kindId`, so a paper reopened with no template shows the kind the person confirmed, and the batch caption words live in the one inbox rule (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L17-L25) (repo: OfflineCPA/frontend/src/shared/inboxRule.ts#L35-L60). `TemplateFixRouteTests` holds the correction, the kept fingerprint, the kind on the row and the "Lines not read" shape on the real host (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/TemplateFixRouteTests.cs#L1-L154).
+
+## Round 11: the rows are never stranded (BG-219, BG-220)
+
+A double submit — two Add calls fired back to back — used to stage two batches, because both calls read the paper before either had saved and both passed the already-added check. `AddPaper` now holds a gate per paper (one offline process, one `SemaphoreSlim` per id), so the second Add runs after the first has saved and becomes a no-op that answers the batch the rows already live in through the destination's `AlreadyDeliveredAsync` (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L437-L458) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L474-L480) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs#L64-L77). The marked-added flag is set before the rows stage and travels in the same save the rows take — every store here shares the one scoped context — so a paper can never be marked added without its rows: one commit carries both, or neither (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L509-L521). A paper marked added whose rows are nowhere — a discarded batch, or a crash between the old two saves — stages them again: the review drops the already-added refusal when the rows are gone and the books are not locked, and the screen draws Add again instead of the read-only line, because `addedAlready` now follows the review's refusal, not the done stage alone (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L375-L390) (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L183-L200). `CardDoubleAddRouteTests` holds it on the real host from fresh books with a round 10 style card statement against the seeded 2300 credit card account: the double-submitted first add stages exactly one batch of seven (two batches on 9d769f0), an added paper whose batch was discarded can add again, and the card side gate posts every row and ties the card register to the statement balance at 0.00 (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/CardDoubleAddRouteTests.cs#L13-L142).
+
+One drop is one paper (BG-220): the drop handler and the hidden file input could both fire for the same files, so `onFiles` single-flights — a second call while one upload is in flight is dropped, and one POST makes one paper (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L252-L267). And a second copy of the same bytes always gets the duplicate badge: the scan never found a `.qfx` paper's bytes, stored under `.qfx` while the ofx format reads back as `.ofx`, so it now falls back to the qfx name before giving up (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L158-L170). `DuplicatePaperRouteTests.A_second_copy_of_the_same_qfx_bytes_gets_the_duplicate_badge` fails on 9d769f0 and passes here (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicatePaperRouteTests.cs#L71-L89).
