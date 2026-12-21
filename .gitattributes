@@ -1,0 +1,6 @@
+# The roadmap page under docs/ is a committed build. Keep its bytes exactly as the build
+# wrote them, so the CI freshness job can fail when the published copy drifts.
+docs/roadmap/** -text
+# Vite copies this file into the built page, so keep it LF: a CRLF checkout would make the
+# committed build differ from a fresh one on CI.
+site/roadmap/index.html text eol=lf

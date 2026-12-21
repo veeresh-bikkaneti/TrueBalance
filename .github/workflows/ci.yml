@@ -41,6 +41,26 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  roadmap:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site/roadmap
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      # The published page is a committed build: fail when it drifts from its source.
+      - name: The published road matches its source
+        working-directory: .
+        run: |
+          git add -A docs/roadmap
+          git diff --cached --exit-code docs/roadmap
+
   wiki:
     runs-on: ubuntu-latest
     steps:

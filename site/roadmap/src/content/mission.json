@@ -1,0 +1,35 @@
+{
+  "mission": {
+    "eyebrow": "Mission",
+    "title": "Books that balance, on your own PC",
+    "body": "TrueBalance keeps real double-entry books for small businesses and households, for free and offline. Your books live in one folder on your own computer, encrypted with your passphrase, and the app's own code makes no web calls. No AI reads your data. Recordkeeping support only: the app keeps the record, a CPA prepares the return."
+  },
+  "values": [
+    {
+      "eyebrow": "Value 1",
+      "title": "Trust you can check",
+      "body": "Every trust claim names the test that locks it. What the app cannot prove yet, it says so in plain words instead of guessing."
+    },
+    {
+      "eyebrow": "Value 2",
+      "title": "Offline by design",
+      "body": "One network gate, default deny. Papers, statements and books stay on the machine, and a test watches for anything that would leave it."
+    },
+    {
+      "eyebrow": "Value 3",
+      "title": "Private in the small places",
+      "body": "Names, account numbers and tax IDs are masked in the app's own log and error messages, and in what it exports. No assistant is registered in the app."
+    },
+    {
+      "eyebrow": "Value 4",
+      "title": "Books a CPA can use",
+      "body": "Posted entries are locked and reversible, the ledger must balance, and the year closes into a packet a CPA can work from. Free software, no upsell."
+    }
+  ],
+  "vision": {
+    "eyebrow": "Vision",
+    "title": "A household or a one-person shop, with books it can trust",
+    "body": "Anyone can open one app on a laptop with no internet, keep books that balance, and hand a CPA a packet they accept, without paying for software and without handing their papers to a company. Free, open source, and small enough to read."
+  },
+  "note": "Draft wording for the owner to edit. Mission, values and vision are written from README.md, docs/trust.md and the site's own hero line. Recordkeeping support only, not tax advice."
+}

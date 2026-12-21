@@ -20,6 +20,7 @@ Catalog of all wiki pages. Updated on every ingest and analysis.
 - [[network-gate]] — Ports, the default-deny network gate, and adapter registration.
 - [[payroll]] — Payroll periods, gross to net, withholding lines, and the mockup that waits for a yes.
 - [[frontend-shell]] — The screen that exists, and the ADR 0003 layout that is planned.
+- [[roadmap-site]] — The published roadmap as a road: shell, scene, live board data, and the 2D fallback.
 
 ## Concepts
 - [[double-entry-invariants]] — Signed amounts, balance, post, reverse, and period lock.
