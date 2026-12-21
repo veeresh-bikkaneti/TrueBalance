@@ -21,6 +21,9 @@ export function MilestoneBoard({ place, yaw, stop }: Props) {
   const shown = stop.plates.slice(0, COLUMNS * MAX_ROWS);
   const gridWidth = Math.min(shown.length, COLUMNS) * (PLATE.width + PLATE.gapX) - PLATE.gapX;
   const poleHeight = place.y + 2.5;
+  // The sign panel bottoms out at place.y + 1.09; start the plates just below it so none of a plate
+  // hides under the sign, and stack the rest downward.
+  const firstRow = place.y + 0.88;
 
   return (
     <group position={[place.x, 0, place.z]} rotation={[0, yaw, 0]}>
@@ -44,7 +47,7 @@ export function MilestoneBoard({ place, yaw, stop }: Props) {
             key={plate.id}
             position={[
               -gridWidth / 2 + PLATE.width / 2 + col * (PLATE.width + PLATE.gapX),
-              place.y + 1.02 - row * (PLATE.height + PLATE.gapY),
+              firstRow - row * (PLATE.height + PLATE.gapY),
               0.05,
             ]}
             onPointerOver={(event) => {

@@ -2,7 +2,11 @@
 checked:
   site/roadmap/package.json: d6d234210574407a42b6081592d54175b0776c6e
   site/roadmap/src/App.tsx: 6573d4443ad48762fb14df833fcbc0546232183e
-  site/roadmap/src/scene/Scene.tsx: 16d89b02c99f0b44a72c85acef87342f9093ccc1
+  site/roadmap/src/scene/Scene.tsx: 3a38d90c324b2b4ef53d4ab5206c16f4a85af394
+  site/roadmap/src/scene/camera.ts: 17d9ae2c309b74daa9f48a83045dec0bbb4a7717
+  site/roadmap/src/scene/CameraRig.tsx: 411486d4992bbdb6f7ce21126d8a9787945c3303
+  site/roadmap/src/scene/MilestoneBoard.tsx: cc83b90170d61e9b6532f6730b91aa217139b2e8
+  site/roadmap/tests/camera.test.ts: 19d1001c79ed644f6fd3bfc915645d47722cc3c8
   site/roadmap/src/data/parseBacklog.ts: cc1ded30d173729388e9a943168adb7fcfa5b67b
   site/roadmap/src/data/stops.ts: 3b7fe281d2096f367fdc5ca2a845ed5019ac9bf9
   .github/workflows/ci.yml: 33bb74cbb0968f831deac0a960a9b95cb9d48276
@@ -23,7 +27,9 @@ The page is three layers with no logic in the shell:
 | --- | --- | --- |
 | Shell | `src/App.tsx` | masthead, the progress meter, choosing 3D or the 2D list, the panel and the map strip (repo: site/roadmap/src/App.tsx#L24-L48) |
 | Scene | `src/scene/Scene.tsx` | the canvas, the road, the signposts, the boards and the camera rig (repo: site/roadmap/src/scene/Scene.tsx#L1-L61) |
-| Parts | `src/scene/Road.tsx`, `Signpost.tsx`, `MilestoneBoard.tsx`, `Mascot.tsx`, `CameraRig.tsx`, `curve.ts`, `paint.ts` | one small component each |
+| Parts | `src/scene/Road.tsx`, `Signpost.tsx`, `MilestoneBoard.tsx`, `Mascot.tsx`, `CameraRig.tsx`, `camera.ts`, `curve.ts`, `paint.ts` | one small component each |
+
+The camera goal is pure math in `src/scene/camera.ts` (`cameraPose`), shared by `CameraRig.tsx` and the tests: while walking it sits behind and above the walker looking down the road, and at a stop it stays behind the walker, clamped to sit above the road deck (2–4.4 units) and a fixed distance band (3.5–8.2) from the walker, with the look point between walker and board so both stay in frame (repo: site/roadmap/src/scene/camera.ts#L41-L67). `tests/camera.test.ts` walks every stop of the real board and asserts the deck and in-frame rules (repo: site/roadmap/tests/camera.test.ts#L26-L52). The milestone board hangs its ticket plates fully below the sign panel, starting at `place.y + 0.88` against the panel's bottom edge of `place.y + 1.09` (repo: site/roadmap/src/scene/MilestoneBoard.tsx#L20-L23).
 
 The walk position lives in one store, `src/state/walk.ts`, and `src/state/controls.ts` binds pointer, wheel, touch and key input to it. The scene reads the position; it does not own input (repo: site/roadmap/src/App.tsx#L34-L38).
 

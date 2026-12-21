@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { useEffect, useState } from 'react';
 import type { Stop } from '../data/stops';
 import { walk } from '../state/walk';
+import { FOV } from './camera';
 import { CameraRig } from './CameraRig';
 import { Mascot } from './Mascot';
 import { MilestoneBoard } from './MilestoneBoard';
@@ -45,7 +46,7 @@ export default function Scene({ stops }: { stops: Stop[] }) {
       frameloop={visible ? 'always' : 'never'}
       dpr={[1, 1.75]}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-      camera={{ fov: 42, position: [3.4, 6.2, 22], near: 0.1, far: 220 }}
+      camera={{ fov: FOV, position: [3.4, 6.2, 22], near: 0.1, far: 220 }}
       aria-hidden="true"
     >
       <fog attach="fog" args={['#e8eee6', 26, 78]} />
