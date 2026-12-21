@@ -29,7 +29,7 @@ The walk position lives in one store, `src/state/walk.ts`, and `src/state/contro
 
 ## Where the stops come from
 
-Nothing is hardcoded. `useRoad` fetches `../backlog/backlog.md` and `../CHANGELOG.md` relative to the page and hands the text to `parseBacklog.ts`, which reads the Roadmap table and the `- [ ] ID | ...` rows (repo: site/roadmap/src/data/parseBacklog.ts#L1-L102). `stops.ts` turns the board plus `content/mission.json` into the ordered list of stops: mission, the values, one stop per wave chunk, the QA gates, the vision (repo: site/roadmap/src/data/stops.ts#L1-L119).
+Nothing is hardcoded. `useRoad` fetches `../backlog/backlog.md` and `../CHANGELOG.md` relative to the page and hands the text to `parseBacklog.ts`, which reads the Roadmap table and the `- [ ] ID | ...` rows (repo: site/roadmap/src/data/parseBacklog.ts#L1-L102). `stops.ts` turns the board plus `content/mission.json` into the ordered list of stops: mission, the values, one stop per wave chunk, the QA gates, the vision (repo: site/roadmap/src/data/stops.ts#L1-L118).
 
 Because the page reads the board at runtime, checking a row off on the board changes the page with no rebuild. The built page is still committed under `docs/roadmap/`, so CI rebuilds it and fails when the committed build differs from its source (repo: .github/workflows/ci.yml#L44-L61).
 
