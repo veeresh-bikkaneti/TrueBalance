@@ -9,6 +9,7 @@ export const route: Route = {
   label: 'Lock and privacy',
   order: 120,
   section: 'setup',
+  wizard: true,
   icon: LockIcon,
   lockScreen: true,
   footer: { networkCalls: 0 },

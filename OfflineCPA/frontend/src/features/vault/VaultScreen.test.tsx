@@ -151,9 +151,10 @@ describe('VaultScreen', () => {
       if (String(url).endsWith('/vault/status')) return json({ created: false, unlocked: false });
       return json({});
     }));
+    // BG-130: the two screens the setup wizard walks, and only those are numbered.
     const routes: Route[] = [
-      { path: '/setup', label: 'Set up books', order: 100, section: 'setup' },
-      { path: '/vault', label: 'Lock and privacy', order: 200, section: 'setup' },
+      { path: '/setup', label: 'Set up books', order: 100, section: 'setup', wizard: true },
+      { path: '/vault', label: 'Lock and privacy', order: 200, section: 'setup', wizard: true },
     ] as Route[];
 
     render(<VaultScreen routes={routes} />);

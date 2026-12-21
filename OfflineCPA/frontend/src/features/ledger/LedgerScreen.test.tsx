@@ -234,13 +234,13 @@ describe('LedgerScreen', () => {
     });
     render(<LedgerScreen />);
     fireEvent.click(await screen.findByRole('tab', { name: 'Register' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Reverse' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Reverse entry' }));
     const date = screen.getByLabelText('Reversal date') as HTMLInputElement;
     expect(date.value).toBe('Mar 5');
     fireEvent.change(date, { target: { value: 'Apr 1' } });
     fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Wrong month' } });
-    const buttons = screen.getAllByRole('button', { name: 'Reverse' });
-    fireEvent.click(buttons[buttons.length - 1]);
+    // BG-133: the row's button opens the panel ("Reverse entry") and the panel's posts it.
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm reversal' }));
     await vi.waitFor(() => expect(sent).toHaveLength(1));
     expect(JSON.parse(sent[0])).toEqual({ reversalDate: '2026-04-01', memo: 'Wrong month' });
   });
@@ -469,5 +469,69 @@ describe('Add account', () => {
     expect(saveButton.disabled).toBe(true);
     fireEvent.change(await screen.findByLabelText('Tax line'), { target: { value: 'A-1' } });
     expect(saveButton.disabled).toBe(false);
+  });
+});
+
+describe('LedgerScreen, the register fixes v1.0.2 lands (BG-133)', () => {
+  const sales = { accountId: 'a2', code: '4000', name: 'Sales', type: 'revenue', isActive: true };
+  const row = {
+    entryId: 'e1', date: '2026-03-05', reference: 'Invoice 7', memo: 'March sale',
+    debit: 25, credit: 0, balance: 25, reversesEntryId: null,
+  };
+
+  function registerHandler(rows: unknown[]) {
+    const reads: string[] = [];
+    install((call) => {
+      if (call.url === '/api/ledger/entries' && call.method === 'POST') return json({ id: 'e2' });
+      if (call.url === '/api/ledger/entries/e2/post') return json({ id: 'e2' });
+      if (call.url === '/api/ledger/accounts') return json([checking, sales]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url.includes('/register')) {
+        reads.push(call.url);
+        return json({ accountId: 'a1', openingBalance: 0, rows });
+      }
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      return json({ error: 'unexpected' }, 500);
+    });
+    return reads;
+  }
+
+  it('shows the new row after a post without picking the account again', async () => {
+    // The register is read again after the post, so the row a person just posted is on screen.
+    const reads = registerHandler([row]);
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Register' }));
+    await screen.findByText('Invoice 7');
+    const before = reads.length;
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Journal entry' }));
+    fireEvent.change(screen.getByPlaceholderText('Jan 3'), { target: { value: 'Mar 6' } });
+    const accounts = screen.getAllByLabelText('Account');
+    fireEvent.change(accounts[0], { target: { value: 'a1' } });
+    fireEvent.change(accounts[1], { target: { value: 'a2' } });
+    fireEvent.change(screen.getAllByLabelText('Debit')[0], { target: { value: '30.00' } });
+    fireEvent.change(screen.getAllByLabelText('Debit')[1], { target: { value: '' } });
+    fireEvent.change(screen.getAllByLabelText('Credit')[0], { target: { value: '' } });
+    fireEvent.change(screen.getAllByLabelText('Credit')[1], { target: { value: '30.00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }));
+
+    await vi.waitFor(() => expect(reads.length).toBeGreaterThan(before));
+  });
+
+  it('clears the reason pill as soon as a reason is typed', async () => {
+    registerHandler([row]);
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Register' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Reverse entry' }));
+
+    expect(screen.getByText('Reason required')).toBeTruthy();
+    const confirm = screen.getByRole('button', { name: 'Confirm reversal' }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Wrong month' } });
+
+    expect(screen.queryByText('Reason required')).toBeNull();
+    expect(confirm.disabled).toBe(false);
   });
 });

@@ -2,7 +2,7 @@
 checked:
   docs/adr/0005-pii-minimize-mask-encrypt-ai-boundary.md: b071a1a1f40b6d0aa214dd317a314873c9213604
   docs/adr/0010-pii-masking-before-import.md: 99d7139b39965aef01e0ff0e94963e7b5e5db733
-  OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: eb0bf289807b17a70fde052263bb6b108321d494
+  OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: 93e6f3ca74f254866e6b76102b6982143ef1b0df
   OfflineCPA/src/Backend/Services/LocalFileProcessorService.cs: 9a1d499f1921d0157cc59696e23bcdcb79ddf9ee
   OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 1a0363005fd7d633d8386337df21739131ee4e79
   OfflineCPA/src/Backend/Extensions/SecureErrorHandling.cs: 02bb3ad8a43a7a42152774e19d46832841585acf

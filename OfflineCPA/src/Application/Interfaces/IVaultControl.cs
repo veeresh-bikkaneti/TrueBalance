@@ -30,7 +30,10 @@ public interface IVaultControl
     /// <returns>The number of plain files that were encrypted.</returns>
     Task<int> RecoverAsync(string recoveryCode, string newPassphrase, CancellationToken cancellationToken = default);
 
-    /// <summary>Deletes stored documents. Ledger entries and staged rows are untouched.</summary>
+    /// <summary>
+    /// BG-010: deletes the named stored documents and nothing else, so a purge names exactly the
+    /// originals it was shown. Ledger entries and staged rows are untouched.
+    /// </summary>
     /// <returns>The number of files deleted.</returns>
-    Task<int> PurgeOriginalsAsync(CancellationToken cancellationToken = default);
+    Task<int> PurgeOriginalsAsync(IReadOnlyCollection<Guid> documentIds, CancellationToken cancellationToken = default);
 }

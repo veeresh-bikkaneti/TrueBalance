@@ -3,10 +3,13 @@ using Application.Imports;
 using Application.Interfaces;
 using Application.Uploads;
 using Backend.Services;
+using Domain.Entities;
 using Domain.Enums;
+using Domain.Ledger;
 using Infrastructure.Data;
 using Infrastructure.Options;
 using Infrastructure.Papers.Readers;
+using Infrastructure.Papers.Templates;
 using Infrastructure.Services;
 using Infrastructure.Vault;
 using Microsoft.EntityFrameworkCore;
@@ -144,12 +147,86 @@ public sealed class VaultTests : IDisposable
             await Record.ExceptionAsync(() => new ImportStatement(store, vault, importers, new MaskingPiiMasker())
                 .HandleAsync(new ImportStatementCommand(batchId, account.Id, "Fake Bank 1", new ConfirmedLayout(AmountLayout.Signed)))),
             await Record.ExceptionAsync(() => new PreviewCsvLayout(store, vault, importers, new MaskingPiiMasker()).HandleAsync(batchId, null)),
-            await Record.ExceptionAsync(() => vault.PurgeOriginalsAsync())
+            await Record.ExceptionAsync(() => vault.PurgeOriginalsAsync(new[] { Guid.NewGuid() }))
         };
 
         Assert.All(refusals, e => Assert.Equal(Locked, Assert.IsType<VaultLockedException>(e).Message));
         Assert.Equal(ImportBatchStatus.Queued, Assert.Single(db.ImportBatches).Status);
         Assert.Empty(db.PaperTemplates);
+    }
+
+    [Fact]
+    public async Task A_purge_takes_one_locked_year_and_leaves_the_other_alone()
+    {
+        // BG-010: the purge names a year, and only a locked year is offered, so a cleanup of last
+        // year's statements cannot take this year's originals with it.
+        var vault = await UnlockedVaultAsync();
+        var lastYear = await SaveAsync(vault, Csv);
+        var thisYear = await SaveAsync(vault, Csv);
+        var database = Guid.NewGuid().ToString();
+        using var db = NewDb(database);
+        var period2025 = Period.Create("Fake Period 2025", new DateOnly(2025, 1, 1), new DateOnly(2025, 12, 31));
+        var period2026 = LedgerTestData.YearPeriod();
+        period2025.Lock(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        period2026.Lock(new DateTime(2026, 12, 31, 0, 0, 0, DateTimeKind.Utc));
+        db.AddRange(LedgerTestData.Checking(), period2025, period2026);
+        db.AddRange(
+            new PaperRecord { Id = lastYear.Id, FileName = "fake-2025.csv", Format = PaperFormat.Csv,
+                Status = "Needs you", CreatedUtc = new DateTime(2025, 6, 1, 0, 0, 0, DateTimeKind.Utc) },
+            new PaperRecord { Id = thisYear.Id, FileName = "fake-2026.csv", Format = PaperFormat.Csv,
+                Status = "Needs you", CreatedUtc = new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc) });
+        db.SaveChanges();
+
+        var purge = new PurgeOriginals(vault, new Application.Ledger.GetLockedYears(new EfLedgerStore(db)),
+            new EfPaperStore(db), new EfImportStore(db), new EfExpenseStore(db));
+
+        var offered = await purge.HandleAsync(year: null, confirm: false);
+        Assert.Equal(new[] { 2025, 2026 }, offered.LockedYears);
+        Assert.Equal(2025, offered.Year);
+        Assert.Equal(1, offered.Count);
+        Assert.Empty(offered.Refused!);
+
+        var done = await purge.HandleAsync(year: 2025, confirm: true);
+        Assert.Equal((true, 1, 2025), (done.Purged, done.Deleted, done.Year!.Value));
+        Assert.Null(await ReadAsync(vault, lastYear));
+        Assert.NotNull(await ReadAsync(vault, thisYear));
+
+        // A year that is not locked is refused by name, not silently skipped.
+        var refused = await Record.ExceptionAsync(() => purge.HandleAsync(year: 2024, confirm: true));
+        Assert.Equal(PurgeOriginals.YearNotLocked, Assert.IsType<LedgerRuleException>(refused).Message);
+    }
+
+    [Fact]
+    public async Task A_kept_receipt_keeps_the_original_it_is_kept_on()
+    {
+        // BG-010: the file a kept receipt points at is the evidence behind an expense, so the purge
+        // lists it and leaves it alone.
+        var vault = await UnlockedVaultAsync();
+        var receipt = await SaveAsync(vault, Csv);
+        var database = Guid.NewGuid().ToString();
+        using var db = NewDb(database);
+        var period = LedgerTestData.YearPeriod();
+        period.Lock(new DateTime(2026, 12, 31, 0, 0, 0, DateTimeKind.Utc));
+        db.AddRange(LedgerTestData.Checking(), period);
+        db.Add(new PaperRecord { Id = receipt.Id, FileName = "fake-receipt.csv", Format = PaperFormat.Csv,
+            Status = "Ready", CreatedUtc = new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc) });
+        db.SaveChanges();
+        var expense = ExpenseRecord.Stage(new DateOnly(2026, 3, 2), "fake vendor", 12.34m,
+            "fake purpose", PaidWith.Cash, true, null, new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc));
+        expense.AttachReceipt(receipt.Id);
+        db.Add(expense);
+        db.SaveChanges();
+
+        var purge = new PurgeOriginals(vault, new Application.Ledger.GetLockedYears(new EfLedgerStore(db)),
+            new EfPaperStore(db), new EfImportStore(db), new EfExpenseStore(db));
+        var plan = await purge.HandleAsync(year: 2026, confirm: false);
+
+        Assert.Equal(0, plan.Count);
+        var refusal = Assert.Single(plan.Refused!);
+        Assert.Equal(receipt.Id, refusal.DocumentId);
+        Assert.Equal("fake-receipt.csv", refusal.FileName);
+        Assert.Contains("kept receipt", refusal.Reason);
+        Assert.True(File.Exists(receipt.FullPath));
     }
 
     [Fact]
@@ -203,13 +280,33 @@ public sealed class VaultTests : IDisposable
         Assert.Equal(2, count);
         AssertNoPlainContent(Uploads);
 
-        var purge = new PurgeOriginals(vault);
-        var refused = await purge.HandleAsync(confirm: false);
+        // BG-010: a statement whose lines are still waiting in Sort and post keeps its original,
+        // and the purge says so instead of quietly taking the evidence.
+        var period = await db.Periods.SingleAsync();
+        period.Lock(new DateTime(2026, 12, 31, 0, 0, 0, DateTimeKind.Utc));
+        db.SaveChanges();
+
+        var purge = new PurgeOriginals(vault, new Application.Ledger.GetLockedYears(new EfLedgerStore(db)),
+            new EfPaperStore(db), store, new EfExpenseStore(db));
+        Assert.Equal(new[] { 2026 }, (await purge.HandleAsync(year: null, confirm: false)).LockedYears);
+
+        var refused = await purge.HandleAsync(year: 2026, confirm: false);
         Assert.False(refused.Purged);
+        Assert.Equal(0, refused.Count);
+        var refusal = Assert.Single(refused.Refused!);
+        Assert.Equal(stored.Id, refusal.DocumentId);
+        Assert.Contains("still waiting", refusal.Reason);
         Assert.True(File.Exists(stored.FullPath));
         Assert.Contains("irs.gov", refused.Warning);
 
-        var done = await purge.HandleAsync(confirm: true);
+        // Once the lines are dealt with, the same year's purge takes the original and leaves the books.
+        db.StagedRows.ToList().ForEach(row => row.Discard());
+        db.SaveChanges();
+
+        var plan = await purge.HandleAsync(year: 2026, confirm: false);
+        Assert.Equal(1, plan.Count);
+
+        var done = await purge.HandleAsync(year: 2026, confirm: true);
         Assert.Equal((true, 1), (done.Purged, done.Deleted));
         Assert.Null(await ReadAsync(vault, stored));
         Assert.True(File.Exists(Path.Combine(Uploads, "vault.json")));

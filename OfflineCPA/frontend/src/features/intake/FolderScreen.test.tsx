@@ -29,7 +29,7 @@ describe('FolderScreen', () => {
     expect(document.body.textContent).not.toMatch(/W-2|W-9/);
   });
 
-  it('takes its step number from the route list instead of typed text', () => {
+  it('claims no step number, because it is a menu screen and not a setup step (BG-130)', () => {
     const list: Route[] = [
       { path: '/intake', label: 'Choose a folder', order: 10, section: 'main', icon: () => null, component: () => null },
       { path: '/privacy', label: 'Privacy check', order: 20, section: 'main', icon: () => null, component: () => null },
@@ -37,9 +37,8 @@ describe('FolderScreen', () => {
 
     render(<FolderScreen routes={list} />);
 
-    expect(screen.getByText('Step 1 of 2')).toBeTruthy();
-    // Nothing is typed by hand, so the old "of 6" count cannot come back.
-    expect(screen.queryByText(/of 6$/)).toBeNull();
+    // Only the screens the setup wizard walks are numbered, so "Step 1 of 10" cannot come back here.
+    expect(screen.queryByText(/^Step \d+ of \d+$/)).toBeNull();
   });
 
   it('uses the files state when there is no folder picker, skips types it cannot read, and still sends the rest', async () => {

@@ -211,6 +211,13 @@ export function LedgerScreen() {
   const math = journalMath(lines);
   const selected = accounts.find((account) => account.accountId === accountId) ?? null;
 
+  /** BG-133: one way to reload the register, so a post and a reversal cannot disagree about it. */
+  const reloadRegister = async () => {
+    if (!accountId) return;
+    const fresh = await api<AccountRegister>(`/ledger/accounts/${accountId}/register`);
+    setRegister(fresh);
+  };
+
   const reloadBalances = async () => {
     const [nextAccounts, nextBalances] = await Promise.all([
       api<ChartAccount[]>('/ledger/accounts'),
@@ -248,6 +255,8 @@ export function LedgerScreen() {
       setEntryDate('');
       setReference('');
       setMemo('');
+      // BG-133: the new row appears without picking the account again.
+      await reloadRegister();
       await reloadBalances();
     } catch (error) {
       setActionError(`${errorText(error)} Could not save the entry. Nothing was posted.`);
@@ -270,8 +279,7 @@ export function LedgerScreen() {
       });
       setReason('');
       setReversingId(null);
-      const fresh = await api<AccountRegister>(`/ledger/accounts/${accountId}/register`);
-      setRegister(fresh);
+      await reloadRegister();
       await reloadBalances();
     } catch (error) {
       setActionError(errorText(error));
@@ -725,7 +733,7 @@ function RegisterTab({
                       {reversed.has(row.entryId) && <span className="ledger-pill warn">Reversed</span>}
                       {!row.reversesEntryId && !reversed.has(row.entryId) && (
                         <button type="button" className="btn btn-quiet btn-sm" onClick={() => onReverse(row.entryId)}>
-                          Reverse
+                          Reverse entry
                         </button>
                       )}
                     </td>
@@ -740,7 +748,8 @@ function RegisterTab({
         <div className="ledger-box">
           <header>
             <h3>Reverse {reversing.reference ?? 'entry'}</h3>
-            <span className="ledger-pill warn">Reason required</span>
+            {/* BG-133: the hint clears the moment a reason is typed, like every other field hint. */}
+            {reason.trim() === '' && <span className="ledger-pill warn">Reason required</span>}
           </header>
           <div className="ledger-pad">
             <p className="ledger-note">
@@ -756,9 +765,9 @@ function RegisterTab({
               <textarea value={reason} onChange={(event) => onReason(event.target.value)} placeholder="Why this entry should be reversed" />
             </label>
             <div className="ledger-bar">
-              <span className="ledger-note">Type a reason. Reverse stays off until that box has text.</span>
+              <span className="ledger-note">Type a reason. Confirm reversal stays off until that box has text.</span>
               <button type="button" className="btn btn-primary" disabled={reason.trim() === '' || !dateOk || busy} onClick={onConfirm}>
-                Reverse
+                Confirm reversal
               </button>
             </div>
           </div>

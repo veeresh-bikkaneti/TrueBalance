@@ -11,6 +11,7 @@ using Infrastructure.Throttle;
 using Infrastructure.Vault;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -197,6 +198,13 @@ public sealed class VaultPassphraseTests : IDisposable
         builder.Services.AddSingleton<IVaultControl>(NewVault());
         builder.Services.AddSingleton<IClock, SystemClock>();
         builder.Services.AddSingleton<IWrongTryThrottle, WrongTryThrottle>();
+        builder.Services.AddDbContext<Infrastructure.Data.OfflineCPADbContext>(o =>
+            o.UseInMemoryDatabase(Guid.NewGuid().ToString()));
+        builder.Services.AddScoped<Application.Papers.Ports.IPaperStore, Infrastructure.Papers.Templates.EfPaperStore>();
+        builder.Services.AddScoped<IImportStore, Infrastructure.Data.EfImportStore>();
+        builder.Services.AddScoped<IExpenseStore, Infrastructure.Data.EfExpenseStore>();
+        builder.Services.AddScoped<ILedgerStore, Infrastructure.Data.EfLedgerStore>();
+        builder.Services.AddScoped<Application.Ledger.GetLockedYears>();
         builder.Services.AddScoped<PurgeOriginals>();
         await using var app = builder.Build();
         new VaultEndpoints().Map(app);
@@ -208,7 +216,8 @@ public sealed class VaultPassphraseTests : IDisposable
             ("change-passphrase", new { currentPassphrase = New, newPassphrase = New }, false),
             ("change-passphrase", new { currentPassphrase = Old, newPassphrase = New }, true),
             ("unlock", new { passphrase = Old }, false),
-            ("purge-originals", new { confirm = true }, true)
+            // BG-010: a purge names a locked year, so on these empty books it refuses in a sentence.
+            ("purge-originals", new { confirm = true }, false)
         };
 
         foreach (var (route, body, succeeds) in calls)

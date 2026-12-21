@@ -48,6 +48,7 @@ public class LockGuardWalkTests
         ["Application.Imports.SaveCsvProfile"] = "mapping metadata only",
         ["Application.Backups.MakeBackup"] = "writes a backup file; reads ledger summaries, dates no entry",
         ["Application.Backups.OpenRestore"] = "restore replaces the whole database; lock state travels with it",
+        ["Application.Uploads.PurgeOriginals"] = "deletes stored originals, never an entry, and only for a locked year",
     };
 
     [Fact]

@@ -10,17 +10,18 @@ import { getVaultStatus, loadVaultStatus, subscribeVaultStatus } from '../shared
 
 import { NotFound } from './NotFound';
 
-import { flowOf } from '../shared/steps';
+import { flowOf, wizardFlowOf } from '../shared/steps';
 
 import { useHashPath } from './useHashPath';
 
 interface BooksSettings {
   kinds: { kind: string; label: string }[];
-  current: { kind: string; taxYear: number } | null;
+  /** BG-130: the business name typed during setup names the window when it is set. */
+  current: { kind: string; taxYear: number; businessName?: string | null } | null;
 }
 
 /** "Sole proprietor · 2026" in the title bar, once the books exist. Empty until a read succeeds. */
-function useBooksMeta(): string | null {
+function useBooksMeta(unlocked: boolean): string | null {
   const [meta, setMeta] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
@@ -29,7 +30,10 @@ function useBooksMeta(): string | null {
         const current = data.current;
         if (!active || !current) return;
         const label = data.kinds.find((kind) => kind.kind === current.kind)?.label ?? current.kind;
-        setMeta(`${label} · ${current.taxYear}`);
+        // BG-130: the business name the person typed during setup names the window; the entity line
+        // is only the fallback for books that have no name yet.
+        const name = current.businessName?.trim();
+        setMeta(`${name && name.length > 0 ? name : label} · ${current.taxYear}`);
       })
       .catch(() => {
         // No books yet, or the read failed: the title bar just leaves the meta out.
@@ -37,7 +41,9 @@ function useBooksMeta(): string | null {
     return () => {
       active = false;
     };
-  }, []);
+    // BG-130: re-read when the books unlock, because that is when setup has just written the
+    // business name: the title bar shows it without asking the person to restart the app.
+  }, [unlocked]);
   return meta;
 }
 
@@ -58,7 +64,7 @@ function isTyping(target: EventTarget | null): boolean {
 export function Shell({ routes }: { routes: readonly Route[] }) {
   const path = useHashPath();
   const books = useSyncExternalStore(subscribeVaultStatus, getVaultStatus, getVaultStatus);
-  const meta = useBooksMeta();
+  const meta = useBooksMeta(books.unlocked);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -85,13 +91,16 @@ export function Shell({ routes }: { routes: readonly Route[] }) {
     }
   }, [books, booksRoute, lockRoute, current]);
 
-  // The steps of the flow the current screen belongs to: every route in its section.
-  const flow = current ? flowOf(routes, current.section) : [];
+  // BG-130: the numbered flow is the wizard, not the whole menu section. Settings, Templates and
+  // Choose a folder are menu screens, so they are not a step and have no Continue of their own.
+  const sectionFlow = current ? flowOf(routes, current.section) : [];
+  const flow = current ? wizardFlowOf(routes, current.section) : [];
   const flowIndex = flow.findIndex((route) => route.path === path);
   const next = flowIndex >= 0 ? flow[flowIndex + 1] : undefined;
   const homeRoute = sorted.find((route) => route.path === '/') ?? sorted[0];
   const continueTo = next ?? (current?.section === 'setup' && homeRoute && homeRoute.path !== path ? homeRoute : undefined);
-  const back = flowIndex > 0 ? flow[flowIndex - 1] : sorted[0]?.path === path ? undefined : sorted[0];
+  const sectionIndex = sectionFlow.findIndex((route) => route.path === path);
+  const back = sectionIndex > 0 ? sectionFlow[sectionIndex - 1] : sorted[0]?.path === path ? undefined : sorted[0];
 
   useEffect(() => {
     if (!back) return undefined;
@@ -142,7 +151,7 @@ export function Shell({ routes }: { routes: readonly Route[] }) {
       </nav>
 
       <div className="canvas">
-        {flow.length > 1 && (
+        {flow.length > 1 && current?.wizard === true && (
           <ol className="steps" aria-label="Steps in this section">
             {flow.map((route) => (
               <li key={route.path}>

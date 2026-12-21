@@ -14,7 +14,7 @@ checked:
   OfflineCPA/src/Application/Ledger/YearClose.cs: aaf0ee9b2db3387c173695acda586e96a9d8fd83
   OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
   OfflineCPA/src/Backend/LedgerRequests.cs: 10a690f583dfac1930f1f2cc155e834e1bb847eb
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/LockGuardWalkTests.cs: 398b902fce69537cc47a04d02266b124653249c7
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/LockGuardWalkTests.cs: d33f3950827ddf43455435bb0b2f1f1192d44b46
   OfflineCPA/src/Application/Reports/BuildReport.cs: fd6a5ef54e233ed0d55473bdc57dac78d7bbdff8
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 0d37cf89358c6b2a5831305ab06ef6975de9f3e4
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
@@ -37,10 +37,10 @@ checked:
   OfflineCPA/src/Application/Ledger/PostSplitEntry.cs: 71ce4dcedebf06f4205110dde552fa65f74f824c
   OfflineCPA/src/Application/Ledger/PostSimpleEntry.cs: 932365ac0b3f7be3708295b7dd76c3b3bdaba212
   OfflineCPA/tests/TrueBalance.Tests/Ledger/AuditLogGapTests.cs: e7125ba852e3d4dce0aef03c3f042366d3cae283
-  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 896609f24466f1315b6aa700bdd6618991e96b89
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 8a4491542abfe5b5ab11ec1fcc26107ecb8fa058
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
   OfflineCPA/src/Application/Ledger/LedgerReads.cs: 7aed4ffe57f157b7d7288dc88bff5684c4c032fe
-  OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx: 952b2b4129678d203939693d9d928a90c524ed85
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx: a3131a302622f67b8ba142b20908df7b393378ce
 ---
 # Ledger
 
@@ -121,3 +121,7 @@ Reports and the CPA packet read the ledger through `LedgerReads`, the `AuditRows
 ## A credit opening balance is confirmed (BG-203)
 
 A minus amount in Opening balances means that account starts with a credit balance, so the tab names the accounts and says the opposite side posts against Opening balance equity, and Post waits for a tick that reads "Yes, that account starts with a credit balance". Any amount edit asks again instead of carrying the old yes forward (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L1006-L1020) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L1113-L1137). `LedgerScreen.test.tsx` holds the whole step (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx#L254-L290).
+
+## The register refetches after a post (BG-133)
+
+A posted entry used to appear only after the account was picked again: the register effect keys on the screen and the account, and posting refreshed the balances alone. One helper, `reloadRegister`, now runs after a post and after a reversal, so the new row is on screen either way (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L214-L222) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L262-L280). The reversal panel's "Reason required" pill clears the moment the reason box has text, instead of staying on screen, and the two buttons say which one opens the panel and which one posts it: "Reverse entry" on the row, "Confirm reversal" in the panel (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L739-L766). `LedgerScreen.test.tsx` holds both: a post reads the register again, and typing a reason clears the pill and enables the confirm (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx#L290-L340).
