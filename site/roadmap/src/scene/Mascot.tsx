@@ -58,28 +58,28 @@ export function Mascot({ count }: { count: number }) {
   return (
     <group ref={body} scale={1.35}>
       <group position={[0, 0.36, 0]}>
-        <mesh ref={legL} position={[-0.09, 0, 0]}>
+        <mesh ref={legL} position={[-0.09, 0, 0]} castShadow>
           <boxGeometry args={[0.08, 0.26, 0.08]} />
           <meshStandardMaterial color={TROUSER} roughness={0.9} />
         </mesh>
-        <mesh ref={legR} position={[0.09, 0, 0]}>
+        <mesh ref={legR} position={[0.09, 0, 0]} castShadow>
           <boxGeometry args={[0.08, 0.26, 0.08]} />
           <meshStandardMaterial color={TROUSER} roughness={0.9} />
         </mesh>
       </group>
-      <mesh ref={torso} position={[0, 0.62, 0]}>
+      <mesh ref={torso} position={[0, 0.62, 0]} castShadow>
         <capsuleGeometry args={[0.17, 0.3, 6, 12]} />
         <meshStandardMaterial color={COAT} roughness={0.85} />
       </mesh>
-      <mesh position={[0.13, 0.55, 0.09]} rotation={[0, 0, 0.1]}>
+      <mesh position={[0.13, 0.55, 0.09]} rotation={[0, 0, 0.1]} castShadow>
         <boxGeometry args={[0.13, 0.16, 0.06]} />
         <meshStandardMaterial color={BAG} roughness={0.9} />
       </mesh>
-      <mesh ref={head} position={[0, 0.98, 0]}>
+      <mesh ref={head} position={[0, 0.98, 0]} castShadow>
         <sphereGeometry args={[0.15, 16, 14]} />
         <meshStandardMaterial color={SKIN} roughness={0.85} />
       </mesh>
-      <mesh position={[0, 1.1, 0]}>
+      <mesh position={[0, 1.1, 0]} castShadow>
         <cylinderGeometry args={[0.17, 0.17, 0.06, 14]} />
         <meshStandardMaterial color={CAP} roughness={0.8} />
       </mesh>
@@ -87,11 +87,11 @@ export function Mascot({ count }: { count: number }) {
         <boxGeometry args={[0.26, 0.025, 0.12]} />
         <meshStandardMaterial color={CAP} roughness={0.8} />
       </mesh>
-      <mesh ref={armL} position={[-0.2, 0.72, 0]}>
+      <mesh ref={armL} position={[-0.2, 0.72, 0]} castShadow>
         <boxGeometry args={[0.06, 0.24, 0.06]} />
         <meshStandardMaterial color={COAT} roughness={0.85} />
       </mesh>
-      <mesh ref={armR} position={[0.2, 0.72, 0]}>
+      <mesh ref={armR} position={[0.2, 0.72, 0]} castShadow>
         <boxGeometry args={[0.06, 0.24, 0.06]} />
         <meshStandardMaterial color={COAT} roughness={0.85} />
       </mesh>

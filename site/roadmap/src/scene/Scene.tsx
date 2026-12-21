@@ -1,4 +1,5 @@
 import { Canvas } from '@react-three/fiber';
+import * as THREE from 'three';
 import { useEffect, useState } from 'react';
 import type { Stop } from '../data/stops';
 import { walk } from '../state/walk';
@@ -8,6 +9,7 @@ import { MilestoneBoard } from './MilestoneBoard';
 import { Road } from './Road';
 import { Signpost } from './Signpost';
 import { boardAt, stopPositions } from './curve';
+import { skyTexture } from './paint';
 
 function useVisible() {
   const [visible, setVisible] = useState(() => typeof document === 'undefined' || document.visibilityState !== 'hidden');
@@ -19,6 +21,17 @@ function useVisible() {
   return visible;
 }
 
+/** A soft gradient shell, so the road runs into depth instead of stopping at a hard edge. */
+function Sky() {
+  const texture = useState(() => skyTexture())[0];
+  return (
+    <mesh scale={[130, 130, 130]}>
+      <sphereGeometry args={[1, 24, 16]} />
+      <meshBasicMaterial map={texture} side={THREE.BackSide} fog={false} depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
 export default function Scene({ stops }: { stops: Stop[] }) {
   const visible = useVisible();
 
@@ -28,15 +41,29 @@ export default function Scene({ stops }: { stops: Stop[] }) {
 
   return (
     <Canvas
+      shadows="soft"
       frameloop={visible ? 'always' : 'never'}
       dpr={[1, 1.75]}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       camera={{ fov: 42, position: [3.4, 6.2, 22], near: 0.1, far: 220 }}
       aria-hidden="true"
     >
-      <fog attach="fog" args={['#e8eee6', 24, 72]} />
+      <fog attach="fog" args={['#e8eee6', 26, 78]} />
+      <Sky />
       <hemisphereLight args={['#ffffff', '#c9c2ad', 0.9]} />
-      <directionalLight position={[7, 13, 9]} intensity={1.2} />
+      <directionalLight
+        position={[9, 15, 11]}
+        intensity={1.25}
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-bias={-0.0008}
+        shadow-camera-left={-26}
+        shadow-camera-right={26}
+        shadow-camera-top={26}
+        shadow-camera-bottom={-26}
+        shadow-camera-near={1}
+        shadow-camera-far={70}
+      />
       <directionalLight position={[-9, 7, -14]} intensity={0.32} />
       <Road />
       {stops.map((stop, i) => {

@@ -27,15 +27,18 @@ export function CameraRig({ count }: { count: number }) {
       .setY(here.pos.y + 4.4);
     target.current.copy(here.pos).addScaledVector(here.tangent, 6).setY(here.pos.y + 0.8);
 
-    // Stand off the board a little to the walker's side, so the board reads beside the walker.
-    const across = board.pos
+    // Stand on the road, facing the board square on, so the board sits centred in the frame and
+    // nothing of it runs off an edge.
+    const facing = new THREE.Vector3().subVectors(board.pos, board.place).setY(0).normalize();
+    const sideways = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), facing).normalize();
+    const across = board.place
       .clone()
-      .addScaledVector(board.tangent, -4.6)
-      .addScaledVector(board.side, -board.sign * 2.2);
-    across.y = board.pos.y + 1.9;
+      .addScaledVector(facing, 5.4)
+      .addScaledVector(sideways, 2.4);
+    across.y = board.place.y + 2.3;
 
     goal.current.lerp(across, read.current);
-    target.current.lerp(board.place.clone().setY(board.place.y + 1.15), read.current);
+    target.current.lerp(board.place.clone().setY(board.place.y + 1.45), read.current);
 
     camera.position.set(
       damp(camera.position.x, goal.current.x, 3.6, step),

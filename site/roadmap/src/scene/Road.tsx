@@ -3,11 +3,13 @@ import { useMemo } from 'react';
 import * as THREE from 'three';
 import { walk } from '../state/walk';
 import { HALF, at, ribbon } from './curve';
+import { groundTexture } from './paint';
 
 const SEGMENTS = 320;
 
 export function Road() {
   const surface = useMemo(() => ribbon(0, 1, HALF, 0, SEGMENTS), []);
+  const ground = useMemo(() => groundTexture(), []);
   const travelled = useMemo(() => ribbon(0, 0.999, HALF * 0.34, 0.014, SEGMENTS), []);
 
   const pillars = useMemo(
@@ -40,7 +42,7 @@ export function Road() {
 
   return (
     <group>
-      <mesh geometry={surface}>
+      <mesh geometry={surface} receiveShadow>
         <meshStandardMaterial color="#2b3445" roughness={0.88} metalness={0.04} side={THREE.DoubleSide} />
       </mesh>
       <mesh geometry={travelled}>
@@ -58,9 +60,9 @@ export function Road() {
           <meshStandardMaterial color="#e9e4d2" roughness={0.8} />
         </mesh>
       ))}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.03, -14]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.03, -14]} receiveShadow>
         <planeGeometry args={[220, 220]} />
-        <meshStandardMaterial color="#e7e1d0" roughness={1} />
+        <meshStandardMaterial map={ground} roughness={1} />
       </mesh>
     </group>
   );
