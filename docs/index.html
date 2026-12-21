@@ -191,17 +191,19 @@ const SEVS=['Must','Should','Could'];
 const KINDS={FT:'Features',BG:'Bugs',TD:'Tech debt'};
 const KIND1={FT:'Feature',BG:'Bug',TD:'Debt'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const state={kind:new Set(),sev:new Set(),seat:'',epic:'',q:'',items:[],epics:[],demos:[]};
+const state={kind:new Set(),sev:new Set(),seat:'',epic:'',q:'',items:[],epics:[],demos:[],roadmap:[]};
 const isDone=i=>i.status==='Done', isOpen=i=>!isDone(i);
 const of=(k,l=state.items)=>l.filter(i=>i.kind===k);
 
 function parse(md){
-  const items=[],epics=[],demos=[];
+  const items=[],epics=[],demos=[],roadmap=[];
   for(const line of md.split(/\r?\n/)){
     const e=line.match(/^\|\s*(E\d+ [^|]+?)\s*\|\s*(Now|Next|Later)\s*\|\s*([^|]+?)\s*\|\s*$/);
     if(e){epics.push({name:e[1],horizon:e[2],feats:e[3].split(' · ').map(s=>s.trim())});continue;}
     const d=line.match(/^\|\s*(D\d+) ([^|]+?)\s*\|\s*(demo\/[a-z0-9-]+\.html)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*$/);
     if(d){demos.push({id:d[1],name:d[2],page:d[3],screens:d[4].split(' · ').map(s=>s.trim()),tickets:d[5].split(' · ').map(s=>s.trim()).filter(t=>/^FT-\d+$/.test(t))});continue;}
+    const r=line.match(/^\| (Now|Wave \d[^|]*|Owner decisions|Later|Every wave) \| ([^|]+?) \| ([^|]+?) \| ([^|]*?) \|$/);
+    if(r){roadmap.push({wave:r[1].trim(),chunk:r[2].trim(),tickets:r[3].trim(),count:r[4].trim()});continue;}
     const m=line.match(/^- \[( |x|X)\] (.+)$/);
     if(!m) continue;
     const f=m[2].split(' | ').map(s=>s.trim());
@@ -212,7 +214,7 @@ function parse(md){
     const sev=kind==='FT'?'Feature':(SEVS.includes(f[1])?f[1]:'Could');
     items.push({id:f[0],kind,sev,epic:f[2],feat:f[3],status,seat:f[5],gap:f[6],ev:f.slice(7).join(' | ')});
   }
-  return {items,epics,demos};
+  return {items,epics,demos,roadmap};
 }
 
 function visible(){
@@ -254,9 +256,15 @@ function counts(l){
 const pill=i=>`<span class="${i.kind==='FT'?(isDone(i)?'Feature':'flight'):i.sev}${i.kind==='BG'?' bug':''}" title="${esc(KIND1[i.kind]+': '+i.gap)}">${esc(i.id)}</span>`;
 const pct=l=>l.length?l.filter(isDone).length/l.length*100:0;
 
+function waves(){
+  const r=state.roadmap||[];
+  if(!r.length)return '';
+  return `<h2 class="sec">Waves and chunks</h2><p class="sub">The roadmap section at the top of the backlog file. A chunk counts as done when every ticket in it is Done; the counts are recomputed from the rows by <code>.agent/scripts/roadmap_counts.py</code>, so they cannot drift.</p><div class="list"><table class="stackt"><thead><tr><th>Wave</th><th>Chunk</th><th>Tickets</th><th>Done / total</th></tr></thead><tbody>${r.map(w=>`<tr><td data-l="Wave">${esc(w.wave)}</td><td data-l="Chunk">${esc(w.chunk)}</td><td data-l="Tickets">${esc(w.tickets)}</td><td data-l="Done / total"><b>${esc(w.count)}</b></td></tr>`).join('')}</tbody></table></div>`;
+}
+
 function map(list){
   const names=state.epics.length?state.epics.map(e=>e.name):[...new Set(state.items.map(i=>i.epic))];
-  return `<div class="map">${names.map(e=>{const ei=list.filter(i=>i.epic===e);if(!ei.length)return '';const ep=state.epics.find(x=>x.name===e);
+  return waves()+`<div class="map">${names.map(e=>{const ei=list.filter(i=>i.epic===e);if(!ei.length)return '';const ep=state.epics.find(x=>x.name===e);
     const order=ep?ep.feats:[];const feats=[...new Set([...order.filter(f=>ei.some(i=>i.feat.includes(f))),...ei.map(i=>i.feat)])].filter((f,ix,a)=>!a.some((g,j)=>j<ix&&f.includes(g)));
     return `<section class="epic"><div><h3>${esc(e)}</h3><div class="meta">${ep?ep.horizon:''} · ${ei.filter(isDone).length} of ${ei.length} done</div><div class="prog"><span style="width:${pct(ei)}%"></span></div>${counts(ei)}</div><div class="feats">${feats.map(f=>{const fi=ei.filter(i=>i.feat.includes(f));return `<div class="feat"><b>${esc(f)}</b><div class="prog"><span style="width:${pct(fi)}%"></span></div><div class="pills">${fi.map(pill).join('')}</div></div>`}).join('')}</div></section>`}).join('')}</div>
   <p class="note">Pill colors: green shipped, blue in flight, red Must, blue Should, grey Could. A dashed pill is a bug.</p>`;
@@ -353,9 +361,9 @@ function filters(){
 async function load(){
   let md=null,src='';
   try{const r=await fetch('backlog/backlog.md',{cache:'no-store'});if(r.ok){md=await r.text();src='docs/backlog/backlog.md on main';}}catch(e){}
-  const p=md?parse(md):{items:[],epics:[],demos:[]};
+  const p=md?parse(md):{items:[],epics:[],demos:[],roadmap:[]};
   if(!p.items.length){document.getElementById('page').innerHTML='<h2 class="sec">The backlog file did not load</h2><p class="sub">This page reads docs/backlog/backlog.md next to it. Open that file in the repository to see the items.</p>';document.getElementById('boardview').hidden=true;return;}
-  state.items=p.items;state.epics=p.epics;state.demos=p.demos||[];
+  state.items=p.items;state.epics=p.epics;state.demos=p.demos||[];state.roadmap=p.roadmap||[];
   document.getElementById('note').textContent=`Read from ${src}. ${state.items.length} items in ${state.epics.length} epics. Dev and docs site only: the TrueBalance app itself is built to stay offline.`;
   tally();filters();render();
 }

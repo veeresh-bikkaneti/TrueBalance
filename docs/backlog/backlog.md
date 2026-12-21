@@ -13,6 +13,66 @@ Line format (one item per line, fields split by ` | `):
 - Source: council review of main `b2d9ce1`, Dec 4 2026 (three seats, clean context). BG-134 to BG-147 come from the W1c black-box QA run on main `9e167f8`, Dec 18 2026 (report and evidence in the QA folder beside this repo). IRS facts the council couldn't verify are written as questions marked `needs source`. Recordkeeping support only, not tax advice.
 - Release: v1.0.0 is recorded on main `2231dde` plus this release-prep PR (CHANGELOG.md and this board only, no code change). QA round 7 on `2231dde` (run 50674134120) gave SHIP: books $0.00 off, no P0, security checks pass. Veeresh merges and pushes the tag; the tag is the version the About tab shows. v1.0.1 is recorded on main `f2257b8` plus this release-prep PR (CHANGELOG.md and this board only, no code change). QA round 10 on `f2257b8` (run 50701743849) gave SHIP: books $0.00 off (trial balance 7460.00 / 7460.00), no P0 or P1, Schedule C renders before the lock, after the lock and after a restart on a locked year, security checks pass.
 
+## Roadmap
+
+The waves come from the roadmap audit on `chore/roadmap-audit` (report: `docs/audit/roadmap-audit-2026-12.md`).
+A chunk counts as done when every ticket in it is Done on this board. The counts are recomputed from the
+rows by `python3 .agent/scripts/roadmap_counts.py`, which rewrites this table; run it after checking a row off
+so the picture and the counts stay in step. `Shipped` reads 169 of 218 rows: the 167 checked rows plus
+BG-172 and BG-174, whose status is already `Done` while their box is still open.
+
+A3, the roadmap audit and the real-world layout pack, is in progress on `chore/roadmap-audit`.
+
+```mermaid
+flowchart LR
+  S["Shipped<br/>everything Done today"]
+  subgraph W1["Wave 1 · parallel"]
+    A3["A3 audit + layout pack<br/>in progress"]
+    C1["Chunk 1 v1.0.2 polish<br/>BG-211 · BG-212 · BG-129..133"]
+  end
+  subgraph W2["Wave 2 · parallel"]
+    C4["Chunk 4 books and reports<br/>TD-069 · TD-082 · TD-080"]
+    C5["Chunk 5 privacy and vault<br/>TD-067 · TD-068 · TD-089 · TD-023"]
+    M88["TD-088 mockup<br/>for the owner's OK"]
+  end
+  subgraph W3["Wave 3 · in order"]
+    C2["Chunk 2 Schedule C complete<br/>TD-046 · TD-083 · TD-084 · TD-086 · TD-088 · BG-125"]
+    C3["Chunk 3 1099 and vendors<br/>TD-044 · TD-045 · TD-085"]
+  end
+  OWN["Owner decisions<br/>code signing · TD-077 license"]
+  LATER["Later<br/>every row marked Later"]
+  QA["A QA round on the Windows exe<br/>after every wave"]
+  S --> W1
+  W1 --> QA
+  QA --> W2
+  W2 --> QA2["A QA round"]
+  QA2 --> W3
+  W3 --> OWN
+  OWN --> LATER
+  classDef done fill:#d8f0dc,stroke:#2f6b3a,color:#12331c
+  classDef open fill:#ffffff,stroke:#555,color:#111
+  class S done
+  class A3,C1,C4,C5,M88,C2,C3,OWN,LATER,QA,QA2 open
+```
+
+| Wave | Chunk | Tickets | Done / total |
+|---|---|---|---|
+| Now | Shipped before these waves | every Done row on this board | 169 / 218 |
+| Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | in progress |
+| Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-131, BG-133, BG-010, BG-172, BG-174, TD-079 | 2 / 10 |
+| Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 0 / 3 |
+| Wave 2 (parallel) | Chunk 5 privacy and vault | TD-067, TD-068, TD-089, TD-023 | 0 / 4 |
+| Wave 2 (parallel) | TD-088 mockup, before the chunk 2 build | TD-088 | 0 / 1 |
+| Wave 3 (in order) | Chunk 2 Schedule C complete (BG-125 checked against IRS sources by the CPA seat) | TD-046, TD-083, TD-084, TD-086, TD-088, BG-125 | 0 / 6 |
+| Wave 3 (in order) | Chunk 3 1099 and vendors | TD-044, TD-045, TD-085 | 0 / 3 |
+| Owner decisions | Code signing and the license pick | TD-077 | 0 / 1 |
+| Later | Every row marked Later, counted not listed | Plan: Later | 0 / 24 |
+| Every wave | A QA round on the Windows exe after the wave closes | — | — |
+
+TD-088 appears twice on purpose: its mockup needs the owner's OK in wave 2, and the screen is built inside chunk 2 in wave 3.
+BG-172 and BG-174 are counted as done because their rows already say `Done`; the audit found them stale and asks Veeresh to check the boxes.
+TD-052 and TD-079 stay counted as open until Veeresh approves closing them.
+
 ## Delivery plan (Dec 12)
 
 Board synced to main `4703a09` on Dec 17; S2 and S4 finished on `feat/s2s4-finish`. The open items are sorted into four slices to a usable Windows MVP, then Release 3. `Plan:` at the end of each item's Evidence names its slice. Full plan: `docs/backlog/delivery-plan.md`.

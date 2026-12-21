@@ -27,6 +27,9 @@ checked:
   OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
   OfflineCPA/src/Application/Papers/PaperAddChecks.cs: 6ed00d2dd6edab1e0e7c4d4e4d38d977d0c54f47
   OfflineCPA/tests/TrueBalance.Tests/Papers/AddChecksAtReviewRouteTests.cs: 0d8f7fd775e232992811ad01496fe7c31678feb8
+  OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs: 008a7d1913923ee2618e0147cf6956806eaeb369
+  OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs: e81a8c0789c1bea363e8a2314bb6f9f88e330165
+  OfflineCPA/src/Infrastructure/Papers/Readers/CsvPaperReader.cs: dc504feb4cfe4ce2356ce910934cc833b1d838d8
 ---
 
 # Paper inbox
@@ -64,6 +67,11 @@ The modern app window (left menu, title bar with offline and lock chips) is in [
 ## Tests
 
 `Papers/Readers` (33 tests: each reader, byte-mismatch refusals, scan message, zip limits, no-loader HTML), `Papers/Templates` (fingerprint, guesser, stores, both-store migration), `Papers/PaperPipelineTests` (detector scores, masking, template match skipping layout, balance/duplicate checks, Add creating the batch) (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs#L1-L40). Frontend: `PapersScreen.test.tsx`, `TemplatesScreen.test.tsx`, `Shell.test.tsx`.
+
+### Real-world layout pack (A3)
+
+`Papers/RealWorldLayouts` runs the real readers, the real `MapGuesser` and the real value parsers over seventeen made-up layouts, so "does intake read a layout it has never seen" is answered by a run: eight statement CSVs with different header words, date orders, amount layouts, a preamble, a trailing totals row and quoted commas, one OFX and one QFX, two text-layer PDFs, one scanned PDF, two trip logs and two expense reports (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs#L1-L40). Eight read with no field fixed by a person; a card export needs the amount sign rule and a plural header needs both amount columns picked; five fail, and each failure keeps its gap id in a skipped test (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs#L300-L340). The failures, reported in `docs/audit/roadmap-audit-2026-12.md` and not fixed there: a preamble above the header leaves the CSV with no headers (BG-213), a PDF position table carries no header row so no column resolves (BG-214), a trailing totals row becomes a record with no readable date (BG-215), a saved template can be renamed or deleted but not corrected (BG-216), the guesser's word lists are singular so "Withdrawals" and "Deposits" never match (BG-217), and a Debit/Credit statement cannot save a template because the kind marks `amount` as needed (BG-218) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L328-L331) (repo: OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs#L130).
+
 
 ## Change it safely
 
