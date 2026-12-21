@@ -1,5 +1,6 @@
 using System.Text;
 
+using Application.Papers.Headers;
 using Application.Papers.Model;
 using Application.Papers.Ports;
 using Domain.Enums;
@@ -26,8 +27,8 @@ public sealed class CsvPaperReader : IPaperReader
         var bytes = await PaperReaderGuard.ReadCappedAsync(content, timeout.Token);
         PaperReaderGuard.RequireNotBinary(bytes, "The file does not start like CSV text, so it was refused.");
         var records = ReadRecords(PaperReaderGuard.ReadText(bytes));
-        var table = BuildTable(records);
-        return new PaperDocument(PaperFormat.Csv, Array.Empty<PaperLine>(), new[] { table }, Array.Empty<string>())
+        var (table, lines, warnings) = BuildTable(records);
+        return new PaperDocument(PaperFormat.Csv, lines, new[] { table }, warnings)
         {
             PageCount = 1,
         };
@@ -94,34 +95,58 @@ public sealed class CsvPaperReader : IPaperReader
         return records;
     }
 
-    private static PaperTable BuildTable(List<List<string>> records)
+    /// <summary>
+    /// BG-213: the header is found, not assumed. The shared detector looks down the first 20 records,
+    /// so a preamble above the header no longer leaves the paper with no columns. Rows above the
+    /// header are kept as lines (never as statement rows) and the person is told they were skipped.
+    /// BG-214: when no record reads as a header, the columns are named Column 1..N so a person can
+    /// still map by the sample value.
+    /// </summary>
+    private static (PaperTable Table, List<PaperLine> Lines, List<string> Warnings) BuildTable(List<List<string>> records)
     {
-        var rows = new List<IReadOnlyList<PaperCell>>();
-        List<string> headers = new();
+        var filled = new List<(int Index, List<string> Cells)>();
         for (var i = 0; i < records.Count; i++)
         {
-            var record = records[i];
-            if (record.All(string.IsNullOrWhiteSpace))
+            if (records[i].All(string.IsNullOrWhiteSpace)) continue;
+            filled.Add((i, records[i]));
+        }
+
+        var detection = HeaderDetector.Detect(
+            filled.Select(r => new HeaderCandidate(r.Cells, r.Index)).ToList(),
+            cell => PaperValues.IsAmount(cell) || PaperValues.IsDate(cell),
+            HeaderDetectionLimits.Csv);
+
+        var firstBody = detection.Found ? detection.SourceRow + 1 : 0;
+        var lines = new List<PaperLine>();
+        var warnings = new List<string>();
+        var rows = new List<IReadOnlyList<PaperCell>>();
+        foreach (var (index, cells) in filled)
+        {
+            if (index < firstBody)
             {
+                var text = string.Join(' ', cells.Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()));
+                lines.Add(new PaperLine(text, 1, index + 1));
                 continue;
             }
 
-            var cells = record.Select((cell, column) => new PaperCell(cell, 1, i + 1, column)).ToList();
-            if (i == 0 && LooksLikeHeader(record))
-            {
-                headers = cells.Select(cell => cell.Text.Trim()).ToList();
-            }
-            else
-            {
-                rows.Add(cells);
-            }
+            rows.Add(cells.Select((cell, column) => new PaperCell(cell, 1, index + 1, column)).ToList());
         }
 
-        return new PaperTable(headers, rows, 1);
-    }
+        if (lines.Count > 0)
+        {
+            warnings.Add(lines.Count == 1
+                ? "1 line above the header was skipped."
+                : $"{lines.Count} lines above the header were skipped.");
+        }
 
-    /// <summary>A header row holds labels, not values: no cell may read as an amount or a date.</summary>
-    private static bool LooksLikeHeader(List<string> record)
-        => record.Count(cell => !string.IsNullOrWhiteSpace(cell)) >= 2
-           && !record.Any(cell => PaperValues.IsAmount(cell) || PaperValues.IsDate(cell));
+        if (!detection.Found && filled.Count > 0)
+        {
+            warnings.Add("No header line was found, so the columns are numbered.");
+        }
+
+        var width = filled.Count == 0 ? 0 : filled.Max(r => r.Cells.Count);
+        var headers = detection.Found ? detection.Labels : HeaderDetector.ColumnLabels(width);
+        var table = new PaperTable(headers, rows, 1) { HeadersDetected = detection.Found };
+        return (table, lines, warnings);
+    }
 }

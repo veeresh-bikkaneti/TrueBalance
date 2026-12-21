@@ -15,7 +15,11 @@ interface TemplateRow {
 const errorText = (error: unknown) =>
   error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
 
-/** Saved paper templates, under Setup. Delete asks inside the page, never with confirm(). */
+/**
+ * Saved paper templates, under Setup. Rename, fix the columns (BG-216) and delete; delete asks
+ * inside the page, never with confirm(). "Fix columns" opens the paper inbox with this template
+ * loaded, because the check screen is where a column map is corrected.
+ */
 export function TemplatesScreen() {
   const [templates, setTemplates] = useState<TemplateRow[]>([]);
   const [error, setError] = useState('');
@@ -94,6 +98,16 @@ export function TemplatesScreen() {
                   Rename
                 </button>
               )}
+              <button
+                type="button"
+                className="btn btn-quiet"
+                aria-label={`Fix columns for ${t.name}`}
+                onClick={() => {
+                  window.location.hash = `#/papers?fix=${t.id}`;
+                }}
+              >
+                Fix columns
+              </button>
               {confirmDelete === t.id ? (
                 <button type="button" className="btn btn-danger" onClick={() => void remove(t.id)}>
                   Confirm delete

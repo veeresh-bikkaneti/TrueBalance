@@ -8,6 +8,8 @@ import {
   STAGES,
   STAGE_LABELS,
   addPaper,
+  correctTemplate,
+  getTemplateFix,
   listPapers,
   previewPaper,
   reviewPaper,
@@ -19,6 +21,7 @@ import {
   type Preview,
   type Review,
   type Suggestion,
+  type TemplateFix,
 } from './api';
 import './papers.css';
 
@@ -82,6 +85,8 @@ export function PapersScreen() {
   const [options, setOptions] = useState({ dateStyle: 'Auto', amountLayout: 'Signed' });
   const bookYear = useBookTaxYear();
   const [templateName, setTemplateName] = useState('');
+  /** BG-216: the saved template being corrected, or null when this paper is mapping a new layout. */
+  const [fixing, setFixing] = useState<TemplateFix | null>(null);
   const [review, setReview] = useState<Review | null>(null);
   const [accounts, setAccounts] = useState<AccountOption[]>([]);
   const [accountId, setAccountId] = useState('');
@@ -180,7 +185,9 @@ export function PapersScreen() {
       setPreview(p);
       const suggested = p.suggestions.find((s) => s.enabled) ?? p.suggestions[0];
       if (suggested) {
-        setKindState(row.suggestedKindId ?? suggested.kindId);
+        // BG-211: the kind saved on the paper wins, so a paper reopened with no template still
+        // shows the kind the person confirmed instead of an empty pick.
+        setKindState(row.kindId ?? row.suggestedKindId ?? suggested.kindId);
         setMap(suggested.guessedMap ?? {});
       }
       if (row.identify === 'needsYou') setStep('kind');
@@ -194,6 +201,46 @@ export function PapersScreen() {
       setError(errorText(err));
     }
   };
+
+  /**
+   * BG-216: "Fix columns" on a saved template opens this screen with that template loaded. The
+   * template has no paper of its own, so the newest paper in the same layout is the one re-read.
+   */
+  const openFix = useCallback(
+    async (templateId: string) => {
+      try {
+        const template = await getTemplateFix(templateId);
+        const paper = template.papers[0];
+        if (!paper) {
+          setError('No paper uses this layout yet, so there is nothing to fix.');
+          return;
+        }
+        const rows = await listPapers();
+        const row = rows.find((r) => r.id === paper.id);
+        if (!row) {
+          setError('That paper is no longer in the inbox.');
+          return;
+        }
+        setFixing(template);
+        setTemplateName(template.name);
+        await openPaper(row);
+        setKindState(template.kindId);
+        setMap(template.fieldMap);
+        setStep('layout');
+      } catch (err) {
+        setError(errorText(err));
+      }
+    },
+    // openPaper is redefined every render; the mode is entered once per hash.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  useEffect(() => {
+    const query = window.location.hash.split('?')[1] ?? '';
+    const templateId = new URLSearchParams(query).get('fix');
+    if (templateId) void openFix(templateId);
+  }, [openFix]);
 
   const onFiles = async (files: FileList | File[]) => {
     try {
@@ -224,6 +271,22 @@ export function PapersScreen() {
   const saveAndReview = async () => {
     if (!selected) return;
     try {
+      if (fixing) {
+        // BG-216: correct the saved template instead of saving a second one, then re-read this paper.
+        await correctTemplate(fixing.id, {
+          fieldMap: map,
+          options: {
+            dateStyle: options.dateStyle === 'Auto' ? null : options.dateStyle,
+            amountLayout: options.amountLayout,
+            debitsCarryMinus: false,
+            balanceMeaning: 'FromAccountType',
+          },
+        });
+        setReview(await reviewPaper(selected, accountId || undefined));
+        setStep('review');
+        void loadAccounts();
+        return;
+      }
       await saveTemplate(selected, {
         name: templateName,
         fieldMap: map,
@@ -530,9 +593,11 @@ export function PapersScreen() {
       {step === 'layout' && preview && suggestion && (
         <div className="layout-step">
           <p className="banner accent">
-            {review?.matchedTemplate
-              ? `Matches “${review.templateName}”.`
-              : 'New layout. TrueBalance guessed every column below from the headings. Check them, name it, done.'}
+            {fixing
+              ? `Fixing the columns for “${fixing.name}”. Saving re-reads this paper; entries already added never change.`
+              : review?.matchedTemplate
+                ? `Matches “${review.templateName}”.`
+                : 'New layout. TrueBalance guessed every column below from the headings. Check them, name it, done.'}
           </p>
           <div className="layout-cols">
             <div className="preview-pane sheet">
@@ -656,7 +721,7 @@ export function PapersScreen() {
               </label>
               <span className="muted">Saved on this PC only.</span>
               <button type="button" className="btn btn-primary" onClick={() => void saveAndReview()}>
-                Save template and read
+                {fixing ? 'Save and re-read' : 'Save template and read'}
               </button>
             </div>
           </div>
@@ -665,6 +730,19 @@ export function PapersScreen() {
 
       {step === 'review' && review && (
         <div className="review-step">
+          {review.notRead.length > 0 && (
+            <div className="not-read panel-card">
+              <strong>Lines not read</strong>
+              <ul>
+                {review.notRead.map((line) => (
+                  <li key={`${line.row}:${line.text}`}>
+                    <span className="mono muted">Line {line.row}</span> {line.text}
+                    <span className="muted"> — {line.reason}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="check-cards">
             {checks.map((c) => (
               <div key={c.title} className={c.status === 'passed' ? 'check-card' : 'check-card warn'}>

@@ -35,3 +35,30 @@ export interface InboxBatchLike {
 export function isDiscardedBatch(batch: InboxBatchLike): boolean {
   return batch.status !== 'staged' && (batch.resetCount ?? 0) > 0;
 }
+
+export type BatchState = 'queued' | 'staged' | 'failed' | 'discarded';
+
+/**
+ * BG-212: the words a batch's caption reads, in one place. Sort and post and the paper list both
+ * read this map, so a batch thrown away can never read as work still waiting on one screen and not
+ * the other. The state itself comes from isDiscardedBatch, the one rule above.
+ */
+export const BATCH_WORDS: Record<BatchState, string> = {
+  queued: 'not read yet',
+  staged: 'ready to sort',
+  failed: 'could not be read',
+  discarded: 'thrown away, nothing waiting',
+};
+
+/** Which of the four states a batch's status and reset count describe. */
+export function batchState(status: 'queued' | 'staged' | 'failed', resetCount = 0): BatchState {
+  if (status === 'staged') return 'staged';
+  if (isDiscardedBatch({ status, resetCount })) return 'discarded';
+  if (status === 'failed') return 'failed';
+  return 'queued';
+}
+
+/** The caption a person reads for one batch: extension and state words, from the one map. */
+export function batchCaption(extension: string, status: 'queued' | 'staged' | 'failed', resetCount = 0): string {
+  return `${extension.replace('.', '').toUpperCase()}, ${BATCH_WORDS[batchState(status, resetCount)]}`;
+}

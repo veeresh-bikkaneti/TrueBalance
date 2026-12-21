@@ -1,3 +1,4 @@
+using Application.Papers.Headers;
 using Application.Papers.Model;
 using Application.Papers.Ports;
 using Domain.Enums;
@@ -80,6 +81,11 @@ public sealed class PdfPaperReader : IPaperReader
             warnings.Add("No columns were found; the pages are listed as plain lines.");
         }
 
+        if (tables.Any(t => !t.HeadersDetected))
+        {
+            warnings.Add("No header line was found on this page, so the columns are numbered.");
+        }
+
         return new PaperDocument(PaperFormat.Pdf, lines, tables, warnings) { PageCount = document.NumberOfPages };
     }
 
@@ -110,6 +116,7 @@ public sealed class PdfPaperReader : IPaperReader
         }
 
         var rows = new List<IReadOnlyList<PaperCell>>();
+        var cellRows = new List<IReadOnlyList<string>>();
         var lineNumber = 0;
         foreach (var visualLine in visualLines)
         {
@@ -124,10 +131,27 @@ public sealed class PdfPaperReader : IPaperReader
                 cells.Add(new PaperCell(text, pageNumber, lineNumber, column));
             }
 
+            cellRows.Add(cells.Select(c => c.Text).ToList());
             rows.Add(cells);
         }
 
-        return new PaperTable(Array.Empty<string>(), rows, pageNumber);
+        // BG-214: a position table carries no header of its own, so the shared detector looks for the
+        // printed header line inside the first lines of the table. When none is there the columns are
+        // named Column 1..N, so a person can map by the sample value instead of being blocked.
+        var detection = HeaderDetector.Detect(
+            cellRows.Select((cells, index) => new HeaderCandidate(cells, index)).ToList(),
+            cell => PaperValues.IsAmount(cell) || PaperValues.IsDate(cell),
+            HeaderDetectionLimits.Pdf);
+
+        IReadOnlyList<string> headers = detection.Found
+            ? detection.Labels
+            : HeaderDetector.ColumnLabels(columns.Count);
+        if (detection.Found)
+        {
+            rows.RemoveAt(detection.SourceRow);
+        }
+
+        return new PaperTable(headers, rows, pageNumber) { HeadersDetected = detection.Found };
     }
 
     private static int ColumnOf(double left, List<double> columns)

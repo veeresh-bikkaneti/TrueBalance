@@ -9,7 +9,7 @@ checked:
   OfflineCPA/frontend/src/shared/wire-enums.json: 9026f9710850bd94bd855f01b668a1e55637932d
   OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 310c49927b97dd9c2e13c4393d473672cb50015a
   OfflineCPA/src/Application/Ledger/GetChartAccounts.cs: ad6eae8cd44296ced4090fcfa1eb31877a3cf2dc
-  OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: 89ed292b0a483e66d6cbd4e04faa5bf68d728a17
+  OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: a1f95420a53d18f3955b92c4f5f8df6ac29fd4ca
   OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs: 64ea0d433d717f99fda6bfc21be80e8cb85dd809
   OfflineCPA/src/Backend/Endpoints/EndpointModuleRegistration.cs: 09be4350fefe20e05976b9d3535c01b3978e9306
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: c415dfe5da0a6f06d4afd1ac843063e72b8964bf

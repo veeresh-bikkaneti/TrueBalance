@@ -71,6 +71,13 @@ internal sealed class TestHost : IAsyncDisposable
     public async Task<HttpResponseMessage> PostResponseAsync(string route, object? body = null)
         => await _client.PostAsJsonAsync(route, body ?? new { });
 
+    public async Task<JsonElement> PutAsync(string route, object? body = null)
+        => await Read(await _client.PutAsJsonAsync(route, body ?? new { }), route);
+
+    /// <summary>Raw PUT for routes expected to refuse: answers the response without asserting success.</summary>
+    public async Task<HttpResponseMessage> PutResponseAsync(string route, object? body = null)
+        => await _client.PutAsJsonAsync(route, body ?? new { });
+
     /// <summary>Raw DELETE for routes expected to refuse or to delete: no success assert.</summary>
     public async Task<HttpResponseMessage> DeleteResponseAsync(string route)
         => await _client.DeleteAsync(route);
