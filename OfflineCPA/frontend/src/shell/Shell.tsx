@@ -28,15 +28,26 @@ function useBooksMeta(unlocked: boolean): string | null {
     api<BooksSettings>('/books/settings')
       .then((data) => {
         const current = data.current;
-        if (!active || !current) return;
+        if (!active) return;
+        // BG-222: before the books exist the window is TrueBalance alone.
+        if (!current) {
+          document.title = 'TrueBalance';
+          return;
+        }
         const label = data.kinds.find((kind) => kind.kind === current.kind)?.label ?? current.kind;
         // BG-130: the business name the person typed during setup names the window; the entity line
         // is only the fallback for books that have no name yet.
         const name = current.businessName?.trim();
-        setMeta(`${name && name.length > 0 ? name : label} · ${current.taxYear}`);
+        const hasName = name !== undefined && name.length > 0;
+        // BG-222: the window title names the business once the books are open; before setup it
+        // is just TrueBalance. The app bar's meta line shows the same name.
+        document.title = hasName ? `TrueBalance - ${name}` : 'TrueBalance';
+        setMeta(`${hasName ? name : label} · ${current.taxYear}`);
       })
       .catch(() => {
         // No books yet, or the read failed: the title bar just leaves the meta out.
+        // BG-222: and the window stays TrueBalance alone.
+        if (active) document.title = 'TrueBalance';
       });
     return () => {
       active = false;

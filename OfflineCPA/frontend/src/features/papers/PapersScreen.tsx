@@ -100,6 +100,8 @@ export function PapersScreen() {
   /** F1/BG-202: the owner was told how many rows post to another year and has not answered yet. */
   const [confirmYear, setConfirmYear] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  /** BG-220: while one upload is in flight a second drop or change call is dropped. */
+  const uploading = useRef(false);
   /** BG-208: the paper opened last, so a re-open of the same paper keeps its bank-account pick. */
   const lastOpened = useRef<string | null>(null);
 
@@ -193,7 +195,12 @@ export function PapersScreen() {
       if (row.identify === 'needsYou') setStep('kind');
       else if (row.layout === 'needsYou') setStep('layout');
       else if (row.ready === 'needsYou' || row.ready === 'done' || row.status === 'Ready') {
-        setReview(await reviewPaper(row.id, pickedAccountId));
+        const next = await reviewPaper(row.id, pickedAccountId);
+        setReview(next);
+        // BG-219: a paper marked added whose rows are gone is recoverable — the server leaves
+        // the refusal off and Add stages the rows again — so only a real refusal, not the done
+        // stage alone, draws the review read-only.
+        setAddedAlready(row.ready === 'done' && next.refusal !== null);
         setStep('review');
         void loadAccounts();
       }
@@ -243,11 +250,18 @@ export function PapersScreen() {
   }, [openFix]);
 
   const onFiles = async (files: FileList | File[]) => {
+    // BG-220: one drop is one upload. The drop and the file input can both fire for the same
+    // files, and a double post made two inbox papers with no duplicate badge. A second call
+    // while one upload is in flight is dropped, not posted twice.
+    if (uploading.current) return;
+    uploading.current = true;
     try {
       await uploadPapers(Array.from(files));
       await refresh();
     } catch (err) {
       setError(errorText(err));
+    } finally {
+      uploading.current = false;
     }
   };
 

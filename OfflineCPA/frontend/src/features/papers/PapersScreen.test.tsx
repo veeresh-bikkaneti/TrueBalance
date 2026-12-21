@@ -19,7 +19,15 @@ function install(handler: (call: Call) => Response) {
   const calls: Call[] = [];
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET';
-    const body = init?.body ? JSON.parse(String(init.body)) : null;
+    // A FormData body (the upload) is not JSON; record it as null instead of throwing.
+    let body: unknown = null;
+    if (init?.body && typeof init.body === 'string') {
+      try {
+        body = JSON.parse(init.body);
+      } catch {
+        body = init.body;
+      }
+    }
     const call = { url, method, body };
     calls.push(call);
     return handler(call);
@@ -580,7 +588,10 @@ describe('PapersScreen', () => {
         return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'done', status: 'Ready' }]);
       }
       if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
-      if (call.url === '/api/papers/p1/review') return json(review);
+      // BG-190: the server's own already-added sentence, answered for a paper whose rows are on file.
+      if (call.url === '/api/papers/p1/review') {
+        return json({ ...review, refusal: 'This paper was already added. Nothing was saved twice.' });
+      }
       if (call.url === '/api/ledger/accounts') {
         return json([{ accountId: 'a1', code: '1000', name: 'Checking', type: 'asset', isActive: true, accountKind: 'bank' }]);
       }
@@ -589,9 +600,52 @@ describe('PapersScreen', () => {
     render(<PapersScreen />);
     fireEvent.click(await screen.findByText('statement.csv'));
 
-    expect(await screen.findByText(/already added/i)).toBeTruthy();
+    // The read-only line and the server's refusal banner both draw; one match each, exact.
+    expect(
+      await screen.findByText('This paper was already added. Its rows are in your books; nothing here posts again.'),
+    ).toBeTruthy();
+    expect(await screen.findByText('This paper was already added. Nothing was saved twice.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Add \d+ entries/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Add \d+ trips/ })).toBeNull();
+  });
+
+  // BG-219: a paper marked added whose rows are nowhere is recoverable. The server answers
+  // the review with no refusal, so Add comes back instead of the read-only dead end.
+  it('offers Add again on a marked-added paper whose rows are gone', async () => {
+    install((call) => {
+      if (call.url === '/api/papers') {
+        return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'done', status: 'Ready' }]);
+      }
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/review') return json({ ...review, refusal: null });
+      if (call.url === '/api/ledger/accounts') {
+        return json([{ accountId: 'a1', code: '1000', name: 'Checking', type: 'asset', isActive: true, accountKind: 'bank' }]);
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+
+    expect(await screen.findByText('Add 3 entries to the ledger')).toBeTruthy();
+    expect(screen.queryByText(/This paper was already added/)).toBeNull();
+  });
+
+  // BG-220: one drop is one upload, even when the drop and the file input both fire.
+  it('uploads a double drop once', async () => {
+    const calls = install((call) => {
+      if (call.method === 'POST' && call.url === '/api/papers') return json({ ids: ['n1'] });
+      if (call.url === '/api/papers') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    const dropzone = screen.getByText('Drop files here').closest('.dropzone') as HTMLElement;
+    const file = new File(['Date,Description,Amount\n'], 'statement.csv', { type: 'text/csv' });
+    const drop = { dataTransfer: { files: [file] } };
+
+    fireEvent.drop(dropzone, drop);
+    fireEvent.drop(dropzone, drop);
+
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST' && c.url === '/api/papers')).toHaveLength(1));
   });
 
   // BG-189: when the preview truncates rows, the notice the backend sends is shown.
