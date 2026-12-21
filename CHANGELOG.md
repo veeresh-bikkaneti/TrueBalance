@@ -10,6 +10,14 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 - The setup wizard no longer has a Templates step: a template is made on the first paper, and Home's first-run card says so in one line.
 - The register shows an entry as soon as it is posted, without picking the account again; the reversal panel's "Reason required" clears as soon as a reason is typed, and the two buttons read "Reverse entry" and "Confirm reversal".
 - Purging stored originals takes one locked year (the oldest by default), offers only locked years, refuses and lists any original a kept receipt or a still-waiting statement line needs, and answers with the year and the count. The dialog that offers it comes in wave 2.
+- A statement with a title, an account line or a statement period above its header now reads its columns: the header is found inside the first records and the lines above it are listed as skipped, so a preamble no longer leaves a paper with nothing to map.
+- A PDF statement reads the header line printed on the page, so its columns map like a CSV's; a PDF with no header line names its columns Column 1..N, so a person can still map it by the sample value instead of being refused.
+- A statement's trailing totals row is left out and listed under "Lines not read" with its masked text, instead of failing the whole paper; a statement where more than half the lines have no readable date is still refused with the sentence it always gave.
+- Debit and credit header words in the plural (Withdrawals, Deposits, Charges, Payments) are guessed and scored like their singular forms, from the one list of header words.
+- A statement with debit and credit columns and no amount column can save a template, because the statement kind now treats an amount column and a debit/credit pair as equal ways to carry the money.
+- A saved template can be corrected: "Fix columns" on the templates list opens the paper's check screen with that template loaded, and saving keeps the template's fingerprint, so the same layout keeps matching while the paper on screen is re-read. Entries already added never change.
+- A paper reopened without a saved template shows the kind that was confirmed for it instead of an empty pick.
+- The batch caption words live in the one inbox rule, so Sort and post and the paper list cannot disagree about a thrown-away batch.
 
 ## [1.0.1] - 2026-12-21
 

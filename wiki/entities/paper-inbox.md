@@ -1,35 +1,41 @@
 ---
 checked:
   OfflineCPA/src/Application/Papers/Ports/IPaperReader.cs: 61e3897ab9d8cbe88939906ba30fb0e17d4e9668
-  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 10c8a82e620451760b4ca7ea2e7f90c5a4760b2a
-  OfflineCPA/src/Application/Papers/Model/PaperModel.cs: 12df1a9279fb440fc5417106a9049bb8c50de206
+  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 3e81dcb3a05bca236d160f6625ca47bce3b2f8ca
+  OfflineCPA/src/Application/Papers/Model/PaperModel.cs: 038c444e817909bb16754b815d32bcbc9b215411
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
   OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: eeef6674485033a8311fd0f18f460b4b51c898f4
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: f5ab9cc788689235cd84d5dc2df377246088a8a6
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 4aeb035425bb310ef31c3e2c34994d5de00ce8f9
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: d33d3924d80437be33b70df5c3b89a97f94d536e
-  OfflineCPA/src/Application/Papers/PaperUseCases.cs: 5f33eb1e7042001a15004c1463682dda70b5685d
+  OfflineCPA/src/Application/Papers/PaperUseCases.cs: 40e7b62be7bd585405bc6fe15e49b3861865505d
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs: 6e0ea49817dfb5fefeae9dd4fbaa32e02025f675
   OfflineCPA/src/Application/Papers/PaperTemplateMap.cs: 315d3993f1145b714edda4d5b5d16aa2771aa134
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 49e2bf2004ad597c00e4a5194e46c2b5a7dde7f2
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 8c4152b2bd46d7e53a01c21022305a531c1acedc
   OfflineCPA/src/Domain/Entities/PaperTemplate.cs: 660357cff25bf64cf3d6e8b109774ef97706c0a0
-  OfflineCPA/src/Application/Papers/PapersFingerprint.cs: d01a6844498056be253b31acd2627138bd9aa9bd
-  OfflineCPA/src/Application/Papers/MapGuesser.cs: 4b0da720b8ba0d2494f760fabe9a2c938cc3c932
+  OfflineCPA/src/Application/Papers/PapersFingerprint.cs: b7781345db7e4966ed330adb5797424db9d0b2eb
+  OfflineCPA/src/Application/Papers/MapGuesser.cs: 07b57a26913ef0c380ace60d9dc421b7bb2211d2
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: c7cf5d8736e5531d726066390cbb88d774cec83a
   OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs: f0df2286295397fa5e94c11ce3411b9d8fcb0cc9
-  OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: 89ed292b0a483e66d6cbd4e04faa5bf68d728a17
+  OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: a1f95420a53d18f3955b92c4f5f8df6ac29fd4ca
   OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: 40f93de2a54e7e150d4854ef8aa12c9576c73242
-  OfflineCPA/frontend/src/features/papers/api.ts: da739c66667756ffb4cb76618583f63d386f37f2
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 33eec8bf7ae65d1e97aefe458fa9286d126ccdf1
+  OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs: 3ecb8ed4d93d750bebdc824a2a6daf5193e3837b
+  OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs: b847c0384f2991f584c2238573d167798a8bf10d
+  OfflineCPA/frontend/src/features/papers/api.ts: 50056b8688e322311558823fb05aece3cc0c3c9b
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 3657031f621bd0ac1bba24034d9cfc4a9e80bf72
   OfflineCPA/frontend/src/features/papers/papers.css: b0d63fa78277f05f41918795f4ac7f8173b64773
   OfflineCPA/frontend/src/shared/postYear.ts: 9608fc35e94451b6b14e049706ed4c819af95711
   OfflineCPA/src/Domain/Entities/PaperRecord.cs: 71dfbe00bc02d97179f625a0d5d6e237dca22aa2
   OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
   OfflineCPA/src/Application/Papers/PaperAddChecks.cs: 6ed00d2dd6edab1e0e7c4d4e4d38d977d0c54f47
   OfflineCPA/tests/TrueBalance.Tests/Papers/AddChecksAtReviewRouteTests.cs: 0d8f7fd775e232992811ad01496fe7c31678feb8
-  OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs: 008a7d1913923ee2618e0147cf6956806eaeb369
-  OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs: e81a8c0789c1bea363e8a2314bb6f9f88e330165
-  OfflineCPA/src/Infrastructure/Papers/Readers/CsvPaperReader.cs: dc504feb4cfe4ce2356ce910934cc833b1d838d8
+  OfflineCPA/src/Application/Papers/Headers/HeaderVocabulary.cs: e1e974a8fcd0b12d64407eb2e57a748bbae15ed7
+  OfflineCPA/src/Application/Papers/Headers/HeaderDetector.cs: 2126f4f35b460cba98cfff0af125469ba388b77f
+  OfflineCPA/src/Infrastructure/Papers/Readers/CsvPaperReader.cs: 29c9e977c084ddc0abd0fa58cd2f8d129a31b416
+  OfflineCPA/src/Application/Papers/TemplateFix.cs: 26ca78651bbf6bbfba184856d9c9e53ac0a4f905
+  OfflineCPA/src/Application/Papers/TemplateFieldMap.cs: 7d8a1316ca4acb4b8d5aea2ed7520a9bb99f397b
+  OfflineCPA/frontend/src/shared/inboxRule.ts: 9993c3799888b577d0b6caa8c3aa0188d796f1bc
+  OfflineCPA/tests/TrueBalance.Tests/Papers/TemplateFixRouteTests.cs: e9a14e490394514ec8b8f063aa463e0a2fcc2a74
 ---
 
 # Paper inbox
@@ -54,7 +60,7 @@ One `IPaperReader` per format, chosen by extension and checked against first byt
 
 ## Templates
 
-`PaperTemplate` (id, person-typed name, kind, format, SHA-256 layout fingerprint over format + column count + normalized headers, field map JSON, options JSON, times/last used, `LayoutConfirmed` set only by a person) replaces `CsvMappingProfile`; one migration per store copies every profile into a statement template and drops the old table (repo: OfflineCPA/src/Domain/Entities/PaperTemplate.cs#L1-L27) (repo: OfflineCPA/src/Application/Papers/PapersFingerprint.cs#L1-L30). The next paper with the same fingerprint skips the layout step. `MapGuesser` pre-selects columns by matching whole header words and phrases (never substrings); a guess is only a guess (repo: OfflineCPA/src/Application/Papers/MapGuesser.cs#L29-L80).
+`PaperTemplate` (id, person-typed name, kind, format, SHA-256 layout fingerprint over format + column count + normalized headers, field map JSON, options JSON, times/last used, `LayoutConfirmed` set only by a person) replaces `CsvMappingProfile`; one migration per store copies every profile into a statement template and drops the old table (repo: OfflineCPA/src/Domain/Entities/PaperTemplate.cs#L1-L27) (repo: OfflineCPA/src/Application/Papers/PapersFingerprint.cs#L1-L30). The next paper with the same fingerprint skips the layout step. `MapGuesser` pre-selects columns by matching whole header words and phrases (never substrings); a guess is only a guess (repo: OfflineCPA/src/Application/Papers/MapGuesser.cs#L20-L33).
 
 ## Destination and API
 
@@ -98,3 +104,12 @@ A paper the person leaves out on purpose now carries that decision on the record
 
 BG-186 (decision 11) closes the last gap on the check screen: every check Add runs lives in one validator, `PaperAddChecks`, and both `AddPaper` and the review route call it, so the screen never shows a paper Ready that Add would refuse (repo: OfflineCPA/src/Application/Papers/PaperAddChecks.cs#L1-L49). It covers the duplicate flag, an already-added paper, a paper still in an earlier stage, the year lock (asked through `FindLockedThroughAsync` and answered as a sentence), then the kind's own check; a kind returns only what the person cannot fix by typing on that screen, which is why the statement's missing bank account is there and a trip's missing business purpose is not (repo: OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs#L68-L78) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L108-L118). `GET /api/papers/{id}/review` takes the bank account picked on screen as `bankAccountId` and returns the sentence as `refusal`, null when Add would go ahead (repo: OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs#L88-L95) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L35-L44) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L368-L378). The screen shows that sentence and keeps Add off while it is set, and asks the review again when the account is picked so the server, not the screen, decides (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L741-L760) (repo: OfflineCPA/frontend/src/features/papers/api.ts#L104-L120). `AddChecksAtReviewRouteTests.Review_names_the_sentence_Add_would_give_so_the_paper_never_shows_Ready` holds both directions on the real host: a statement with no account is refused at review word for word as Add refuses it and stages nothing, and the same paper with an account picked is Ready and adds (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/AddChecksAtReviewRouteTests.cs#L33-L75).
 
+## v1.0.2: a paper reads the layouts it has never seen (BG-213 to BG-218)
+
+One header detector and one vocabulary replace the per-reader guessing. `HeaderVocabulary` holds the field words the guesser used plus the few words that only help recognise a header row, and folds case, punctuation and one trailing plural "s" on both sides, so "Withdrawals" resolves to debit and "Deposits" to credit for the guesser, the detector and the statement kind's scorer alike (repo: OfflineCPA/src/Application/Papers/Headers/HeaderVocabulary.cs#L1-L60) (repo: OfflineCPA/src/Application/Papers/MapGuesser.cs#L1-L33). `HeaderDetector.Detect` takes the candidate rows a reader offers plus a value test the reader passes in, so Application never depends on a format: row 0 keeps the reader's old rule, a row below it must also name a field, and the row naming the most fields wins (repo: OfflineCPA/src/Application/Papers/Headers/HeaderDetector.cs#L1-L80).
+
+The CSV reader now offers every non-blank record in the first 20, keeps the ones above the match as `PaperLine`s and adds "N lines above the header were skipped.", so a preamble no longer leaves the paper with no columns (repo: OfflineCPA/src/Infrastructure/Papers/Readers/CsvPaperReader.cs#L100-L150). The PDF reader offers the first 10 lines of the position table, drops the header line it finds, and when it finds none names the columns `Column 1..N` with `HeadersDetected = false`, so a person maps by the sample value instead of being blocked (repo: OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs#L99-L150). The fingerprint keeps reading the labels when a header was found, byte for byte as before, and hashes `format|noheader:<count>` when it was not, so a made-up label never becomes a saved layout's identity and two headerless papers of the same width still match (repo: OfflineCPA/src/Application/Papers/PapersFingerprint.cs#L1-L50) (repo: OfflineCPA/src/Application/Papers/Model/PaperModel.cs#L22-L34).
+
+Rows a kind read but could not use are now reported instead of failing the paper: `IPaperKind.NotRead` returns them, the review sends `notRead` with each row's masked text, and the check screen lists them under "Lines not read"; more than half the rows undated still refuses with the sentence it always gave (repo: OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs#L60-L90) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L75-L165) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L35-L45). The needed-field rule belongs to the kind: `IPaperKind.MissingNeeded` defaults to "every needed field must resolve", and the statement kind answers "amount, or debit and credit", so a Debit/Credit paper saves a template at all (repo: OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs#L88-L102) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L80-L110).
+
+A saved template can finally be corrected: `GET /api/templates/{id}` returns the template with the papers in its layout, `PUT /api/templates/{id}` takes the field map and options through the same `TemplateFieldMap.Check` the save path runs, and the fingerprint stays because the headers did not change; "Fix columns" on the templates list opens the check screen at `/papers?fix=<id>` with the saved map loaded, and saving re-reads that paper while posted entries never change (repo: OfflineCPA/src/Application/Papers/TemplateFix.cs#L1-L112) (repo: OfflineCPA/src/Application/Papers/TemplateFieldMap.cs#L1-L30) (repo: OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs#L25-L60) (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L100-L160). The inbox row also carries `kindId`, so a paper reopened with no template shows the kind the person confirmed, and the batch caption words live in the one inbox rule (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L17-L25) (repo: OfflineCPA/frontend/src/shared/inboxRule.ts#L35-L60). `TemplateFixRouteTests` holds the correction, the kept fingerprint, the kind on the row and the "Lines not read" shape on the real host (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/TemplateFixRouteTests.cs#L1-L154).

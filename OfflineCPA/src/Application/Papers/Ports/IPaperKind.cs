@@ -62,6 +62,25 @@ public interface IPaperKind
     /// <summary>Maps the document's rows through the template into typed records.</summary>
     IReadOnlyList<KindRecord> BuildRecords(PaperDocument document, PaperTemplate template);
 
+    /// <summary>
+    /// BG-215: rows this kind read but could not turn into a record, with their masked text, so the
+    /// check screen lists them under "Lines not read" instead of failing the whole paper on one line.
+    /// A kind that drops nothing keeps this empty.
+    /// </summary>
+    IReadOnlyList<NotReadLine> NotRead(PaperDocument document, PaperTemplate template)
+        => Array.Empty<NotReadLine>();
+
+    /// <summary>
+    /// BG-218: the needed fields this map still leaves without a column. The kind owns the rule,
+    /// so a statement can say "amount, or debit and credit" without the save path branching on
+    /// which kind of paper it holds.
+    /// </summary>
+    IReadOnlyList<string> MissingNeeded(IReadOnlyDictionary<string, FieldMapEntry?> map, IReadOnlyList<string> headers)
+        => Fields.Where(f => f.Needed)
+            .Where(f => !map.TryGetValue(f.Name, out var entry) || entry is null || entry.ResolveColumn(headers) is null)
+            .Select(f => f.Name)
+            .ToList();
+
     /// <summary>The kind's own checks over the built records; existing staged rows feed the duplicate check.
     /// Existing expenses and trips (when given) feed the "already on file" checks for the expense and trip kinds.</summary>
     IReadOnlyList<PaperCheck> Check(PaperDocument document, PaperTemplate template,
