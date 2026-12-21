@@ -46,4 +46,10 @@ public sealed class TripDestination(IMileageLogStore mileage, ILedgerStore ledge
 
         return new AddPaperResult("mileage-log", paper.Id, added);
     }
+
+    /// <summary>BG-219: the paper's rows are on file as mileage entries, so a second Add answers where they went.</summary>
+    public async Task<AddPaperResult?> AlreadyDeliveredAsync(PaperRecord paper, CancellationToken ct = default)
+        => (await mileage.ListAsync(ct)).Any(t => t.SourcePaperId == paper.Id)
+            ? new AddPaperResult("mileage-log", paper.Id, 0)
+            : null;
 }

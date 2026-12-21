@@ -50,8 +50,13 @@ public sealed class LeftOutAndAddOnceRouteTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, closed.StatusCode);
     }
 
+    /// <summary>
+    /// BG-190 as tightened by BG-219: a second Add on a paper already added is a no-op that
+    /// answers with the batch the rows already live in — never a refusal dead end, and never
+    /// a second batch of the same rows.
+    /// </summary>
     [Fact]
-    public async Task Add_on_an_already_added_paper_is_refused_with_a_plain_sentence()
+    public async Task Add_on_an_already_added_paper_is_a_noop_that_answers_the_existing_batch()
     {
         await using var host = await TestHost.OpenAsync(_root);
         var accounts = await host.GetAsync("/api/ledger/accounts");
@@ -59,13 +64,14 @@ public sealed class LeftOutAndAddOnceRouteTests : IDisposable
             .GetProperty("accountId").GetGuid();
 
         var paper = await host.UploadAsync(StatementCsv, "january.csv");
-        await host.AddStatementAsync(paper, bank);
+        var batch = await host.AddStatementAsync(paper, bank);
 
-        // A second Add through the API, not the screen: refused, and no second batch is staged.
-        var again = await host.PostResponseAsync($"/api/papers/{paper}/add", new { bankAccountId = bank });
+        // A second Add through the API, not the screen: answered with the existing batch, and
+        // no second batch is staged.
+        var again = await host.PostAsync($"/api/papers/{paper}/add", new { bankAccountId = bank });
 
-        Assert.Equal(HttpStatusCode.BadRequest, again.StatusCode);
-        Assert.Contains("already added", await TestHost.BodyAsync(again), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("import", again.GetProperty("destination").GetString());
+        Assert.Equal(batch, again.GetProperty("batchId").GetGuid());
         var imports = await host.GetAsync("/api/imports");
         Assert.Single(imports.EnumerateArray());
     }

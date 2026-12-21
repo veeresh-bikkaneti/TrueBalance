@@ -62,4 +62,16 @@ public sealed class StatementImportDestination(IImportStore imports) : IPaperKin
         await imports.SaveChangesAsync(ct);
         return new AddPaperResult("import", batch.Id, rows.Count);
     }
+
+    /// <summary>BG-219: the batch this paper's live rows sit in, or null when none are on file.</summary>
+    public async Task<AddPaperResult?> AlreadyDeliveredAsync(PaperRecord paper, CancellationToken ct = default)
+    {
+        foreach (var batch in await imports.GetBatchesAsync(ct))
+        {
+            if (batch.DocumentId != paper.Id) continue;
+            if ((await imports.GetRowsAsync(batch.Id, ct)).Count > 0)
+                return new AddPaperResult("import", batch.Id, 0);
+        }
+        return null;
+    }
 }
