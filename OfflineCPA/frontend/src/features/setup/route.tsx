@@ -9,6 +9,7 @@ export const route: Route = {
   label: 'Books',
   order: 100,
   section: 'setup',
+  wizard: true,
   icon: BooksIcon,
   footer: { networkCalls: 0, note: 'Not tax advice.' },
   component: SetupScreen,

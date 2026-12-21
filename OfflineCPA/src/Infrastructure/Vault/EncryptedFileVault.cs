@@ -222,12 +222,30 @@ public sealed partial class EncryptedFileVault : IDocumentVault, IVaultControl
             : null;
     }
 
-    public Task<int> PurgeOriginalsAsync(CancellationToken cancellationToken = default)
+    /// <summary>
+    /// BG-010: only the documents the caller names, so one year's purge cannot take another year's
+    /// originals with it. Each document is looked for under the allow-listed extensions only.
+    /// </summary>
+    public Task<int> PurgeOriginalsAsync(IReadOnlyCollection<Guid> documentIds, CancellationToken cancellationToken = default)
     {
         Key();
-        var documents = Directory.GetFiles(_root).Where(f => IsDocument(Path.GetFileName(f))).ToList();
-        documents.ForEach(File.Delete);
-        return Task.FromResult(documents.Count);
+        var deleted = 0;
+        foreach (var documentId in documentIds)
+        {
+            foreach (var extension in _options.AllowedExtensions)
+            {
+                var path = Path.Combine(_root, documentId.ToString("N") + extension + Sealed);
+                if (!File.Exists(path))
+                {
+                    continue;
+                }
+
+                File.Delete(path);
+                deleted++;
+            }
+        }
+
+        return Task.FromResult(deleted);
     }
 
     internal static string SanitizeFileName(string fileName)

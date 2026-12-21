@@ -138,6 +138,7 @@ function StartHere({ waiting }: { waiting: Waiting }) {
           </li>
         ))}
       </ol>
+      <p>Your first statement teaches TrueBalance its layout, so there is no step for templates.</p>
       <p>You can skip a step and come back. Home keeps the list until all four are done.</p>
     </section>
   );

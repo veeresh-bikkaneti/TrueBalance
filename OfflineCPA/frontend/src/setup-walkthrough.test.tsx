@@ -90,6 +90,28 @@ afterEach(() => {
 });
 
 describe('fresh setup', () => {
+  it('numbers every step the same and names the business in the title bar (BG-130)', async () => {
+    render(<App />);
+    await waitFor(() => expect(window.location.hash).toBe('#/setup'));
+
+    // The approved mockup walks two steps: the books, then the lock. Both screens say so, and no
+    // other screen claims a step of its own.
+    expect(await screen.findByText('Step 1 of 2')).toBeTruthy();
+    const steps = screen.getByRole('list', { name: 'Steps in this section' });
+    expect(steps.querySelectorAll('li')).toHaveLength(2);
+
+    fireEvent.change(screen.getByLabelText('Business name'), { target: { value: 'Example Studio' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Set up books' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Continue: Lock and privacy/ }));
+
+    await waitFor(() => expect(window.location.hash).toBe('#/vault'));
+    expect(await screen.findByText('Step 2 of 2')).toBeTruthy();
+
+    // Setup ends on Home, so a wizard screen never offers Continue back into the menu.
+    expect(screen.queryByRole('button', { name: /Continue: Settings/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Continue: Templates/ })).toBeNull();
+  });
+
   it('walks from the Books step to the unlock screen and sets the passphrase', async () => {
     render(<App />);
 
@@ -122,6 +144,9 @@ describe('fresh setup', () => {
     // The end of setup: the books are open and the recovery code can be written down.
     expect(await screen.findByRole('heading', { name: 'Your books are open' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Recovery code' })).toBeTruthy();
+
+    // BG-130: the window is named after the business typed in step 1, without a restart.
+    expect(await screen.findByText('Example Studio · 2026')).toBeTruthy();
   });
 
   it('keeps the unlock screen reachable while the books exist but are not locked yet', async () => {

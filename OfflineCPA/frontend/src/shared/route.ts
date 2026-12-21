@@ -29,6 +29,13 @@ export interface Route {
   footer?: RouteFooter;
   /** Marks the lock screen: while the books exist but are locked, the shell opens here, whatever its order. */
   lockScreen?: boolean;
+  /**
+   * BG-130: a screen the setup wizard really walks. Only wizard screens are numbered ("Step N of M"),
+   * listed as steps and given a Continue button, so Settings, Templates and Choose a folder stop
+   * counting as steps of a flow they are not part of. The approved mockup
+   * (docs/mockups/setup-wizard.html) walks two: the books and the lock.
+   */
+  wizard?: boolean;
   /** Gets every route, already sorted, in case the screen wants to list them. */
   component: ComponentType<{ routes: readonly Route[] }>;
 }

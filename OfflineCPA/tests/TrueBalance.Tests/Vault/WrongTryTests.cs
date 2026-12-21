@@ -151,6 +151,7 @@ public sealed class WrongTryTests
             throw new VaultException("That passphrase does not open the books.");
         }
 
-        public Task<int> PurgeOriginalsAsync(CancellationToken cancellationToken = default) => Task.FromResult(0);
+        public Task<int> PurgeOriginalsAsync(IReadOnlyCollection<Guid> documentIds,
+            CancellationToken cancellationToken = default) => Task.FromResult(0);
     }
 }

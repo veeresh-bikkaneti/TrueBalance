@@ -2,15 +2,15 @@
 checked:
   OfflineCPA/frontend/src/main.tsx: 22500dd20253d76885167fa8fed46b45e2db7770
   OfflineCPA/frontend/src/shell/ErrorBoundary.tsx: abe7776773a438be43c33f09a264e0d372fed7ec
-  OfflineCPA/frontend/src/features/home/Home.tsx: feb2d13f0fda5a2f8a6134c989efeffc5ed4eb52
+  OfflineCPA/frontend/src/features/home/Home.tsx: 17c6c2eca557b377f5e1b0e628b46c11bcb3b2e5
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
   AGENTS.md: 563d6ae8364a4c13f5b2eedc3540e00847dd4c25
-  OfflineCPA/frontend/src/shared/route.ts: ba48b9129749341940f4626605722e3f5012d1a8
+  OfflineCPA/frontend/src/shared/route.ts: 87723a8ce17fddb0e249c41fe9e7df24af493c8f
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
-  OfflineCPA/frontend/src/features/setup/route.tsx: 983b396b7c5cd9b6ef83ea77cd17623a23b2cc4b
-  OfflineCPA/frontend/src/shell/Shell.tsx: e5d8093d824f9dd53774c25fce5dc49ee5129db0
+  OfflineCPA/frontend/src/features/setup/route.tsx: e1c9cebe250ad44d7e38250a6d435dce28e3ed32
+  OfflineCPA/frontend/src/shell/Shell.tsx: bd0b6091c6dd75b3f23d0a7500b783d1a2f911e3
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 1fa250dd3fb4d3fbcea039e7ccff87c2836021f4
-  OfflineCPA/frontend/src/features/vault/route.tsx: f605972044707e2e13156a801043b2bd2a9c6394
+  OfflineCPA/frontend/src/features/vault/route.tsx: d2d4a626710aa9d7eb1e7109f710e5004465a948
   OfflineCPA/frontend/src/features/setup/SetupScreen.tsx: d4886bcba53c31fba42696221d518d3726901e95
   OfflineCPA/frontend/src/shell/useHashPath.ts: 10cd8757d2da966c2282cc5f5398ee38a244e586
   OfflineCPA/frontend/src/shared/api.ts: 8bb52b159e176a72f44ad7586adae9fe0b0c3b19
@@ -19,13 +19,13 @@ checked:
   OfflineCPA/frontend/src/shared/assets.ts: a94a45eac44167b3219c71a1fad38229085c51ea
   OfflineCPA/src/Backend/Security/SecurityHeadersMiddleware.cs: ecb0ca04ab03af661475d5a3deda00575c6fef45
   OfflineCPA/frontend/package.json: fbf0aac92fc860b168c9c4cc0c99df0f7e904b01
-  OfflineCPA/frontend/src/setup-walkthrough.test.tsx: 9fd438260ae31ff2300ce9b506def975daadf6f1
+  OfflineCPA/frontend/src/setup-walkthrough.test.tsx: fbbeb84a7bed83c30ad1a367fc4fa1a805545785
   OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 79af9c3ddc9681fbf64a084650c059b27443d01a
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d989ea4fd6de3305b2d2338495ee798a98f7d419
   OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: a84e38877e6c63cbefebc35ee503ad93a8865b30
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
-  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 896609f24466f1315b6aa700bdd6618991e96b89
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 8a4491542abfe5b5ab11ec1fcc26107ecb8fa058
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/src/Application/Reports/BuildReport.cs: fd6a5ef54e233ed0d55473bdc57dac78d7bbdff8
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 6a87622e7a5c7a4e013ea858a5d8f6d422afc1ec
@@ -34,6 +34,8 @@ checked:
   OfflineCPA/src/Application/Backups/BackupStatus.cs: 7025f55e0c38dab54895b3ed883ea4ec3fdadd2c
   OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs: 31ea03beda28e8bd982559225a1c8bfc76aacd4f
   OfflineCPA/frontend/src/features/reports/ReportsScreen.test.tsx: 0598bfcaf5b19ff8f93648995ae3e86d4e0b1561
+  OfflineCPA/frontend/src/shared/steps.ts: 570b046090af0c94c7faa29000ce8c164089aed5
+  docs/mockups/setup-wizard.html: 837382f961f3047ba7a0c82d9017a0dfd816cc20
 ---
 # Frontend shell
 
@@ -101,3 +103,7 @@ The reopen picker opens on the last locked month through one named helper, `last
 
 ## Setup Continue is a button (BG-210)
 The action bar's Continue control is a real `<button type="button">` that sets the hash, not an anchor, so role-based and keyboard navigation reach the last setup step (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L176-L190).
+
+## Only the wizard is numbered (BG-129, BG-130)
+
+The step chrome used to count menu sections: the setup group held four screens (Books, Lock and privacy, Templates, Settings) and the main group ten, so Settings read "Step 4 of 4" and Choose a folder read "Step 1 of 10". A route now says whether the setup wizard really walks it: `Route.wizard`, and `wizardFlowOf` filters the one sorted list, so the step text, the step pills and the Continue button all read the same two screens the approved mockup walks, Books then Lock (repo: OfflineCPA/frontend/src/shared/route.ts#L30-L38) (repo: OfflineCPA/frontend/src/shared/steps.ts#L1-L26) (repo: docs/mockups/setup-wizard.html#L81-L95). A screen that is not a wizard step shows no step line, no pills and no Continue; Escape still walks the whole section, because Back is navigation, not a step (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L88-L105). Templates stops being a setup step at all (BG-129): a template is made on the first paper, and Home's first-run card says so in one line (repo: OfflineCPA/frontend/src/features/home/Home.tsx#L114-L135). The title bar names the business the person typed during setup and falls back to the entity line only when the books have no name, re-reading when the books unlock so the name appears at the end of setup without a restart (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L22-L48). `setup-walkthrough.test.tsx` holds it: "Step 1 of 2" on Books, "Step 2 of 2" on the lock screen, and the business name in the title bar (repo: OfflineCPA/frontend/src/setup-walkthrough.test.tsx#L92-L115).

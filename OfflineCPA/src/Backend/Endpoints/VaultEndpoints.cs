@@ -1,6 +1,7 @@
 using System.Globalization;
 using Application.Interfaces;
 using Application.Uploads;
+using Domain.Ledger;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 
@@ -10,7 +11,8 @@ public sealed record UnlockRequest(string Passphrase);
 public sealed record ChangePassphraseRequest(string CurrentPassphrase, string NewPassphrase);
 public sealed record RecoveryCodeRequest(string Passphrase);
 public sealed record RecoverRequest(string RecoveryCode, string NewPassphrase);
-public sealed record PurgeRequest(bool Confirm);
+/// <summary>BG-010: a purge names its year; a missing year picks the oldest locked one.</summary>
+public sealed record PurgeRequest(int? Year = null, bool Confirm = false);
 public sealed record SetupVaultRequest(string Passphrase);
 
 /// <summary>Vault routes. No log line holds a passphrase, a recovery code or a key.</summary>
@@ -18,6 +20,8 @@ public sealed class VaultEndpoints : IEndpointModule
 {
     public void AddServices(IServiceCollection services)
     {
+        // BG-010: a purge names a locked year, so it asks the ledger's own use case for the list.
+        services.AddScoped<Application.Ledger.GetLockedYears>();
         services.AddScoped<PurgeOriginals>();
     }
 
@@ -113,11 +117,16 @@ public sealed class VaultEndpoints : IEndpointModule
         {
             try
             {
-                var result = await purge.HandleAsync(request.Confirm, ct);
+                var result = await purge.HandleAsync(request.Year, request.Confirm, ct);
                 return result.Purged ? Results.Ok(result) : Results.BadRequest(result);
             }
             catch (VaultException ex)
             {
+                return Results.BadRequest(new { error = ex.Message });
+            }
+            catch (LedgerRuleException ex)
+            {
+                // BG-010: a year that is not locked, or no locked year at all, is a plain sentence.
                 return Results.BadRequest(new { error = ex.Message });
             }
         });

@@ -24,6 +24,7 @@ const route = (
   section,
   icon: () => null,
   badge,
+  wizard: true,
   ...extra,
   component: () => <h2>{label} screen</h2>,
 });
@@ -64,6 +65,7 @@ const stepRoutes: Route[] = [
     label: 'One',
     order: 10,
     section: 'main',
+    wizard: true,
     icon: () => null,
     component: ({ routes: given }) => <StepEyebrow routes={given} path="/one" />,
   },
@@ -72,6 +74,7 @@ const stepRoutes: Route[] = [
     label: 'Two',
     order: 20,
     section: 'main',
+    wizard: true,
     icon: () => null,
     component: ({ routes: given }) => <StepEyebrow routes={given} path="/two" />,
   },
@@ -160,6 +163,27 @@ describe('Shell canvas', () => {
     const current = within(steps).getByRole('link', { name: 'Third' });
     expect(current.getAttribute('aria-current')).toBe('step');
     expect(within(steps).getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBeNull();
+  });
+
+  it('numbers only the wizard screens, so a menu screen is not a step of one (BG-130)', () => {
+    const mixed: Route[] = [
+      route('/first', 'First', 10, 'main'),
+      route('/second', 'Second', 20, 'main', undefined, { wizard: false }),
+      {
+        ...route('/third', 'Third', 30, 'main'),
+        component: ({ routes: given }) => <StepEyebrow routes={given} path="/third" />,
+      },
+    ];
+    render(<Shell routes={mixed} />);
+    goTo('#/second');
+
+    expect(screen.queryByRole('list', { name: 'Steps in this section' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Continue/ })).toBeNull();
+
+    goTo('#/third');
+    const steps = screen.getByRole('list', { name: 'Steps in this section' });
+    expect(within(steps).getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText('Step 2 of 2').textContent).toBe('Step 2 of 2');
   });
 
   it('shows the page heading in the current route and its one-line explanation', () => {

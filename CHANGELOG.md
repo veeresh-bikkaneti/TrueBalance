@@ -4,6 +4,13 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+### Fixed
+
+- The setup wizard numbers only the screens it really walks, so every step reads the same count (Step 1 of 2, then Step 2 of 2, matching the approved mockup); Settings, Templates and Choose a folder no longer claim a step, the footer's Continue names the real next screen, and the window is titled with the business name typed during setup, falling back to the business type only when the books have no name.
+- The setup wizard no longer has a Templates step: a template is made on the first paper, and Home's first-run card says so in one line.
+- The register shows an entry as soon as it is posted, without picking the account again; the reversal panel's "Reason required" clears as soon as a reason is typed, and the two buttons read "Reverse entry" and "Confirm reversal".
+- Purging stored originals takes one locked year (the oldest by default), offers only locked years, refuses and lists any original a kept receipt or a still-waiting statement line needs, and answers with the year and the count. The dialog that offers it comes in wave 2.
+
 ## [1.0.1] - 2026-12-21
 
 ### Fixed
