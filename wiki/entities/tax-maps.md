@@ -12,7 +12,7 @@ checked:
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: 1c99831fec9ea6253eb5317adc331239a2e4c665
   OfflineCPA/src/Infrastructure/Services/ServicesModule.cs: 410217432b6871b0d41edb2b43e9a2b63aa5d98f
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
-  .github/workflows/ci.yml: 777dce4f9e63a2ef846d2fcf59fcd7b6168ba2a6
+  .github/workflows/ci.yml: 33bb74cbb0968f831deac0a960a9b95cb9d48276
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   OfflineCPA/src/Backend/Dockerfile: 4291a2bdceb5a78cc6b42bf0379ff01ab31da483
   OfflineCPA/src/Application/Reports/BuildReport.cs: fd6a5ef54e233ed0d55473bdc57dac78d7bbdff8

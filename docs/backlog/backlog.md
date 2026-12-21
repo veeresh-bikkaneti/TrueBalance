@@ -57,7 +57,7 @@ flowchart LR
 
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
-| Now | Shipped before these waves | every Done row on this board | 182 / 224 |
+| Now | Shipped before these waves | every Done row on this board | 183 / 225 |
 | Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | in progress |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 8 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 0 / 3 |
@@ -149,6 +149,7 @@ The story map on the Demo page reads this table. Each row is one approved mockup
 - [x] FT-027 | Feature | E6 Quality and docs | F6.2 Docs that match main | Done | Shipped | Pages site: home, screen demos, one board for features, bugs and tech debt, roadmap | Pages site PR, Dec 4
 - [x] FT-028 | Feature | E6 Quality and docs | F6.2 Docs that match main | Done | Shipped | Delivery plan to the Windows MVP: four slices, merge order and fixed quality gates, with every open item tagged to its slice | PR 87, Dec 12
 - [x] FT-031 | Feature | E2 Books and ledger | F2.2 Journal entries and reversals | Done | Shipped | Journal entry screen with reversals, registers and search, opening balances, posting on new books; review Musts fixed and Add account shipped (PR 89 merged as 00c6e57: journal entry with reversals, register, search, opening balances, Add account) | PR 89
+- [x] FT-032 | Feature | E6 Quality and docs | F6.2 Docs that match main | Done | Shipped | The roadmap as a road you walk: mission and values at the start, each wave and a QA gate along the way, the vision at the end, every ticket on a plate read live from this board, with a 2D version for phones and reduced motion | PR 174
 
 ## Bugs
 
