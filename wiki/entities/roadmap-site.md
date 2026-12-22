@@ -20,7 +20,7 @@ checked:
   site/roadmap/tests/pages.test.tsx: 15833cc85eb9d305a9300764cc5b2579060467c4
   site/roadmap/src/data/stops.ts: 7dd7941d984ff9bff7e4922560e5430bbee930db
   site/roadmap/src/ui/InfoPanel.tsx: da2efe377e6a188490c8c81f47cf8e337afb15fb
-  site/roadmap/src/styles.css: 70012c081033c7ab55d3c0082f18251f0d58c9e2
+  site/roadmap/src/styles.css: 83e174ae8fd8d81f2163921a4666658607676189
   site/roadmap/src/scene/camera.ts: db38e0f645df1fb9e5da8f0cfc350cc82a009150
   site/roadmap/src/scene/FinishArch.tsx: 8d0685f99340170b1b71e459135a8b1249e14004
   site/roadmap/src/scene/Mascot.tsx: 401e800c45568b0918cb43f9f3bfc3fc1309889e

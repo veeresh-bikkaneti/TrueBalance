@@ -4,10 +4,11 @@ Branch `fix/site-relaunch`. Scope: every page of the published site — Home, Bo
 Screens, Roadmap, the redirect page (`docs/index.html`) and the screen demos under `docs/demo`
 and `docs/mockups` that wear the shared header (`docs/shared/header.js` + `docs/shared/site.css`).
 
-Method, stated plainly: **code inspection with selectors, not rendered screenshots.** No browser
-harness ran within this pass's budget, so the 1440/1024/768/390 px screenshot sweep the R7 prompt
-asked for is **not done** — row 13 below carries that openly instead of pretending. Every other
-row names the file and selector that proves it. Verdicts: **Fixed** (this branch changes it) or
+Method: code inspection with selectors, **plus a rendered browser pass** (rows 13–18). The pass
+served `docs/` under a `/TrueBalance/` prefix (`python -m http.server` on a copy in `.scratch/`),
+drove system Chrome through `playwright-core`, and shot every page at 1440/1024/768/390 in both
+views; main `707c76f` was built in a worktree and shot the same way for before/after. PNGs live in
+`site/roadmap/shots/r7/`, all under 400 KB. Verdicts: **Fixed** (this branch changes it) or
 **Closed** (deliberate, with the reason).
 
 Fonts and palette are unchanged from R6, as the prompt requires.
@@ -28,11 +29,18 @@ Fonts and palette are unchanged from R6, as the prompt requires.
 | 10 | Status dots and the panel accent keep 2–3 px borders | `.strip__stop--destination .strip__dot`, `.flat__stop::after`, `.track .dot`, `.panel` left rule | **Closed** | These are semantic indicators, not chrome: the weight carries meaning (destination vs ordinary stop; the posting stub). One accent weight (3 px) survives row 3 on purpose |
 | 11 | Spacing not fully on an 8 px scale | various (e.g. 18 px panel padding, 14 px card padding, 10 px gaps) | **Closed** | Normalized on every rule this branch touched (topbar, strip, foot, stage, masthead); the remaining odd values are cosmetic and below the owner's complaint threshold. A full spacing-token refactor is a separate change, not smuggled into this one |
 | 12 | Scroll trap on the canvas: wheel over the stage walks the road instead of scrolling the page | `bindWalk` in `src/state/controls.ts` (`wheel` with `preventDefault`), `.stage` `touch-action: none` | **Closed** | Intentional: the wheel is the walk control, documented in "How to walk it" on the page, with keyboard equivalents and an explicit "Read it as a plain list instead" escape that unmounts the scene |
-| 13 | Rendered screenshot sweep at 1440/1024/768/390 px, light and dark, with before/after shots of the worst five | all pages | **Closed — not done, said plainly** | No browser harness ran in this pass (budget). The audit above is code inspection; the visual check rides on the mockup stop and the owner's eyes on the draft PR. Do not cite this doc as screenshot evidence |
+| 13 | Rendered screenshot sweep at 1440/1024/768/390 px with before/after shots of the worst rows | all pages | **Fixed** | Browser pass ran: 46 PNGs in `site/roadmap/shots/r7/` (every page × 4 widths × both views where the toggle shows, one demo page, road sign from two camera angles, 4 celebration frames, reduced-motion finish card, `before-home/road-1440` vs main `707c76f`). Zero local 404s on every page load; zero horizontal overflow; Lighthouse accessibility **Home 100, Roadmap 100** (gate: ≥ 95). The pass also caught rows 14–18 below |
+| 14 | Screens page 404s: `demo/thumbs/ledger.jpg` and `demo/thumbs/reports.jpg` requested but missing (the board's Demo screens table lists D5/D6; only 4 of 6 thumbs existed) | `docs/demo/thumbs/`, `src/pages/demos.tsx` thumb `src` | **Fixed** | Both thumbnails generated from the real mockup pages (`docs/demo/ledger.html`, `reports.html` at 640×502 JPEG); re-run shows zero local 404s |
+| 15 | Horizontal overflow in Tech view at 390 px (Home 9 px, Board 2 px): unbreakable PR titles (`System.Security.Cryptography.ProtectedData…`) overflowed the list, and the chart's `.bar` grid ignored its own 820 px media query — the base `.bar` rule is defined *later* in the file and overrode it at every width | `.promise li`, `.bar` in `src/styles.css` | **Fixed** | `overflow-wrap: anywhere` on `.promise li`; the responsive `.bar` rule moved to the end of the file with a comment; re-run shows zero overflow at all widths |
+| 16 | MapStrip pills **overlapped each other on every width**: `* { min-width: 0 }` let the flex `li` items shrink to near-zero while the `nowrap` buttons overflowed their boxes; Lighthouse `target-size` failed on 13 nodes | `.strip ul > li` in `src/styles.css` | **Fixed** | `.strip ul > li { flex: none }` (the `overflow-x: auto` scroll intent now works) + `min-height: 44px` on `.strip__stop`; li widths now match button widths; Lighthouse Roadmap went 96 → **100**, zero failing audits |
+| 17 | Confetti rendered black instead of the site palette: `setColorAt` ran in a render-phase `useMemo` before the mesh ref attached, and `vertexColors: true` with no geometry color attribute multiplied every piece to black | `src/scene/Confetti.tsx` | **Fixed** | Instance colors set in `useEffect` after the ref attaches; `vertexColors` removed (three.js applies `instanceColor` on its own); celebration frame re-shot and verified in palette |
+| 18 | Lighthouse accessibility gate on Home and Roadmap | both pages | **Fixed** | Home **100**, Roadmap **100** (was 96 before row 16's fix), measured with Lighthouse against the `/TrueBalance/`-prefix server |
 
 ## Count
 
-**Fixed 9 / 13 rows. Closed with a reason 4** (rows 10–13; row 13 is an honest not-done, not a fix).
+**Fixed 15 / 18 rows. Closed with a reason 3** (rows 10–12: status-dot weights, remaining odd
+spacings, the intentional wheel-to-walk control). Rows 13–18 come from the rendered browser pass
+and name the shots that prove them.
 
 ## What this branch changed outside the audit
 

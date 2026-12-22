@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { walk } from '../state/walk';
 
@@ -51,10 +51,12 @@ export function Confetti({ place, count }: Props) {
     });
   }, []);
 
-  // Set per-instance colours once.
-  useMemo(() => {
+  // Set per-instance colours once the mesh exists: a render-phase memo runs before the ref
+  // attaches, which left every piece the material's default dark instead of the palette.
+  useEffect(() => {
     if (!mesh.current) return;
     pieces.forEach((piece, i) => mesh.current.setColorAt(i, piece.color));
+    if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true;
   }, [pieces]);
 
   useFrame((_, delta) => {
@@ -115,7 +117,9 @@ export function Confetti({ place, count }: Props) {
     <group position={[place.x, place.y, place.z]}>
       <instancedMesh ref={mesh} args={[undefined, undefined, PIECES]} castShadow={false}>
         <planeGeometry args={[0.08, 0.14]} />
-        <meshBasicMaterial side={THREE.DoubleSide} toneMapped={false} vertexColors />
+        {/* No vertexColors: setColorAt drives instanceColor on its own, and vertexColors with no
+            geometry color attribute reads black and multiplies every piece to black. */}
+        <meshBasicMaterial side={THREE.DoubleSide} toneMapped={false} />
       </instancedMesh>
     </group>
   );
