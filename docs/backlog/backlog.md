@@ -18,46 +18,13 @@ Line format (one item per line, fields split by ` | `):
 The waves come from the roadmap audit on `chore/roadmap-audit` (report: `docs/audit/roadmap-audit-2026-12.md`).
 A chunk counts as done when every ticket in it is Done on this board. The counts are recomputed from the
 rows by `python3 .agent/scripts/roadmap_counts.py`, which rewrites this table; run it after checking a row off
-so the picture and the counts stay in step. `Shipped` reads 169 of 218 rows: the 167 checked rows plus
-BG-172 and BG-174, whose status is already `Done` while their box is still open.
+so the picture and the counts stay in step. The prose summary, the waves picture and the wave table on the
+Pages site are generated from these rows at load time, so they cannot go stale.
 
-A3, the roadmap audit and the real-world layout pack, is in progress on `chore/roadmap-audit`.
-
-```mermaid
-flowchart LR
-  S["Shipped<br/>everything Done today"]
-  subgraph W1["Wave 1 · parallel"]
-    A3["A3 audit + layout pack<br/>in progress"]
-    C1["Chunk 1 v1.0.2 polish<br/>BG-211 · BG-212 · BG-129 · BG-130 · BG-133 · BG-010"]
-  end
-  subgraph W2["Wave 2 · parallel"]
-    C4["Chunk 4 books and reports<br/>TD-069 · TD-082 · TD-080"]
-    C5["Chunk 5 privacy and vault<br/>TD-067 · TD-068 · TD-089 · TD-023"]
-    M88["TD-088 mockup<br/>for the owner's OK"]
-  end
-  subgraph W3["Wave 3 · in order"]
-    C2["Chunk 2 Schedule C complete<br/>TD-046 · TD-083 · TD-084 · TD-086 · TD-088 · BG-125"]
-    C3["Chunk 3 1099 and vendors<br/>TD-044 · TD-045 · TD-085"]
-  end
-  OWN["Owner decisions<br/>code signing · TD-077 license"]
-  LATER["Later<br/>every row marked Later"]
-  QA["A QA round on the Windows exe<br/>after every wave"]
-  S --> W1
-  W1 --> QA
-  QA --> W2
-  W2 --> QA2["A QA round"]
-  QA2 --> W3
-  W3 --> OWN
-  OWN --> LATER
-  classDef done fill:#d8f0dc,stroke:#2f6b3a,color:#12331c
-  classDef open fill:#ffffff,stroke:#555,color:#111
-  class S done
-  class A3,C1,C4,C5,M88,C2,C3,OWN,LATER,QA,QA2 open
-```
 
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
-| Now | Shipped before these waves | every Done row on this board | 186 / 228 |
+| Now | Shipped before these waves | every Done row on this board | 187 / 229 |
 | Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | in progress |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 8 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 0 / 3 |
@@ -150,6 +117,7 @@ The story map on the Demo page reads this table. Each row is one approved mockup
 - [x] FT-028 | Feature | E6 Quality and docs | F6.2 Docs that match main | Done | Shipped | Delivery plan to the Windows MVP: four slices, merge order and fixed quality gates, with every open item tagged to its slice | PR 87, Dec 12
 - [x] FT-031 | Feature | E2 Books and ledger | F2.2 Journal entries and reversals | Done | Shipped | Journal entry screen with reversals, registers and search, opening balances, posting on new books; review Musts fixed and Add account shipped (PR 89 merged as 00c6e57: journal entry with reversals, register, search, opening balances, Add account) | PR 89
 - [x] FT-032 | Feature | E6 Quality and docs | F6.2 Docs that match main | Done | Shipped | The roadmap as a road you walk: mission and values at the start, each wave and a QA gate along the way, the vision at the end, every ticket on a plate read live from this board, with a 2D version for phones and reduced motion | PR 174
+- [x] FT-033 | Feature | E6 Quality and docs | F6.2 Docs that match main | Done | Shipped | The Pages site as one React app: Home, Board, Feature map, Screens and the roadmap road on one header and theme, read live from GitHub (raw board file, releases endpoint, pulls endpoint; unauthenticated 60 req/hr, ETag + sessionStorage cache, bundled fallback), Product view in plain words with the destination dated from one editable field (Tentative date or Date to be set, never invented, plus a forecast from current pace), Tech view with the ticket IDs, counts and PR links, and the old board page now a redirect | PR 182
 
 ## Bugs
 

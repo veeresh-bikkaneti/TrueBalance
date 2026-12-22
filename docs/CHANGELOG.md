@@ -1,0 +1,139 @@
+# Changelog
+
+All notable changes to TrueBalance are listed here, newest first. The format follows Keep a Changelog. The release workflow takes the version from the pushed tag (`v1.0.0` reads `## [1.0.0]`) and fails when that section is missing or empty.
+
+## [Unreleased]
+
+### Added
+
+- The Pages site is one React app on one header and one theme: Home, the Board, the Feature map, the Screens page and the roadmap road. A single shared data module reads the board file on main, the releases endpoint and the pulls endpoint — unauthenticated, no token anywhere, 60 requests per hour per IP, cached in sessionStorage with a 15-minute TTL plus ETag revalidation, falling back to the copies bundled at build time, with an "as of" stamp from whichever source answered. Product view speaks plain words on every page; Tech view is the only place ticket IDs, counts and PR links (each linked, with its merge commit) render. The old board page is a redirect, and the screen demos wear the same header through a small shared CSS file and header include.
+- The Board charts its own numbers from the live rows. Product view shows one Delivery bar — done over the rows not marked Later — with the Later count beside it. Tech view stacks done against open per kind and per wave, each bar carrying its done/total and percent as text, with the open bugs split by severity. A response with no requests left closes the gate until GitHub's reset, so a spent budget reads the cached or bundled copy instead of asking again.
+
+### Changed
+
+- The roadmap page tells one story in the owner's order: Values and Mission, what works today (plain-words features with a benefit line and a screen thumbnail), big milestones — one per release with its real release date and a plain-words summary — what's next as waves worded as goals, the Vision, and the final destination: the tentative date read from `targetDate` and `targetLabel` in the roadmap's mission file, shown as "Tentative: <date>" or "Date to be set" when empty and never invented, beside a forecast from the current pace labelled as a forecast. The destination panel reveals the vision line and the date word by word, the camera pulls back there, and a warm lamp rises when the walker arrives.
+- The roadmap page now has Product view and Tech view: Product shows plain words only (no ticket IDs, FT- numbers or row counts); Tech brings back the board meter and the ticket plates.
+- The roadmap build bundles the repo's CHANGELOG.md next to the published page, so release dates no longer 404 on the Pages site.
+
+### Fixed
+
+- The setup wizard numbers only the screens it really walks, so every step reads the same count (Step 1 of 2, then Step 2 of 2, matching the approved mockup); Settings, Templates and Choose a folder no longer claim a step, the footer's Continue names the real next screen, and the window is titled with the business name typed during setup, falling back to the business type only when the books have no name.
+- The setup wizard no longer has a Templates step: a template is made on the first paper, and Home's first-run card says so in one line.
+- The register shows an entry as soon as it is posted, without picking the account again; the reversal panel's "Reason required" clears as soon as a reason is typed, and the two buttons read "Reverse entry" and "Confirm reversal".
+- Purging stored originals takes one locked year (the oldest by default), offers only locked years, refuses and lists any original a kept receipt or a still-waiting statement line needs, and answers with the year and the count. The dialog that offers it comes in wave 2.
+- A statement with a title, an account line or a statement period above its header now reads its columns: the header is found inside the first records and the lines above it are listed as skipped, so a preamble no longer leaves a paper with nothing to map.
+- A PDF statement reads the header line printed on the page, so its columns map like a CSV's; a PDF with no header line names its columns Column 1..N, so a person can still map it by the sample value instead of being refused.
+- A statement's trailing totals row is left out and listed under "Lines not read" with its masked text, instead of failing the whole paper; a statement where more than half the lines have no readable date is still refused with the sentence it always gave.
+- Debit and credit header words in the plural (Withdrawals, Deposits, Charges, Payments) are guessed and scored like their singular forms, from the one list of header words.
+- A statement with debit and credit columns and no amount column can save a template, because the statement kind now treats an amount column and a debit/credit pair as equal ways to carry the money.
+- A saved template can be corrected: "Fix columns" on the templates list opens the paper's check screen with that template loaded, and saving keeps the template's fingerprint, so the same layout keeps matching while the paper on screen is re-read. Entries already added never change.
+- A paper reopened without a saved template shows the kind that was confirmed for it instead of an empty pick.
+- The batch caption words live in the one inbox rule, so Sort and post and the paper list cannot disagree about a thrown-away batch.
+- A double-submitted statement Add can no longer strand a paper's rows (BG-219): the marked-added flag and the staged rows now save together, a second Add on a paper whose rows are on file is a no-op that answers the existing batch instead of refusing, and a paper marked added whose rows are nowhere stages them again, so Add always comes back instead of dead-ending.
+- One file drop makes one inbox paper (BG-220): a second drop or change call while one upload is in flight is dropped, and a second copy of the same statement bytes always gets the duplicate badge, including a `.qfx` statement stored under its own extension.
+- The window title reads "TrueBalance - <business name>" once books are open and "TrueBalance" alone before setup (BG-222); the app bar shows the name it already kept.
+
+## [1.0.1] - 2026-12-21
+
+### Fixed
+
+- A paper left out on purpose is stored as left out on the paper itself, so Home can reach "Ready for your CPA" and closing the year no longer needs the allow-unimported override for it. Books made before this change open with every paper still waiting.
+- Adding a paper whose ready stage is already done is refused with a plain sentence, so the same rows can never be staged twice through the API.
+- The paper check screen runs every check Add runs and shows Add's own sentence when it would refuse the paper, so a statement that cannot be added never looks Ready.
+- Re-opening the same paper keeps the bank account picked for it and the check screen judges that pick, so Add stays on without picking it again, while opening a different paper still starts with nothing picked.
+- Sort and post read a discarded statement batch as thrown away instead of asking for work that was already discarded.
+- Setup's "Continue: Lock and privacy" is a real button, so keyboard and screen-reader navigation reach the last setup step.
+- The Schedule C left-out list labels Owner Equity 3000 as "Starting balances you entered - not income" instead of "Not sure what this is".
+
+### Changed
+
+- Dependabot no longer opens major version-update pull requests in any of the three ecosystems; security updates still open.
+
+### Known limits
+
+- The Windows exe is still not code-signed.
+
+## [1.0.0] - 2026-12-20
+
+TrueBalance 1.0.0 for Windows. Recordkeeping support only, not tax or legal advice.
+
+### Added
+
+- An expense can be filed under several categories and posts one balanced entry, one debit per category.
+- Payroll records: a period, gross to net, and withholding lines that must add up, posted as one balanced entry. The screen waits on `docs/mockups/payroll.html`.
+- S corporation books get an accumulated depreciation account and owner contribution and depreciation templates.
+- An axe accessibility pass and a theme contrast test run with the frontend tests.
+- A Schedule C map on the Reports tab: every 2026 form line in form order with its subtotal, a readiness pill, a to-do that assigns an account to a line, the excluded and unmapped lists, the tie-out, and a CSV of the same rows.
+- A draft headline while any account is unmapped: "Draft line 29, before N unmapped account(s) ($X)", with lines 28 and 29 marked not final until every account has a line.
+- Schedule C line 3, line 5 and line 6, with their own Other Income account, word-for-word 2026 form labels, a Part V total named as line 48, and preparer notes on lines 4 and 13.
+- A payroll warning on Schedule C when payroll is recorded and the officer pay line is not mapped.
+- The 6900 Not deductible (fines, penalties, personal) account for sole proprietors, tied to Schedule C's not-on-Schedule-C line.
+- A duplicate flag in the paper inbox: an upload whose content matches an earlier paper names that earlier file.
+- A Delete control on every mileage trip, with a confirm step under the log.
+- A retry in the paper check screen when the account list fails to read, so Add is never left with no way back.
+
+### Changed
+
+- Theme text and the paper preview follow the same 4.5:1 contrast rule in light and dark.
+- Escape no longer leaves a screen while a field is being typed in.
+- Year pickers and the 1099 summary follow the book's tax year, not the computer clock.
+- One list of steps drives the pills and the step line; the folder step names only the files it reads; the paper stage bar and layout picker read as words.
+- The offline claim says only what is measured: the app never sends your books anywhere, and the Windows web component may send its own diagnostic data.
+- Every export and download is written by the app itself into `Documents\TrueBalance\Exports`, and the screen names the real file and folder.
+- The Cash/Accrual toggle is gone; the report itself says when an unpaid payable or receivable makes a cash-basis figure different.
+- Reopening a locked period takes the exact phrase `UNLOCK 2026` and reopens that one period.
+- The audit log carries the entry date and the period name in words, and a refused post leaves its own audit row.
+- A year close makes Home name the year it locked, while a single-month lock names that month.
+- The register running balance follows posting order whatever the display sort, with one stable order for rows on the same date.
+- Report warnings are the app's own counts and amounts, so a number in a warning is not masked as personal details.
+
+### Fixed
+
+- The paper inbox works again: the app and the screens now agree on how fixed lists are worded, so a paper can be checked and added.
+- A prior-year row says which year it posts to before Post, on the paper check screen as well as Sort and the journal form, and Add asks once and names how many rows.
+- Every write path refuses in a locked year: journal, papers, mileage, opening balances, payroll, expenses, transfers and vendor payments.
+- The bank account list on a new book shows the chart's real accounts, and a newly opened paper starts with no account picked, so a card statement cannot inherit the account picked before it.
+- A first launch no longer answers 500 when two screens ask at once, and Sort picks survive a reload.
+- A second paper no longer shows the first paper's layout banner, and the paper check screen shows the backend's own row count notice instead of "N of N of N".
+- Two statement batches imported the same day read differently, each named after its own paper's file.
+- The paper preview masks labelled account numbers again.
+- The odometer is optional on a manual trip, and a bad field shows a plain sentence instead of a raw error.
+- A consistent card CSV no longer shows a false balance warning while no account is picked.
+- An amount with a minus sign or more than two decimals shows a visible error instead of a silent $0.00.
+- A journal draft survives leaving the screen and coming back, and a bad date shows a hint on the field instead of posting silently.
+- The CPA packet button answers at once, shows a busy state, and names the saved file.
+- The lock banner follows the newest lock event, and Home refreshes when you come back to it.
+- Mileage totals keep full precision, and a trip outside the book's tax year is refused on the screen and in a trip paper.
+- Long text wraps instead of stretching a column off the screen.
+- Back to inbox, Escape and Enter on a ready paper all work, and the last setup step offers its Continue button.
+- A report warning reads as a whole sentence again, so a staged-row count is no longer masked as an address.
+- The Settings network-attempts list no longer counts the app's own loopback sockets as outbound.
+- A minus opening balance is named a credit balance in words and asks for one confirmation before Post.
+- A staged statement row that is already in the books no longer counts as unposted, so the warning clears when both registers tie out.
+- The reopen picker opens on the month its hint names.
+- The Schedule C tie-out sentence names every adjustment the table shows, including the items that come out as not on Schedule C.
+
+### Known limits
+
+- The Windows exe is not code-signed yet.
+
+## [0.1.0] - 2026-12-17
+
+First Windows release. TrueBalance is recordkeeping support only, not tax or legal advice.
+
+### Added
+
+- Double-entry ledger that keeps books balanced, and locks posted entries.
+- One Windows app. Its screens are inside `TrueBalance.exe`, so the exe runs on its own.
+- Safe open and first-time setup for your books.
+- Encrypted books file, locked with a passphrase, with a recovery code for a forgotten passphrase.
+- Bank and card statement import, with a review step before anything is posted.
+- Paper inbox, trip logs, expense reports and receipts.
+- 1099 vendor summary.
+- Reports screen: trial balance, profit and loss, balance sheet, general ledger and more, with month, quarter and custom date ranges, a cash or accrual label, a Close the year tab, an audit log, and a button that builds the CPA packet.
+- Encrypted backup and restore.
+
+### Security
+
+- Personal details are masked before they reach a log or an error message.
+- Tax IDs and account numbers show only the last four digits.

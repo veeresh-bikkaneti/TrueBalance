@@ -5,9 +5,16 @@ export type Row = {
   id: string;
   kind: RowKind;
   done: boolean;
+  severity: string;
   epic: string;
   feature: string;
+  status: string;
+  seat: string;
   gap: string;
+  /** The evidence column, verbatim: it is where the closing PR is named. */
+  evidence: string;
+  /** Every PR number named in the evidence column, for the Tech view links. */
+  prs: number[];
   later: boolean;
 };
 
@@ -18,12 +25,22 @@ export type Chunk = {
   tickets: string[];
   done: number;
   total: number;
+  /** True on the one chunk that lists no tickets because it stands for every Done row on the board. */
+  everyDone: boolean;
 };
+
+/** One line of the Epics table: `| E1 Trust and release | Now | F1.1 ... · F1.2 ... |`. */
+export type Epic = { name: string; horizon: string; feats: string[] };
+
+/** One line of the Demo screens table: `| D1 Name | demo/page.html | screens | tickets |`. */
+export type Demo = { id: string; name: string; page: string; screens: string[]; tickets: string[] };
 
 export type Board = {
   rows: Row[];
   byId: Map<string, Row>;
   chunks: Chunk[];
+  epics: Epic[];
+  demos: Demo[];
   done: number;
   total: number;
 };
@@ -31,8 +48,21 @@ export type Board = {
 const ROW = /^- \[( |x|X)\] ((?:FT|BG|TD)-\d+) \|(.*)$/;
 const CELLS = /^\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|\s*$/;
 const TICKET = /(?:FT|BG|TD)-\d+/g;
+const PR = /\bPR (\d+)\b|#(\d{2,6})\b/g;
 // The first cell of a Roadmap row. Other tables in the file have five columns and are skipped.
 const WAVE = /^(Now|Later|Owner decisions|Every wave|Wave \d.*)$/;
+const EPIC = /^\|\s*(E\d+ [^|]+?)\s*\|\s*(Now|Next|Later)\s*\|\s*([^|]+?)\s*\|\s*$/;
+const DEMO = /^\|\s*(D\d+) ([^|]+?)\s*\|\s*(demo\/[a-z0-9-]+\.html)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*$/;
+
+/** Every PR number named in a line of evidence: "PR 174", "#182". */
+export function evidencePrs(evidence: string): number[] {
+  const found: number[] = [];
+  for (const match of evidence.matchAll(PR)) {
+    const n = Number(match[1] ?? match[2]);
+    if (!found.includes(n)) found.push(n);
+  }
+  return found;
+}
 
 /**
  * Parse the board and its Roadmap table. A row counts as done when its box is checked or its
@@ -42,19 +72,43 @@ export function parseBoard(md: string): Board {
   const rows: Row[] = [];
   const later: string[] = [];
   const chunks: Chunk[] = [];
+  const epics: Epic[] = [];
+  const demos: Demo[] = [];
 
   for (const line of md.split(/\r?\n/)) {
+    const epic = EPIC.exec(line.trim());
+    if (epic) {
+      epics.push({ name: epic[1], horizon: epic[2], feats: epic[3].split(' · ').map((part) => part.trim()) });
+      continue;
+    }
+    const demo = DEMO.exec(line.trim());
+    if (demo) {
+      demos.push({
+        id: demo[1],
+        name: demo[2],
+        page: demo[3],
+        screens: demo[4].split(' · ').map((part) => part.trim()),
+        tickets: demo[5].split(' · ').map((part) => part.trim()).filter((ticket) => /^FT-\d+$/.test(ticket)),
+      });
+      continue;
+    }
     const row = ROW.exec(line);
     if (row) {
       const field = row[3].split(' | ').map((part) => part.trim());
       const isLater = line.includes('Plan: Later');
+      const evidence = field.slice(6).join(' | ');
       rows.push({
         id: row[2],
         kind: row[2].slice(0, 2) as RowKind,
         done: row[1] !== ' ' || field[3] === 'Done',
+        severity: field[0] ?? '',
         epic: field[1] ?? '',
         feature: field[2] ?? '',
+        status: field[3] ?? '',
+        seat: field[4] ?? '',
         gap: field[5] ?? '',
+        evidence,
+        prs: evidencePrs(evidence),
         later: isLater,
       });
       if (isLater) later.push(row[2]);
@@ -67,7 +121,7 @@ export function parseBoard(md: string): Board {
     const title = cells[2].trim();
     if (!WAVE.test(wave)) continue;
     const listed = (cells[3].match(TICKET) ?? []).length ? (cells[3].match(TICKET) as string[]) : cells[3].trim() === 'Plan: Later' ? later : [];
-    chunks.push({ wave, title, tickets: listed, done: 0, total: listed.length });
+    chunks.push({ wave, title, tickets: listed, done: 0, total: listed.length, everyDone: /^every Done row/i.test(cells[3].trim()) });
   }
 
   const byId = new Map(rows.map((row) => [row.id, row]));
@@ -80,6 +134,8 @@ export function parseBoard(md: string): Board {
     rows,
     byId,
     chunks,
+    epics,
+    demos,
     done: rows.filter((row) => row.done).length,
     total: rows.length,
   };

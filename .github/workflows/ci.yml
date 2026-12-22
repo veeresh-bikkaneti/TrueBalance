@@ -54,12 +54,13 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      # The published page is a committed build: fail when it drifts from its source.
+      # The published page is a committed build: fail when it drifts from its source. The bundled
+      # copy of CHANGELOG.md next to the page is part of that build, so it is checked too.
       - name: The published road matches its source
         working-directory: .
         run: |
-          git add -A docs/roadmap
-          git diff --cached --exit-code docs/roadmap
+          git add -A docs/roadmap docs/CHANGELOG.md
+          git diff --cached --exit-code docs/roadmap docs/CHANGELOG.md
 
   wiki:
     runs-on: ubuntu-latest

@@ -20,6 +20,10 @@ const STOP_BACK = 4.8;
 const STOP_SIDE = 0.7;
 const STOP_ABOVE_DECK = 2.4;
 
+// At the final destination the camera pulls all the way back: the reveal of the whole road.
+const DEST_BACK = MAX_DISTANCE;
+const DEST_ABOVE_DECK = MAX_ABOVE_DECK;
+
 export type Pose = { position: THREE.Vector3; target: THREE.Vector3 };
 
 /** Clamp a camera goal to sit above the road deck and a walkable distance from the walker. */
@@ -50,11 +54,13 @@ export function cameraPose(progress: number, index: number, count: number, read:
 
   // Reading: still behind the walker on the road, swung a little toward the board, high enough that
   // the deck stays under the frame. The look point sits between walker and board so both stay in view.
+  // The last stop is the destination: the camera pulls to its full distance so the road reveals.
+  const last = index === count - 1;
   const readPosition = here.pos
     .clone()
-    .addScaledVector(here.tangent, -STOP_BACK)
-    .addScaledVector(here.side, board.sign * STOP_SIDE);
-  readPosition.y = here.pos.y + STOP_ABOVE_DECK;
+    .addScaledVector(here.tangent, -(last ? DEST_BACK : STOP_BACK))
+    .addScaledVector(here.side, last ? 0 : board.sign * STOP_SIDE);
+  readPosition.y = here.pos.y + (last ? DEST_ABOVE_DECK : STOP_ABOVE_DECK);
   clampToRoad(readPosition, here.pos);
   const head = here.pos.clone().setY(here.pos.y + 1.2);
   const face = board.place.clone().setY(board.place.y + 1.45);

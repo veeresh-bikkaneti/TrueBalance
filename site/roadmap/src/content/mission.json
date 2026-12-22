@@ -26,10 +26,56 @@
       "body": "Posted entries are locked and reversible, the ledger must balance, and the year closes into a packet a CPA can work from. Free software, no upsell."
     }
   ],
+  "worksToday": [
+    {
+      "title": "Reads your bank statements",
+      "benefit": "Drop a PDF or CSV statement on the inbox and its lines map to your books, so nothing gets retyped.",
+      "thumb": "statement",
+      "rows": ["FT-008", "FT-009", "BG-137", "BG-128"]
+    },
+    {
+      "title": "A register that ties out",
+      "benefit": "Every card and account register checks to $0.00, so a mistake shows the day it happens, not in April.",
+      "thumb": "register",
+      "rows": ["FT-031", "BG-122", "BG-123", "BG-126", "BG-132", "BG-133", "BG-004", "BG-008"]
+    },
+    {
+      "title": "Snap papers into the inbox",
+      "benefit": "One drop makes one paper, duplicates are flagged, and the same statement can never be added twice.",
+      "thumb": "inbox",
+      "rows": ["FT-016", "FT-021", "BG-016", "BG-019", "BG-127", "BG-131", "BG-134"]
+    },
+    {
+      "title": "Reports a CPA can work from",
+      "benefit": "P&L, balance sheet and a Schedule C map in form order, ready to hand over or export.",
+      "thumb": "schedule-c",
+      "rows": ["FT-015", "FT-020", "BG-006", "BG-007", "FT-010", "BG-124", "BG-125", "BG-136", "FT-018", "FT-024", "FT-022"]
+    },
+    {
+      "title": "Private and offline by design",
+      "benefit": "Your books live encrypted on your own PC, and the app sends nothing anywhere.",
+      "thumb": "app",
+      "rows": ["FT-006", "BG-135", "FT-007", "FT-011", "FT-012"]
+    }
+  ],
+  "releaseHighlights": {
+    "0.1.0": "The first release that runs on Windows: a double-entry ledger that locks posted entries, statement import with a review step, encrypted books and backups, and a reports screen that builds the CPA packet.",
+    "1.0.0": "The first 1.0 for Windows: statements read and mapped, books and registers that balance, a Schedule C map in form order, payroll records, an encrypted store, and masked logs.",
+    "1.0.1": "Papers left out on purpose, a check screen that shows Add's own refusals, setup and register polish, and the Schedule C left-out list in plain words."
+  },
+  "waveGoals": {
+    "Wave 1 (parallel)": "The next release is tidy: the polish list is cleared and every screen reads right.",
+    "Wave 2 (parallel)": "Your CPA packet, complete: books and reports in one place, and the vault that protects them.",
+    "Wave 3 (in order)": "Schedule C down to every line, and 1099s and vendors handled.",
+    "Owner decisions": "A few picks only the owner can make, like code signing and the license.",
+    "Later": "Everything parked for after the waves, picked up in order."
+  },
   "vision": {
     "eyebrow": "Vision",
     "title": "A household or a one-person shop, with books it can trust",
     "body": "Anyone can open one app on a laptop with no internet, keep books that balance, and hand a CPA a packet they accept, without paying for software and without handing their papers to a company. Free, open source, and small enough to read."
   },
-  "note": "Draft wording for the owner to edit. Mission, values and vision are written from README.md, docs/trust.md and the site's own hero line. Recordkeeping support only, not tax advice."
+  "targetDate": "",
+  "targetLabel": "Ready for small businesses",
+  "note": "Draft wording for the owner to edit. Mission, values, what works today, wave goals, vision, and the target date and label live here. Leave targetDate empty until the owner sets it: the road shows Date to be set and never invents a date. Recordkeeping support only, not tax advice."
 }

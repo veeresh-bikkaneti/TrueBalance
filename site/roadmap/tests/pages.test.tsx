@@ -1,0 +1,123 @@
+import { readFileSync } from 'node:fs';
+import { fireEvent, render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { parseBoard, parseReleases, type Release } from '../src/data/parseBacklog';
+import type { Loaded } from '../src/data/loadSite';
+import { ViewProvider } from '../src/shell/shell';
+import { BoardPage } from '../src/pages/board';
+import { FeatureMapPage } from '../src/pages/featuremap';
+import { HomePage } from '../src/pages/home';
+
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const board = parseBoard(read('../../../docs/backlog/backlog.md'));
+const releases: Release[] = parseReleases(read('../../../CHANGELOG.md')).filter((release) => release.date);
+
+const data: Loaded = {
+  board,
+  boardSource: { kind: 'github', url: 'https://example.test/board', asOf: '2026-12-22', stale: false },
+  releases,
+  releaseSource: { kind: 'github', url: 'https://example.test/releases', asOf: '2026-12-22', stale: false },
+  fromGithubReleases: true,
+  pulls: [
+    { number: 174, title: 'The road walk', state: 'closed', merged: true, url: 'https://example.test/174', mergedAt: '2026-12-20T00:00:00Z', mergeCommitSha: '51ca11a000000000000000000000000000000000' },
+    { number: 183, title: 'An open change', state: 'open', merged: false, url: 'https://example.test/183', mergedAt: null, mergeCommitSha: null },
+  ],
+  pullSource: { kind: 'github', url: 'https://example.test/pulls', asOf: '2026-12-22', stale: false },
+};
+
+// The pages read their data only through the shell's hook; the tests stand in for the network.
+vi.mock('../src/shell/useSiteData', async (original) => ({
+  ...(await original<typeof import('../src/shell/useSiteData')>()),
+  useSiteData: () => ({ data, error: null }),
+}));
+
+const productPurity = /\b(?:FT|BG|TD)-\d+\b/;
+
+const renderPage = (node: React.ReactElement) => render(<ViewProvider>{node}</ViewProvider>);
+const toTech = (container: HTMLElement) =>
+  fireEvent.click([...container.querySelectorAll('button')].find((button) => button.textContent === 'Tech')!);
+
+describe('the pages, in Product view', () => {
+  it('home, board and the feature map never name a ticket', () => {
+    for (const [name, page] of [['home', <HomePage />], ['board', <BoardPage />], ['feature map', <FeatureMapPage />]] as const) {
+      const { container, unmount } = renderPage(page);
+      expect(container.textContent, name).not.toMatch(productPurity);
+      unmount();
+    }
+  });
+
+  it('home shows what works today, the newest release and the destination', () => {
+    const { container, unmount } = renderPage(<HomePage />);
+    const text = container.textContent ?? '';
+    expect(text).toContain('What works today');
+    expect(text).toContain('Reads your bank statements');
+    expect(text).toContain('Version 1.0.1');
+    expect(text).toContain('Date to be set');
+    expect(text).toContain('as of 2026-12-22');
+    unmount();
+  });
+
+  it('the product board shows delivery and the Later count, but no row counts', () => {
+    const { container, unmount } = renderPage(<BoardPage />);
+    const text = container.textContent ?? '';
+    expect(text).toMatch(/\d+% delivered/);
+    expect(text).toMatch(/\d+ marked Later/);
+    expect(text).not.toMatch(/\b\d+ of \d+ rows\b/);
+    unmount();
+  });
+
+  it('the feature map splits shipped from coming', () => {
+    const { container, unmount } = renderPage(<FeatureMapPage />);
+    const text = container.textContent ?? '';
+    expect(text).toContain('Shipped and nearly shipped');
+    expect(text).toContain('Coming next');
+    expect(text).toContain('Your CPA packet, complete');
+    unmount();
+  });
+});
+
+describe('the pages, in Tech view', () => {
+  it('the board names tickets and links the PR that closed each row', () => {
+    const { container, unmount } = renderPage(<BoardPage />);
+    toTech(container);
+    expect(container.textContent).toMatch(/FT-[0-9][0-9][0-9]/);
+    // The merge commit lives on the backlog tab, next to the PR it belongs to.
+    fireEvent.click([...container.querySelectorAll('.tabs__tab')].find((button) => button.textContent === 'Backlog')!);
+    const text = container.textContent ?? '';
+    expect(text).toContain('PR 174');
+    expect(text).toContain('51ca11a');
+    unmount();
+  });
+
+  it('the tech board charts done against open, by kind and by wave', () => {
+    const { container, unmount } = renderPage(<BoardPage />);
+    toTech(container);
+    const text = container.textContent ?? '';
+    // Every bar carries its numbers as text, so no value rests on colour alone.
+    expect(text).toContain('Done and open, by kind');
+    expect(text).toContain('Done and open, by wave');
+    for (const label of ['Features', 'Bugs', 'Tech debt', 'Now', 'Wave 1', 'Wave 2', 'Wave 3', 'Owner decisions']) {
+      expect(text, label).toContain(label);
+    }
+    expect(text).toMatch(/Features\d+ of \d+ done, \d+%/);
+    expect(text).toMatch(/Open bugs by severity: Must \d+ · Should \d+ · Could \d+\./);
+    unmount();
+  });
+
+  it('the board lists the open pull requests', () => {
+    const { container, unmount } = renderPage(<BoardPage />);
+    toTech(container);
+    const buttons = [...container.querySelectorAll('.tabs__tab')];
+    const pulls = buttons.find((button) => button.textContent === 'Pull requests')!;
+    fireEvent.click(pulls);
+    expect(container.textContent).toContain('An open change');
+    unmount();
+  });
+
+  it('the feature map names the tickets behind each feature', () => {
+    const { container, unmount } = renderPage(<FeatureMapPage />);
+    toTech(container);
+    expect(container.textContent).toMatch(/FT-008/);
+    unmount();
+  });
+});
