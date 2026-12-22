@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { boardChart, KIND_LABEL, type Bar } from '../data/boardChart';
 import { rollUp } from '../data/features';
 import type { Loaded } from '../data/loadSite';
 import { prettyDate } from '../data/stops';
@@ -7,7 +8,6 @@ import { mission, useSiteData } from '../shell/useSiteData';
 
 const STATUSES = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
 const SEVS = ['Must', 'Should', 'Could'] as const;
-const KINDS: Record<string, string> = { FT: 'Features', BG: 'Bugs', TD: 'Tech debt' };
 const KIND1: Record<string, string> = { FT: 'Feature', BG: 'Bug', TD: 'Debt' };
 const prLink = (n: number) => `https://github.com/veeresh-bikkaneti/TrueBalance/pull/${n}`;
 
@@ -35,7 +35,7 @@ function BoardBody({ data }: { data: Loaded }) {
 function ProductBoard({ data }: { data: Loaded }) {
   const features = rollUp(mission.worksToday, data.board);
   const releases = data.releases.slice().sort((a, b) => (a.date < b.date ? 1 : -1));
-  const counts = overallOf(data);
+  const { delivery } = boardChart(data.board);
   const newest = releases[0];
   return (
     <>
@@ -47,12 +47,13 @@ function ProductBoard({ data }: { data: Loaded }) {
         </p>
       </section>
 
-      <section className="meter meter--wide" aria-label={`Share of the work done: ${counts.percent}%`}>
-        <div className="meter__bar">
-          <span style={{ width: `${counts.percent}%` }} />
+      <section className="meter meter--wide" aria-label={`Delivery: ${delivery.percent}% of the planned rows are done`}>
+        <div className="meter__bar" aria-hidden="true">
+          <span style={{ width: `${delivery.percent}%` }} />
         </div>
         <p className="meter__text">
-          <strong>{counts.percent}%</strong> to the goal
+          <strong>{delivery.percent}% delivered</strong> — the share of the work not marked Later that
+          is done. {delivery.later} marked Later, counted apart.
         </p>
       </section>
 
@@ -96,11 +97,6 @@ function ProductBoard({ data }: { data: Loaded }) {
       </p>
     </>
   );
-}
-
-function overallOf(data: Loaded) {
-  const percent = data.board.total ? Math.round((data.board.done / data.board.total) * 100) : 0;
-  return { done: data.board.done, total: data.board.total, percent };
 }
 
 function nextWaves(data: Loaded) {
@@ -162,7 +158,7 @@ function TechBoard({ data }: { data: Loaded }) {
       {tab !== 'pulls' && (
         <div className="filters" role="group" aria-label="Filters">
           <span className="chips">
-            {Object.keys(KINDS).map((kind) => (
+            {Object.keys(KIND_LABEL).map((kind) => (
               <button
                 key={kind}
                 type="button"
@@ -170,7 +166,7 @@ function TechBoard({ data }: { data: Loaded }) {
                 aria-pressed={filters.kind.has(kind)}
                 onClick={() => setFilters({ ...filters, kind: toggleSet(filters.kind, kind) })}
               >
-                {KINDS[kind]}
+                {KIND_LABEL[kind]}
               </button>
             ))}
           </span>
@@ -200,10 +196,48 @@ function TechBoard({ data }: { data: Loaded }) {
         </div>
       )}
 
+      {tab === 'board' && <BoardChart data={data} />}
       {tab === 'board' && <Columns rows={rows} />}
       {tab === 'backlog' && <Backlog rows={rows} pulls={data.pulls} />}
       {tab === 'pulls' && <Pulls data={data} />}
     </>
+  );
+}
+
+/** The chart, counted from the same rows the columns below show. */
+function BoardChart({ data }: { data: Loaded }) {
+  const chart = boardChart(data.board);
+  return (
+    <section className="chart" aria-label="Done and open on the board">
+      <h2 className="sec">Done and open, by kind</h2>
+      {chart.kinds.map((item) => (
+        <BarRow key={item.label} item={item} />
+      ))}
+      <p className="chart__note">
+        Open bugs by severity:{' '}
+        {chart.openBugs.map((bug) => `${bug.severity} ${bug.open}`).join(' · ')}.
+      </p>
+      <h2 className="sec">Done and open, by wave</h2>
+      {chart.waves.map((item) => (
+        <BarRow key={item.label} item={item} />
+      ))}
+    </section>
+  );
+}
+
+/** One stacked bar with its numbers written beside it: colour never carries the meaning alone. */
+function BarRow({ item }: { item: Bar }) {
+  return (
+    <div className="bar">
+      <span className="bar__label">{item.label}</span>
+      <span className="bar__track" aria-hidden="true">
+        <span className="bar__done" style={{ width: `${item.percent}%` }} />
+        <span className="bar__open" style={{ width: `${100 - item.percent}%` }} />
+      </span>
+      <span className="bar__text">
+        {item.done} of {item.total} done, {item.percent}%
+      </span>
+    </div>
   );
 }
 

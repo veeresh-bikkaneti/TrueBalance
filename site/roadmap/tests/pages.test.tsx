@@ -57,10 +57,11 @@ describe('the pages, in Product view', () => {
     unmount();
   });
 
-  it('the product board keeps the percent to the goal but no row counts', () => {
+  it('the product board shows delivery and the Later count, but no row counts', () => {
     const { container, unmount } = renderPage(<BoardPage />);
     const text = container.textContent ?? '';
-    expect(text).toMatch(/\d+% to the goal/);
+    expect(text).toMatch(/\d+% delivered/);
+    expect(text).toMatch(/\d+ marked Later/);
     expect(text).not.toMatch(/\b\d+ of \d+ rows\b/);
     unmount();
   });
@@ -85,6 +86,21 @@ describe('the pages, in Tech view', () => {
     const text = container.textContent ?? '';
     expect(text).toContain('PR 174');
     expect(text).toContain('51ca11a');
+    unmount();
+  });
+
+  it('the tech board charts done against open, by kind and by wave', () => {
+    const { container, unmount } = renderPage(<BoardPage />);
+    toTech(container);
+    const text = container.textContent ?? '';
+    // Every bar carries its numbers as text, so no value rests on colour alone.
+    expect(text).toContain('Done and open, by kind');
+    expect(text).toContain('Done and open, by wave');
+    for (const label of ['Features', 'Bugs', 'Tech debt', 'Now', 'Wave 1', 'Wave 2', 'Wave 3', 'Owner decisions']) {
+      expect(text, label).toContain(label);
+    }
+    expect(text).toMatch(/Features\d+ of \d+ done, \d+%/);
+    expect(text).toMatch(/Open bugs by severity: Must \d+ · Should \d+ · Could \d+\./);
     unmount();
   });
 

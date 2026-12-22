@@ -8,7 +8,9 @@ import { parseBoard, parseReleases, type Board, type Release } from './parseBack
  * Unauthenticated GitHub REST: 60 requests per hour per IP
  * (source: https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api).
  * So the reads are cached: sessionStorage with a short TTL plus ETag revalidation, and the
- * rate-limit headers are read to know when to stop asking. No token anywhere in the page.
+ * rate-limit headers are read to know when to stop asking: a response that says
+ * `x-ratelimit-remaining: 0` closes the gate until `x-ratelimit-reset`, and every read inside that
+ * window serves the cached or bundled copy without touching the network. No token anywhere in the page.
  */
 
 export type SourceKind = 'github' | 'cache' | 'bundled';
@@ -43,6 +45,9 @@ export const PULLS_URL = `https://api.github.com/repos/${REPO}/pulls?state=all&p
 export const BUNDLED_BOARD = '../backlog/backlog.md';
 export const BUNDLED_CHANGELOG = '../CHANGELOG.md';
 const TTL = 15 * 60 * 1000;
+/** Where the spent budget is remembered, and how long after the reset before asking again. */
+const LIMIT_KEY = 'tb.ratelimit';
+const LIMIT_SLACK = 1000;
 
 type Entry = { at: number; etag?: string; body: string };
 
@@ -70,6 +75,36 @@ export const defaultIo = (): Io => ({
 const asOf = (io: Io, at: number) => new Date(at).toISOString().slice(0, 10);
 
 /**
+ * When the network is closed: the millisecond the window resets, or 0 for open. GitHub sends the
+ * reset in whole seconds since the epoch, and only on the endpoints that are limited.
+ */
+function closedUntil(io: Io): number {
+  try {
+    const raw = io.storage.get(LIMIT_KEY);
+    const until = raw ? (JSON.parse(raw) as { until?: number }).until : 0;
+    return typeof until === 'number' ? until : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Read the budget GitHub reports: nothing left closes the gate until the reset, anything left opens it. */
+function noteLimit(io: Io, response: Response) {
+  const remaining = response.headers.get('x-ratelimit-remaining');
+  const reset = response.headers.get('x-ratelimit-reset');
+  if (remaining === null || reset === null) return;
+  const left = Number(remaining);
+  const at = Number(reset);
+  if (!Number.isFinite(left) || !Number.isFinite(at)) return;
+  try {
+    if (left > 0) io.storage.remove(LIMIT_KEY);
+    else io.storage.set(LIMIT_KEY, JSON.stringify({ until: at * 1000 + LIMIT_SLACK }));
+  } catch {
+    // A blocked storage loses the gate, never the page.
+  }
+}
+
+/**
  * GET a text resource through the cache: fresh sessionStorage entry short-circuits, an ETag
  * revalidates, 200 refreshes, and a limit or an outage falls back to the stale entry.
  */
@@ -82,10 +117,18 @@ export async function fetchText(
   if (entry && io.now() - entry.at < TTL) {
     return { body: entry.body, source: { kind: 'cache', url, asOf: asOf(io, entry.at), stale: false } };
   }
+  // The budget was reported spent: no request until the reset, so the copy on hand answers.
+  if (closedUntil(io) > io.now()) {
+    if (entry) {
+      return { body: entry.body, source: { kind: 'cache', url, asOf: asOf(io, entry.at), stale: true } };
+    }
+    return { body: null, source: { kind: 'bundled', url, asOf: '', stale: true } };
+  }
   const headers: Record<string, string> = {};
   if (entry?.etag) headers['If-None-Match'] = entry.etag;
   try {
     const response = await io.fetch(url, { headers, cache: 'no-store' });
+    noteLimit(io, response);
     if (response.status === 304 && entry) {
       const at = io.now();
       writeEntry(io, key, { ...entry, at });

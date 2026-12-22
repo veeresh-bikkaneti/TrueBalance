@@ -25,6 +25,8 @@ export type Chunk = {
   tickets: string[];
   done: number;
   total: number;
+  /** True on the one chunk that lists no tickets because it stands for every Done row on the board. */
+  everyDone: boolean;
 };
 
 /** One line of the Epics table: `| E1 Trust and release | Now | F1.1 ... · F1.2 ... |`. */
@@ -119,7 +121,7 @@ export function parseBoard(md: string): Board {
     const title = cells[2].trim();
     if (!WAVE.test(wave)) continue;
     const listed = (cells[3].match(TICKET) ?? []).length ? (cells[3].match(TICKET) as string[]) : cells[3].trim() === 'Plan: Later' ? later : [];
-    chunks.push({ wave, title, tickets: listed, done: 0, total: listed.length });
+    chunks.push({ wave, title, tickets: listed, done: 0, total: listed.length, everyDone: /^every Done row/i.test(cells[3].trim()) });
   }
 
   const byId = new Map(rows.map((row) => [row.id, row]));

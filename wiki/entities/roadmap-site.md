@@ -5,20 +5,22 @@ checked:
   site/roadmap/src/shell/shell.tsx: 428b8742766068ffb6525e10ce929e30b1bf5b3a
   docs/shared/header.js: 1eb3a602c12b196e5a986f848805822e8f8cdc8c
   docs/index.html: bbbfb2fd8b461df942d26efcb7e8c56522fbc42d
-  site/roadmap/src/data/loadSite.ts: 3ca98012f83ffd590ce443ba9cdc147e9b977807
-  site/roadmap/src/data/parseBacklog.ts: 7c1eb7229bfc69dafccd18f8a629a08671c8b26e
+  site/roadmap/src/data/loadSite.ts: c3c9b4bc414d12518b786c4e893ec0552918a3c2
+  site/roadmap/src/data/parseBacklog.ts: f73921f4e0fe1d9702f143dd53eb628a36ff301b
+  site/roadmap/src/data/boardChart.ts: 933b77fb9dad4cd0f91f89e4d7651b70a7638ef6
+  site/roadmap/tests/boardChart.test.ts: c0769fbe8220363a09085fc4b687270ce2516d90
   site/roadmap/src/data/features.ts: 5ab28d0d8fc6d3bcc4b7973bfc987a531ede2e2c
   site/roadmap/src/content/mission.json: 7067e24052e770b198c25193de40b1207c41341e
-  .github/workflows/ci.yml: 33bb74cbb0968f831deac0a960a9b95cb9d48276
+  .github/workflows/ci.yml: 14f8a060a517c1ac1d31ae6b552dfafa6dd1742e
   site/roadmap/src/pages/home.tsx: d210a5e30bdc5747cacf7c879e3097acefb546f8
-  site/roadmap/src/pages/board.tsx: 352ea975780f9dee016723ac66c93e4019477d56
+  site/roadmap/src/pages/board.tsx: 0f95f142f848e3e4c907b03273d9e95e1942a3e0
   site/roadmap/src/pages/featuremap.tsx: a63244e5551b7ce38fc35863cde4a6513a7dfa00
   site/roadmap/src/pages/demos.tsx: f885be8d01fde47766c16b3fa73380d26960fc55
   site/roadmap/src/pages/road.tsx: f6e4fb9a8fc0a480a0dc7a87b92c5e891d21df05
-  site/roadmap/tests/pages.test.tsx: 87403bb41df673f2c5162a4e9f00ba8c54a4d6fd
+  site/roadmap/tests/pages.test.tsx: 5f0072b63a2476836ff250dc03cf6de272ac031b
   site/roadmap/src/data/stops.ts: 7dd7941d984ff9bff7e4922560e5430bbee930db
   site/roadmap/src/ui/InfoPanel.tsx: 049004649eb7fa689f95ea11ca5f9d9721a9cb61
-  site/roadmap/src/styles.css: ab533c3a40213dee4348f9b6caee3676f963d5f7
+  site/roadmap/src/styles.css: 6f5e02c6bce2f8753d90a9c9af5b344acd358f30
   site/roadmap/src/scene/camera.ts: db38e0f645df1fb9e5da8f0cfc350cc82a009150
   site/roadmap/src/scene/Scene.tsx: 335561b813095b456ec604ac38eabcbb0bc90084
   site/roadmap/src/ui/RoadFallback.tsx: b6353929d745a9e745b6d092d6d33b310fa0afa1
@@ -34,21 +36,25 @@ The Pages site is one React app (`site/roadmap/`) with five entries sharing one 
 
 ## One shared data module
 
-Pages never call GitHub directly. `src/data/loadSite.ts` reads the board file on main, the releases endpoint and the pulls endpoint — unauthenticated, no token anywhere in the page; unauthenticated GitHub REST allows 60 requests per hour per IP (source: https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api). `fetchText`/`fetchJson` cache in sessionStorage with a 15-minute TTL plus ETag revalidation, read the rate-limit situation from the response, and fall back — to the stale entry first, then to the copies bundled at build time next to the page (`../backlog/backlog.md`, `../CHANGELOG.md`); the shell stamps "as of" from whichever source answered (repo: site/roadmap/src/data/loadSite.ts#L66-L136). The outside world is one `Io` interface (fetch, storage, clock), so the tests stand in for the network and the clock (repo: site/roadmap/src/data/loadSite.ts#L39-L63; repo: site/roadmap/tests/loadSite.test.ts#L28-L99). The board, the epics table, the Demo screens table, the wave chunks and every row's evidence column with its PR numbers are parsed in `parseBacklog.ts` (repo: site/roadmap/src/data/parseBacklog.ts#L1-L146). The feature roll-up — which rows build which visitor-facing feature, shipped vs coming — lives in `features.ts` (repo: site/roadmap/src/data/features.ts#L1-L32) with the row lists as editable data in `content/mission.json` (repo: site/roadmap/src/content/mission.json#L29-L81).
+Pages never call GitHub directly. `src/data/loadSite.ts` reads the board file on main, the releases endpoint and the pulls endpoint — unauthenticated, no token anywhere in the page; unauthenticated GitHub REST allows 60 requests per hour per IP (source: https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api). `fetchText`/`fetchJson` cache in sessionStorage with a 15-minute TTL plus ETag revalidation and fall back — to the stale entry first, then to the copies bundled at build time next to the page (`../backlog/backlog.md`, `../CHANGELOG.md`); the shell stamps "as of" from whichever source answered. A response reporting `x-ratelimit-remaining: 0` closes the gate until its `x-ratelimit-reset`, and every read inside that window serves the cached or bundled copy without touching the network, so a spent budget never turns into a burst of refusals (repo: site/roadmap/src/data/loadSite.ts#L78-L150). The outside world is one `Io` interface (fetch, storage, clock), so the tests stand in for the network and the clock (repo: site/roadmap/src/data/loadSite.ts#L54-L76; repo: site/roadmap/tests/loadSite.test.ts#L28-L146). The board, the epics table, the Demo screens table, the wave chunks and every row's evidence column with its PR numbers are parsed in `parseBacklog.ts` (repo: site/roadmap/src/data/parseBacklog.ts#L1-L158). The feature roll-up — which rows build which visitor-facing feature, shipped vs coming — lives in `features.ts` (repo: site/roadmap/src/data/features.ts#L1-L32) with the row lists as editable data in `content/mission.json` (repo: site/roadmap/src/content/mission.json#L29-L81).
 
-Because the pages read the board at runtime, checking a row off changes the site with no rebuild. The built app is committed under `docs/roadmap/`, and CI rebuilds it and fails when the committed build differs from its source (repo: .github/workflows/ci.yml#L44-L61).
+## The board's own numbers
+
+`src/data/boardChart.ts` turns the rows into bars, and no number on the Board page is typed in by hand: checking a row off moves the picture (repo: site/roadmap/src/data/boardChart.ts#L1-L90). Delivery is done over the rows *not* tagged `Plan: Later`, with the Later rows counted beside it instead of inside the bar; the kind bars (Features, Bugs, Tech debt) and the wave bars (Now, Wave 1–3, Owner decisions) stack done against open, and the open bugs are split by severity. A wave bar unions the tickets of its chunks, so a ticket named by two chunks of one wave counts once and a ticket named by two waves counts in both, exactly as the Roadmap table does. The counting rule — a checked box or a status of Done, `Plan: Later` for Later — is the rule `.agent/scripts/roadmap_counts.py` uses, and the test proves the two agree by importing that script's own `rows()` and `later_ids()` and comparing every count on the same `backlog.md` (repo: site/roadmap/tests/boardChart.test.ts#L1-L134).
+
+Because the pages read the board at runtime, checking a row off changes the site with no rebuild. The built app is committed under `docs/roadmap/`, and CI rebuilds it and fails when the committed build differs from its source — the bundled `docs/CHANGELOG.md` is checked with it, so the fallback copy cannot drift from the root file (repo: .github/workflows/ci.yml#L57-L63).
 
 ## The pages
 
 | Page | Product view | Tech view |
 | --- | --- | --- |
 | Home (repo: site/roadmap/src/pages/home.tsx#L1-L111) | the mission, what works today with thumbnails, the latest release, the destination ahead | — (Product only) |
-| Board (repo: site/roadmap/src/pages/board.tsx#L1-L318) | plain words: features, releases, what's next, percent to the goal, never an ID (repo: site/roadmap/src/pages/board.tsx#L54-L104) | the working board: five status columns, filters, the backlog with each row's PR link and merge commit, and the open pulls (repo: site/roadmap/src/pages/board.tsx#L107-L309) |
+| Board (repo: site/roadmap/src/pages/board.tsx#L1-L385) | plain words: features, releases, what's next, the Delivery bar with the Later count, never an ID (repo: site/roadmap/src/pages/board.tsx#L35-L110) | the working board: the kind and wave charts, five status columns, filters, the backlog with each row's PR link and merge commit, and the open pulls (repo: site/roadmap/src/pages/board.tsx#L122-L385) |
 | Feature map (repo: site/roadmap/src/pages/featuremap.tsx#L1-L103) | shipped vs coming, plain words | the tickets behind each feature, each linked to its PR |
 | Screens (repo: site/roadmap/src/pages/demos.tsx#L1-L118) | — (names tickets by nature) | the approved mockups and the story map, read from the Demo screens table |
 | Road (repo: site/roadmap/src/pages/road.tsx#L1-L111) | the walk, below | the walk with the plates back in the panel |
 
-The product purity is enforced where it can be tested: the page tests render Home, Board and the Feature map in Product view and assert no `FT-`/`BG-`/`TD-` id and no row count appears, then flip to Tech view and assert they do (repo: site/roadmap/tests/pages.test.tsx#L57-L107).
+The product purity is enforced where it can be tested: the page tests render Home, Board and the Feature map in Product view and assert no `FT-`/`BG-`/`TD-` id and no row count appears, then flip to Tech view and assert they, and the chart's numbers beside every bar, do (repo: site/roadmap/tests/pages.test.tsx#L34-L123).
 
 ## The road, in order
 

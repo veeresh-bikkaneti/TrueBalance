@@ -84,6 +84,42 @@ describe('fetchText, the one cached read every page shares', () => {
     const result = await fetchText('https://example.test/x', 'tb.none', io);
     expect(result.body).toBeNull();
   });
+
+  it('reads the rate-limit headers, then stops asking until the reset', async () => {
+    const reset = 1_800_000_000; // whole seconds since the epoch, as GitHub sends it
+    const budget = (left: number) => ({ 'x-ratelimit-remaining': String(left), 'x-ratelimit-reset': String(reset) });
+    const { io, calls } = makeIo([
+      () => new Response('first body', { status: 200, headers: budget(0) }),
+      () => new Response('second body', { status: 200, headers: budget(59) }),
+      () => new Response('third body', { status: 200, headers: budget(58) }),
+    ]);
+    io.now = () => 1_000_000;
+    expect((await fetchText('https://example.test/x', 'tb.a', io)).body).toBe('first body');
+
+    // Nothing left in the budget: the next read serves the copy on hand and touches no network.
+    const held = await fetchText('https://example.test/y', 'tb.b', io);
+    expect(calls).toHaveLength(1);
+    expect(held.body).toBeNull();
+    expect(held.source.kind).toBe('bundled');
+
+    // Past the reset it asks again, and a budget back above zero opens the gate for good.
+    io.now = () => (reset + 1) * 1000;
+    expect((await fetchText('https://example.test/x', 'tb.a', io)).body).toBe('second body');
+    expect((await fetchText('https://example.test/z', 'tb.c', io)).body).toBe('third body');
+    expect(calls).toHaveLength(3);
+  });
+
+  it('leaves the gate open when the response carries no rate-limit headers', async () => {
+    const { io, calls } = makeIo([
+      () => new Response('one', { status: 200 }),
+      () => new Response('two', { status: 200 }),
+    ]);
+    io.now = () => 1_000_000;
+    expect((await fetchText('https://example.test/a', 'tb.a', io)).body).toBe('one');
+    // raw.githubusercontent.com sends no budget headers, so a missing one must not read as zero.
+    expect((await fetchText('https://example.test/b', 'tb.b', io)).body).toBe('two');
+    expect(calls).toHaveLength(2);
+  });
 });
 
 describe('the GitHub shapes', () => {

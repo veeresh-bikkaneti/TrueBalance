@@ -7,6 +7,7 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 ### Added
 
 - The Pages site is one React app on one header and one theme: Home, the Board, the Feature map, the Screens page and the roadmap road. A single shared data module reads the board file on main, the releases endpoint and the pulls endpoint — unauthenticated, no token anywhere, 60 requests per hour per IP, cached in sessionStorage with a 15-minute TTL plus ETag revalidation, falling back to the copies bundled at build time, with an "as of" stamp from whichever source answered. Product view speaks plain words on every page; Tech view is the only place ticket IDs, counts and PR links (each linked, with its merge commit) render. The old board page is a redirect, and the screen demos wear the same header through a small shared CSS file and header include.
+- The Board charts its own numbers from the live rows. Product view shows one Delivery bar — done over the rows not marked Later — with the Later count beside it. Tech view stacks done against open per kind and per wave, each bar carrying its done/total and percent as text, with the open bugs split by severity. A response with no requests left closes the gate until GitHub's reset, so a spent budget reads the cached or bundled copy instead of asking again.
 
 ### Changed
 
