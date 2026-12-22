@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { facingYaw, turnToward } from './billboard';
 import { signTexture } from './paint';
 
 type Props = {
@@ -9,13 +10,6 @@ type Props = {
   eyebrow: string;
   title: string;
   tall?: boolean;
-};
-
-const shortAngle = (from: number, to: number) => {
-  let delta = (to - from) % (Math.PI * 2);
-  if (delta > Math.PI) delta -= Math.PI * 2;
-  if (delta < -Math.PI) delta += Math.PI * 2;
-  return delta;
 };
 
 /**
@@ -35,13 +29,10 @@ export function Signpost({ place, yaw, eyebrow, title, tall = false }: Props) {
 
   useFrame((_, delta) => {
     if (!board.current) return;
-    const step = Math.min(delta, 0.1);
     // World position of the board centre, so the angle to the camera is correct even though
     // the pole group sits at place.x/place.z.
-    const world = new THREE.Vector3(place.x, centre, place.z);
-    const toCamera = camera.position.clone().sub(world);
-    const goal = Math.atan2(toCamera.x, toCamera.z);
-    current.current += shortAngle(current.current, goal) * (1 - Math.exp(-6 * step));
+    const goal = facingYaw(place.x, place.z, camera.position.x, camera.position.z);
+    current.current = turnToward(current.current, goal, delta);
     board.current.rotation.y = current.current;
   });
 

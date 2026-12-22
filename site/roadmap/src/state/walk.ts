@@ -93,8 +93,11 @@ export const walk = {
     if (idle > 0.3) target = stops[nearestStop(stops, target)];
     const before = progress;
     progress += (target - progress) * (1 - Math.exp(-4.2 * step));
-    if (Math.abs(target - progress) < 0.0005) progress = target;
-    const speed = Math.abs(progress - before) / Math.max(step, 1e-3);
+    // The final snap is the arrival, not a burst of speed: counting it as motion made
+    // `settled` flicker false for one frame and re-armed the celebration.
+    const snapped = Math.abs(target - progress) < 0.0005;
+    if (snapped) progress = target;
+    const speed = snapped ? 0 : Math.abs(progress - before) / Math.max(step, 1e-3);
     const here = nearestStop(stops, progress);
     const at = Math.abs(progress - stops[here]) < 0.004;
     const wasSettled = settled;

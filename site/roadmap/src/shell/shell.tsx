@@ -42,8 +42,9 @@ const NAV = [
   ['road.html', 'Roadmap'],
 ] as const;
 
-/** The one header for every page: brand, the same nav, the same active state, the view toggle. */
-export function Header({ active }: { active: string }) {
+/** The one header for every page: brand, the same nav, the same active state, the view toggle.
+ *  A page with nothing to change between views hides the toggle rather than leaving it inert. */
+export function Header({ active, hideToggle = false }: { active: string; hideToggle?: boolean }) {
   const { tech, setTech } = useView();
   useEffect(() => {
     document.documentElement.dataset.view = tech ? 'tech' : 'product';
@@ -67,14 +68,16 @@ export function Header({ active }: { active: string }) {
           </a>
         ))}
       </nav>
-      <div className="views" role="group" aria-label="Which view to read">
-        <button type="button" className="views__btn" aria-pressed={!tech} onClick={() => setTech(false)}>
-          Product
-        </button>
-        <button type="button" className="views__btn" aria-pressed={tech} onClick={() => setTech(true)}>
-          Tech
-        </button>
-      </div>
+      {!hideToggle && (
+        <div className="views" role="group" aria-label="Which view to read">
+          <button type="button" className="views__btn" aria-pressed={!tech} onClick={() => setTech(false)}>
+            Product
+          </button>
+          <button type="button" className="views__btn" aria-pressed={tech} onClick={() => setTech(true)}>
+            Tech
+          </button>
+        </div>
+      )}
     </header>
   );
 }
