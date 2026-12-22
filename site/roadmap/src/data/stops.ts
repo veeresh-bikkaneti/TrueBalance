@@ -150,14 +150,19 @@ export function buildStops(board: Board, mission: Mission, releases: Release[] =
   }
   for (const wave of waves) {
     const chunks = board.chunks.filter((chunk) => chunk.wave === wave);
-    // The chunk titles carry ticket ids and sequencing notes; the road shows the plain words only.
+    // R8 Phase C: Product view never shows plan notes. Strip ticket IDs, chunk numbers,
+    // and sequencing words ("mockup", "build", "owner's OK", "before/after the ...") so
+    // every Product line reads as a user goal, not a plan note.
     const plain = (title: string) =>
       title
+        .replace(/^Chunk \d+\s+/i, '')
         .replace(/\b(?:FT|BG|TD)-\d+\b/g, '')
+        .replace(/\b(?:mockup|build|owner's OK|owner OK)\b/gi, '')
+        .replace(/\b(?:before|after)\s+the\s+[^,·]*/gi, '')
         .replace(/\s+/g, ' ')
         .replace(/^[,·\s-]+|[,·\s-]*$/, '')
-        .replace(/\bafter the (?:.*?)\bmockup\b/, 'after the mockup');
-    const titles = chunks.map((chunk) => plain(chunk.title.replace(/^Chunk \d+ /, ''))).filter(Boolean);
+        .trim();
+    const titles = chunks.map((chunk) => plain(chunk.title)).filter(Boolean);
     const tickets = chunks.flatMap((chunk) => chunk.tickets);
     stops.push({
       id: `next-${waves.indexOf(wave) + 1}`,

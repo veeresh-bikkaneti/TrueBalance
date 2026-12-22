@@ -29,17 +29,17 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 8 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 0 / 3 |
 | Wave 2 (parallel) | Chunk 5 privacy and vault | TD-067, TD-068, TD-089, TD-023 | 0 / 4 |
-| Wave 2 (parallel) | TD-088 mockup, before the chunk 2 build | TD-088 | 0 / 1 |
-| Wave 2 (parallel) | BG-131 paper card redesign, after the TD-088 mockup and the owner's OK | BG-131 | 0 / 1 |
+| Wave 2 (parallel) | A clear picture of every screen before it is built | TD-088 | 0 / 1 |
+| Wave 2 (parallel) | Paper cards that read at a glance | BG-131 | 0 / 1 |
 | Wave 3 (in order) | Chunk 2 Schedule C complete (BG-125 checked against IRS sources by the CPA seat) | TD-046, TD-083, TD-084, TD-086, TD-088, BG-125 | 0 / 6 |
 | Wave 3 (in order) | Chunk 3 1099 and vendors | TD-044, TD-045, TD-085 | 0 / 3 |
 | Owner decisions | Code signing and the license pick | TD-077 | 0 / 1 |
 | Later | Every row marked Later, counted not listed | Plan: Later | 1 / 24 |
 | Every wave | A QA round on the Windows exe after the wave closes | — | — |
 
-TD-088 appears twice on purpose: its mockup needs the owner's OK in wave 2, and the screen is built inside chunk 2 in wave 3.
+TD-088 appears twice on purpose: its screen preview is approved in wave 2, and the screen itself is built inside chunk 2 in wave 3.
 BG-172, BG-174, TD-052 and TD-079 are closed with their evidence kept: the Audit 2026-12 pass (PR 171) disproved the first two and found the last two already fixed or gone.
-BG-010's backend half shipped in v1.0.2; the Settings dialog that offers it and its mockup are in wave 2, so the row stays open until that screen exists.
+BG-010's backend half shipped in v1.0.2; the Settings dialog that offers it is in wave 2, so the row stays open until that screen exists.
 
 ## Delivery plan (Dec 12)
 
