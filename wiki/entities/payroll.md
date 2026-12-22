@@ -2,12 +2,9 @@
 checked:
   OfflineCPA/src/Domain/Entities/PayrollRecord.cs: c261c256d534d5ae0ceca0841152aefc5b644bec
   OfflineCPA/src/Application/Payroll/Payroll.cs: b16d4300f1d50cacc93301e60b952c4d70a4e9a1
-  OfflineCPA/src/Application/Interfaces/IPayrollStore.cs: 106379dc89e3ce775126950ac1bb61de43b39963
-  OfflineCPA/src/Infrastructure/Data/EfPayrollStore.cs: b02147600afc15b88213f77ea8b1688a52adaa60
   OfflineCPA/src/Backend/Endpoints/PayrollEndpoints.cs: 4b5ffe9733cbb8310faab0783607169f8ca69dab
-  OfflineCPA/tests/TrueBalance.Tests/Payroll/PayrollPostingTests.cs: 495e111a7719ffa55511ec75867b5fadf8358c30
   OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261217205259_PayrollRecords.cs: 656d2a89e1f64edd1bc6de3f2e12a751e9831e5c
-  docs/mockups/payroll.html: cb36573aada2867407f823abf942a6723513245e
+  docs/mockups/payroll.html: df848b4c3c4a59c8bbe3e53471e5860626fb8c14
 ---
 
 # Payroll records

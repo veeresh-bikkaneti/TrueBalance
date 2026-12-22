@@ -2,8 +2,8 @@ import type { Board, Release } from './parseBacklog';
 
 export type Block = { eyebrow: string; title: string; body: string };
 
-/** One plain-words feature that works today: what it does, why it helps, and which demo tile to draw. */
-export type Feature = { title: string; benefit: string; thumb: string };
+/** One plain-words feature that works today: what it does, why it helps, which demo tile to draw, and which board rows build it. */
+export type Feature = { title: string; benefit: string; thumb: string; rows?: string[] };
 
 /**
  * The words on the road. One editable file: src/content/mission.json.

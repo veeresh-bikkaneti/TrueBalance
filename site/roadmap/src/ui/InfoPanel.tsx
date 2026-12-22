@@ -17,7 +17,7 @@ function Reveal({ text, className }: { text: string; className: string }) {
 }
 
 /** The tiny screen thumbnail on a what-works-today card. Drawn in CSS, so it needs no download. */
-function Thumb({ kind }: { kind: string }) {
+export function Thumb({ kind }: { kind: string }) {
   return (
     <div className={`thumb thumb--${kind}`} aria-hidden="true">
       <span className="thumb__bar" />

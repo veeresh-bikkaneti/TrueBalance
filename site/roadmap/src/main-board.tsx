@@ -5,8 +5,13 @@ import '@fontsource/geist/latin-700.css';
 import '@fontsource/geist-mono/latin-700.css';
 import './styles.css';
 import { createRoot } from 'react-dom/client';
-import { App } from './App';
+import { ViewProvider } from './shell/shell';
+import { BoardPage } from './pages/board';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('no root element');
-createRoot(root).render(<App />);
+createRoot(root).render(
+  <ViewProvider>
+    <BoardPage />
+  </ViewProvider>,
+);

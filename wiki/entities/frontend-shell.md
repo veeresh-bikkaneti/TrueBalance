@@ -9,7 +9,6 @@ checked:
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
   OfflineCPA/frontend/src/features/setup/route.tsx: e1c9cebe250ad44d7e38250a6d435dce28e3ed32
   OfflineCPA/frontend/src/shell/Shell.tsx: b12553475e91301eefe3601b8f73bb07dc750e23
-  OfflineCPA/frontend/src/shell/Shell.test.tsx: 2a8efb4c2265348758f6f1917d749b1b4f7b649d
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 1fa250dd3fb4d3fbcea039e7ccff87c2836021f4
   OfflineCPA/frontend/src/features/vault/route.tsx: d2d4a626710aa9d7eb1e7109f710e5004465a948
   OfflineCPA/frontend/src/features/setup/SetupScreen.tsx: d4886bcba53c31fba42696221d518d3726901e95
@@ -36,7 +35,8 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs: 31ea03beda28e8bd982559225a1c8bfc76aacd4f
   OfflineCPA/frontend/src/features/reports/ReportsScreen.test.tsx: 0598bfcaf5b19ff8f93648995ae3e86d4e0b1561
   OfflineCPA/frontend/src/shared/steps.ts: 570b046090af0c94c7faa29000ce8c164089aed5
-  docs/mockups/setup-wizard.html: 837382f961f3047ba7a0c82d9017a0dfd816cc20
+  docs/mockups/setup-wizard.html: 97b889fb461b41ec564b15647ac8a3be7264f1ad
+  OfflineCPA/frontend/src/shell/Shell.test.tsx: 2a8efb4c2265348758f6f1917d749b1b4f7b649d
 ---
 # Frontend shell
 

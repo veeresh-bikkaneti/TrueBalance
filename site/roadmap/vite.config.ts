@@ -48,6 +48,16 @@ export default defineConfig({
     outDir: resolve(here, '../../docs/roadmap'),
     emptyOutDir: true,
     target: 'es2022',
+    // One app, five entries: Home, Board, Feature map, Screens, Roadmap. Each shares the shell.
+    rollupOptions: {
+      input: {
+        index: resolve(here, 'index.html'),
+        board: resolve(here, 'board.html'),
+        map: resolve(here, 'map.html'),
+        demos: resolve(here, 'demos.html'),
+        road: resolve(here, 'road.html'),
+      },
+    },
   },
   test: {
     environment: 'jsdom',
