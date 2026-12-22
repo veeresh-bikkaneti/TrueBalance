@@ -28,6 +28,7 @@ export function App() {
   const { index } = useWalk();
   const [flat, setFlat] = useState(() => calm() || !hasWebgl());
   const [fonts, setFonts] = useState(false);
+  const [tech, setTech] = useState(false);
   const host = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -39,7 +40,7 @@ export function App() {
     return bindWalk(host.current);
   }, [road, flat]);
 
-  const percent = road ? overall(road.board).percent : 0;
+  const counts = road ? overall(road.board) : null;
   const active = road ? road.stops[Math.min(index, road.stops.length - 1)] : null;
 
   return (
@@ -52,22 +53,41 @@ export function App() {
           <span className="brand__note">free, offline bookkeeping</span>
         </div>
         <h1 className="masthead__title">
-          Walk the road from the mission to the vision
+          Walk the road from the values to the destination
         </h1>
         <p className="masthead__lede">
-          One road, every stop the project has ahead of it. The mission and the values stand at the
-          start, each wave and its QA gate sit along the way, and the vision is at the far end. The
-          tickets and the counts come from the board, read live.
+          Why TrueBalance exists, what works today, the milestones so far, what comes next, and the
+          destination at the end: a tentative date, shown only when the owner sets it.
         </p>
-        <div className="meter">
-          <div className="meter__bar" role="img" aria-label={`${percent}% of the board is done`}>
-            <span style={{ width: `${percent}%` }} />
-          </div>
-          <p className="meter__text">
-            <strong>{percent}%</strong> of the board is Done
-            {road ? ` (${road.board.done} of ${road.board.total} rows)` : ''}
-          </p>
+        <div className="views" role="group" aria-label="Which view to read">
+          <button
+            type="button"
+            className="views__btn"
+            aria-pressed={!tech}
+            onClick={() => setTech(false)}
+          >
+            Product view
+          </button>
+          <button
+            type="button"
+            className="views__btn"
+            aria-pressed={tech}
+            onClick={() => setTech(true)}
+          >
+            Tech view
+          </button>
         </div>
+        {tech && counts && (
+          <div className="meter">
+            <div className="meter__bar" role="img" aria-label={`${counts.percent}% of the board is done`}>
+              <span style={{ width: `${counts.percent}%` }} />
+            </div>
+            <p className="meter__text">
+              <strong>{counts.percent}%</strong> of the board is Done
+              {road ? ` (${counts.done} of ${counts.total} rows)` : ''}
+            </p>
+          </div>
+        )}
       </header>
 
       {error && (
@@ -86,11 +106,11 @@ export function App() {
           </div>
         )}
 
-        {road && active && flat && <RoadFallback stops={road.stops} percent={percent} />}
+        {road && active && flat && <RoadFallback stops={road.stops} tech={tech} />}
 
         {road && active && !flat && (
           <div className="below">
-            <InfoPanel stop={active} percent={percent} />
+            <InfoPanel stop={active} tech={tech} />
             <div className="how">
               <h2>How to walk it</h2>
               <ul>
@@ -118,13 +138,14 @@ export function App() {
 
       <footer className="foot">
         <p>
-          The stops, tickets and counts are read from{' '}
+          The road is read from{' '}
           <a href="https://github.com/veeresh-bikkaneti/TrueBalance/blob/main/docs/backlog/backlog.md">
             docs/backlog/backlog.md
           </a>{' '}
-          on this site. Mission, values and vision are drafted in{' '}
-          <code>site/roadmap/src/content/mission.json</code>. TrueBalance is recordkeeping support
-          only, not tax or legal advice.
+          and the releases data on this site. Mission, values, what works today, the wave goals, the
+          vision and the target date live in <code>site/roadmap/src/content/mission.json</code>; the
+          date stays "Date to be set" until the owner sets it. Counts, ticket IDs and PR links live
+          in Tech view only. TrueBalance is recordkeeping support only, not tax or legal advice.
         </p>
       </footer>
       <PointerTag />

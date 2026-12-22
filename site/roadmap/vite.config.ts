@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
-import { existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,9 +26,23 @@ function repoFiles(): Plugin {
   };
 }
 
+// The built page reads ../CHANGELOG.md for the release dates (docs/CHANGELOG.md), so the build
+// bundles the copy from the repo root there. (The live fetch of the releases endpoint replaces
+// this fallback copy in the next step; the fallback stays for offline reads.)
+function bundleChangelog(): Plugin {
+  return {
+    name: 'roadmap-bundle-changelog',
+    apply: 'build',
+    closeBundle() {
+      const changelog = resolve(repo, 'CHANGELOG.md');
+      if (existsSync(changelog)) copyFileSync(changelog, resolve(docs, 'CHANGELOG.md'));
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
-  plugins: [react(), repoFiles()],
+  plugins: [react(), repoFiles(), bundleChangelog()],
   server: { port: 5177 },
   build: {
     outDir: resolve(here, '../../docs/roadmap'),

@@ -72,6 +72,20 @@ a { color: inherit; text-decoration-color: var(--done); text-underline-offset: 3
 .masthead__lede { margin: 0; max-width: 62ch; font-size: 15px; color: var(--soft); grid-column: 1; }
 .masthead__lede b { color: var(--ink); }
 
+/* The view toggle: Product reads plain words, Tech adds counts, ids and PR links. */
+.views { display: inline-flex; gap: 0; margin: 10px 0 4px; border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden; justify-self: start; grid-column: 1; }
+.views__btn {
+  font: 700 12.5px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--soft);
+  background: var(--paper);
+  border: 0;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+.views__btn[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
+
 .meter { display: grid; gap: 6px; margin: 0 0 8px; width: clamp(190px, 22vw, 260px); grid-column: 2; grid-row: 1 / span 3; justify-self: end; }
 .meter__bar {
   height: 10px;
@@ -147,6 +161,44 @@ a { color: inherit; text-decoration-color: var(--done); text-underline-offset: 3
 .panel__count { font: 13.5px/1.4 var(--mono); color: var(--soft); margin: 0 0 8px; }
 .panel__count strong { color: var(--ink); font-size: 15px; }
 .panel__note, .panel__rule { font-size: 13px; color: var(--soft); margin: 10px 0 0; }
+
+/* The destination: the dramatic reveal. The vision line and the date appear word by word. */
+.panel--destination { border-left-color: var(--sun); }
+.panel__date { font: 700 13.5px/1.4 var(--mono); color: var(--soft); margin: 0 0 8px; }
+.panel__date--big { font: 600 clamp(20px, 2.2vw, 26px) / 1.2 var(--serif); color: var(--ink); letter-spacing: -0.01em; }
+.panel__visionline { font: 600 clamp(17px, 1.8vw, 21px) / 1.35 var(--serif); color: var(--soft); margin: 0 0 10px; }
+.panel__forecast { font: 13px/1.5 var(--mono); color: var(--soft); border-top: 1.5px dashed var(--rule); padding-top: 8px; margin: 10px 0 0; }
+.reveal__word { display: inline-block; animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; margin-right: 0.3em; }
+
+/* The tiny screen thumbnail on a what-works-today card: drawn, not downloaded. */
+.thumb {
+  position: relative;
+  width: min(240px, 100%);
+  aspect-ratio: 16 / 10;
+  border: 1.5px solid var(--ink);
+  border-radius: 5px;
+  background:
+    linear-gradient(180deg, var(--sky-1), var(--sky-2));
+  padding: 22px 12px 10px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.thumb__bar { position: absolute; inset: 0 0 auto 0; height: 14px; background: var(--ink); }
+.thumb__line { display: block; height: 7px; background: var(--rule); border-radius: 2px; width: 82%; }
+.thumb__line--short { width: 55%; }
+.thumb__pill { position: absolute; right: 10px; bottom: 10px; width: 44px; height: 12px; border-radius: 999px; background: var(--done); opacity: 0.85; }
+.thumb--app .thumb__pill { left: 10px; right: auto; }
+.thumb--statement .thumb__line:nth-child(2) { width: 92%; }
+.thumb--schedule-c .thumb__pill { background: var(--sun); }
+
+/* Where each kind sits on the strip and the flat list. */
+.strip__stop--today .strip__dot, .strip__stop--next .strip__dot { background: var(--sun); border: 1px solid var(--ink); }
+.strip__stop--destination .strip__dot { background: var(--sun); border: 2px solid var(--ink); }
+.flat__stop--today::after, .flat__stop--next::after { border-color: var(--soft); background: var(--sun); }
+.flat__stop--destination::after { border-color: var(--ink); background: var(--sun); }
 
 .plates { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
 .plate {
@@ -256,7 +308,7 @@ a { color: inherit; text-decoration-color: var(--done); text-underline-offset: 3
 .plates .plate:nth-child(3n) { animation-delay: 80ms; }
 
 @media (prefers-reduced-motion: reduce) {
-  .plates .plate { animation: none; }
+  .plates .plate, .reveal__word { animation: none; }
   .meter__bar span { transition: none; }
 }
 

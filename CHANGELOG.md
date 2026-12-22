@@ -4,6 +4,12 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+### Changed
+
+- The roadmap page tells one story in the owner's order: Values and Mission, what works today (plain-words features with a benefit line and a screen thumbnail), big milestones — one per release with its real release date and a plain-words summary — what's next as waves worded as goals, the Vision, and the final destination: the tentative date read from `targetDate` and `targetLabel` in the roadmap's mission file, shown as "Tentative: <date>" or "Date to be set" when empty and never invented, beside a forecast from the current pace labelled as a forecast. The destination panel reveals the vision line and the date word by word, the camera pulls back there, and a warm lamp rises when the walker arrives.
+- The roadmap page now has Product view and Tech view: Product shows plain words only (no ticket IDs, FT- numbers or row counts); Tech brings back the board meter and the ticket plates.
+- The roadmap build bundles the repo's CHANGELOG.md next to the published page, so release dates no longer 404 on the Pages site.
+
 ### Fixed
 
 - The setup wizard numbers only the screens it really walks, so every step reads the same count (Step 1 of 2, then Step 2 of 2, matching the approved mockup); Settings, Templates and Choose a folder no longer claim a step, the footer's Continue names the real next screen, and the window is titled with the business name typed during setup, falling back to the business type only when the books have no name.
