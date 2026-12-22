@@ -3,8 +3,8 @@ checked:
   site/roadmap/vite.config.ts: 4d0cd5ac50a8ba1b76ad23b7e800bff7d891b4dc
   site/roadmap/package.json: d6d234210574407a42b6081592d54175b0776c6e
   site/roadmap/src/shell/shell.tsx: 428b8742766068ffb6525e10ce929e30b1bf5b3a
-  docs/shared/header.js: 1eb3a602c12b196e5a986f848805822e8f8cdc8c
-  docs/index.html: bbbfb2fd8b461df942d26efcb7e8c56522fbc42d
+  docs/shared/header.js: 6a366df2be0ec2c188e72c545498f7f4f86d15e8
+  docs/index.html: fbea1447f39aaab7122ed55b0cb7ad4aad9626c2
   site/roadmap/src/data/loadSite.ts: c3c9b4bc414d12518b786c4e893ec0552918a3c2
   site/roadmap/src/data/parseBacklog.ts: f73921f4e0fe1d9702f143dd53eb628a36ff301b
   site/roadmap/src/data/boardChart.ts: 933b77fb9dad4cd0f91f89e4d7651b70a7638ef6
@@ -24,6 +24,9 @@ checked:
   site/roadmap/src/scene/camera.ts: db38e0f645df1fb9e5da8f0cfc350cc82a009150
   site/roadmap/src/scene/Scene.tsx: 335561b813095b456ec604ac38eabcbb0bc90084
   site/roadmap/src/ui/RoadFallback.tsx: b6353929d745a9e745b6d092d6d33b310fa0afa1
+  .github/workflows/pages.yml: 78535a66bd8c2de525cd38f13ea204bfd988a424
+  site/roadmap/tests/pagesPaths.test.ts: 77c5f7629ac56fcf06bdbe7bfd21eb44525169eb
+  docs/backlog/backlog.md: f234cabd86abf36d8b04252bea98d9c5e631a00f
   site/roadmap/tests/camera.test.ts: 19d1001c79ed644f6fd3bfc915645d47722cc3c8
 ---
 # Roadmap site
@@ -67,6 +70,10 @@ The road walks the owner's pyramid from the ground up (repo: site/roadmap/src/da
 ## The 2D fallback and the camera
 
 `prefers-reduced-motion` or a browser without WebGL gets `RoadFallback.tsx`: the same stops as a plain vertical list, real DOM text, the destination calm and still (repo: site/roadmap/src/ui/RoadFallback.tsx#L1-L36). The page decides once, from `matchMedia` and a canvas probe, and also offers the list as a button in 3D (repo: site/roadmap/src/pages/road.tsx#L18-L19). The camera goal is pure math in `src/scene/camera.ts` (`cameraPose`): behind and above the walker while walking, clamped above the road deck (2–4.4 units) and inside a fixed distance band (3.5–8.2) while reading, pulled to the maximum at the destination (repo: site/roadmap/src/scene/camera.ts#L41-L73). `tests/camera.test.ts` walks every stop of the real board and asserts the deck and in-frame rules (repo: site/roadmap/tests/camera.test.ts#L26-L52).
+
+## Links stay inside /TrueBalance/
+
+The site is a GitHub *project* page: Pages publishes `docs/` (repo: .github/workflows/pages.yml#L24-L27) under `https://veeresh-bikkaneti.github.io/TrueBalance/`, so a root-absolute `/roadmap/...` resolves outside the site and 404s. `docs/index.html` therefore targets `roadmap/` relatively — meta refresh, canonical and the five links (repo: docs/index.html#L7-L11) — and `docs/shared/header.js` builds every brand and nav link from its own script URL, `document.currentScript.src` minus `shared/header.js` (repo: docs/shared/header.js#L8-L14), so it works on any prefix. `mark()` folds `index.html`, `.html` and the trailing slash on both sides before comparing, which is what lets the current page be marked under `/TrueBalance/` (repo: docs/shared/header.js#L15-L17). `site/roadmap/tests/pagesPaths.test.ts` fails on any root-absolute `href="/`, `src="/` or `url=/` in `docs/**/*.html` and `docs/shared/*.js`, ignoring `//` and `https://` (repo: site/roadmap/tests/pagesPaths.test.ts#L14-L22); it fails on `707c76f` and passes here, and the regression is row BG-223 (repo: docs/backlog/backlog.md#L251).
 
 ## Build and run
 
