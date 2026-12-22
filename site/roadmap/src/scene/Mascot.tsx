@@ -34,6 +34,7 @@ export function Mascot({ count }: { count: number }) {
     const speed = walk.tick(step);
     const { pos, tangent } = at(walk.progress);
     const board = boardAt(walk.index, count);
+    const celebrating = walk.settled && walk.index === count - 1;
 
     body.current.position.copy(pos);
     turn.current += (walk.reading - turn.current) * (1 - Math.exp(-3.2 * step));
@@ -44,14 +45,26 @@ export function Mascot({ count }: { count: number }) {
     phase.current += (1.6 + Math.min(16, speed * 90)) * step * (0.15 + gait);
     const swing = Math.sin(phase.current) * 0.62 * gait;
 
-    legL.current.rotation.x = swing;
-    legR.current.rotation.x = -swing;
-    armL.current.rotation.x = -swing * 0.8;
-    armR.current.rotation.x = swing * 0.8;
+    if (celebrating) {
+      // Arms up, a little jump on the spot: the delivery celebration.
+      const t = state.clock.elapsedTime;
+      const jump = Math.max(0, Math.sin(t * 6)) * 0.22;
+      body.current.position.y += jump;
+      armL.current.rotation.x = -2.6 + Math.sin(t * 8) * 0.15;
+      armR.current.rotation.x = -2.6 + Math.cos(t * 8) * 0.15;
+      legL.current.rotation.x = 0;
+      legR.current.rotation.x = 0;
+      head.current.position.y = 0.98 + jump * 0.3;
+    } else {
+      legL.current.rotation.x = swing;
+      legR.current.rotation.x = -swing;
+      armL.current.rotation.x = -swing * 0.8;
+      armR.current.rotation.x = swing * 0.8;
+      head.current.position.y = 0.98 + Math.abs(Math.sin(phase.current)) * 0.012 * gait;
+    }
 
     const breathe = 1 + Math.sin(state.clock.elapsedTime * 1.9) * 0.018 * (1 - gait);
     torso.current.scale.set(breathe, breathe, breathe);
-    head.current.position.y = 0.98 + Math.abs(Math.sin(phase.current)) * 0.012 * gait;
     body.current.children[0].position.y = 0.36 + Math.abs(Math.sin(phase.current)) * 0.018 * gait;
   });
 

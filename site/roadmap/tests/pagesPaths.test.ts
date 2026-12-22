@@ -12,7 +12,6 @@ const walk = (dir: string): string[] =>
     return entry.isDirectory() ? walk(path) : [path];
   });
 
-const urlOf = (match: RegExpMatchArray) => match[1] ?? match[2];
 const offenders = (file: string) =>
   [
     ...readFileSync(file, 'utf8').matchAll(
