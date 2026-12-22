@@ -13,6 +13,7 @@ let idle = 1;
 let index = 0;
 let settled = true;
 let snap: Snapshot = { index: 0, settled: true };
+let celebrationPending = false;
 const listeners = new Set<() => void>();
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
@@ -73,6 +74,16 @@ export const walk = {
     settled = false;
     notify();
   },
+  /** Ask for a confetti burst at the destination (the replay button). Plays once. */
+  celebrate() {
+    celebrationPending = true;
+  },
+  /** The scene consumes this once per arrival: true means "fire the confetti now". */
+  consumeCelebration(): boolean {
+    if (!celebrationPending) return false;
+    celebrationPending = false;
+    return true;
+  },
   /** One frame. Returns how fast the mascot is moving in road fractions per second. */
   tick(dt: number) {
     const step = Math.min(dt, 0.1);
@@ -82,12 +93,20 @@ export const walk = {
     if (idle > 0.3) target = stops[nearestStop(stops, target)];
     const before = progress;
     progress += (target - progress) * (1 - Math.exp(-4.2 * step));
-    if (Math.abs(target - progress) < 0.0005) progress = target;
-    const speed = Math.abs(progress - before) / Math.max(step, 1e-3);
+    // The final snap is the arrival, not a burst of speed: counting it as motion made
+    // `settled` flicker false for one frame and re-armed the celebration.
+    const snapped = Math.abs(target - progress) < 0.0005;
+    if (snapped) progress = target;
+    const speed = snapped ? 0 : Math.abs(progress - before) / Math.max(step, 1e-3);
     const here = nearestStop(stops, progress);
     const at = Math.abs(progress - stops[here]) < 0.004;
+    const wasSettled = settled;
     settled = at && speed < 0.02;
     if (settled && idle > 0.3) index = here;
+    // Arriving at the final stop for the first time arms the celebration.
+    if (settled && !wasSettled && here === stops.length - 1) {
+      celebrationPending = true;
+    }
     notify();
     return speed;
   },

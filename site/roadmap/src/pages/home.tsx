@@ -1,6 +1,6 @@
 import { destinationOf, prettyDate } from '../data/stops';
 import { rollUp } from '../data/features';
-import { Footer, Header } from '../shell/shell';
+import { Footer, Header, useView } from '../shell/shell';
 import { mission, useSiteData } from '../shell/useSiteData';
 import { Thumb } from '../ui/InfoPanel';
 
@@ -25,9 +25,14 @@ export function HomePage() {
   );
 }
 
+/** The toggle must change what the page says: Product reads the journey, Tech reads the build. */
 function HomeBody({ data }: { data: NonNullable<ReturnType<typeof useSiteData>['data']> }) {
+  const { tech } = useView();
+  return tech ? <TechHome data={data} /> : <ProductHome data={data} />;
+}
+
+function ProductHome({ data }: { data: NonNullable<ReturnType<typeof useSiteData>['data']> }) {
   const features = rollUp(mission.worksToday, data.board);
-  const newest = data.releases.slice().sort((a, b) => (a.date < b.date ? 1 : -1))[0];
   const destination = destinationOf(mission, data.board, data.releases, new Date());
   return (
     <>
@@ -35,7 +40,6 @@ function HomeBody({ data }: { data: NonNullable<ReturnType<typeof useSiteData>['
         <div>
           <p className="panel__eyebrow">{mission.mission.eyebrow}</p>
           <h1 className="hero__title">{mission.mission.title}</h1>
-          <p className="lede">{mission.mission.body}</p>
           <div className="cta">
             <a className="btn primary" href="demos.html">
               See the screens
@@ -47,6 +51,10 @@ function HomeBody({ data }: { data: NonNullable<ReturnType<typeof useSiteData>['
               Walk the roadmap
             </a>
           </div>
+          <details className="about">
+            <summary>About this page</summary>
+            <p className="lede">{mission.mission.body}</p>
+          </details>
         </div>
         <section className="track" aria-label="Where the project stands">
           <h2>Where it stands</h2>
@@ -84,14 +92,6 @@ function HomeBody({ data }: { data: NonNullable<ReturnType<typeof useSiteData>['
 
       <div className="promises">
         <div className="promise">
-          <h3>Latest release</h3>
-          <p>
-            {newest ? `Version ${newest.version}${newest.date ? `, ${prettyDate(newest.date)}` : ''}` : 'The first release is on its way.'}{' '}
-            {newest ? mission.releaseHighlights[newest.version] ?? '' : ''}{' '}
-            <a href="board.html">What shipped in each release</a>.
-          </p>
-        </div>
-        <div className="promise">
           <h3>Offline by default</h3>
           <p>
             No telemetry, no cloud in the app's own code. The Windows web component may send
@@ -103,6 +103,61 @@ function HomeBody({ data }: { data: NonNullable<ReturnType<typeof useSiteData>['
           <p>
             Real double-entry books and a yearly packet export. The goal ahead:{' '}
             {destination.dateLine}. Recordkeeping help, not tax advice.
+          </p>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** Tech view: the latest release, the open pull requests, the counts and the as-of stamp. */
+function TechHome({ data }: { data: NonNullable<ReturnType<typeof useSiteData>['data']> }) {
+  const newest = data.releases.slice().sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  const openPulls = data.pulls.filter((pull) => pull.state === 'open');
+  const done = data.board.rows.filter((row) => row.done).length;
+  const open = data.board.rows.length - done;
+  const asOf = data.boardSource.asOf || data.pullSource?.asOf || '';
+  return (
+    <>
+      <section className="hero">
+        <div>
+          <p className="panel__eyebrow">{mission.mission.eyebrow}</p>
+          <h1 className="hero__title">{mission.mission.title}</h1>
+          <details className="about">
+            <summary>About this page</summary>
+            <p className="lede">{mission.mission.body}</p>
+          </details>
+        </div>
+      </section>
+
+      <h2 className="sec">The build right now</h2>
+      <div className="promises">
+        <div className="promise">
+          <h3>Latest release</h3>
+          <p>
+            {newest ? `Version ${newest.version}${newest.date ? `, ${prettyDate(newest.date)}` : ''}` : 'The first release is on its way.'}{' '}
+            {newest ? mission.releaseHighlights[newest.version] ?? '' : ''}{' '}
+            <a href="board.html">What shipped in each release</a>.
+          </p>
+        </div>
+        <div className="promise">
+          <h3>Open pull requests</h3>
+          {openPulls.length ? (
+            <ul>
+              {openPulls.map((pull) => (
+                <li key={pull.number}>
+                  <a href={pull.url}>PR {pull.number}</a> {pull.title}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No open pull requests.</p>
+          )}
+        </div>
+        <div className="promise">
+          <h3>Board counts</h3>
+          <p>
+            {done} done · {open} open rows on the board{asOf ? `, as of ${asOf}` : ''}.
           </p>
         </div>
       </div>

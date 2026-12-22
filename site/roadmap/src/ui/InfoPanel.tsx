@@ -1,4 +1,5 @@
 import type { Stop } from '../data/stops';
+import { walk } from '../state/walk';
 import { Plates } from './Plates';
 
 type Props = { stop: Stop; tech: boolean };
@@ -43,6 +44,9 @@ export function InfoPanel({ stop, tech }: Props) {
           <Reveal text={stop.body} className="panel__visionline" />
           <Reveal text={stop.destination.dateLine} className="panel__date panel__date--big" />
           {stop.destination.forecast && <p className="panel__forecast">{stop.destination.forecast}</p>}
+          <button type="button" className="btn panel__replay" onClick={() => walk.celebrate()}>
+            Replay the celebration
+          </button>
         </>
       )}
       {stop.kind !== 'destination' && <p className="panel__body">{stop.body}</p>}

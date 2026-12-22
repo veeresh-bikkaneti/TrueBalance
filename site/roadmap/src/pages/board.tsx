@@ -41,10 +41,13 @@ function ProductBoard({ data }: { data: Loaded }) {
     <>
       <section className="masthead">
         <h1 className="masthead__title">The board, in plain words</h1>
-        <p className="masthead__lede">
-          What works today, what shipped in each release, and what comes next — every number
-          computed from the board as it is on GitHub right now.
-        </p>
+        <details className="about">
+          <summary>About this page</summary>
+          <p className="masthead__lede">
+            What works today, what shipped in each release, and what comes next — every number
+            computed from the board as it is on GitHub right now.
+          </p>
+        </details>
       </section>
 
       <section className="meter meter--wide" aria-label={`Delivery: ${delivery.percent}% of the planned rows are done`}>
@@ -140,11 +143,14 @@ function TechBoard({ data }: { data: Loaded }) {
     <>
       <section className="masthead">
         <h1 className="masthead__title">Features, bugs and tech debt</h1>
-        <p className="masthead__lede">
-          Read from the board on main
-          {data.boardSource.asOf ? ` as of ${data.boardSource.asOf}` : ''}. Newest release:{' '}
-          {newest ? `Version ${newest.version}` : 'none yet'}. {open.length} open pull requests.
-        </p>
+        <details className="about">
+          <summary>About this page</summary>
+          <p className="masthead__lede">
+            Read from the board on main
+            {data.boardSource.asOf ? ` as of ${data.boardSource.asOf}` : ''}. Newest release:{' '}
+            {newest ? `Version ${newest.version}` : 'none yet'}. {open.length} open pull requests.
+          </p>
+        </details>
       </section>
 
       <nav className="tabs" aria-label="Views">

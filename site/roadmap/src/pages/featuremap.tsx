@@ -31,10 +31,13 @@ function Body({ data }: { data: Loaded }) {
     <>
       <section className="masthead">
         <h1 className="masthead__title">The feature map</h1>
-        <p className="masthead__lede">
-          The features above the fold are what a visitor can use today; the ones below are coming.
-          Tech view names the tickets and the PR that closed each one.
-        </p>
+        <details className="about">
+          <summary>About this page</summary>
+          <p className="masthead__lede">
+            The features above the fold are what a visitor can use today; the ones below are coming.
+            Tech view names the tickets and the PR that closed each one.
+          </p>
+        </details>
       </section>
 
       <h2 className="sec">Shipped and nearly shipped</h2>

@@ -5,8 +5,10 @@ import { parseBoard, parseReleases, type Release } from '../src/data/parseBacklo
 import type { Loaded } from '../src/data/loadSite';
 import { ViewProvider } from '../src/shell/shell';
 import { BoardPage } from '../src/pages/board';
+import { DemosPage } from '../src/pages/demos';
 import { FeatureMapPage } from '../src/pages/featuremap';
 import { HomePage } from '../src/pages/home';
+import { RoadPage } from '../src/pages/road';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const board = parseBoard(read('../../../docs/backlog/backlog.md'));
@@ -46,14 +48,15 @@ describe('the pages, in Product view', () => {
     }
   });
 
-  it('home shows what works today, the newest release and the destination', () => {
+  it('home shows what works today and the destination, but no release or counts', () => {
     const { container, unmount } = renderPage(<HomePage />);
     const text = container.textContent ?? '';
     expect(text).toContain('What works today');
     expect(text).toContain('Reads your bank statements');
-    expect(text).toContain('Version 1.0.1');
     expect(text).toContain('Date to be set');
     expect(text).toContain('as of 2026-12-22');
+    expect(text).not.toContain('Version 1.0.1');
+    expect(text).not.toContain('Open pull requests');
     unmount();
   });
 
@@ -119,5 +122,71 @@ describe('the pages, in Tech view', () => {
     toTech(container);
     expect(container.textContent).toMatch(/FT-008/);
     unmount();
+  });
+
+  it('home tech shows the latest release, the open PRs, the counts and the as-of stamp', () => {
+    const { container, unmount } = renderPage(<HomePage />);
+    toTech(container);
+    const text = container.textContent ?? '';
+    expect(text).toContain('The build right now');
+    expect(text).toContain('Version 1.0.1');
+    expect(text).toContain('PR 183');
+    expect(text).toContain('An open change');
+    expect(text).toMatch(/\d+ done · \d+ open rows on the board, as of 2026-12-22/);
+    expect(text).not.toContain('What works today');
+    unmount();
+  });
+});
+
+describe('the toggle changes every page it shows on', () => {
+  it('home, board, the feature map and the roadmap render different DOM in the two views', () => {
+    for (const [name, page] of [
+      ['home', <HomePage />],
+      ['board', <BoardPage />],
+      ['feature map', <FeatureMapPage />],
+      ['roadmap', <RoadPage />],
+    ] as const) {
+      const { container, unmount } = renderPage(page);
+      const before = container.innerHTML;
+      toTech(container);
+      expect(container.innerHTML, name).not.toBe(before);
+      unmount();
+    }
+  });
+
+  it('the screens page hides the toggle instead of leaving it inert', () => {
+    const { container, unmount } = renderPage(<DemosPage />);
+    const labels = [...container.querySelectorAll('button')].map((button) => button.textContent);
+    expect(labels).not.toContain('Tech');
+    expect(labels).not.toContain('Product');
+    unmount();
+  });
+
+  it('reduced motion renders the still finish card, never the scene, so no confetti plays', () => {
+    // Pretend WebGL is available, so only the reduced-motion ask can explain the fallback.
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = (() => ({})) as unknown as typeof getContext;
+    const matchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: /reduced-motion/.test(query),
+      media: query,
+      onchange: null,
+      addListener() {},
+      removeListener() {},
+      addEventListener() {},
+      removeEventListener() {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      const { container, unmount } = renderPage(<RoadPage />);
+      expect(container.querySelector('.stage')).toBeNull();
+      const flat = container.querySelector('.flat');
+      expect(flat).not.toBeNull();
+      expect(flat?.textContent).toContain('Date to be set');
+      unmount();
+    } finally {
+      HTMLCanvasElement.prototype.getContext = getContext;
+      window.matchMedia = matchMedia;
+    }
   });
 });

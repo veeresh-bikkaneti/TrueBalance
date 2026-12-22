@@ -126,6 +126,24 @@ export function plateTexture(id: string, isDone: boolean) {
   });
 }
 
+/** The finish arch banner: "TrueBalance delivered" in the site's serif on the dark ink ground. */
+export function archTexture() {
+  return surface('arch', 512, 128, (ctx, w, h) => {
+    ctx.fillStyle = ink;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = done;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(6, 6, w - 12, h - 12);
+    ctx.fillStyle = paper;
+    ctx.font = '600 44px Fraunces, Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('TrueBalance delivered', w / 2, h / 2 + 2);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  });
+}
+
 /** The sky the road runs into: the page's own wash, so the scene has depth instead of a cut-out. */
 export function skyTexture() {
   return surface('sky', 32, 256, (ctx, w, h) => {

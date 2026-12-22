@@ -4,13 +4,13 @@ import { useSiteData } from '../shell/useSiteData';
 
 /**
  * The screen demos: the approved mockups and the story map behind them. This is Tech-view
- * material (it names tickets), so it always renders with the ticket pills.
+ * material (it names tickets) in both views, so the toggle is hidden here, never inert.
  */
 export function DemosPage() {
   const { data, error } = useSiteData();
   return (
     <>
-      <Header active="Screens" />
+      <Header active="Screens" hideToggle />
       <main className="main">
         {!data && !error && <p className="oops">Reading the board…</p>}
         {error && <p className="oops">The data did not load ({error}).</p>}
