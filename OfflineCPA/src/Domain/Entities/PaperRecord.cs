@@ -45,6 +45,11 @@ public class PaperRecord
     /// close and the reports readiness all read one rule). Existing books migrate as not left out.
     /// </summary>
     public bool LeftOutOnPurpose { get; set; }
+    /// <summary>
+    /// BG-228: the short reason the person gave when leaving the paper out. Required when
+    /// LeftOutOnPurpose is set; null when the paper is back in the inbox. Masked on the way out.
+    /// </summary>
+    public string? LeftOutReason { get; set; }
     /// <summary>A fixed sentence, or one naming a page or row only. Never a value from the file.</summary>
     public string? ErrorMessage { get; set; }
     public string? MaskedModelJson { get; set; }

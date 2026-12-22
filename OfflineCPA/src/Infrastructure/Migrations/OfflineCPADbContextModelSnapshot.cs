@@ -407,6 +407,9 @@ namespace Infrastructure.Migrations
                     b.Property<bool>("LeftOutOnPurpose")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("LeftOutReason")
+                        .HasColumnType("text");
+
                     b.Property<int>("MaskStage")
                         .HasColumnType("integer");
 

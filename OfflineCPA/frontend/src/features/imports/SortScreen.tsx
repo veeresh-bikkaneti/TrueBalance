@@ -304,10 +304,16 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
 
   // BG-167: a row matched as one side of a transfer posts against the other side's
   // account, so the entry moves the money between your own accounts once.
-  const post = async (row: StagedRow, categoryOverride?: string): Promise<boolean> => {
+  // BG-229: after a post the rows reload so every status label and count follows
+  // the server, not the local guess. postAll passes skipRefresh and reloads once.
+  const post = async (row: StagedRow, categoryOverride?: string, skipRefresh = false): Promise<boolean> => {
     const lines = splits[row.id];
     const category = categoryOverride ?? (lines ? lines[0]?.categoryAccountId : categories[row.id]);
-    if (!category) return false;
+    if (!category) {
+      // BG-226: a Post that cannot go through says why, never a silent no-op.
+      setRowError((current) => ({ ...current, [row.id]: 'Pick a category first.' }));
+      return false;
+    }
     const duplicate = rowState(row.status) === 'duplicate';
     const needsReview = row.isExperimental || row.balanceCheckFailed;
     try {
@@ -322,6 +328,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
       setPostedLocal((current) => ({ ...current, [row.id]: true }));
       closeSplit(row.id);
       setRowError((current) => ({ ...current, [row.id]: '' }));
+      if (!skipRefresh && openId) await loadRows(openId);
       return true;
     } catch (error) {
       setRowError((current) => ({ ...current, [row.id]: errorText(error) }));
@@ -382,6 +389,8 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
       await discardBatch(openId);
       setDiscarded(true);
       setConfirmDiscard(false);
+      // BG-229: the batch list reloads so its status and caption follow the server.
+      setBatches(await listBatches().catch(() => batches ?? []));
     } catch (error) {
       setDiscardError(errorText(error));
     }
@@ -420,8 +429,11 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     setPostAllNote('');
     let done = 0;
     for (const item of ready) {
-      if (await post(item.row)) done += 1;
+      if (await post(item.row, undefined, true)) done += 1;
     }
+    // BG-229: one reload after the loop, so every status and count matches the server.
+    if (openId) await loadRows(openId);
+    setBatches(await listBatches().catch(() => batches ?? []));
     const failed = ready.length - done;
     const skipped = waiting.length - ready.length;
     setPostAllNote(
