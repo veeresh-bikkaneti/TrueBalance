@@ -50,10 +50,13 @@ export function RoadPage() {
       <main className="main">
         <section className="masthead">
           <h1 className="masthead__title">Walk the road from the values to the destination</h1>
-          <p className="masthead__lede">
-            Why TrueBalance exists, what works today, the milestones so far, what comes next, and
-            the destination at the end: a tentative date, shown only when the owner sets it.
-          </p>
+          <details className="about">
+            <summary>About this page</summary>
+            <p className="masthead__lede">
+              Why TrueBalance exists, what works today, the milestones so far, what comes next, and
+              the destination at the end: a tentative date, shown only when the owner sets it.
+            </p>
+          </details>
         </section>
 
         {error && (
@@ -64,30 +67,30 @@ export function RoadPage() {
         )}
 
         {data && active && !flat && (
-          <div className="stage" ref={host}>
-            <Suspense fallback={<Poster />}>{fonts ? <Scene stops={stops} /> : <Poster />}</Suspense>
-            {!fonts && <Poster />}
+          <div className="roadwrap">
+            <div className="stage" ref={host}>
+              <Suspense fallback={<Poster />}>{fonts ? <Scene stops={stops} /> : <Poster />}</Suspense>
+              {!fonts && <Poster />}
+            </div>
+            <InfoPanel stop={active} tech={tech} />
           </div>
         )}
 
         {data && active && flat && <RoadFallback stops={stops} tech={tech} />}
 
         {data && active && !flat && (
-          <div className="below">
-            <InfoPanel stop={active} tech={tech} />
-            <div className="how">
-              <h2>How to walk it</h2>
-              <ul>
-                <li>Move the pointer up the road, or scroll down, and the walker walks on.</li>
-                <li>Move back to walk back. Let go and it stops at the nearest sign to read.</li>
-                <li>Arrow keys, Page Up and Page Down jump a stop. Home and End go to the ends.</li>
-                <li>
-                  <button type="button" className="link" onClick={() => setFlat(true)}>
-                    Read it as a plain list instead
-                  </button>
-                </li>
-              </ul>
-            </div>
+          <div className="how">
+            <h2>How to walk it</h2>
+            <ul>
+              <li>Move the pointer up the road, or scroll down, and the walker walks on.</li>
+              <li>Move back to walk back. Let go and it stops at the nearest sign to read.</li>
+              <li>Arrow keys, Page Up and Page Down jump a stop. Home and End go to the ends.</li>
+              <li>
+                <button type="button" className="link" onClick={() => setFlat(true)}>
+                  Read it as a plain list instead
+                </button>
+              </li>
+            </ul>
           </div>
         )}
 
