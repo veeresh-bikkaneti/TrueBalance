@@ -486,12 +486,14 @@ public sealed class AddPaper(
 
     private async Task<AddPaperResult> AddAsync(Guid id, AddPaperRequest request, CancellationToken ct)
     {
-        // BG-177: the year lock gates paper intake too. Staging rows into an import batch
-        // writes booked money's source, so a locked year refuses the Add before anything stages.
-        await ledger.EnsureNoYearLockedAsync(ct);
-
         var review = new GetPaperReview(papers, templates, kinds, imports, expenses, mileage, ledger, destinations);
         var (paper, kind, template, records, _) = await review.LoadAsync(id, ct);
+
+        // BG-226: refuse only when a record's own year is locked, not when any year is locked.
+        // Posting into an earlier, unlocked year is allowed (the year warning asked). A record
+        // whose year is locked is refused in a plain sentence before anything stages.
+        if (await PaperAddChecks.LockedYearInRecordsAsync(ledger, records, ct) is { } lockedYear)
+            throw new LedgerRuleException($"The books are locked through {lockedYear}-12-31. Unlock the books first, or leave the {lockedYear} rows out.");
 
         var destination = destinations.FirstOrDefault(d => d.KindId == kind.Id)
             ?? throw new LedgerRuleException("This kind of paper has no destination yet.");

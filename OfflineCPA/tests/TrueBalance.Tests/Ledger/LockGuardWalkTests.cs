@@ -51,6 +51,7 @@ public class LockGuardWalkTests
         ["Application.Uploads.PurgeOriginals"] = "deletes stored originals, never an entry, and only for a locked year",
         ["Application.Reports.CashFlowReport"] = "read-only report; dates no booked money",
         ["Application.Reconciliation.ReconcileAccount"] = "appends an audit row only; the finish guard checks the period lock",
+        ["Application.Papers.AddPaper"] = "BG-226: checks each record's own year via PaperAddChecks.LockedYearInRecordsAsync, which reads FindLockedThroughAsync",
     };
 
     [Fact]
