@@ -12,7 +12,7 @@ const real = parseBoard(read('../../../docs/backlog/backlog.md'));
 const row = (id: string, severity: string, done: boolean) =>
   `- [${done ? 'x' : ' '}] ${id} | ${severity} | E1 | F1 | ${done ? 'Done' : 'Ready'} | Seat | gap for ${id} | evidence`;
 const boardOf = (lines: string[]) => parseBoard(lines.join('\n'));
-const feature = (rows: string[]): Feature => ({ title: 'T', benefit: 'B', thumb: 'app', sign: 'S', rows });
+const feature = (rows: string[]): Feature => ({ title: 'T', benefit: 'B', sign: 'S', rows });
 
 describe('the works-today rule', () => {
   it('works when every FT row is done and no BG row is open at Must', () => {

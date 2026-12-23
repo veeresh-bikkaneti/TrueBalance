@@ -8,7 +8,7 @@ export { overall, prettyDate };
 export type Block = { eyebrow: string; title: string; body: string; sign: string };
 
 /** One feature that works today, or is coming: what it does, why it helps, which demo tile to draw, its 3D sign line, and which board rows build it. */
-export type Feature = { title: string; benefit: string; thumb: string; sign: string; rows?: string[] };
+export type Feature = { title: string; benefit: string; sign: string; rows?: string[] };
 
 /** One promise on the home page, and the test that checks it, with the docs/trust.md lines that support it. */
 export type TrustRow = { promise: string; check: string; source: string };
@@ -62,8 +62,6 @@ export type Stop = {
   body: string;
   /** One short line for the 3D sign, 60 characters at most. */
   sign: string;
-  /** Today stops: which demo tile the card draws. */
-  thumb?: string;
   /** Today stops: the plain sentences for what is still being improved. */
   improving?: string[];
   /** Milestone stops: the release line, "Released December 20, 2026" or "Built, not yet published". */
@@ -134,7 +132,6 @@ export function buildStops(board: Board, mission: Mission, releases: Release[] =
       title: feature.title,
       body: feature.benefit,
       sign: feature.sign,
-      thumb: feature.thumb,
       improving: feature.improving,
     }),
   );

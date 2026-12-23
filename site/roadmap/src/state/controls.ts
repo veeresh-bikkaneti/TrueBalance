@@ -1,54 +1,29 @@
 import { walk } from './walk';
 
 /**
- * Mouse, wheel, touch and keys all move the same one number: where the mascot is walking to.
- * Up and scroll-down walk forward, down and scroll-up walk back, and a stop key jumps a whole stop.
+ * The keys walk the road one stop at a time, and only when the stage itself has focus. The page keeps
+ * its own keys (Page Down scrolls the page, the wheel scrolls it) and the pointer does not walk the
+ * mascot: the walker moves only when a stop is asked for.
  */
-export function bindWalk(host: HTMLElement) {
-  let lastY: number | null = null;
-
-  const onPointer = (event: PointerEvent) => {
-    if (lastY !== null) {
-      const dy = event.clientY - lastY;
-      if (Math.abs(dy) > 0.5) walk.advance(-dy * 0.0011);
-    }
-    lastY = event.clientY;
-  };
-
-  const onLeave = () => {
-    lastY = null;
-  };
-
-  const onWheel = (event: WheelEvent) => {
-    event.preventDefault();
-    walk.advance(event.deltaY * 0.0004);
-  };
-
-  const step = (delta: number) => walk.advance(delta);
-
+export function bindWalk(stage: HTMLElement) {
   const onKey = (event: KeyboardEvent) => {
-    const target = event.target as HTMLElement | null;
-    if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+    if (event.target !== stage) return;
     switch (event.key) {
       case 'ArrowUp':
+      case 'ArrowLeft':
       case 'PageUp':
-        walk.jumpTo(walk.index - 1);
+        walk.stepBy(-1);
         break;
       case 'ArrowDown':
+      case 'ArrowRight':
       case 'PageDown':
-        walk.jumpTo(walk.index + 1);
+        walk.stepBy(1);
         break;
       case 'Home':
         walk.jumpTo(0);
         break;
       case 'End':
-        walk.jumpTo(9999);
-        break;
-      case 'ArrowLeft':
-        step(-0.01);
-        break;
-      case 'ArrowRight':
-        step(0.01);
+        walk.jumpTo(Number.MAX_SAFE_INTEGER);
         break;
       default:
         return;
@@ -56,14 +31,6 @@ export function bindWalk(host: HTMLElement) {
     event.preventDefault();
   };
 
-  host.addEventListener('pointermove', onPointer);
-  host.addEventListener('pointerleave', onLeave);
-  host.addEventListener('wheel', onWheel, { passive: false });
-  window.addEventListener('keydown', onKey);
-  return () => {
-    host.removeEventListener('pointermove', onPointer);
-    host.removeEventListener('pointerleave', onLeave);
-    host.removeEventListener('wheel', onWheel);
-    window.removeEventListener('keydown', onKey);
-  };
+  stage.addEventListener('keydown', onKey);
+  return () => stage.removeEventListener('keydown', onKey);
 }

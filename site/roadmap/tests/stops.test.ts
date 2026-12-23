@@ -32,12 +32,11 @@ describe('the road, in the order the owner told', () => {
     expect(stops[mission.values.length + 1]).toMatchObject({ eyebrow: mission.audience.eyebrow, title: mission.audience.title });
   });
 
-  it('tells every feature that works today in plain words, with a benefit and a thumbnail', () => {
+  it('tells every feature that works today in plain words, with a benefit', () => {
     const today = stops.filter((stop) => stop.kind === 'today');
     expect(today.map((stop) => stop.title)).toEqual(mission.worksToday.map((feature) => feature.title));
     for (const stop of today) {
       expect(stop.body.length, `${stop.id} needs a benefit line`).toBeGreaterThan(10);
-      expect(stop.thumb, `${stop.id} needs a thumbnail`).toBeTruthy();
     }
   });
 

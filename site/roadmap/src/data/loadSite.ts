@@ -1,4 +1,5 @@
 import { parseBoard, parseReleases, type Board, type Release } from './parseBacklog';
+import { fromRoot, rootFrom } from './root';
 
 /**
  * One shared data module for every page: the board, the releases and the pull requests, read
@@ -42,8 +43,11 @@ export const BOARD_URL = `https://raw.githubusercontent.com/${REPO}/main/docs/ba
 export const RELEASES_URL = `https://api.github.com/repos/${REPO}/releases?per_page=20`;
 export const PULLS_URL = `https://api.github.com/repos/${REPO}/pulls?state=all&per_page=60`;
 /** The same files, bundled next to the page at build time. Read when GitHub is limited or offline. */
-export const BUNDLED_BOARD = '../backlog/backlog.md';
-export const BUNDLED_CHANGELOG = '../CHANGELOG.md';
+export const BUNDLED_BOARD = 'backlog/backlog.md';
+export const BUNDLED_CHANGELOG = 'CHANGELOG.md';
+/** A bundled file, resolved against the page's root, so one build serves every entry. */
+const bundledUrl = (file: string) =>
+  new URL(fromRoot(rootFrom(globalThis.document?.documentElement.dataset.root), file), location.href).href;
 const TTL = 15 * 60 * 1000;
 /** Where the spent budget is remembered, and how long after the reset before asking again. */
 const LIMIT_KEY = 'tb.ratelimit';
@@ -294,16 +298,16 @@ export async function loadSiteData(io: Io = defaultIo()): Promise<Loaded> {
     fetchText(BOARD_URL, 'tb.board', io),
     fetchJson<GithubRelease[]>(RELEASES_URL, 'tb.releases', io),
     fetchJson<GithubPull[]>(PULLS_URL, 'tb.pulls', io),
-    fetchText(new URL(BUNDLED_CHANGELOG, location.href).href, 'tb.changelog', io).catch(() => ({ body: null, source: null })),
+    fetchText(bundledUrl(BUNDLED_CHANGELOG), 'tb.changelog', io).catch(() => ({ body: null, source: null })),
   ]);
 
   let parsed: Board | null = board.body ? parseBoard(board.body) : null;
   let boardSource = board.source;
   // The bundled copy next to the page: same text, shipped with the build.
   if (!parsed || !parsed.rows.length) {
-    const bundled = await fetchText(new URL(BUNDLED_BOARD, location.href).href, 'tb.board.bundled', io).catch(() => ({ body: null, source: board.source }));
-    parsed = bundled.body ? parseBoard(bundled.body) : null;
-    if (parsed?.rows.length) boardSource = { ...bundled.source, stale: true };
+    const copy = await fetchText(bundledUrl(BUNDLED_BOARD), 'tb.board.bundled', io).catch(() => ({ body: null, source: board.source }));
+    parsed = copy.body ? parseBoard(copy.body) : null;
+    if (parsed?.rows.length) boardSource = { ...copy.source, stale: true };
   }
   if (!parsed || !parsed.rows.length) {
     throw new Error('the board did not load, from GitHub or from the bundled copy');
@@ -317,7 +321,7 @@ export async function loadSiteData(io: Io = defaultIo()): Promise<Loaded> {
     releases: releasesOf(releases.body, changelogReleases),
     releaseSource: releases.body
       ? releases.source
-      : { kind: 'bundled', url: BUNDLED_CHANGELOG, asOf: '', stale: true },
+      : { kind: 'bundled', url: bundledUrl(BUNDLED_CHANGELOG), asOf: '', stale: true },
     publication: publicationOf(releases.body),
     pulls: pullsFromGithub(pulls.body),
     pullSource: pulls.body ? pulls.source : null,

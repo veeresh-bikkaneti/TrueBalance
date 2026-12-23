@@ -3,12 +3,13 @@ import { useRef } from 'react';
 import * as THREE from 'three';
 import { walk } from '../state/walk';
 import { cameraPose } from './camera';
+import type { BoardKind } from './sizes';
 
 const damp = THREE.MathUtils.damp;
 
 /** Behind the walker on the road, easing in to read the board it stops at. */
-export function CameraRig({ count }: { count: number }) {
-  const { camera } = useThree();
+export function CameraRig({ kinds }: { kinds: BoardKind[] }) {
+  const { camera, size } = useThree();
   const read = useRef(0);
   const look = useRef(new THREE.Vector3(0, 1.2, 0));
   const position = useRef(new THREE.Vector3());
@@ -17,7 +18,10 @@ export function CameraRig({ count }: { count: number }) {
   useFrame((_, delta) => {
     const step = Math.min(delta, 0.1);
     read.current += (walk.reading - read.current) * (1 - Math.exp(-3.4 * step));
-    const pose = cameraPose(walk.progress, walk.index, count, read.current);
+    // The frame follows the canvas size, so a resize reframes the board being read.
+    const aspect = size.width / Math.max(1, size.height);
+    const kind = kinds[walk.index] ?? 'board';
+    const pose = cameraPose(walk.progress, walk.index, kinds.length, read.current, aspect, kind);
     position.current.copy(pose.position);
     target.current.copy(pose.target);
 

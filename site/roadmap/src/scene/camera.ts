@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { at, boardAt } from './curve';
+import { type BoardKind, boardCentre, boardSize } from './sizes';
 
 /** Keep in step with the Canvas camera in Scene.tsx. */
 export const FOV = 42;
@@ -15,14 +16,15 @@ const FOLLOW_BACK = 8.2;
 const FOLLOW_SIDE = 1.4;
 const FOLLOW_LOOK_AHEAD = 6;
 
-// While reading a stop: close enough that the board fills the frame, still behind the walker.
-const STOP_BACK = 4.8;
-const STOP_SIDE = 0.7;
-const STOP_ABOVE_DECK = 2.4;
-
-// At the final destination the camera pulls all the way back: the reveal of the whole road.
-const DEST_BACK = MAX_DISTANCE;
-const DEST_ABOVE_DECK = MAX_ABOVE_DECK;
+// While reading a stop: the board is framed whole, so the distance comes from the board's size and the
+// aspect (see readDistance). The camera sits behind the walker, a little to the far side of the road, so the road runs beside the sign, and above.
+const READ_LIFT = 0.36;
+const READ_TOWARD_ROAD = -0.15;
+/**
+ * The board fills this share of the half-frame. It leaves room for the road beside the sign, and keeps
+ * every corner well inside the 95% line the framing test checks.
+ */
+const FRAME_FILL = 0.74;
 
 export type Pose = { position: THREE.Vector3; target: THREE.Vector3 };
 
@@ -38,8 +40,30 @@ function clampToRoad(position: THREE.Vector3, walker: THREE.Vector3) {
   }
 }
 
+/**
+ * How far back the camera must sit so a board fits the frame at this aspect (width / height).
+ * Closed form. The view is pitched by `sine` (the magnitude of the view's vertical component), so the
+ * board's top and bottom corners sit `halfHeight * sine` nearer the camera than its centre. Pushing the
+ * distance out by that much keeps the corners inside FRAME_FILL of the half-frame, both ways.
+ */
+export function readDistance(halfWidth: number, halfHeight: number, aspect: number, sine: number): number {
+  const tanV = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+  const tanH = tanV * aspect;
+  const cosine = Math.sqrt(Math.max(0, 1 - sine * sine));
+  const fitWide = halfWidth / (FRAME_FILL * tanH);
+  const fitTall = (halfHeight * cosine) / (FRAME_FILL * tanV);
+  return halfHeight * sine + Math.max(fitWide, fitTall);
+}
+
 /** The camera goal and look target for one frame of the walk. Pure, so tests can check every stop. */
-export function cameraPose(progress: number, index: number, count: number, read: number): Pose {
+export function cameraPose(
+  progress: number,
+  index: number,
+  count: number,
+  read: number,
+  aspect: number,
+  kind: BoardKind,
+): Pose {
   const here = at(progress);
   const board = boardAt(index, count);
 
@@ -52,19 +76,19 @@ export function cameraPose(progress: number, index: number, count: number, read:
   clampToRoad(walkPosition, here.pos);
   const walkTarget = here.pos.clone().addScaledVector(here.tangent, FOLLOW_LOOK_AHEAD).setY(here.pos.y + 0.8);
 
-  // Reading: still behind the walker on the road, swung a little toward the board, high enough that
-  // the deck stays under the frame. The look point sits between walker and board so both stay in view.
-  // The last stop is the destination: the camera pulls to its full distance so the road reveals.
-  const last = index === count - 1;
-  const readPosition = here.pos
+  // Reading: aim at the board's centre and pull back along a line behind it, toward the road.
+  const centre = boardCentre(index, count, kind);
+  const { width, height } = boardSize(kind);
+  const away = here.tangent
     .clone()
-    .addScaledVector(here.tangent, -(last ? DEST_BACK : STOP_BACK))
-    .addScaledVector(here.side, last ? 0 : board.sign * STOP_SIDE);
-  readPosition.y = here.pos.y + (last ? DEST_ABOVE_DECK : STOP_ABOVE_DECK);
-  clampToRoad(readPosition, here.pos);
-  const head = here.pos.clone().setY(here.pos.y + 1.2);
-  const face = board.place.clone().setY(board.place.y + 1.45);
-  const readTarget = head.lerp(face, 0.45);
+    .multiplyScalar(-1)
+    .addScaledVector(here.side, -board.sign * READ_TOWARD_ROAD)
+    .setY(READ_LIFT)
+    .normalize();
+  const distance = readDistance(width / 2, height / 2, aspect, Math.abs(away.y));
+  const readPosition = centre.clone().addScaledVector(away, distance);
+  readPosition.y = Math.max(readPosition.y, here.pos.y + MIN_ABOVE_DECK);
+  const readTarget = centre;
 
   return {
     position: walkPosition.lerp(readPosition, read),

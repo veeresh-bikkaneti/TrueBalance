@@ -1,5 +1,6 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { buildStops } from '../data/stops';
+import { stopPositions } from '../scene/curve';
 import { bindWalk } from '../state/controls';
 import { useWalk } from '../state/hooks';
 import { walk } from '../state/walk';
@@ -23,12 +24,13 @@ const hasWebgl = () => {
 
 const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-/** The roadmap page: the shared header, the stage the scene fills, the panel and the strip. */
+/** The roadmap page: the title, the stage the scene fills with its walk bar, the panel and the strip. */
 export function RoadPage() {
   const { data, error } = useSiteData();
   const { tech } = useView();
   const { index } = useWalk();
-  const [flat, setFlat] = useState(() => calm() || !hasWebgl());
+  const webgl = useMemo(hasWebgl, []);
+  const [flat, setFlat] = useState(() => calm() || !webgl);
   const [fonts, setFonts] = useState(false);
   const host = useRef<HTMLDivElement>(null);
 
@@ -42,21 +44,27 @@ export function RoadPage() {
   }, [data, flat]);
 
   const stops = data ? buildStops(data.board, mission, data.releases, new Date()) : [];
-  const active = stops.length ? stops[Math.min(index, stops.length - 1)] : null;
+  const count = stops.length;
+  const active = count ? stops[Math.min(index, count - 1)] : null;
+
+  // The page owns where each stop sits on the road, so the buttons and keys work with or without the scene.
+  useEffect(() => {
+    walk.setStops(stopPositions(count));
+  }, [count]);
+
+  /** In the list, a strip button scrolls to its stop and focuses it (no smooth scroll for reduced motion). */
+  const focusStop = (i: number) => {
+    const el = document.getElementById(`stop-${stops[i].id}`);
+    el?.scrollIntoView?.({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
+    el?.focus({ preventScroll: true });
+  };
 
   return (
     <>
-      <Header active="Roadmap" />
+      <Header active="Roadmap" views />
       <main className="main">
         <section className="masthead">
-          <h1 className="masthead__title">Walk the road from the values to the destination</h1>
-          <details className="about">
-            <summary>About this page</summary>
-            <p className="masthead__lede">
-              Why TrueBalance exists, what works today, the milestones so far, what comes next, and
-              the destination at the end: a tentative date, shown only when the owner sets it.
-            </p>
-          </details>
+          <h1 className="masthead__title">Where TrueBalance is going</h1>
         </section>
 
         {error && (
@@ -68,33 +76,49 @@ export function RoadPage() {
 
         {data && active && !flat && (
           <div className="roadwrap">
-            <div className="stage" ref={host}>
-              <Suspense fallback={<Poster />}>{fonts ? <Scene stops={stops} /> : <Poster />}</Suspense>
-              {!fonts && <Poster />}
+            <div className="roadcol">
+              <div
+                className="stage"
+                ref={host}
+                tabIndex={0}
+                role="group"
+                aria-label={`The road, stop ${index + 1} of ${count}. Arrow keys move between stops.`}
+              >
+                <Suspense fallback={<Poster />}>{fonts ? <Scene stops={stops} /> : <Poster />}</Suspense>
+                {!fonts && <Poster />}
+              </div>
+              <div className="walkbar">
+                <button
+                  type="button"
+                  aria-disabled={index === 0 ? 'true' : undefined}
+                  onClick={() => walk.stepBy(-1)}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  aria-disabled={index === count - 1 ? 'true' : undefined}
+                  onClick={() => walk.stepBy(1)}
+                >
+                  Next
+                </button>
+                <span className="count">
+                  Stop {index + 1} of {count}
+                </span>
+                <button type="button" className="list" onClick={() => setFlat(true)}>
+                  Read as a list
+                </button>
+              </div>
             </div>
             <InfoPanel stop={active} tech={tech} />
           </div>
         )}
 
-        {data && active && flat && <RoadFallback stops={stops} tech={tech} />}
-
-        {data && active && !flat && (
-          <div className="how">
-            <h2>How to walk it</h2>
-            <ul>
-              <li>Move the pointer up the road, or scroll down, and the walker walks on.</li>
-              <li>Move back to walk back. Let go and it stops at the nearest sign to read.</li>
-              <li>Arrow keys, Page Up and Page Down jump a stop. Home and End go to the ends.</li>
-              <li>
-                <button type="button" className="link" onClick={() => setFlat(true)}>
-                  Read it as a plain list instead
-                </button>
-              </li>
-            </ul>
-          </div>
+        {data && active && flat && (
+          <RoadFallback stops={stops} tech={tech} onBack={webgl ? () => setFlat(false) : undefined} />
         )}
 
-        {data && <MapStrip stops={stops} active={index} onGo={(i) => walk.jumpTo(i)} />}
+        {data && <MapStrip stops={stops} active={index} onGo={(i) => (flat ? focusStop(i) : walk.jumpTo(i))} />}
 
         {!data && !error && <p className="oops">Reading the board…</p>}
       </main>

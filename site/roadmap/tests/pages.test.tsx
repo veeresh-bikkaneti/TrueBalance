@@ -3,11 +3,11 @@ import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { parseBoard, parseReleases, type Release } from '../src/data/parseBacklog';
 import type { Loaded } from '../src/data/loadSite';
+import { upcoming } from '../src/data/wording';
+import { mission } from '../src/shell/useSiteData';
 import { ViewProvider } from '../src/shell/shell';
 import { BoardPage } from '../src/pages/board';
-import { DemosPage } from '../src/pages/demos';
 import { FeatureMapPage } from '../src/pages/featuremap';
-import { HomePage } from '../src/pages/home';
 import { RoadPage } from '../src/pages/road';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -19,7 +19,7 @@ const data: Loaded = {
   boardSource: { kind: 'github', url: 'https://example.test/board', asOf: '2026-12-22', stale: false },
   releases,
   releaseSource: { kind: 'github', url: 'https://example.test/releases', asOf: '2026-12-22', stale: false },
-  fromGithubReleases: true,
+  publication: { state: 'none' },
   pulls: [
     { number: 174, title: 'The road walk', state: 'closed', merged: true, url: 'https://example.test/174', mergedAt: '2026-12-20T00:00:00Z', mergeCommitSha: '51ca11a000000000000000000000000000000000' },
     { number: 183, title: 'An open change', state: 'open', merged: false, url: 'https://example.test/183', mergedAt: null, mergeCommitSha: null },
@@ -33,49 +33,59 @@ vi.mock('../src/shell/useSiteData', async (original) => ({
   useSiteData: () => ({ data, error: null }),
 }));
 
-const productPurity = /\b(?:FT|BG|TD)-\d+\b/;
+const productPurity = /\b(?:FT|BG|TD)-\d+\b|\bWave \d|\bseat\b|open source|feat\/|tb\.view/i;
 
 const renderPage = (node: React.ReactElement) => render(<ViewProvider>{node}</ViewProvider>);
 const toTech = (container: HTMLElement) =>
   fireEvent.click([...container.querySelectorAll('button')].find((button) => button.textContent === 'Tech')!);
 const toProduct = (container: HTMLElement) =>
   fireEvent.click([...container.querySelectorAll('button')].find((button) => button.textContent === 'Product')!);
+const text = (container: HTMLElement) => container.textContent ?? '';
+const section = (container: HTMLElement, heading: string) => {
+  const h2 = [...container.querySelectorAll('h2')].find((node) => node.textContent === heading);
+  return h2?.nextElementSibling ?? null;
+};
 
 describe('the pages, in Product view', () => {
-  it('home, board and the feature map never name a ticket', () => {
-    for (const [name, page] of [['home', <HomePage />], ['board', <BoardPage />], ['feature map', <FeatureMapPage />]] as const) {
+  it('the board and the feature map never name a ticket, wave, seat or branch', () => {
+    for (const [name, page] of [['board', <BoardPage />], ['feature map', <FeatureMapPage />]] as const) {
       const { container, unmount } = renderPage(page);
       expect(container.textContent, name).not.toMatch(productPurity);
       unmount();
     }
   });
 
-  it('home shows what works today and the destination, but no release or counts', () => {
-    const { container, unmount } = renderPage(<HomePage />);
-    const text = container.textContent ?? '';
-    expect(text).toContain('What works today');
-    expect(text).toContain('Reads your bank statements');
-    expect(text).toContain('Date to be set');
-    expect(text).toContain('as of 2026-12-22');
-    expect(text).not.toContain('Version 1.0.1');
-    expect(text).not.toContain('Open pull requests');
-    unmount();
-  });
-
-  it('the product board shows delivery and the Later count, but no row counts', () => {
+  it('the product board has one h1 and shows delivery, a summary, releases and what is next', () => {
     const { container, unmount } = renderPage(<BoardPage />);
+    expect(container.querySelectorAll('h1')).toHaveLength(1);
+    expect(container.querySelector('h1')?.textContent).toBe('How the project is going');
     const text = container.textContent ?? '';
-    expect(text).toMatch(/\d+% delivered/);
-    expect(text).toMatch(/\d+ marked Later/);
+    expect(text).toMatch(/\d+% of the work planned for now is done/);
+    expect(text).toContain('Works today:');
+    expect(container.querySelector('a[href*="features/"]')).not.toBeNull();
+    expect(text).toContain('Built, not yet published');
+    expect(text).not.toMatch(/\d+ marked Later/);
     expect(text).not.toMatch(/\b\d+ of \d+ rows\b/);
     unmount();
   });
 
-  it('the feature map splits shipped from coming', () => {
+  it("what's next lists one card per unfinished wave, and never a finished one", () => {
+    const { container, unmount } = renderPage(<BoardPage />);
+    const cards = section(container, "What's next")?.querySelectorAll('.panel') ?? [];
+    expect(text(container)).not.toMatch(/Wave \d/);
+    expect(cards.length).toBe(upcoming(board, mission).length);
+    expect(cards.length).toBeGreaterThan(0);
+    unmount();
+  });
+
+  it('the feature map splits shipped from coming, and shows the still-improving lines', () => {
     const { container, unmount } = renderPage(<FeatureMapPage />);
     const text = container.textContent ?? '';
-    expect(text).toContain('Shipped and nearly shipped');
+    expect(container.querySelectorAll('h1')).toHaveLength(1);
+    expect(text).toContain('What works today');
     expect(text).toContain('Coming next');
+    expect(text).toContain('Works today');
+    expect(text).toContain('Still improving:');
     expect(text).toContain('Your CPA packet, complete');
     unmount();
   });
@@ -126,27 +136,43 @@ describe('the pages, in Tech view', () => {
     unmount();
   });
 
-  it('home tech shows the latest release, the open PRs, the counts and the as-of stamp', () => {
-    const { container, unmount } = renderPage(<HomePage />);
+  it('the tech board shows the latest release, the open PRs, the counts and the as-of stamp', () => {
+    const { container, unmount } = renderPage(<BoardPage />);
     toTech(container);
     const text = container.textContent ?? '';
-    expect(text).toContain('The build right now');
     expect(text).toContain('Version 1.0.1');
     expect(text).toContain('PR 183');
     expect(text).toContain('An open change');
     expect(text).toMatch(/\d+ done · \d+ open rows on the board, as of 2026-12-22/);
-    expect(text).not.toContain('What works today');
+    unmount();
+  });
+
+  it('the Done column shows the 10 newest cards, then every card on Show all', () => {
+    const { container, unmount } = renderPage(<BoardPage />);
+    toTech(container);
+    const done = () => container.querySelector(`[aria-label="Done: ${board.rows.filter((row) => row.done).length}"]`)?.querySelectorAll('.card') ?? [];
+    expect(done().length).toBe(10);
+    const showAll = [...container.querySelectorAll('button')].find((button) => /^Show all \d+$/.test(button.textContent ?? ''));
+    expect(showAll).toBeDefined();
+    fireEvent.click(showAll!);
+    expect(done().length).toBe(board.rows.filter((row) => row.done).length);
+    unmount();
+  });
+
+  it('the board region scrolls inside a focusable, labelled region', () => {
+    const { container, unmount } = renderPage(<BoardPage />);
+    toTech(container);
+    const region = container.querySelector('[role="region"][aria-label="Board columns"]');
+    expect(region?.getAttribute('tabindex')).toBe('0');
     unmount();
   });
 });
 
 describe('the toggle changes every page it shows on', () => {
-  it('home, board, the feature map and the roadmap render different DOM in the two views', () => {
+  it('the board and the feature map render different DOM in the two views', () => {
     for (const [name, page] of [
-      ['home', <HomePage />],
       ['board', <BoardPage />],
       ['feature map', <FeatureMapPage />],
-      ['roadmap', <RoadPage />],
     ] as const) {
       const { container, unmount } = renderPage(page);
       // The toggle remembers the last view in localStorage, and where storage works (Node 20,
@@ -161,14 +187,6 @@ describe('the toggle changes every page it shows on', () => {
       expect(tech.getAttribute('aria-pressed'), name).toBe('true');
       unmount();
     }
-  });
-
-  it('the screens page hides the toggle instead of leaving it inert', () => {
-    const { container, unmount } = renderPage(<DemosPage />);
-    const labels = [...container.querySelectorAll('button')].map((button) => button.textContent);
-    expect(labels).not.toContain('Tech');
-    expect(labels).not.toContain('Product');
-    unmount();
   });
 
   it('reduced motion renders the still finish card, never the scene, so no confetti plays', () => {

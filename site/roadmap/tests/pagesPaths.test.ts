@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -32,5 +33,29 @@ describe('every published link stays inside /TrueBalance/', () => {
       offenders(file).map((url) => `${file.slice(docs.length)}: ${url}`),
     );
     expect(found).toEqual([]);
+  });
+});
+
+// Every relative link in a published page must point at a file or folder that the build wrote.
+const relativeLinks = (file: string) =>
+  [...readFileSync(file, 'utf8').matchAll(/(?:href|src)\s*=\s*"([^"]*)"/g)]
+    .map((match) => match[1])
+    .filter((url) => url && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url))
+    .map((url) => url.split(/[?#]/)[0])
+    .filter(Boolean);
+
+describe('every relative link in the published pages resolves', () => {
+  it('finds a file or folder for each href and src', () => {
+    const published = pages.filter((file) => {
+      const rel = file.slice(docs.length + 1);
+      return rel === 'index.html' || rel === '404.html' || /^(board|features|screens|roadmap|demo)\//.test(rel);
+    });
+    expect(published.length).toBeGreaterThan(5);
+    const missing = published.flatMap((file) =>
+      relativeLinks(file)
+        .filter((url) => !existsSync(join(dirname(file), url)))
+        .map((url) => `${file.slice(docs.length)}: ${url}`),
+    );
+    expect(missing).toEqual([]);
   });
 });

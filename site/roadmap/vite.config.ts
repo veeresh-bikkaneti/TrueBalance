@@ -1,12 +1,20 @@
 import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
-import { copyFileSync, existsSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { copyFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { GENERATED } from './generated';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const docs = resolve(here, '../../docs');
 const repo = resolve(here, '../..');
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.md': 'text/plain; charset=utf-8',
+  '.svg': 'image/svg+xml',
+};
 
 // A built page reads ../backlog/backlog.md, which is also what '/backlog/backlog.md' means from the
 // dev server root. This serves the real files in dev, so dev and the published page read one text.
@@ -16,12 +24,34 @@ function repoFiles(): Plugin {
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const path = /^\/(backlog\/backlog\.md|CHANGELOG\.md)$/.exec(req.url ?? '')?.[1];
-        if (!path) return next();
-        const file = resolve(path === 'CHANGELOG.md' ? repo : docs, path);
-        if (!existsSync(file)) return next();
-        res.setHeader('content-type', 'text/plain; charset=utf-8');
+        if (path) {
+          const file = resolve(path === 'CHANGELOG.md' ? repo : docs, path);
+          if (!existsSync(file)) return next();
+          res.setHeader('content-type', 'text/plain; charset=utf-8');
+          res.end(readFileSync(file));
+          return;
+        }
+        // The screen demos and the shared header are plain files in docs/: serve them as the
+        // published site does, so a link from a demo works the same in dev.
+        const plain = /^\/(demo|shared)\/[^?#]+$/.exec(req.url ?? '')?.[0];
+        if (!plain) return next();
+        const file = resolve(docs, plain.slice(1).split('?')[0]);
+        if (!file.startsWith(docs) || !existsSync(file)) return next();
+        res.setHeader('content-type', TYPES[extname(file)] ?? 'application/octet-stream');
         res.end(readFileSync(file));
       });
+    },
+  };
+}
+
+// A build owns only the GENERATED paths under docs/: they are removed before the write, so the
+// entries, the redirects and the favicon come out fresh. Everything else in docs/ is left alone.
+function cleanGenerated(): Plugin {
+  return {
+    name: 'roadmap-clean-generated',
+    apply: 'build',
+    buildStart() {
+      for (const path of GENERATED) rmSync(resolve(docs, path), { recursive: true, force: true });
     },
   };
 }
@@ -42,20 +72,21 @@ function bundleChangelog(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [react(), repoFiles(), bundleChangelog()],
+  plugins: [react(), repoFiles(), cleanGenerated(), bundleChangelog()],
   server: { port: 5177 },
   build: {
-    outDir: resolve(here, '../../docs/roadmap'),
-    emptyOutDir: true,
+    outDir: docs,
+    // Never empty docs/: it holds the hand-written docs. cleanGenerated removes only what it owns.
+    emptyOutDir: false,
     target: 'es2022',
     // One app, five entries: Home, Board, Feature map, Screens, Roadmap. Each shares the shell.
     rollupOptions: {
       input: {
         index: resolve(here, 'index.html'),
-        board: resolve(here, 'board.html'),
-        map: resolve(here, 'map.html'),
-        demos: resolve(here, 'demos.html'),
-        road: resolve(here, 'road.html'),
+        board: resolve(here, 'board/index.html'),
+        features: resolve(here, 'features/index.html'),
+        screens: resolve(here, 'screens/index.html'),
+        roadmap: resolve(here, 'roadmap/index.html'),
       },
     },
   },

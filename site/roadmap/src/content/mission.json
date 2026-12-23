@@ -41,35 +41,30 @@
     {
       "title": "Reads your bank statements",
       "benefit": "Drop CSV, OFX, QFX or PDF statements on the inbox and their lines map to your books, so nothing gets retyped. PDF reading is experimental.",
-      "thumb": "statement",
       "sign": "Statements map to your books, no retyping.",
       "rows": ["FT-008", "FT-009", "BG-137", "BG-128"]
     },
     {
       "title": "A register that ties out",
       "benefit": "Reconcile a bank or card account with its statement until the difference is $0.00, so mistakes show before tax time.",
-      "thumb": "register",
       "sign": "Reconcile until the difference is $0.00.",
       "rows": ["FT-031", "BG-122", "BG-123", "BG-126", "BG-132", "BG-133", "BG-004", "BG-008"]
     },
     {
       "title": "Snap papers into the inbox",
       "benefit": "One drop makes one paper, duplicates are flagged, and the same statement can never be added twice.",
-      "thumb": "inbox",
       "sign": "Papers go in once, and duplicates are flagged.",
       "rows": ["FT-016", "FT-021", "BG-016", "BG-019", "BG-127", "BG-131", "BG-134"]
     },
     {
       "title": "Reports a CPA can work from",
       "benefit": "P&L, balance sheet and a Schedule C map in form order. Reports download as CSV or Excel, ready to hand over.",
-      "thumb": "schedule-c",
       "sign": "Reports in form order, ready for your CPA.",
       "rows": ["FT-015", "FT-020", "BG-006", "BG-007", "FT-010", "BG-124", "BG-125", "BG-136", "FT-018", "FT-024", "FT-022"]
     },
     {
       "title": "Your books stay on your PC",
       "benefit": "Your books live encrypted in one folder on your PC. TrueBalance never sends your books anywhere; the Windows web component may send Microsoft its own diagnostic data.",
-      "thumb": "app",
       "sign": "Encrypted on your PC, and never sent anywhere.",
       "rows": ["FT-006", "BG-135", "FT-007", "FT-011", "FT-012"]
     }
@@ -88,8 +83,8 @@
     "Wave 1 (parallel)": "The next small update is tidy, and every screen reads right.",
     "Wave 2 (parallel)": "Your CPA packet, complete: books and reports in one place, and the vault that protects them.",
     "Wave 3 (in order)": "Schedule C down to every line, and 1099s and vendors handled.",
-    "Owner decisions": "A few picks only the owner can make, like code signing and the license.",
-    "Later": "Work set aside for later, picked up once the waves are done."
+    "Owner decisions": "A few choices still to make, like code signing and the license.",
+    "Later": "Work set aside for later."
   },
   "waveDetails": {
     "Wave 1 (parallel)": "Small fixes and layout polish for the next update.",
@@ -103,7 +98,7 @@
     "Wave 2 (parallel)": "Reports, privacy and the vault for your CPA",
     "Wave 3 (in order)": "Schedule C fully covered, and 1099 vendors",
     "Owner decisions": "The license and code signing are being chosen",
-    "Later": "Work set aside, picked up after the waves"
+    "Later": "Work set aside for later"
   },
   "stillImproving": {
     "BG-131": "Paper cards are hard to read at a glance, and a stage cannot be clicked yet.",

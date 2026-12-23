@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import mission from '../src/content/mission.json';
 import { parseBoard, parseReleases } from '../src/data/parseBacklog';
 import { buildStops, type Mission } from '../src/data/stops';
@@ -37,5 +37,33 @@ describe('the plain version', () => {
     const shown = [...container.querySelectorAll('.plate__id')].map((node) => node.textContent ?? '');
     expect(shown.length).toBeGreaterThan(0);
     expect(shown.every((id) => /^(?:FT|BG|TD)-\d+$/.test(id))).toBe(true);
+  });
+});
+
+describe('the list is a working way to read the road (S20)', () => {
+  it('gives every stop an id, so the strip can scroll to it and focus it', () => {
+    const { container } = render(<RoadFallback stops={stops} tech={false} />);
+    for (const stop of stops) {
+      const item = container.querySelector(`[id="stop-${stop.id}"]`);
+      expect(item?.getAttribute('data-stop'), `stop ${stop.id}`).toBe(stop.id);
+      expect(item?.getAttribute('tabindex')).toBe('-1');
+    }
+  });
+
+  it('shows "Back to the 3D road" only when WebGL exists, and calls back when pressed', () => {
+    const { unmount } = render(<RoadFallback stops={stops} tech={false} />);
+    expect(screen.queryByRole('button', { name: 'Back to the 3D road' })).toBeNull();
+    unmount();
+    const back = vi.fn();
+    render(<RoadFallback stops={stops} tech={false} onBack={back} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the 3D road' }));
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws no thumbnail on a card, and shows "Still improving" where a feature has it', () => {
+    const feature = { ...stops.find((stop) => stop.kind === 'today')!, improving: ['bank imports'] };
+    const { container } = render(<RoadFallback stops={[feature]} tech={false} />);
+    expect(container.querySelector('.thumb')).toBeNull();
+    expect(container.querySelector('.panel__improving')?.textContent).toBe('Still improving: bank imports');
   });
 });

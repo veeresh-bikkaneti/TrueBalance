@@ -1,166 +1,124 @@
-import { destinationOf, prettyDate } from '../data/stops';
-import { rollUp } from '../data/features';
-import { Footer, Header, useView } from '../shell/shell';
+import { TRUST_PAGE, type Publication } from '../data/loadSite';
+import { Footer, Header } from '../shell/shell';
+import { siteUrl } from '../shell/site';
 import { mission, useSiteData } from '../shell/useSiteData';
-import { Thumb } from '../ui/InfoPanel';
+import { DownloadAction } from '../ui/DownloadAction';
+import content from '../content/home.json';
 
-/** Home: what TrueBalance is, what works today, the destination ahead. Plain words only. */
+/**
+ * Home: the approved mockup, ported as it is (docs/mockups/site-home.html). One version for
+ * everyone, so the stored view never changes it. It renders in full before any data arrives;
+ * only the download action waits on the publication state.
+ */
 export function HomePage() {
   const { data, error } = useSiteData();
+  const publication: Publication | undefined = data ? data.publication : error ? { state: 'unknown' } : undefined;
+  const c = content;
   return (
     <>
       <Header active="Home" />
-      <main className="main">
-        {!data && !error && <p className="oops">Reading the board…</p>}
-        {error && (
-          <p className="oops">
-            The data did not load ({error}). Every page reads docs/backlog/backlog.md and the
-            releases, live from GitHub with a bundled fallback.
-          </p>
-        )}
-        {data && <HomeBody data={data} />}
-      </main>
-      <Footer asOf={data ? data.boardSource.asOf || undefined : undefined} stale={data?.boardSource.stale} />
-    </>
-  );
-}
-
-/** The toggle must change what the page says: Product reads the journey, Tech reads the build. */
-function HomeBody({ data }: { data: NonNullable<ReturnType<typeof useSiteData>['data']> }) {
-  const { tech } = useView();
-  return tech ? <TechHome data={data} /> : <ProductHome data={data} />;
-}
-
-function ProductHome({ data }: { data: NonNullable<ReturnType<typeof useSiteData>['data']> }) {
-  const features = rollUp(mission.worksToday, data.board);
-  const destination = destinationOf(mission, data.board, data.releases, new Date());
-  return (
-    <>
-      <section className="hero">
-        <div>
-          <p className="panel__eyebrow">{mission.mission.eyebrow}</p>
-          <h1 className="hero__title">{mission.mission.title}</h1>
-          <div className="cta">
-            <a className="btn primary" href="demos.html">
-              See the screens
-            </a>
-            <a className="btn" href="board.html">
-              Open the board
-            </a>
-            <a className="btn" href="road.html">
-              Walk the roadmap
-            </a>
-          </div>
-          <details className="about">
-            <summary>About this page</summary>
-            <p className="lede">{mission.mission.body}</p>
-          </details>
-        </div>
-        <section className="track" aria-label="Where the project stands">
-          <h2>Where it stands</h2>
-          {features.slice(0, 4).map((feature) => (
-            <div key={feature.title} className={`stop${feature.complete ? ' ok' : ''}`}>
-              <span className="dot">{feature.complete ? '✓' : '·'}</span>
-              <div>
-                <b>{feature.title}</b>
-                <small>{feature.benefit}</small>
-              </div>
-              <span className="pct">{feature.complete ? 'works today' : 'almost'}</span>
-            </div>
-          ))}
-          <div className="stop">
-            <span className="dot">·</span>
+      <main className="home">
+        <section className="hero">
+          <div className="hero__top">
             <div>
-              <b>{destination.label}</b>
-              <small>{destination.dateLine}</small>
+              <h1>{c.title}</h1>
+              <p className="hero__what">{c.hero.what}</p>
+              <div className="actions">
+                <DownloadAction publication={publication} />
+              </div>
+              <p className="fine">{c.hero.fine}</p>
             </div>
-            <span className="pct">{destination.forecast ? 'ahead' : ''}</span>
+            <figure>
+              <div className="screen">
+                <img src={siteUrl(c.hero.figure.src)} width={c.hero.figure.width} height={c.hero.figure.height} alt={c.hero.figure.alt} />
+              </div>
+              <figcaption>{c.hero.figure.caption}</figcaption>
+            </figure>
           </div>
+          <dl className="tie">
+            {c.hero.tie.map((line, index) => (
+              <div key={line.label} className={index === c.hero.tie.length - 1 ? 'tie__zero' : undefined}>
+                <dt>{line.label}</dt>
+                <dd>{line.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="hero__close">{c.hero.close}</p>
         </section>
-      </section>
 
-      <h2 className="sec">What works today</h2>
-      <div className="feats-grid">
-        {features.map((feature) => (
-          <article key={feature.title} className="panel">
-            <h3 className="feat__title">{feature.title}</h3>
-            <p className="panel__body">{feature.benefit}</p>
-            <Thumb kind={feature.thumb} />
-          </article>
-        ))}
-      </div>
+        <section className="band">
+          <h2>{c.who.title}</h2>
+          <p className="band__intro">{c.who.intro}</p>
+          <dl className="who">
+            {c.who.rows.map((row) => (
+              <div key={row.term}>
+                <dt>{row.term}</dt>
+                <dd>{row.detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-      <div className="promises">
-        <div className="promise">
-          <h3>Offline by default</h3>
-          <p>
-            No telemetry, no cloud in the app's own code. The Windows web component may send
-            Microsoft its own diagnostic data; the trust page says what is measured.
-          </p>
-        </div>
-        <div className="promise">
-          <h3>Built for your CPA</h3>
-          <p>
-            Real double-entry books and a yearly packet export. The goal ahead:{' '}
-            {destination.dateLine}. Recordkeeping help, not tax advice.
-          </p>
-        </div>
-      </div>
-    </>
-  );
-}
-
-/** Tech view: the latest release, the open pull requests, the counts and the as-of stamp. */
-function TechHome({ data }: { data: NonNullable<ReturnType<typeof useSiteData>['data']> }) {
-  const newest = data.releases.slice().sort((a, b) => (a.date < b.date ? 1 : -1))[0];
-  const openPulls = data.pulls.filter((pull) => pull.state === 'open');
-  const done = data.board.rows.filter((row) => row.done).length;
-  const open = data.board.rows.length - done;
-  const asOf = data.boardSource.asOf || data.pullSource?.asOf || '';
-  return (
-    <>
-      <section className="hero">
-        <div>
-          <p className="panel__eyebrow">{mission.mission.eyebrow}</p>
-          <h1 className="hero__title">{mission.mission.title}</h1>
-          <details className="about">
-            <summary>About this page</summary>
-            <p className="lede">{mission.mission.body}</p>
-          </details>
-        </div>
-      </section>
-
-      <h2 className="sec">The build right now</h2>
-      <div className="promises">
-        <div className="promise">
-          <h3>Latest release</h3>
-          <p>
-            {newest ? `Version ${newest.version}${newest.date ? `, ${prettyDate(newest.date)}` : ''}` : 'The first release is on its way.'}{' '}
-            {newest ? mission.releaseHighlights[newest.version] ?? '' : ''}{' '}
-            <a href="board.html">What shipped in each release</a>.
-          </p>
-        </div>
-        <div className="promise">
-          <h3>Open pull requests</h3>
-          {openPulls.length ? (
-            <ul>
-              {openPulls.map((pull) => (
-                <li key={pull.number}>
-                  <a href={pull.url}>PR {pull.number}</a> {pull.title}
+        <section className="band">
+          <h2>{c.how.title}</h2>
+          <div className="how">
+            <ol className="steps">
+              {c.how.steps.map((step) => (
+                <li key={step.title}>
+                  <h3>{step.title}</h3>
+                  <p>{step.body}</p>
                 </li>
               ))}
-            </ul>
-          ) : (
-            <p>No open pull requests.</p>
-          )}
-        </div>
-        <div className="promise">
-          <h3>Board counts</h3>
-          <p>
-            {done} done · {open} open rows on the board{asOf ? `, as of ${asOf}` : ''}.
+            </ol>
+            <figure>
+              <div className="screen">
+                <img src={siteUrl(c.how.figure.src)} width={c.how.figure.width} height={c.how.figure.height} loading="lazy" alt={c.how.figure.alt} />
+              </div>
+              <figcaption>{c.how.figure.caption}</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section className="band">
+          <h2>{c.promises.title}</h2>
+          <table className="trust">
+            <thead>
+              <tr>
+                <th scope="col">{c.promises.columns[0]}</th>
+                <th scope="col">{c.promises.columns[1]}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {mission.home.trust.map((row) => (
+                <tr key={row.promise}>
+                  <th scope="row">{row.promise}</th>
+                  <td>{row.check}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="after">
+            <a href={TRUST_PAGE}>{c.promises.readFull}</a>
           </p>
-        </div>
-      </div>
+        </section>
+
+        <section className="band">
+          <h2>{c.checks.title}</h2>
+          <div className="checks">
+            {c.checks.items.map((item) => (
+              <div key={item.title}>
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
+                {item.code ? <code>{item.code}</code> : null}
+              </div>
+            ))}
+          </div>
+          <div className="actions">
+            <DownloadAction publication={publication} />
+          </div>
+        </section>
+      </main>
+      <Footer asOf={data ? data.boardSource.asOf || undefined : undefined} stale={data?.boardSource.stale} />
     </>
   );
 }

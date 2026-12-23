@@ -2,16 +2,17 @@ import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Fragment, useEffect, useState } from 'react';
 import type { Stop } from '../data/stops';
-import { walk } from '../state/walk';
 import { FOV } from './camera';
 import { CameraRig } from './CameraRig';
 import { Confetti } from './Confetti';
-import { FinishArch } from './FinishArch';
 import { Mascot } from './Mascot';
+import { Occluder } from './Occluder';
 import { Road } from './Road';
 import { Signpost } from './Signpost';
-import { boardAt, stopPositions } from './curve';
+import { FinishArch, celebrates } from './FinishArch';
+import { boardAt } from './curve';
 import { skyTexture } from './paint';
+import { type BoardKind, boardKindOf } from './sizes';
 
 function useVisible() {
   const [visible, setVisible] = useState(() => typeof document === 'undefined' || document.visibilityState !== 'hidden');
@@ -36,10 +37,7 @@ function Sky() {
 
 export default function Scene({ stops }: { stops: Stop[] }) {
   const visible = useVisible();
-
-  useEffect(() => {
-    walk.setStops(stopPositions(stops.length));
-  }, [stops.length]);
+  const kinds: BoardKind[] = stops.map((stop) => boardKindOf(stop.kind));
 
   return (
     <Canvas
@@ -71,28 +69,37 @@ export default function Scene({ stops }: { stops: Stop[] }) {
       {stops.map((stop, i) => {
         const { place, yaw } = boardAt(i, stops.length);
         const isDestination = stop.kind === 'destination';
-        const eyebrow = stop.kind === 'milestone' && stop.date ? `Released ${stop.date}` : stop.eyebrow;
+        const reached = celebrates(stop);
         return (
           <Fragment key={stop.id}>
             {isDestination ? (
               <>
-                <FinishArch place={place} count={stops.length} />
-                <Confetti place={place} count={stops.length} />
+                <FinishArch
+                  place={place}
+                  count={stops.length}
+                  title={stop.title}
+                  line={stop.sign}
+                  reached={reached}
+                />
+                {reached && <Confetti place={place} count={stops.length} />}
               </>
             ) : (
               <Signpost
+                index={i}
                 place={place}
                 yaw={yaw}
-                eyebrow={eyebrow}
+                eyebrow={stop.eyebrow}
                 title={stop.title}
+                line={stop.sign}
                 tall={stop.kind === 'mission' || stop.kind === 'vision'}
               />
             )}
           </Fragment>
         );
       })}
-      <Mascot count={stops.length} />
-      <CameraRig count={stops.length} />
+      <Mascot count={stops.length} celebrates={celebrates(stops[stops.length - 1] ?? { kind: 'mission' })} />
+      <CameraRig kinds={kinds} />
+      <Occluder kinds={kinds} count={stops.length} />
     </Canvas>
   );
 }

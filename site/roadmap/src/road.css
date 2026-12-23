@@ -1,0 +1,112 @@
+/* The roadmap page: the stage the road runs in, the walk bar under it, the reading panel and the strip. */
+
+.stage {
+  position: relative;
+  height: min(600px, calc(100dvh - 240px));
+  min-height: 420px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 70% at 18% 4%, var(--sun) 0%, transparent 62%),
+    linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 100%);
+  box-shadow: var(--shadow);
+}
+.stage canvas { display: block; width: 100%; height: 100%; }
+.stage:focus-visible { outline: 3px solid var(--done); outline-offset: 3px; }
+
+.poster {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  background: linear-gradient(180deg, var(--sky-1), var(--sky-2));
+  color: var(--soft);
+  font: 600 14px/1.4 var(--sans);
+}
+.poster__road {
+  position: absolute;
+  left: 50%;
+  top: 8%;
+  bottom: 8%;
+  width: min(52%, 380px);
+  transform: translateX(-50%) perspective(520px) rotateX(62deg);
+  background: repeating-linear-gradient(180deg, #2b3445 0 16px, #e9e4d2 16px 26px);
+  opacity: 0.14;
+  border-radius: 6px;
+}
+
+/* Two columns from 1024px: the stage column (stage and walk bar) about two thirds, the panel a third. */
+.roadwrap {
+  position: relative;
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.roadcol { min-width: 0; }
+.roadwrap > .panel {
+  position: static;
+  width: auto;
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
+}
+.roadwrap > .panel--destination { border-left-color: var(--sun); }
+.roadwrap .panel__eyebrow,
+.flat .panel__eyebrow {
+  font: 700 13.5px/1.4 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.roadwrap .panel__tickets summary { text-transform: none; letter-spacing: 0; }
+.panel__replay { margin-top: 12px; min-height: 44px; }
+
+/* The walk bar under the stage: Previous, Next, the count and the list switch. */
+.walkbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.walkbar button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 15.5px var(--sans);
+  cursor: pointer;
+}
+.walkbar button[aria-disabled="true"] { border-color: var(--rule); color: var(--soft); cursor: default; }
+.walkbar .count { color: var(--soft); }
+.walkbar .list { margin-left: auto; }
+
+/* The strip of stops along the bottom: one row that scrolls sideways, never the page. */
+.strip {
+  list-style: none;
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 8px 4px 10px;
+  border-top: 1px solid var(--rule);
+  overflow-x: auto;
+}
+.strip > li { flex: none; }
+
+.flat__stop:focus-visible { outline: 3px solid var(--done); outline-offset: 4px; }
+
+@media (max-width: 1023px) {
+  .roadwrap { grid-template-columns: minmax(0, 1fr); }
+  .roadwrap > .panel { max-height: none; }
+}
+
+/* Phones: the stage stays tall enough for the sign at about 0.75 aspect or wider. */
+@media (max-width: 820px) {
+  .roadwrap > .panel { max-height: none; }
+  .stage { height: min(116vw, 60dvh); min-height: 380px; }
+  .walkbar .list { margin-left: 0; }
+}
