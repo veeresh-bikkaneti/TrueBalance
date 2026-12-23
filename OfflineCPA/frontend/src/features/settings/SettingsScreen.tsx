@@ -29,6 +29,23 @@ export function SettingsScreen() {
   const [tab, setTab] = useState<Tab>('network');
   const [data, setData] = useState<NetworkAttempts | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [vaultNote, setVaultNote] = useState<string | null>(null);
+
+  async function sweepPlain() {
+    const response = await fetch('/api/vault/processed-originals', { method: 'POST' });
+    if (!response.ok) {
+      setVaultNote('Plain copies were not checked.');
+      return;
+    }
+
+    const body = (await response.json()) as { sentence?: string };
+    setVaultNote(body.sentence ?? 'Plain copies checked.');
+  }
+
+  async function rotateKey() {
+    const response = await fetch('/api/vault/rotate-key', { method: 'POST' });
+    setVaultNote(response.ok ? 'Data key rotated.' : 'The data key was not rotated.');
+  }
 
   useEffect(() => {
     let active = true;
@@ -48,6 +65,11 @@ export function SettingsScreen() {
     <section className="settings" aria-labelledby="settings-heading">
       <h2 id="settings-heading">Settings</h2>
       <p>Everything TrueBalance does stays on this computer. If anything ever tries to reach the internet, it is stopped and listed here.</p>
+      <div className="settings-vault">
+        <button type="button" onClick={() => void sweepPlain()}>Remove plain copies</button>
+        <button type="button" onClick={() => void rotateKey()}>Rotate the data key</button>
+        {vaultNote && <p role="status">{vaultNote}</p>}
+      </div>
 
       <div className="settings-tabs" role="tablist" aria-label="Settings tabs">
         {TABS.map((item) => (

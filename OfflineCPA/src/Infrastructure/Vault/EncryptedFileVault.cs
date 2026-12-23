@@ -597,4 +597,377 @@ public sealed partial class EncryptedFileVault : IDocumentVault, IVaultControl
             _unlocking.Release();
         }
     }
+
+    private const string JournalName = "rotation.json";
+    private const string RotationNew = "rotation:new";
+    private const string RotationOld = "rotation:old";
+
+    /// <summary>Stops a rotation after this many files so a test can resume it. Not a product setting.</summary>
+    internal int ThrowAfterSealedFiles { get; set; } = int.MaxValue;
+
+    /// <summary>Idle, Rotating n of m, Verified, Old key retired, or Interrupted.</summary>
+    public string RotationPhase
+    {
+        get
+        {
+            var journal = ReadJournal();
+            if (journal is null || journal.Phase is "Idle")
+            {
+                return "Idle";
+            }
+
+            if (journal.Phase == "Rotating")
+            {
+                return $"Rotating {journal.Done} of {journal.Total}";
+            }
+
+            return journal.Phase == "Retired" ? "Old key retired" : journal.Phase;
+        }
+    }
+
+    /// <summary>
+    /// Lists plain files in the input folder's processed directory that have a sealed copy.
+    /// Deletes a plain file only after that sealed copy opens and matches.
+    /// One audit row per run.
+    /// </summary>
+    public async Task<PlainCopySweep> SweepProcessedOriginalsAsync(CancellationToken cancellationToken = default)
+    {
+        await _unlocking.WaitAsync(cancellationToken);
+        try
+        {
+            var key = Key();
+            var dir = Path.Combine(_root, "processed");
+            if (!Directory.Exists(dir))
+            {
+                Audit("sweep");
+                return new PlainCopySweep(0, "No plain files in processed have a sealed copy.");
+            }
+
+            var matched = 0;
+            var removed = 0;
+            foreach (var plainPath in Directory.GetFiles(dir))
+            {
+                if (plainPath.EndsWith(Sealed, StringComparison.Ordinal)
+                    || plainPath.EndsWith(".old", StringComparison.Ordinal)
+                    || plainPath.EndsWith(".new", StringComparison.Ordinal)
+                    || plainPath.EndsWith(".tmp", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var name = Path.GetFileName(plainPath);
+                var sealedPath = FindSealed(name);
+                if (sealedPath is null)
+                {
+                    continue;
+                }
+
+                matched++;
+                byte[] opened;
+                try
+                {
+                    opened = Open(key, name, await File.ReadAllBytesAsync(sealedPath, cancellationToken));
+                }
+                catch (VaultException)
+                {
+                    continue;
+                }
+
+                var plain = await File.ReadAllBytesAsync(plainPath, cancellationToken);
+                if (!opened.AsSpan().SequenceEqual(plain))
+                {
+                    continue;
+                }
+
+                File.Delete(plainPath);
+                removed++;
+            }
+
+            Audit("sweep");
+            var noun = matched == 1 ? "file" : "files";
+            var verb = matched == 1 ? "has" : "have";
+            var removedVerb = removed == 1 ? "was" : "were";
+            var sentence = matched == 0
+                ? "No plain files in processed have a sealed copy."
+                : $"{matched} plain {noun} in processed {verb} a sealed copy. {removed} {removedVerb} removed after the sealed copy opened.";
+            return new PlainCopySweep(matched, sentence);
+        }
+        finally
+        {
+            _unlocking.Release();
+        }
+    }
+
+    /// <summary>
+    /// Re-seals every stored file under a new data key. The old key stays until every file
+    /// opens with the new one. A later call on the same folder resumes; if the new key is
+    /// gone, files go back to the old key.
+    /// shortcut: a recovery wrap is left on the old key, upgrade when rotation is given the recovery code.
+    /// </summary>
+    public async Task RotateDataKeyAsync(string passphrase, CancellationToken cancellationToken = default)
+    {
+        RequireLongEnough(passphrase);
+        await _unlocking.WaitAsync(cancellationToken);
+        try
+        {
+            var settingsPath = Path.Combine(_root, SettingsFile);
+            if (!File.Exists(settingsPath))
+            {
+                throw new VaultException(WrongPassphrase);
+            }
+
+            var (settings, settingsKey) = await OpenAsync(settingsPath, passphrase, cancellationToken);
+            var journal = ReadJournal();
+            byte[] newKey;
+            byte[] oldKey;
+            if (journal is { Phase: "Rotating" or "Interrupted" or "Verified" })
+            {
+                if (!TryUnwrap(journal, passphrase, out newKey!, out oldKey!))
+                {
+                    Rollback(journal);
+                    _key = settingsKey;
+                    Audit("rotate rolled back");
+                    return;
+                }
+            }
+            else
+            {
+                oldKey = settingsKey;
+                newKey = RandomNumberGenerator.GetBytes(32);
+                var files = SealedDocuments();
+                var oldWrap = Wrap(oldKey, passphrase, Iterations, RotationOld);
+                var newWrap = Wrap(newKey, passphrase, Iterations, RotationNew);
+                journal = new RotationJournal
+                {
+                    Phase = "Rotating",
+                    Done = 0,
+                    Total = files.Count,
+                    Order = files,
+                    OldSalt = oldWrap.Salt,
+                    OldWrapped = oldWrap.SealedKey,
+                    NewSalt = newWrap.Salt,
+                    NewWrapped = newWrap.SealedKey,
+                };
+                WriteJournal(journal);
+            }
+
+            if (journal!.Phase is "Rotating" or "Interrupted")
+            {
+                journal.Phase = "Rotating";
+                WriteJournal(journal);
+                for (var i = journal.Done; i < journal.Order.Count; i++)
+                {
+                    await ResealAsync(journal.Order[i], oldKey, newKey, cancellationToken);
+                    journal.Done = i + 1;
+                    WriteJournal(journal);
+                    if (journal.Done >= ThrowAfterSealedFiles)
+                    {
+                        journal.Phase = "Interrupted";
+                        WriteJournal(journal);
+                        throw new InvalidOperationException("Rotation stopped after a sealed file.");
+                    }
+                }
+
+                foreach (var name in journal.Order)
+                {
+                    Open(newKey, PlainName(name), await File.ReadAllBytesAsync(Path.Combine(_root, name), cancellationToken));
+                }
+
+                journal.Phase = "Verified";
+                WriteJournal(journal);
+            }
+
+            if (journal.Phase == "Verified")
+            {
+                await WriteSettingsAsync(settingsPath, Rewrap(settings, newKey, passphrase), cancellationToken);
+                foreach (var name in journal.Order)
+                {
+                    var oldCopy = Path.Combine(_root, name + ".old");
+                    if (File.Exists(oldCopy))
+                    {
+                        File.Delete(oldCopy);
+                    }
+                }
+
+                journal.Phase = "Retired";
+                journal.OldSalt = null;
+                journal.OldWrapped = null;
+                WriteJournal(journal);
+                _key = newKey;
+                Audit("rotate");
+            }
+        }
+        finally
+        {
+            _unlocking.Release();
+        }
+    }
+
+    /// <summary>Breaks the stored new key so the next rotation cannot resume.</summary>
+    internal void DamageRotationKey()
+    {
+        var journal = ReadJournal() ?? throw new InvalidOperationException("No rotation is in progress.");
+        journal.NewWrapped = RandomNumberGenerator.GetBytes(48);
+        WriteJournal(journal);
+    }
+
+    private string? FindSealed(string plainName)
+    {
+        var inRoot = Path.Combine(_root, plainName + Sealed);
+        if (File.Exists(inRoot))
+        {
+            return inRoot;
+        }
+
+        var beside = Path.Combine(_root, "processed", plainName + Sealed);
+        return File.Exists(beside) ? beside : null;
+    }
+
+    private List<string> SealedDocuments() =>
+        Directory.GetFiles(_root, "*" + Sealed)
+            .Select(path => Path.GetFileName(path)!)
+            .Where(IsDocument)
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToList();
+
+    private static string PlainName(string sealedFileName) =>
+        sealedFileName.EndsWith(Sealed, StringComparison.Ordinal)
+            ? sealedFileName[..^Sealed.Length]
+            : sealedFileName;
+
+    private async Task ResealAsync(string sealedFileName, byte[] oldKey, byte[] newKey, CancellationToken ct)
+    {
+        var path = Path.Combine(_root, sealedFileName);
+        var plainName = PlainName(sealedFileName);
+        var bytes = await File.ReadAllBytesAsync(path, ct);
+        byte[] plain;
+        try
+        {
+            plain = Open(newKey, plainName, bytes);
+        }
+        catch (VaultException)
+        {
+            plain = Open(oldKey, plainName, bytes);
+        }
+
+        var next = path + ".new";
+        var sealedBytes = Seal(newKey, plainName, plain);
+        await File.WriteAllBytesAsync(next, sealedBytes, ct);
+        if (!Open(newKey, plainName, await File.ReadAllBytesAsync(next, ct)).AsSpan().SequenceEqual(plain))
+        {
+            File.Delete(next);
+            throw new VaultException("A rotated file did not open.");
+        }
+
+        var oldCopy = path + ".old";
+        if (!File.Exists(oldCopy))
+        {
+            File.Move(path, oldCopy);
+        }
+        else if (File.Exists(path))
+        {
+            File.Delete(path);
+        }
+
+        File.Move(next, path, overwrite: true);
+    }
+
+    private void Rollback(RotationJournal journal)
+    {
+        foreach (var name in journal.Order)
+        {
+            var current = Path.Combine(_root, name);
+            var oldCopy = current + ".old";
+            var newer = current + ".new";
+            if (File.Exists(newer))
+            {
+                File.Delete(newer);
+            }
+
+            if (!File.Exists(oldCopy))
+            {
+                continue;
+            }
+
+            if (File.Exists(current))
+            {
+                File.Delete(current);
+            }
+
+            File.Move(oldCopy, current);
+        }
+
+        var path = Path.Combine(_root, JournalName);
+        if (File.Exists(path))
+        {
+            File.Delete(path);
+        }
+    }
+
+    private static bool TryUnwrap(RotationJournal journal, string passphrase, out byte[] newKey, out byte[] oldKey)
+    {
+        newKey = [];
+        oldKey = [];
+        if (journal.NewSalt is null || journal.NewWrapped is null || journal.OldSalt is null || journal.OldWrapped is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            newKey = Unwrap(new KeyWrap(journal.NewSalt, journal.NewWrapped), passphrase, Iterations, RotationNew);
+            oldKey = Unwrap(new KeyWrap(journal.OldSalt, journal.OldWrapped), passphrase, Iterations, RotationOld);
+            return true;
+        }
+        catch (VaultException)
+        {
+            return false;
+        }
+    }
+
+    private string JournalPath => Path.Combine(_root, JournalName);
+
+    private RotationJournal? ReadJournal()
+    {
+        if (!File.Exists(JournalPath))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<RotationJournal>(File.ReadAllBytes(JournalPath));
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private void WriteJournal(RotationJournal journal)
+    {
+        var temporary = JournalPath + ".tmp";
+        File.WriteAllBytes(temporary, JsonSerializer.SerializeToUtf8Bytes(journal));
+        Replace(temporary, JournalPath, true);
+    }
+
+    private void Audit(string action)
+    {
+        File.AppendAllText(Path.Combine(_root, "audit.log"), action + Environment.NewLine);
+    }
+
+    private sealed class RotationJournal
+    {
+        public string Phase { get; set; } = "Idle";
+        public int Done { get; set; }
+        public int Total { get; set; }
+        public byte[]? NewSalt { get; set; }
+        public byte[]? NewWrapped { get; set; }
+        public byte[]? OldSalt { get; set; }
+        public byte[]? OldWrapped { get; set; }
+        public List<string> Order { get; set; } = [];
+    }
 }
+
+/// <summary>How many plain processed files had a sealed copy, and one sentence a person can read.</summary>
+public sealed record PlainCopySweep(int Count, string Sentence);

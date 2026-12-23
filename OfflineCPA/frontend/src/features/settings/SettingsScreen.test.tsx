@@ -53,6 +53,24 @@ describe('SettingsScreen', () => {
     ).toBeTruthy();
 
     expect(fetchMock.mock.calls.some((call) => String(call[0]).startsWith('/api/network/attempts'))).toBe(true);
+    expect(screen.getByRole('button', { name: 'Remove plain copies' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Rotate the data key' })).toBeTruthy();
+  });
+
+  it('removes plain copies and rotates the data key from the two vault controls', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const target = String(url);
+      if (target.startsWith('/api/network/attempts')) return json({ attempts: [], blockedCount: 0, allowedCount: 0 });
+      if (target === '/api/vault/processed-originals') return json({ count: 1, sentence: '1 plain file in processed has a sealed copy.' });
+      if (target === '/api/vault/rotate-key') return json({ ok: true });
+      return json({ error: 'unexpected' }, 500);
+    }));
+
+    render(<SettingsScreen />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove plain copies' }));
+    expect(await screen.findByRole('status')).toHaveProperty('textContent', '1 plain file in processed has a sealed copy.');
+    fireEvent.click(screen.getByRole('button', { name: 'Rotate the data key' }));
+    expect(await screen.findByText('Data key rotated.')).toBeTruthy();
   });
 
   it('shows the empty state when nothing has tried to go online', async () => {
