@@ -36,6 +36,8 @@ public class LedgerActionPinningTests
     [InlineData(LedgerAction.TripCreated, 16, "TripCreated")]
     [InlineData(LedgerAction.PostRefused, 17, "PostRefused")]
     [InlineData(LedgerAction.ReportExported, 18, "ReportExported")]
+    [InlineData(LedgerAction.PaperLeftOut, 19, "PaperLeftOut")]
+    [InlineData(LedgerAction.PaperPutBack, 20, "PaperPutBack")]
     public void Every_action_value_and_event_name_is_pinned(LedgerAction action, int value, string eventName)
     {
         Assert.Equal(value, (int)action);
@@ -43,9 +45,9 @@ public class LedgerActionPinningTests
     }
 
     [Fact]
-    public void The_enum_has_exactly_these_nineteen_values()
+    public void The_enum_has_exactly_these_twenty_one_values()
     {
-        Assert.Equal(19, Enum.GetValues<LedgerAction>().Length);
+        Assert.Equal(21, Enum.GetValues<LedgerAction>().Length);
         Assert.Equal(
             new[]
             {
@@ -55,7 +57,8 @@ public class LedgerActionPinningTests
                 LedgerAction.BackupMade, LedgerAction.BackupRestored, LedgerAction.BackupOpenFailed,
                 LedgerAction.PeriodReopened,
                 LedgerAction.ExpenseCreated, LedgerAction.ExpenseChanged, LedgerAction.ExpensePosted, LedgerAction.TripCreated,
-                LedgerAction.PostRefused, LedgerAction.ReportExported
+                LedgerAction.PostRefused, LedgerAction.ReportExported,
+                LedgerAction.PaperLeftOut, LedgerAction.PaperPutBack
             },
             Enum.GetValues<LedgerAction>());
     }

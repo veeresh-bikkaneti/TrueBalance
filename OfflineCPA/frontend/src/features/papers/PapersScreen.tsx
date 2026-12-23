@@ -15,6 +15,7 @@ import {
   reviewPaper,
   saveTemplate,
   setKind,
+  setPaperLeftOut,
   uploadPapers,
   type FieldMapEntryDto,
   type PaperRow,
@@ -113,6 +114,26 @@ export function PapersScreen() {
       setError(errorText(err));
     }
   }, []);
+
+  /** BG-228: leave a paper out of the books with a short reason, or put it back. */
+  const toggleLeftOut = async (row: PaperRow) => {
+    setError('');
+    setDone('');
+    try {
+      if (row.leftOutOnPurpose) {
+        await setPaperLeftOut(row.id, false);
+        setDone('Paper put back in the inbox.');
+      } else {
+        const reason = window.prompt('Why is this paper left out of the books? (a short reason)');
+        if (!reason?.trim()) return;
+        await setPaperLeftOut(row.id, true, reason.trim());
+        setDone('Paper left out of the books.');
+      }
+      await refresh();
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
 
   useEffect(() => {
     void refresh();
@@ -477,6 +498,7 @@ export function PapersScreen() {
                       {p.suggestedKindId ? `Suggested: ${p.suggestedKindId}` : 'Not identified yet'}
                       {p.matchedTemplateName ? ` · ${p.matchedTemplateName}` : ''}
                       {p.errorMessage ? ` · ${p.errorMessage}` : ''}
+                      {p.leftOutOnPurpose && p.leftOutReason ? ` · Left out: ${p.leftOutReason}` : ''}
                     </span>
                     <span className="stagebar" aria-label="Stages">
                       {STAGES.map((s, i) => (
@@ -485,10 +507,30 @@ export function PapersScreen() {
                         </span>
                       ))}
                     </span>
-                    <span className={`status-pill ${p.status === 'Ready' ? 'ok' : p.status === "Can't read" ? 'bad' : 'warn'}`}>
+                    <span className={`status-pill ${p.status === 'Ready' ? 'ok' : p.status === "Can't read" ? 'bad' : p.status === 'Left out' ? 'ok' : 'warn'}`}>
                       {p.status}
                     </span>
                   </button>
+                  {!p.leftOutOnPurpose && p.status !== 'Ready' && (
+                    <button
+                      type="button"
+                      className="btn btn-quiet btn-sm"
+                      aria-label={`Leave ${p.fileName} out of the books`}
+                      onClick={() => void toggleLeftOut(p)}
+                    >
+                      Leave out
+                    </button>
+                  )}
+                  {p.leftOutOnPurpose && (
+                    <button
+                      type="button"
+                      className="btn btn-quiet btn-sm"
+                      aria-label={`Put ${p.fileName} back in the inbox`}
+                      onClick={() => void toggleLeftOut(p)}
+                    >
+                      Put back
+                    </button>
+                  )}
                 </li>
               ))}
               {visible.length === 0 && <li className="muted">No papers here yet.</li>}
