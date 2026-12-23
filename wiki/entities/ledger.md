@@ -14,7 +14,7 @@ checked:
   OfflineCPA/src/Application/Ledger/YearClose.cs: aaf0ee9b2db3387c173695acda586e96a9d8fd83
   OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
   OfflineCPA/src/Backend/LedgerRequests.cs: 10a690f583dfac1930f1f2cc155e834e1bb847eb
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/LockGuardWalkTests.cs: c171e63d3c0e68b299dd88d3d3ceb36cdacac1ac
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/LockGuardWalkTests.cs: e508a36a9ecddb4dc150b351715827af417242df
   OfflineCPA/src/Application/Reports/BuildReport.cs: fd4dd8858bf145f3da7e178831ae7788937142f4
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 3a7b8a6ee7d270a93f7fd0259892376af60d5f42
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
@@ -33,13 +33,13 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs: 5ca61a71761eb34592a419e9985fbae020b92db0
   OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs: c7518a074f1eb22009f8cfbb9c3ad0db6f5ba9f1
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: d523fc31c2d7353786b1a097c75ae6eff864bab3
-  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 4e1692ade33d2e29948cdf59488f7c8e1e90d7f0
+  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: ec3f136fd8d136491911b2f58608bcceab85f01b
   OfflineCPA/src/Application/Ledger/PostSplitEntry.cs: 71ce4dcedebf06f4205110dde552fa65f74f824c
   OfflineCPA/src/Application/Ledger/PostSimpleEntry.cs: 932365ac0b3f7be3708295b7dd76c3b3bdaba212
   OfflineCPA/tests/TrueBalance.Tests/Ledger/AuditLogGapTests.cs: e7125ba852e3d4dce0aef03c3f042366d3cae283
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: ac535d012e06cfbc1c1b00a0ac616813a03bab71
   OfflineCPA/src/Backend/Endpoints/ReconcileEndpoints.cs: 00fe4f2268479763ff4be0f87c7fd4ef8aade6a3
-  OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs: 5132c26ae0c516c5ff7cfd56b33cef554adc7c6f
+  OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs: e34ede6a6b7091243140bf64c6ebce8b5636551d
   OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: 6a779a11f17ca40e36a190502124b2574db70d54
   OfflineCPA/frontend/src/features/reconcile/api.ts: cdc1f451575a692a2e99345d3c74a715043403c4
   OfflineCPA/tests/TrueBalance.Tests/Reconciliation/ReconcileRouteTests.cs: 42e2ef104e021c91e7aeb9683d504f9f61836c76
@@ -116,7 +116,7 @@ The journal form starts from `blankLines()` — two empty lines with no sample f
 
 `ReconcileAccount` is the use case behind the Reconcile screen. `GET /api/reconcile/accounts/{accountId}/lines?through=` lists the account's posted lines up to the statement end date, and `POST .../finish` refuses until the difference (statement ending balance minus the cleared lines' sum) is exactly 0.00, then writes one `Reconciled` audit row against the statement period (repo: OfflineCPA/src/Backend/Endpoints/ReconcileEndpoints.cs#L35-L62) (repo: OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs#L81-L116).
 
-The markers are per statement period and the newest one wins: a finish leaves a `Reconciled` row, an undo leaves a `ReconciliationUndone` row, both against the period, and their details carry structured data only — a date, a count, amounts — never a name, memo, account number or GUID (repo: OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs#L209-L217).
+The markers are per statement period and the newest one wins: a finish leaves a `Reconciled` row, an undo leaves a `ReconciliationUndone` row, both against the period, and their details carry structured data only — a date, a count, amounts — never a name, memo, account number or GUID (repo: OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs#L205-L213).
 
 BG-237 made undo reachable. `GET /api/reconcile/accounts/{accountId}/status?through=` answers whether the statement period's newest marker is a finish, and `POST /api/reconcile/accounts/{accountId}/undo` writes the `ReconciliationUndone` row with details "reconciliation through {date} undone". The undo runs the period-lock guard first like every write, and refuses with the plain sentence "There is no reconciliation to undo." when the period's newest marker is not a finish — no finish yet, or already undone (repo: OfflineCPA/src/Backend/Endpoints/ReconcileEndpoints.cs#L64-L79) (repo: OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs#L153-L197).
 

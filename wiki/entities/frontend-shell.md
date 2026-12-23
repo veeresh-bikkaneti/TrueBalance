@@ -21,15 +21,15 @@ checked:
   OfflineCPA/frontend/package.json: fbf0aac92fc860b168c9c4cc0c99df0f7e904b01
   OfflineCPA/frontend/src/setup-walkthrough.test.tsx: fbbeb84a7bed83c30ad1a367fc4fa1a805545785
   OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
-  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 5ac03e18da75d80cfe0843d6c6ccf0f362888860
+  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 0cbd6386d062bca5dca8e1a8098f22a0d0d4f254
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d80ca6bd0110c536374697246c6b80b7d611d08c
-  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: b77e424c7ad288d5632a4f53d9dafa96a3536174
+  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: f4de157f629593bc6474890c246f87d28d6d6af1
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: ac535d012e06cfbc1c1b00a0ac616813a03bab71
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/frontend/src/features/reconcile/route.tsx: 9d1c413329a616807489766db81b86e140e1067e
   OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: 6a779a11f17ca40e36a190502124b2574db70d54
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 5a3e0546cbbc3ec52e9be93b2479c308b490a711
+  OfflineCPA/src/Application/Reports/BuildReport.cs: fd4dd8858bf145f3da7e178831ae7788937142f4
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 6a87622e7a5c7a4e013ea858a5d8f6d422afc1ec
   OfflineCPA/frontend/src/shared/contrast.test.ts: 643b09b336b5d80a65fcce9802abb7478a4b0a16
   OfflineCPA/frontend/src/features/home/Home.test.tsx: ff8f71575e035a93cb519047f8db260cc104bfd0

@@ -11,6 +11,8 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 - Posted-at column in the account register, the general-ledger export and the Schedule C drill-down (TD-080).
 - Cash-flow report (indirect method) on the Reports screen with a visible tie-out — a mismatch is shown in red, never hidden (TD-082).
 - Bank reconciliation screen: pick an account, key the statement's end date and ending balance, tick cleared lines, finish only at difference $0.00 (TD-069).
+- The CPA packet carries a twelfth report, reconciliation: every reconciled account with its reconciled-through date, cleared line count, statement ending balance and difference, plus the asset and liability accounts not yet reconciled (BG-238).
+- Close the year offers a year selector listing every year the periods know about, defaulting to the tax year, so a prior year can be locked from the screen; the unimported-papers leave-out tickboxes follow the selected year (BG-240).
 
 ### Changed
 
@@ -30,6 +32,14 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ### Fixed
 
+- Ledger → Add account saves again: the screen posts the account type camelCase and the backend now reads the type name in any case, instead of refusing every save with "Pick an account type." (BG-235).
+- Reconciliation can be undone: the Reconcile screen shows an Undo reconciliation button while the statement period's newest marker is a finish, the undo writes its own audit row and hides the button, and reversing an entry dated in a reconciled period is now refused until the reconciliation is undone (BG-237).
+- The Cash flow report no longer crashes the Reports screen: the generic report fetch no longer runs for cash flow (its panel owns its request and answer shape), a wrong-shaped answer is shown as one plain sentence instead of throwing, and the panel guards every field it reads (BG-246).
+- The reports note about reconciliation is data-driven: it names the asset and liability accounts that still carry a balance without a finished reconciliation, and says every balance-carrying account is reconciled once they are, instead of promising a feature that has shipped (BG-243).
+- The purge preview offers only originals whose file the vault still holds, so after a successful purge it no longer offers the same year again; the waiting-line and kept-receipt protections still list every file that exists (BG-242).
+- A staged paper batch whose single Amount column carries no signs now shows the unsigned-amount warning with the all-out / all-in / signs-correct radios at Sort and post, keeps Post off until a direction is picked, and restates the staged rows when one is picked, so an unsigned column can no longer read every row as money in silently (BG-244).
+- The paper map screen's Amount layout select now saves the picked layout's code name instead of its label text, and the backend resolves code names and stored labels but refuses an unknown layout with a plain sentence instead of silently reading Signed, so "signs swapped" and "separate debit and credit columns" picks take effect (BG-245).
+- A business-card expense with no matching statement line now posts Dr its category and Cr the card payable account picked on the Expenses screen, and a later card statement import of the same line shows as already in the books, refuses a second post, and matches to the expense's entry instead of double-posting (BG-236).
 - The setup wizard numbers only the screens it really walks, so every step reads the same count (Step 1 of 2, then Step 2 of 2, matching the approved mockup); Settings, Templates and Choose a folder no longer claim a step, the footer's Continue names the real next screen, and the window is titled with the business name typed during setup, falling back to the business type only when the books have no name.
 - The setup wizard no longer has a Templates step: a template is made on the first paper, and Home's first-run card says so in one line.
 - The register shows an entry as soon as it is posted, without picking the account again; the reversal panel's "Reason required" clears as soon as a reason is typed, and the two buttons read "Reverse entry" and "Confirm reversal".

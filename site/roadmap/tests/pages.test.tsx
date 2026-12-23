@@ -95,7 +95,10 @@ describe('the pages, in Tech view', () => {
   it('the board names tickets and links the PR that closed each row', () => {
     const { container, unmount } = renderPage(<BoardPage />);
     toTech(container);
-    expect(container.textContent).toMatch(/FT-[0-9][0-9][0-9]/);
+    // BG-251: the ticket-ID check accepts every kind the board legend defines
+    // (FT- feature, BG- bug, TD- tech debt) — a run of newly closed bug rows must not
+    // push the feature rows out of the newest-Done window and fail the page.
+    expect(container.textContent).toMatch(/(?:FT|BG|TD)-[0-9][0-9][0-9]/);
     // The merge commit lives on the backlog tab, next to the PR it belongs to.
     fireEvent.click([...container.querySelectorAll('.tabs__tab')].find((button) => button.textContent === 'Backlog')!);
     const text = container.textContent ?? '';
