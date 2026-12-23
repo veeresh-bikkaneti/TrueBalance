@@ -891,3 +891,69 @@ describe('PapersScreen, the fixes v1.0.2 lands', () => {
     window.location.hash = '';
   });
 });
+
+// BG-245: the Amount layout pick must travel as the stored code name, not the words on the
+// option. The options carried no value attribute, so the label text was saved and the backend's
+// enum parse silently fell back to Signed; "signs swapped" and "separate debit and credit"
+// picks had no effect.
+describe('BG-245 the Amount layout pick saves its code name', () => {
+  const reachLayoutStep = async () => {
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+    fireEvent.click(await screen.findByRole('button', { name: /Confirm: Bank or card statement/ }));
+    return (await screen.findByLabelText('Amount layout')) as HTMLSelectElement;
+  };
+
+  it('sends the picked layout as its enum name, not its label text', async () => {
+    const calls = install((call) => {
+      if (call.url === '/api/papers') return json([paperRow]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/kind') {
+        return json({ id: 'p1', kindId: 'statement', layoutStage: 'needsYou', readyStage: 'notReached', templateId: null });
+      }
+      if (call.url === '/api/papers/p1/template' && call.method === 'POST') return json({ id: 'p1', templateId: 't1' });
+      if (call.url === '/api/papers/p1/review') return json(review);
+      if (call.url === '/api/ledger/accounts') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    const select = await reachLayoutStep();
+    // Pick by the words the person reads; the option's own value is what gets stored.
+    const option = Array.from(select.querySelectorAll('option'))
+      .find((o) => o.textContent === 'One signed amount, signs swapped');
+    expect(option).toBeTruthy();
+    fireEvent.change(select, { target: { value: (option as HTMLOptionElement).value } });
+    fireEvent.change(screen.getByLabelText('Template name'), { target: { value: 'My bank' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save template and read' }));
+
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/papers/p1/template')).toBe(true));
+    const saved = calls.find((c) => c.url === '/api/papers/p1/template');
+    expect((saved?.body as { options: { amountLayout: string } }).options.amountLayout).toBe('SignedReversed');
+  });
+
+  it('sends DebitCredit when separate debit and credit columns are picked', async () => {
+    const calls = install((call) => {
+      if (call.url === '/api/papers') return json([paperRow]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/kind') {
+        return json({ id: 'p1', kindId: 'statement', layoutStage: 'needsYou', readyStage: 'notReached', templateId: null });
+      }
+      if (call.url === '/api/papers/p1/template' && call.method === 'POST') return json({ id: 'p1', templateId: 't1' });
+      if (call.url === '/api/papers/p1/review') return json(review);
+      if (call.url === '/api/ledger/accounts') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    const select = await reachLayoutStep();
+    const option = Array.from(select.querySelectorAll('option'))
+      .find((o) => o.textContent === 'Separate debit and credit columns');
+    expect(option).toBeTruthy();
+    fireEvent.change(select, { target: { value: (option as HTMLOptionElement).value } });
+    fireEvent.change(screen.getByLabelText('Template name'), { target: { value: 'My bank' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save template and read' }));
+
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/papers/p1/template')).toBe(true));
+    const saved = calls.find((c) => c.url === '/api/papers/p1/template');
+    expect((saved?.body as { options: { amountLayout: string } }).options.amountLayout).toBe('DebitCredit');
+  });
+});

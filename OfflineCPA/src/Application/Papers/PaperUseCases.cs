@@ -356,6 +356,10 @@ public sealed class SavePaperTemplate(
                 throw new LedgerRuleException("Give the template your own name.");
             var map = request.FieldMap ?? new Dictionary<string, FieldMapEntry?>();
             TemplateFieldMap.Check(kind, map, table.Headers);
+            // BG-245: an option set whose amount layout resolves to nothing is refused here,
+            // before it is stored, instead of silently reading Signed at every later parse.
+            var options = request.Options ?? PaperOptions.Default;
+            options.EnsureSupported();
             template = new PaperTemplate
             {
                 Name = masker.Mask(request.Name.Trim()),
@@ -363,7 +367,7 @@ public sealed class SavePaperTemplate(
                 Format = paper.Format,
                 LayoutFingerprint = PapersFingerprint.Compute(paper.Format, table),
                 FieldMapJson = FieldMapEntry.ToJson(map),
-                OptionsJson = (request.Options ?? PaperOptions.Default).ToJson(),
+                OptionsJson = options.ToJson(),
                 LayoutConfirmed = true
             };
             await templates.AddAsync(template, ct);

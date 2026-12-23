@@ -762,7 +762,11 @@ export function PapersScreen() {
                   onChange={(e) => setOptions({ ...options, amountLayout: e.target.value })}
                 >
                   {AMOUNT_LAYOUTS.map((a) => (
-                    <option key={a}>{LAYOUT_LABELS[a] ?? a}</option>
+                    // BG-245: the option carries the stored code name as its value; without it the
+                    // label text was saved and the backend's parse silently fell back to Signed.
+                    <option key={a} value={a}>
+                      {LAYOUT_LABELS[a] ?? a}
+                    </option>
                   ))}
                 </select>
               </label>

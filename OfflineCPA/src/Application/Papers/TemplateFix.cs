@@ -97,6 +97,9 @@ public sealed class UpdateTemplate(IPaperStore papers, IPaperTemplateStore templ
 
             if (request.Options is not null)
             {
+                // BG-245: the same save gate the first save runs, so a correction cannot store
+                // an amount layout that would silently read Signed later.
+                request.Options.EnsureSupported();
                 template.OptionsJson = request.Options.ToJson();
             }
 
