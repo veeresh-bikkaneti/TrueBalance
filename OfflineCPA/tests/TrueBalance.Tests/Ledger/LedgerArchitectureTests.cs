@@ -127,7 +127,7 @@ public class LedgerArchitectureTests
                 "Domain.Ledger.IDomainEvent")
             .Should()
             .ResideInNamespaceMatching(
-                @"^(Domain\.(Entities|Enums|Ledger)|Application\.(Backups|Ledger|Interfaces|Networking|Vendors|Papers)|Infrastructure\.(Backups|Data|Migrations))$")
+                @"^(Domain\.(Entities|Enums|Ledger)|Application\.(Backups|Ledger|Interfaces|Networking|Vendors|Papers|Reconciliation)|Infrastructure\.(Backups|Data|Migrations))$")
             .GetResult();
 
         var failures = (result.FailingTypeNames ?? Array.Empty<string>())

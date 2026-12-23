@@ -251,7 +251,7 @@ public sealed class BuildReport(
     private ReportData GeneralLedger(ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines)
     {
         return new ReportData("general-ledger", "General ledger detail", PeriodLabel(query),
-            Cols("Date", "Entry", "Memo", "Account", "Account name", "Debit", "Credit", "Reference", "Status", "Reverses"),
+            Cols("Date", "Posted at", "Entry", "Memo", "Account", "Account name", "Debit", "Credit", "Reference", "Status", "Reverses"),
             LedgerRows(accounts, lines));
     }
 
@@ -266,6 +266,7 @@ public sealed class BuildReport(
             var reference = string.IsNullOrWhiteSpace(line.Reference) ? null : masker.Mask(line.Reference);
             rows.Add(Row(
                 line.Date.ToString("yyyy-MM-dd"),
+                line.PostedAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "before tracking",
                 line.EntryId.ToString(),
                 masker.Mask(line.Memo),
                 account?.Code ?? line.AccountId.ToString(),
@@ -809,7 +810,7 @@ public sealed class BuildReport(
             .ToList();
         var title = line is not null ? $"Schedule C line {line} drill-down" : $"Account {account} drill-down";
         return new ReportData("schedule-c-map-drill-down", title, PeriodLabel(query),
-            Cols("Date", "Entry", "Memo", "Account", "Account name", "Debit", "Credit", "Reference", "Status", "Reverses"),
+            Cols("Date", "Posted at", "Entry", "Memo", "Account", "Account name", "Debit", "Credit", "Reference", "Status", "Reverses"),
             LedgerRows(accounts, lines));
     }
 

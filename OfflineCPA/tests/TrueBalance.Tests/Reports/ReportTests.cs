@@ -271,7 +271,7 @@ public class ReportTests
         var result = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.GeneralLedger, Year));
 
         var last = result.Report.Columns.ToList().IndexOf("Reference");
-        Assert.Equal(7, last);
+        Assert.Equal(8, last);
         var refs = result.Report.Rows.Select(r => r[last]).ToList();
         Assert.Equal(2, refs.Count(r => r == "INV-0042"));
         Assert.Equal(2, refs.Count(r => r.Length == 0));

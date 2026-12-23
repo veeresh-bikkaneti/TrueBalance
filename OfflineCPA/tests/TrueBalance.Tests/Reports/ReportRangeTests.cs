@@ -235,8 +235,8 @@ public class ReportRangeTests
 
             var ledgerDetail = (await build.HandleAsync(new ReportQuery(ReportKind.GeneralLedger, 2026, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31)))).Report;
             Assert.Equal(4, ledgerDetail.Rows.Count);
-            Assert.Equal(110m, ledgerDetail.Rows.Sum(r => decimal.Parse(r[5], CultureInfo.InvariantCulture)));
             Assert.Equal(110m, ledgerDetail.Rows.Sum(r => decimal.Parse(r[6], CultureInfo.InvariantCulture)));
+            Assert.Equal(110m, ledgerDetail.Rows.Sum(r => decimal.Parse(r[7], CultureInfo.InvariantCulture)));
 
             var tax = (await build.HandleAsync(new ReportQuery(ReportKind.TaxLineSummary, 2026, new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31)))).Report;
             Assert.Equal(Cell(marchPl, "Total expenses"), Assert.Single(tax.Rows, r => r[1] == "Total expenses (tax lines only, deductible share)")[2]);

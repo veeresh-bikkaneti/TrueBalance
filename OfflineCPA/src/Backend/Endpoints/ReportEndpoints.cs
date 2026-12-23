@@ -17,6 +17,7 @@ public sealed class ReportEndpoints : IEndpointModule
     public void AddServices(IServiceCollection services)
     {
         services.AddScoped<BuildReport>();
+        services.AddScoped<CashFlowReport>();
         // BuildReport's 1099 vendor summary reads through this use case; the vendor module registers it too.
         services.TryAddScoped<Application.Vendors.Get1099Summary>();
     }
@@ -126,6 +127,24 @@ public sealed class ReportEndpoints : IEndpointModule
             }
         })
         .WithName("GetScheduleCMapDrillDown")
+        .WithOpenApi();
+
+        // TD-082: the indirect-method cash-flow report for a date range. Read-only GET.
+        app.MapGet("/api/reports/cash-flow", async (CashFlowReport cashFlow, IPiiMasker masker,
+            DateOnly? from, DateOnly? to, CancellationToken ct) =>
+        {
+            var f = from ?? new DateOnly(DateTime.UtcNow.Year, 1, 1);
+            var t = to ?? new DateOnly(DateTime.UtcNow.Year, 12, 31);
+            try
+            {
+                return Results.Ok(await cashFlow.HandleAsync(f, t, ct));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                return ApiErrors.Map(masker, ex);
+            }
+        })
+        .WithName("GetCashFlow")
         .WithOpenApi();
 
         app.MapPost("/api/exports/cpa-packet", async (CpaPacketRequest request, ICpaPacketExporter packet,

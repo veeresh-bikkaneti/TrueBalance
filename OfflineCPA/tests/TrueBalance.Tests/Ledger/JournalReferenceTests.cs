@@ -150,14 +150,14 @@ public sealed class JournalReferenceTests : SqliteStoreTestBase
         Assert.All(lines.Where(l => l.EntryId == bare), l => Assert.Null(l.Reference));
 
         var report = await ReportFor(store).HandleAsync(new ReportQuery(ReportKind.GeneralLedger, 2026));
-        var entryColumn = report.Report.Rows.Select(r => r[1]).ToList();
+        var entryColumn = report.Report.Rows.Select(r => r[2]).ToList();
 
         Assert.Equal(4, entryColumn.Count);
         Assert.Equal(2, entryColumn.Count(id => id == withReference.ToString()));
         Assert.Equal(2, entryColumn.Count(id => id == bare.ToString()));
         var referenceAt = report.Report.Columns.ToList().IndexOf("Reference");
         Assert.True(referenceAt >= 0);
-        Assert.All(report.Report.Rows, r => Assert.Equal(r[1] == bare.ToString() ? "" : "CHK-1042", r[referenceAt]));
+        Assert.All(report.Report.Rows, r => Assert.Equal(r[2] == bare.ToString() ? "" : "CHK-1042", r[referenceAt]));
     }
 
     [Fact]
