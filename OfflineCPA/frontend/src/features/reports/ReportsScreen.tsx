@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError, api } from '../../shared/api';
-import { setPaperLeftOut } from '../papers/api';
 import { isUnimportedPaper } from '../../shared/inboxRule';
 import { humanizeMaskTokens } from '../../shared/maskTokens';
 import { ExportResult, openContainingFolder } from '../../shared/exportResult';
@@ -567,7 +566,10 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
     }
     setBusy(true);
     try {
-      await setPaperLeftOut(paper.id, next, next ? reason : undefined);
+      await api(`/papers/${paper.id}/left-out`, {
+        method: 'POST',
+        body: { leftOut: next, reason: next ? reason : undefined },
+      });
       onError('');
       refresh();
     } catch (err) {
