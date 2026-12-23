@@ -13,18 +13,43 @@ namespace Application.Papers;
 public static class PaperAddChecks
 {
     /// <summary>
-    /// The sentence Add would refuse with, or null when Add would go ahead. The year lock is the
-    /// one guard Add runs before it has a paper, so it is asked here through its own extension.
+    /// The sentence Add would refuse with, or null when Add would go ahead. BG-226: the year
+    /// lock is checked per record — only a record whose own year is locked refuses the Add.
+    /// Posting into an earlier, unlocked year is allowed.
     /// </summary>
     public static async Task<string?> RefusalAsync(ILedgerStore ledger, PaperRecord paper, IPaperKind kind,
         IReadOnlyList<KindRecord> records, Guid? bankAccountId, IReadOnlyCollection<int>? skipRows,
         CancellationToken ct = default)
     {
-        // BG-177: the same guard Add runs, answered as a sentence instead of a throw.
-        if (await ledger.FindLockedThroughAsync(ct) is { } through)
-            return $"The books are locked through {through:yyyy-MM-dd}. Unlock the books first.";
+        // BG-226: same per-record year check Add runs, answered as a sentence instead of a throw.
+        if (await LockedYearInRecordsAsync(ledger, records, ct) is { } lockedYear)
+            return $"The books are locked through {lockedYear}-12-31. Unlock the books first, or leave the {lockedYear} rows out.";
 
         return Refusal(paper, kind, records, bankAccountId, skipRows);
+    }
+
+    /// <summary>
+    /// BG-226: the first year among the records' own dates that is locked, or null when every
+    /// record's year is open. Shared with AddPaper so the review screen and Add agree.
+    /// </summary>
+    internal static async Task<int?> LockedYearInRecordsAsync(ILedgerStore ledger, IReadOnlyList<KindRecord> records, CancellationToken ct)
+    {
+        var lockedThrough = await ledger.FindLockedThroughAsync(ct);
+        if (lockedThrough is not { } through)
+            return null;
+
+        foreach (var record in records)
+        {
+            if (!record.Values.TryGetValue("date", out var dateText) || string.IsNullOrWhiteSpace(dateText))
+                continue;
+            var match = System.Text.RegularExpressions.Regex.Match(dateText, @"(\d{4})");
+            if (!match.Success)
+                continue;
+            var year = int.Parse(match.Groups[1].Value);
+            if (through >= new DateOnly(year, 12, 31))
+                return year;
+        }
+        return null;
     }
 
     /// <summary>The paper-level checks, then the kind's own; null when Add would go ahead.</summary>

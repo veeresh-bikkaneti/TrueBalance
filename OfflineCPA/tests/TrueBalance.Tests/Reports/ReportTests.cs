@@ -271,7 +271,7 @@ public class ReportTests
         var result = await UseCase(store).HandleAsync(new ReportQuery(ReportKind.GeneralLedger, Year));
 
         var last = result.Report.Columns.ToList().IndexOf("Reference");
-        Assert.Equal(7, last);
+        Assert.Equal(8, last);
         var refs = result.Report.Rows.Select(r => r[last]).ToList();
         Assert.Equal(2, refs.Count(r => r == "INV-0042"));
         Assert.Equal(2, refs.Count(r => r.Length == 0));
@@ -375,7 +375,7 @@ public class ReportTests
     }
 
     [Fact]
-    public async Task The_cpa_packet_lists_ten_reports_including_the_1099_summary_and_no_raw_pii()
+    public async Task The_cpa_packet_lists_eleven_reports_including_the_1099_summary_and_no_raw_pii()
     {
         await using var app = await ReportHostAsync(PiiMemo);
 
@@ -393,7 +393,7 @@ public class ReportTests
         var expected = new[]
             {
                 "trial-balance", "profit-and-loss", "balance-sheet", "general-ledger", "tax-lines", "receipts-index",
-                "mileage-log", "expense-list", "vendor-1099-summary", "event-log"
+                "mileage-log", "expense-list", "vendor-1099-summary", "event-log", "cash-flow"
             }
             .SelectMany(n => new[] { $"{n}.csv", $"{n}.xlsx" })
             .Append("README.txt")

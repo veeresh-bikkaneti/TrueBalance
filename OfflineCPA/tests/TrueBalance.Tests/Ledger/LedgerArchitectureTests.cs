@@ -111,7 +111,8 @@ public class LedgerArchitectureTests
     // Application.Vendors for the ids-only link audit rows: both read through stores and
     // never mutate ledger state. Application.Backups and Infrastructure.Backups read book
     // summaries for the restore compare and append the backup audit rows only; they never
-    // mutate journal entries, postings or periods.
+    // mutate journal entries, postings or periods. Application.Papers appends the BG-228
+    // paper left-out / put-back audit rows only; it never mutates journal entries or periods.
     [Fact]
     public void Only_ledger_namespaces_touch_journal_period_and_event_log()
     {
@@ -126,7 +127,7 @@ public class LedgerArchitectureTests
                 "Domain.Ledger.IDomainEvent")
             .Should()
             .ResideInNamespaceMatching(
-                @"^(Domain\.(Entities|Enums|Ledger)|Application\.(Backups|Ledger|Interfaces|Networking|Vendors)|Infrastructure\.(Backups|Data|Migrations))$")
+                @"^(Domain\.(Entities|Enums|Ledger)|Application\.(Backups|Ledger|Interfaces|Networking|Vendors|Papers|Reconciliation)|Infrastructure\.(Backups|Data|Migrations))$")
             .GetResult();
 
         var failures = (result.FailingTypeNames ?? Array.Empty<string>())

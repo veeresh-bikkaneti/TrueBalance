@@ -4,6 +4,7 @@ import { isUnimportedPaper } from '../../shared/inboxRule';
 import { humanizeMaskTokens } from '../../shared/maskTokens';
 import { ExportResult, openContainingFolder } from '../../shared/exportResult';
 import { ScheduleCMapPanel } from './ScheduleCMapPanel';
+import { CashFlowPanel } from './CashFlowPanel';
 import './reports.css';
 
 type Tab = 'reports' | 'close' | 'audit';
@@ -29,6 +30,7 @@ const REPORTS: { id: string; label: string }[] = [
   { id: 'trial-balance', label: 'Trial balance' },
   { id: 'general-ledger', label: 'General ledger' },
   { id: 'schedule-c-map', label: 'Schedule C map' },
+  { id: 'cash-flow', label: 'Cash flow' },
 ];
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -421,6 +423,8 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
       </div>
       {kind === 'schedule-c-map' ? (
         <ScheduleCMapPanel query={query} rangeReady={rangeReady} onError={onError} />
+      ) : kind === 'cash-flow' ? (
+        <CashFlowPanel onError={onError} />
       ) : (
         <>
           {report && <p className="reports-note">{report.report.periodLabel}</p>}

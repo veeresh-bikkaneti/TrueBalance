@@ -707,6 +707,7 @@ function RegisterTab({
             <thead>
               <tr>
                 <th>Date</th>
+                <th>Posted at</th>
                 <th>Reference</th>
                 <th>Payee or memo</th>
                 <th className="num">Debit</th>
@@ -721,6 +722,7 @@ function RegisterTab({
                 return (
                   <tr key={`${row.entryId}-${row.balance}`}>
                     <td>{formatBookDate(row.date, bookYear)}</td>
+                    <td className="mono ledger-note">{row.postedAtUtc ? new Date(row.postedAtUtc).toLocaleString() : 'before tracking'}</td>
                     <td>{row.reference ?? ''}</td>
                     <td>{row.memo}</td>
                     <td className="num">{row.debit === null ? '' : money(row.debit)}</td>

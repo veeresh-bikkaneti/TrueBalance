@@ -38,16 +38,49 @@ public sealed class LeftOutAndAddOnceRouteTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains("not imported yet", await TestHost.BodyAsync(refused), StringComparison.OrdinalIgnoreCase);
 
-        // The person says the paper is left out on purpose. The flag is stored on the paper.
-        var leftOut = await host.PostAsync($"/api/papers/{paper}/left-out", new { leftOut = true });
+        // BG-228: leaving a paper out now requires a short reason.
+        var noReason = await host.PostResponseAsync($"/api/papers/{paper}/left-out", new { leftOut = true });
+        Assert.Equal(HttpStatusCode.BadRequest, noReason.StatusCode);
+        Assert.Contains("reason", await TestHost.BodyAsync(noReason), StringComparison.OrdinalIgnoreCase);
+
+        // The person says the paper is left out on purpose, with a reason. The flag and reason are stored.
+        var leftOut = await host.PostAsync($"/api/papers/{paper}/left-out", new { leftOut = true, reason = "Personal, not business" });
         Assert.True(leftOut.GetProperty("leftOutOnPurpose").GetBoolean());
+        Assert.Equal("Left out", leftOut.GetProperty("status").GetString());
         var inbox = await host.GetAsync("/api/papers");
-        Assert.True(inbox.EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == paper)
-            .GetProperty("leftOutOnPurpose").GetBoolean());
+        var row = inbox.EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == paper);
+        Assert.True(row.GetProperty("leftOutOnPurpose").GetBoolean());
+        Assert.Equal("Left out", row.GetProperty("status").GetString());
 
         // The same close now goes through with no override: a left-out paper is handled on the server.
         var closed = await host.PostResponseAsync("/api/ledger/years/2026/close", new { allowUnimportedPapers = false });
         Assert.Equal(HttpStatusCode.OK, closed.StatusCode);
+    }
+
+    /// <summary>
+    /// BG-228: a paper left out can be put back while the books are open, and the put-back is
+    /// refused once a year is locked, so a closed year cannot change.
+    /// </summary>
+    [Fact]
+    public async Task Put_back_is_refused_once_a_year_is_locked()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var paper = await host.UploadAsync(StatementCsv, "january.csv");
+
+        await host.PostAsync($"/api/papers/{paper}/left-out", new { leftOut = true, reason = "Duplicate of another file" });
+
+        // Put back while the books are open: the paper returns to the inbox.
+        var putBack = await host.PostAsync($"/api/papers/{paper}/left-out", new { leftOut = false });
+        Assert.False(putBack.GetProperty("leftOutOnPurpose").GetBoolean());
+
+        // Leave it out again, close the year, then the put-back is refused in a plain sentence.
+        await host.PostAsync($"/api/papers/{paper}/left-out", new { leftOut = true, reason = "Duplicate of another file" });
+        var closed = await host.PostResponseAsync("/api/ledger/years/2026/close", new { allowUnimportedPapers = false });
+        Assert.Equal(HttpStatusCode.OK, closed.StatusCode);
+
+        var refused = await host.PostResponseAsync($"/api/papers/{paper}/left-out", new { leftOut = false });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("locked", await TestHost.BodyAsync(refused), StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

@@ -19,11 +19,11 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 57546c1bf1bc6f85b08de4b221693a6d9130a86f
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 9221a42ae7ce127a61f1fd2325f093beadf92845
   OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 2666aeb57303ded0493f83a9d10d72f16588311e
-  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 8f986faac299c819c71076e608663144cce2affa
+  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: b8d86c50b6676d6e6f27da4c385f14853740d494
   OfflineCPA/src/Application/Imports/TransferGuard.cs: a69849c53d99339b09c9216134dfa4ababf87f83
   OfflineCPA/frontend/src/features/imports/imports.css: eb7df1ae15919667c2ee399876e4c2755eb47a65
-  OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: 77ec1cffa5cdd66bf018a22e8f483d2a86b9300f
-  OfflineCPA/src/Application/Reports/BuildReport.cs: fd6a5ef54e233ed0d55473bdc57dac78d7bbdff8
+  OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: 7ea538ed76c2b97ea3d8594991acadde4b0d8746
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 5a3e0546cbbc3ec52e9be93b2479c308b490a711
   OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
   OfflineCPA/frontend/src/shared/inboxRule.ts: 9993c3799888b577d0b6caa8c3aa0188d796f1bc
 ---

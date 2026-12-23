@@ -42,12 +42,14 @@ export function stopT(index: number, count: number): number {
 
 export const stopPositions = (count: number) => Array.from({ length: count }, (_, i) => stopT(i, count));
 
-/** Boards alternate sides of the road and face back across it, so the walker reads them head on. */
+/** Boards alternate sides of the road and face back across it, so the walker reads them head on.
+ *  R8 Phase C: the wider offset (HALF + 2.1) keeps neighbouring signs from overlapping in depth
+ *  from the camera at any stop, without shrinking the sign text. */
 export function boardAt(index: number, count: number) {
   const t = stopT(index, count);
   const { pos, tangent, side } = at(t);
   const sign = index % 2 === 0 ? 1 : -1;
-  const place = pos.clone().addScaledVector(side, sign * (HALF + 1.45));
+  const place = pos.clone().addScaledVector(side, sign * (HALF + 2.1));
   const yaw = Math.atan2(-sign * side.x, -sign * side.z);
   return { t, pos, tangent, side, sign, place, yaw };
 }

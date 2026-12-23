@@ -313,6 +313,27 @@ describe('Shell status and first run', () => {
   });
 });
 
+describe('BG-227 a hash query string still routes to its screen', () => {
+  it('renders the screen for #/third?fix=abc instead of NotFound', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => vaultResponse(true, true)));
+    render(<Shell routes={routes} />);
+    goTo('#/third?fix=abc-123');
+
+    expect(await screen.findByText('Books unlocked')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Third screen' })).toBeTruthy();
+    expect(screen.queryByText(/page not found/i)).toBeNull();
+  });
+
+  it('renders the screen for #/notes?fix=abc&other=1 with multiple query params', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => vaultResponse(true, true)));
+    render(<Shell routes={routes} />);
+    goTo('#/notes?fix=abc&other=1');
+
+    expect(await screen.findByText('Books unlocked')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Notes screen' })).toBeTruthy();
+  });
+});
+
 describe('BG-222 the business name in the window title', () => {
   const settingsResponse = (businessName: string) =>
     new Response(

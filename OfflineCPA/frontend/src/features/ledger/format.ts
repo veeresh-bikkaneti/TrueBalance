@@ -31,6 +31,8 @@ export interface RegisterRow {
   balance: number;
   entryId: string;
   reversesEntryId: string | null;
+  /** TD-080: when the entry was posted; null reads as "before tracking". */
+  postedAtUtc: string | null;
 }
 
 export interface AccountRegister {

@@ -14,9 +14,9 @@ checked:
   OfflineCPA/src/Application/Ledger/YearClose.cs: aaf0ee9b2db3387c173695acda586e96a9d8fd83
   OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
   OfflineCPA/src/Backend/LedgerRequests.cs: 10a690f583dfac1930f1f2cc155e834e1bb847eb
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/LockGuardWalkTests.cs: d33f3950827ddf43455435bb0b2f1f1192d44b46
-  OfflineCPA/src/Application/Reports/BuildReport.cs: fd6a5ef54e233ed0d55473bdc57dac78d7bbdff8
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 0d37cf89358c6b2a5831305ab06ef6975de9f3e4
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/LockGuardWalkTests.cs: c171e63d3c0e68b299dd88d3d3ceb36cdacac1ac
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 5a3e0546cbbc3ec52e9be93b2479c308b490a711
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 3a7b8a6ee7d270a93f7fd0259892376af60d5f42
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
   OfflineCPA/src/Backend/Endpoints/ApiErrors.cs: 2257f5efff66214484515836d3483944c34c4a9c
   OfflineCPA/tests/TrueBalance.Tests/ApiErrorMapperTests.cs: be4eeb717461471818913d5c7a688eb25bebe60a
@@ -24,20 +24,20 @@ checked:
   OfflineCPA/src/Application/Ledger/AddAccount.cs: 95fb8b48c42b08196ed2b86244ed1fce4c3d6a78
   OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs: a846a2b8c1cd2f590c46428787049683763b0d3f
   OfflineCPA/src/Backend/Endpoints/OpeningBalanceEndpoints.cs: 4093a0879ce5f52bd015c85de5dd9cd335f31341
-  OfflineCPA/frontend/src/features/ledger/format.ts: eae35466e038577b7c8071991187781ce84f9eb4
-  OfflineCPA/src/Application/Ledger/RegisterSearch.cs: d3ee93c5863086b4517b0d87936a2859d34b5c34
+  OfflineCPA/frontend/src/features/ledger/format.ts: c399063c789748ad786f79e136ece259ecd685a1
+  OfflineCPA/src/Application/Ledger/RegisterSearch.cs: 0f1dd9d298c631d4839e49285e72a78364a525ad
   OfflineCPA/src/Application/Ledger/BookPeriods.cs: 836130a9f8b276b77e1ea34280bf45fe0d3f7ed9
   OfflineCPA/tests/TrueBalance.Tests/Sqlite/PostingOnNewBooksHttpTests.cs: 32a088e21acc74e719dc0002968bf404b4d8d1c5
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs: afc1cdc58770ccf3c05ad0aa6ba2b61f35fbd665
   OfflineCPA/tests/TrueBalance.Tests/Ledger/OpeningBalanceTests.cs: e5cdaf34b870944a3a6693d5527eb95bb0dcd398
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs: df236d8aa947363901c7945af7f2dd8a828e2eb1
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs: 5ca61a71761eb34592a419e9985fbae020b92db0
   OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs: 3f8ba77402f6def41922b52b7219bd47a3d328a8
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 225e9f7f80cfc2f35b9735d79cc82121acbfae04
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: d523fc31c2d7353786b1a097c75ae6eff864bab3
   OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 4e1692ade33d2e29948cdf59488f7c8e1e90d7f0
   OfflineCPA/src/Application/Ledger/PostSplitEntry.cs: 71ce4dcedebf06f4205110dde552fa65f74f824c
   OfflineCPA/src/Application/Ledger/PostSimpleEntry.cs: 932365ac0b3f7be3708295b7dd76c3b3bdaba212
   OfflineCPA/tests/TrueBalance.Tests/Ledger/AuditLogGapTests.cs: e7125ba852e3d4dce0aef03c3f042366d3cae283
-  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 8a4491542abfe5b5ab11ec1fcc26107ecb8fa058
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: ac535d012e06cfbc1c1b00a0ac616813a03bab71
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
   OfflineCPA/src/Application/Ledger/LedgerReads.cs: 7aed4ffe57f157b7d7288dc88bff5684c4c032fe
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx: a3131a302622f67b8ba142b20908df7b393378ce

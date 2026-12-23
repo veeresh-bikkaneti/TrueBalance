@@ -846,14 +846,14 @@ public class ScheduleCMapTests
 
             var response = await host.GetAsync($"/api/reports/schedule-c-map/drill-down?year={Year}&line=SCHC-22");
             // Columns mirror the general ledger report.
-            Assert.Equal(new[] { "Date", "Entry", "Memo", "Account", "Account name", "Debit", "Credit", "Reference", "Status", "Reverses" },
+            Assert.Equal(new[] { "Date", "Posted at", "Entry", "Memo", "Account", "Account name", "Debit", "Credit", "Reference", "Status", "Reverses" },
                 response.GetProperty("columns").EnumerateArray().Select(c => c.GetString()).ToArray());
             // Only the supplies account's own ledger line comes back, not the meals or checking legs.
             var row = Assert.Single(response.GetProperty("rows").EnumerateArray());
             Assert.Equal("2026-03-05", row[0].GetString());
-            Assert.Equal("5800", row[3].GetString());
-            Assert.Equal("100.00", row[5].GetString());
-            Assert.Equal("0.00", row[6].GetString());
+            Assert.Equal("5800", row[4].GetString());
+            Assert.Equal("100.00", row[6].GetString());
+            Assert.Equal("0.00", row[7].GetString());
         }
         finally
         {
@@ -884,8 +884,8 @@ public class ScheduleCMapTests
             Assert.DoesNotContain(FakePii.Email, text);
             using var json = JsonDocument.Parse(text);
             var row = Assert.Single(json.RootElement.GetProperty("rows").EnumerateArray());
-            Assert.Equal("6000", row[3].GetString());
-            Assert.Equal("80.00", row[5].GetString());
+            Assert.Equal("6000", row[4].GetString());
+            Assert.Equal("80.00", row[6].GetString());
         }
         finally
         {

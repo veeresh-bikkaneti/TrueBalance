@@ -12,7 +12,8 @@ public enum ReportKind
     MileageLog,
     ExpenseList,
     Vendor1099Summary,
-    EventLog
+    EventLog,
+    CashFlow
 }
 
 /// <summary>

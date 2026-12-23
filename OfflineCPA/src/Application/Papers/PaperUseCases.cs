@@ -20,7 +20,7 @@ public sealed record PaperInboxRow(
     Guid Id, string FileName, PaperFormat Format,
     PaperStageState Read, PaperStageState Mask, PaperStageState Identify, PaperStageState Layout, PaperStageState Ready,
     string? SuggestedKindId, int SuggestedScore, string? MatchedTemplateName, string Status, string? ErrorMessage,
-    bool LeftOutOnPurpose = false, string? KindId = null);
+    bool LeftOutOnPurpose = false, string? KindId = null, string? LeftOutReason = null);
 
 public sealed record PaperFieldDto(string Name, bool Needed, string Meaning, string Type);
 
@@ -204,24 +204,51 @@ public sealed class GetPaperInbox(IPaperStore papers, IPaperTemplateStore templa
                 templateName = (await templates.FindAsync(tid, ct))?.Name;
             rows.Add(new PaperInboxRow(p.Id, p.FileName, p.Format, p.ReadStage, p.MaskStage, p.IdentifyStage,
                 p.LayoutStage, p.ReadyStage, p.SuggestedKindId, p.SuggestedScore, templateName, p.Status, p.ErrorMessage,
-                p.LeftOutOnPurpose, p.KindId));
+                p.LeftOutOnPurpose, p.KindId, p.LeftOutReason));
         }
         return rows;
     }
 }
 
 /// <summary>
-/// BG-179 backend half: the person says a paper is left out on purpose. The flag is stored on the
-/// paper, so InboxRule.IsUnimported counts it as handled on the server too: Home can reach
-/// "Ready for your CPA", and the year close needs no allow-unimported override for it.
+/// BG-179 backend half and BG-228: the person says a paper is left out on purpose, with a short
+/// required reason. The flag and reason are stored on the paper, so InboxRule.IsUnimported counts
+/// it as handled on the server too: Home can reach "Ready for your CPA", and the year close needs
+/// no allow-unimported override for it. An audit row records the decision. Putting the paper back
+/// is refused while any year is locked, so a closed year cannot change.
 /// </summary>
-public sealed class SetPaperLeftOut(IPaperStore papers)
+public sealed class SetPaperLeftOut(IPaperStore papers, ILedgerStore ledger, IClock clock, IPiiMasker masker)
 {
-    public async Task<PaperRecord> HandleAsync(Guid id, bool leftOut, CancellationToken ct = default)
+    private const string LocalUser = "local";
+
+    public async Task<PaperRecord> HandleAsync(Guid id, bool leftOut, string? reason, CancellationToken ct = default)
     {
         var paper = await papers.FindAsync(id, ct) ?? throw new LedgerRuleException("That paper is not in the inbox.");
-        paper.LeftOutOnPurpose = leftOut;
+        if (leftOut)
+        {
+            if (string.IsNullOrWhiteSpace(reason))
+                throw new LedgerRuleException("Give a short reason for leaving this paper out.");
+            paper.LeftOutOnPurpose = true;
+            paper.LeftOutReason = masker.Mask(reason.Trim());
+            paper.Status = "Left out";
+            // BG-161: the audit row carries structured words only, never the free-text reason.
+            await ledger.AppendAuditAsync(LedgerAuditRecord.For(
+                LedgerAction.PaperLeftOut, LedgerAction.PaperLeftOut.ToEventName(), LocalUser, clock.UtcNow,
+                details: "paper left out of the books on purpose"), ct);
+        }
+        else
+        {
+            // BG-228: a paper comes back only while the books are open, so a closed year cannot change.
+            await ledger.EnsureNoYearLockedAsync(ct);
+            paper.LeftOutOnPurpose = false;
+            paper.LeftOutReason = null;
+            paper.Status = paper.IsDuplicate ? "Duplicate" : "Needs you";
+            await ledger.AppendAuditAsync(LedgerAuditRecord.For(
+                LedgerAction.PaperPutBack, LedgerAction.PaperPutBack.ToEventName(), LocalUser, clock.UtcNow,
+                details: "paper put back in the inbox"), ct);
+        }
         await papers.SaveChangesAsync(ct);
+        await ledger.SaveChangesAsync(ct);
         return paper;
     }
 }
@@ -459,12 +486,14 @@ public sealed class AddPaper(
 
     private async Task<AddPaperResult> AddAsync(Guid id, AddPaperRequest request, CancellationToken ct)
     {
-        // BG-177: the year lock gates paper intake too. Staging rows into an import batch
-        // writes booked money's source, so a locked year refuses the Add before anything stages.
-        await ledger.EnsureNoYearLockedAsync(ct);
-
         var review = new GetPaperReview(papers, templates, kinds, imports, expenses, mileage, ledger, destinations);
         var (paper, kind, template, records, _) = await review.LoadAsync(id, ct);
+
+        // BG-226: refuse only when a record's own year is locked, not when any year is locked.
+        // Posting into an earlier, unlocked year is allowed (the year warning asked). A record
+        // whose year is locked is refused in a plain sentence before anything stages.
+        if (await PaperAddChecks.LockedYearInRecordsAsync(ledger, records, ct) is { } lockedYear)
+            throw new LedgerRuleException($"The books are locked through {lockedYear}-12-31. Unlock the books first, or leave the {lockedYear} rows out.");
 
         var destination = destinations.FirstOrDefault(d => d.KindId == kind.Id)
             ?? throw new LedgerRuleException("This kind of paper has no destination yet.");

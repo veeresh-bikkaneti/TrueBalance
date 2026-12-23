@@ -11,8 +11,8 @@ namespace Backend.Endpoints;
 
 public sealed record SetKindRequest(string KindId);
 
-/// <summary>BG-179: "leave this paper out on purpose", sent from the inbox.</summary>
-public sealed record LeftOutRequest(bool LeftOut);
+/// <summary>BG-179/BG-228: "leave this paper out on purpose", sent from the inbox, with a short reason.</summary>
+public sealed record LeftOutRequest(bool LeftOut, string? Reason = null);
 
 public sealed record TemplateRequest(Guid? TemplateId, string? Name, IReadOnlyDictionary<string, FieldMapEntry?>? FieldMap,
     PaperOptions? Options);
@@ -96,13 +96,14 @@ public sealed class PaperEndpoints : IEndpointModule
                 CancellationToken ct) => RunAsync(masker, () => useCase.HandleAsync(id, request, ct)))
             .WithName("AddPaper");
 
-        // BG-179 backend half: "left out on purpose" is stored per paper, so the server counts it
-        // as handled too. Turning it back off restores the paper to the inbox.
+        // BG-179 backend half and BG-228: "left out on purpose" is stored per paper with its reason,
+        // so the server counts it as handled too. Turning it back off restores the paper to the inbox,
+        // but only while no year is locked.
         app.MapPost("/api/papers/{id:guid}/left-out", (Guid id, LeftOutRequest request, SetPaperLeftOut useCase,
                 IPiiMasker masker, CancellationToken ct) => RunAsync(masker, async () =>
             {
-                var paper = await useCase.HandleAsync(id, request.LeftOut, ct);
-                return new { paper.Id, paper.LeftOutOnPurpose, paper.Status };
+                var paper = await useCase.HandleAsync(id, request.LeftOut, request.Reason, ct);
+                return new { paper.Id, paper.LeftOutOnPurpose, paper.LeftOutReason, paper.Status };
             })).WithName("SetPaperLeftOut");
     }
 

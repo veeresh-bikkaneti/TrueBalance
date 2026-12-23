@@ -15,11 +15,11 @@ checked:
   .github/workflows/ci.yml: 14f8a060a517c1ac1d31ae6b552dfafa6dd1742e
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   OfflineCPA/src/Backend/Dockerfile: 4291a2bdceb5a78cc6b42bf0379ff01ab31da483
-  OfflineCPA/src/Application/Reports/BuildReport.cs: fd6a5ef54e233ed0d55473bdc57dac78d7bbdff8
-  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 79af9c3ddc9681fbf64a084650c059b27443d01a
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 5a3e0546cbbc3ec52e9be93b2479c308b490a711
+  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 5ac03e18da75d80cfe0843d6c6ccf0f362888860
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
-  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: a84e38877e6c63cbefebc35ee503ad93a8865b30
-  OfflineCPA/tests/TrueBalance.Tests/Reports/ScheduleCMapTests.cs: cc3e3d8f92923079d5ab7a0d1734554dd59445c2
+  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: b77e424c7ad288d5632a4f53d9dafa96a3536174
+  OfflineCPA/tests/TrueBalance.Tests/Reports/ScheduleCMapTests.cs: 94836595d5dd235375fc5da01431cb15db115fbd
   OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
 ---
 # Tax maps

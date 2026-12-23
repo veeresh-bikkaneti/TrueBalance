@@ -51,9 +51,11 @@ export function InfoPanel({ stop, tech }: Props) {
       )}
       {stop.kind !== 'destination' && <p className="panel__body">{stop.body}</p>}
       {stop.thumb && <Thumb kind={stop.thumb} />}
-      {tech && <Plates stop={stop} />}
-      {tech && stop.kind !== 'destination' && (
-        <p className="panel__rule">Counts and ticket IDs are read from the board in Tech view.</p>
+      {tech && stop.plates && stop.plates.length > 0 && (
+        <details className="panel__tickets">
+          <summary>Tickets ({stop.total ?? stop.plates.length})</summary>
+          <Plates stop={stop} />
+        </details>
       )}
     </aside>
   );

@@ -20,6 +20,10 @@ export interface PaperRow {
   errorMessage: string | null;
   /** BG-211: the kind the person confirmed, kept on the paper even when no template was saved. */
   kindId?: string | null;
+  /** BG-179/BG-228: the person left this paper out of the books on purpose. */
+  leftOutOnPurpose?: boolean;
+  /** BG-228: the short reason given when the paper was left out. */
+  leftOutReason?: string | null;
 }
 
 export interface PaperFieldDto {
@@ -271,6 +275,13 @@ export const addPaper = (
     method: 'POST',
     body: { bankAccountId, purposeOverrides, leftOutRows },
   });
+
+/** BG-228: leave a paper out of the books on purpose, with a short reason, or put it back. */
+export const setPaperLeftOut = (id: string, leftOut: boolean, reason?: string) =>
+  api<{ id: string; leftOutOnPurpose: boolean; leftOutReason: string | null; status: string }>(
+    `/papers/${id}/left-out`,
+    { method: 'POST', body: { leftOut, reason } },
+  );
 
 /** JSON `api()` cannot send files. This one call uses the same base and launch token. */
 export async function uploadPapers(files: File[]): Promise<{ ids: string[] }> {

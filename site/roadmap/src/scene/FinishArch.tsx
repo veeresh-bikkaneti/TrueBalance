@@ -10,18 +10,33 @@ type Props = {
 };
 
 /**
+ * R8 Phase C: the arch shows only once the walker reaches one of the last two stops,
+ * so it never appears from a middle stop. Pure, so the visibility rule is testable
+ * without a WebGL canvas.
+ */
+export function archVisible(index: number, count: number): boolean {
+  return index >= count - 2;
+}
+
+/**
  * The finish arch at the end of the road: two posts, a banner reading "TrueBalance delivered",
  * and a warm light that rises once the walker arrives. The arch faces back down the road so the
- * walker walks through it.
+ * walker walks through it. R8 Phase C: hidden until the walker reaches the last two stops, so it
+ * never shows from a middle stop.
  */
 export function FinishArch({ place, count }: Props) {
   const texture = useMemo(() => archTexture(), []);
   const lamp = useRef<THREE.PointLight>(null);
   const banner = useRef<THREE.Mesh>(null);
+  const group = useRef<THREE.Group>(null);
   const glow = useRef(0);
 
   useFrame((_, delta) => {
     const step = Math.min(delta, 0.1);
+    // R8 Phase C: the arch stays hidden until the walker is at one of the last two stops.
+    const nearEnd = archVisible(walk.index, count);
+    if (group.current) group.current.visible = nearEnd;
+    if (!nearEnd) return;
     const arrived = walk.settled && walk.index === count - 1;
     const goal = arrived ? 1 : 0.15;
     glow.current += (goal - glow.current) * (1 - Math.exp(-2.6 * step));
@@ -36,7 +51,7 @@ export function FinishArch({ place, count }: Props) {
   const span = 3.4;
 
   return (
-    <group position={[place.x, place.y, place.z]}>
+    <group ref={group} position={[place.x, place.y, place.z]} visible={false}>
       {/* Two posts */}
       {[-span / 2, span / 2].map((x) => (
         <mesh key={x} position={[x, postH / 2, 0]} castShadow>

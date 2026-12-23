@@ -17,12 +17,12 @@ checked:
   site/roadmap/src/pages/featuremap.tsx: ff31cbf787a68e3b8b67389a3040e998c33156c7
   site/roadmap/src/pages/demos.tsx: fc29bc44f73260af1d19d17815e81127cbffbb11
   site/roadmap/src/pages/road.tsx: 752154501f0e2d8728672098b5a2ddcd965431df
-  site/roadmap/tests/pages.test.tsx: 15833cc85eb9d305a9300764cc5b2579060467c4
-  site/roadmap/src/data/stops.ts: 7dd7941d984ff9bff7e4922560e5430bbee930db
-  site/roadmap/src/ui/InfoPanel.tsx: da2efe377e6a188490c8c81f47cf8e337afb15fb
-  site/roadmap/src/styles.css: 83e174ae8fd8d81f2163921a4666658607676189
+  site/roadmap/tests/pages.test.tsx: 4f604811d6a6879cfd3cc6e58fe9b960fe5e0814
+  site/roadmap/src/data/stops.ts: 2297ce55a6488ac685698af12e898c222990902e
+  site/roadmap/src/ui/InfoPanel.tsx: 04f0820742f88f6c53a0eb57ca9c686b52888396
+  site/roadmap/src/styles.css: 552ee4427c658accbfb0c83be443b0442c00ce04
   site/roadmap/src/scene/camera.ts: db38e0f645df1fb9e5da8f0cfc350cc82a009150
-  site/roadmap/src/scene/FinishArch.tsx: 8d0685f99340170b1b71e459135a8b1249e14004
+  site/roadmap/src/scene/FinishArch.tsx: 1041502c4caa1b4bad1f1939ec4b4daaf7e2d955
   site/roadmap/src/scene/Mascot.tsx: 401e800c45568b0918cb43f9f3bfc3fc1309889e
   site/roadmap/src/scene/Signpost.tsx: 792a5950804f054415c6f541763a0e4f25d48612
   site/roadmap/src/scene/billboard.ts: d6a1dbf1ec162ea3b5339a2537729207abe1cc79
@@ -31,7 +31,7 @@ checked:
   site/roadmap/tests/camera.test.ts: 19d1001c79ed644f6fd3bfc915645d47722cc3c8
   .github/workflows/pages.yml: 78535a66bd8c2de525cd38f13ea204bfd988a424
   site/roadmap/tests/pagesPaths.test.ts: 5f302431d157ccc10f46d412305a2ab20eb19fb7
-  docs/backlog/backlog.md: 55a5c7e1c07450a85b37bee05dc3692c2cf45467
+  docs/backlog/backlog.md: 63f7bea5f42d49f8098495563c73232e6fa02fcb
 ---
 # Roadmap site
 
@@ -61,7 +61,7 @@ Because the pages read the board at runtime, checking a row off changes the site
 | Screens (repo: site/roadmap/src/pages/demos.tsx#L1-L126) | the approved mockups and the story map, read from the Demo screens table — the toggle is **hidden** on this page, never inert, because both views render the same ticket material (repo: site/roadmap/src/pages/demos.tsx#L13) | same content |
 | Road (repo: site/roadmap/src/pages/road.tsx#L1-L114) | the walk, below | the walk with the plates back in the panel |
 
-The product purity is enforced where it can be tested: the page tests render Home, Board and the Feature map in Product view and assert no `FT-`/`BG-`/`TD-` id and no row count appears, then flip to Tech view and assert they, and the chart's numbers beside every bar, do (repo: site/roadmap/tests/pages.test.tsx#L34-L123). A second test renders Home, Board, the Feature map and the Road in both views and asserts the DOM differs, and asserts the Screens page shows no Product/Tech button at all (repo: site/roadmap/tests/pages.test.tsx#L141-L163).
+The product purity is enforced where it can be tested: the page tests render Home, Board and the Feature map in Product view and assert no `FT-`/`BG-`/`TD-` id and no row count appears, then flip to Tech view and assert they, and the chart's numbers beside every bar, do (repo: site/roadmap/tests/pages.test.tsx#L34-L125). A second test renders Home, Board, the Feature map and the Road in both views and asserts the DOM differs — it presses Product first, because the toggle remembers the last view in localStorage and, where storage works (Node 20, CI), an earlier test in the file may have left it on Tech — and asserts the Screens page shows no Product/Tech button at all (repo: site/roadmap/tests/pages.test.tsx#L143-L172).
 
 ## The road, in order
 
@@ -69,7 +69,7 @@ The road walks the owner's pyramid from the ground up (repo: site/roadmap/src/da
 
 ## The final destination
 
-`destinationOf` reads two fields from the one editable file: `targetDate` and `targetLabel` (repo: site/roadmap/src/content/mission.json#L78-L79). An empty `targetDate` shows **"Date to be set"**; a set one shows **"Tentative: <date>"**, printed as the owner wrote it, never invented or reformatted into something they did not write (repo: site/roadmap/src/data/stops.ts#L76-L82). Beside it a forecast from the current pace — closed rows per week between the first dated release and now, rolled to a whole month — always labelled "A forecast, not a promise" (repo: site/roadmap/src/data/stops.ts#L84-L96). The destination stop carries the vision line and the date, and the panel reveals both word by word (repo: site/roadmap/src/ui/InfoPanel.tsx#L7-L15); `prefers-reduced-motion` gets the same words with no animation (repo: site/roadmap/src/styles.css#L310-L313). In 3D the camera pulls back to its maximum distance at the destination (repo: site/roadmap/src/scene/camera.ts#L24-L27). The destination is no longer one more signpost: a finish arch titled "TrueBalance delivered" stands across the road, its banner and warm lamp lighting up once the walker settles (repo: site/roadmap/src/scene/FinishArch.tsx#L17-L69). A 320-piece instanced confetti burst in the site palette plays for 2.5 s, once per arrival, and the panel's replay button re-fires it through `walk.celebrate()` (repo: site/roadmap/src/scene/Confetti.tsx#L28-L134; repo: site/roadmap/src/state/walk.ts#L78-L86; repo: site/roadmap/src/ui/InfoPanel.tsx#L48). The mascot raises its arms and jumps on the spot (repo: site/roadmap/src/scene/Mascot.tsx#L37-L62). Reduced motion or no WebGL never mounts the scene, so no confetti plays there — the still list carries the same words, and a test proves it with WebGL faked as available (repo: site/roadmap/tests/pages.test.tsx#L165-L192).
+`destinationOf` reads two fields from the one editable file: `targetDate` and `targetLabel` (repo: site/roadmap/src/content/mission.json#L78-L79). An empty `targetDate` shows **"Date to be set"**; a set one shows **"Tentative: <date>"**, printed as the owner wrote it, never invented or reformatted into something they did not write (repo: site/roadmap/src/data/stops.ts#L76-L82). Beside it a forecast from the current pace — closed rows per week between the first dated release and now, rolled to a whole month — always labelled "A forecast, not a promise" (repo: site/roadmap/src/data/stops.ts#L84-L96). The destination stop carries the vision line and the date, and the panel reveals both word by word (repo: site/roadmap/src/ui/InfoPanel.tsx#L7-L15); `prefers-reduced-motion` gets the same words with no animation (repo: site/roadmap/src/styles.css#L310-L313). In 3D the camera pulls back to its maximum distance at the destination (repo: site/roadmap/src/scene/camera.ts#L24-L27). The destination is no longer one more signpost: a finish arch titled "TrueBalance delivered" stands across the road, its banner and warm lamp lighting up once the walker settles (repo: site/roadmap/src/scene/FinishArch.tsx#L17-L69). A 320-piece instanced confetti burst in the site palette plays for 2.5 s, once per arrival, and the panel's replay button re-fires it through `walk.celebrate()` (repo: site/roadmap/src/scene/Confetti.tsx#L28-L134; repo: site/roadmap/src/state/walk.ts#L78-L86; repo: site/roadmap/src/ui/InfoPanel.tsx#L48). The mascot raises its arms and jumps on the spot (repo: site/roadmap/src/scene/Mascot.tsx#L37-L62). Reduced motion or no WebGL never mounts the scene, so no confetti plays there — the still list carries the same words, and a test proves it with WebGL faked as available (repo: site/roadmap/tests/pages.test.tsx#L174-L201).
 
 ## The signs face the walker
 
