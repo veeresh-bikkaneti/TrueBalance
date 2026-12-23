@@ -18,7 +18,7 @@ checked:
   OfflineCPA/src/Application/Reports/BuildReport.cs: fd4dd8858bf145f3da7e178831ae7788937142f4
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 0cbd6386d062bca5dca8e1a8098f22a0d0d4f254
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
-  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: f4de157f629593bc6474890c246f87d28d6d6af1
+  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 5c26ab4fbb7e6b19a467c0cda4c4e5ee31dca8df
   OfflineCPA/tests/TrueBalance.Tests/Reports/ScheduleCMapTests.cs: 94836595d5dd235375fc5da01431cb15db115fbd
   OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
 ---

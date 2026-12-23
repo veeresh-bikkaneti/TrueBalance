@@ -9,7 +9,9 @@ checked:
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
   OfflineCPA/frontend/src/features/setup/route.tsx: e1c9cebe250ad44d7e38250a6d435dce28e3ed32
   OfflineCPA/frontend/src/shell/Shell.tsx: b12553475e91301eefe3601b8f73bb07dc750e23
-  OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 553e587531b6efcbab53f8109a758602d4293a66
+  OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 466f4173bf3c2fe7f6255e1308834b83431a5b1f
+  OfflineCPA/frontend/src/features/reports/CloseTabLeaveOut.test.tsx: 0deef4e225dbda3ddac596b353fea57da187b420
   OfflineCPA/frontend/src/features/vault/route.tsx: d2d4a626710aa9d7eb1e7109f710e5004465a948
   OfflineCPA/frontend/src/features/setup/SetupScreen.tsx: d4886bcba53c31fba42696221d518d3726901e95
   OfflineCPA/frontend/src/shell/useHashPath.ts: 56a9265f64c90237b0a5b6503a506e97bab348e0
@@ -23,7 +25,7 @@ checked:
   OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 0cbd6386d062bca5dca8e1a8098f22a0d0d4f254
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d80ca6bd0110c536374697246c6b80b7d611d08c
-  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: f4de157f629593bc6474890c246f87d28d6d6af1
+  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 5c26ab4fbb7e6b19a467c0cda4c4e5ee31dca8df
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: ac535d012e06cfbc1c1b00a0ac616813a03bab71
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
@@ -116,3 +118,11 @@ The step chrome used to count menu sections: the setup group held four screens (
 ## Round 11: the business name in the window title (BG-222)
 
 BG-130's other half: the app bar's meta line already read the name, but `document.title` — the native window title — was never set, so the real window stayed "TrueBalance" whatever the books said. `Shell`'s books meta read now names the window too: `TrueBalance - <business name>` once books are open, `TrueBalance` alone before the books exist or when the read fails (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L16-L50). `Shell.test.tsx` holds both directions: the title reads `TrueBalance - Example Studio` and the app bar shows `Example Studio · 2026` when the books are open, and the window stays `TrueBalance` alone with no books (repo: OfflineCPA/frontend/src/shell/Shell.test.tsx#L316-L377).
+
+## Paper card buttons (BG-131)
+
+The inbox card is the list item. Open, each stage, and Leave out or Put back are separate buttons, and the stage words are visible. The Needs you pill is not the hit target for a stage. `PapersScreen.test.tsx` holds it (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx#L964-L964). Round 13b saw Read, Mask, Identify, Layout and Ready on the exe.
+
+## Close the year leave-out (BG-253)
+
+A tick on Close the year posts `{ leftOut, reason }` before Lock can enable. An empty reason does not count, and Lock stays off while any paper is still unimported. `CloseTabLeaveOut.test.tsx` holds both directions (repo: OfflineCPA/frontend/src/features/reports/CloseTabLeaveOut.test.tsx#L134-L166). Round 13b locked 2025 only after three real reasons, and the sentence was "Locked 12 periods. 2 rows are still waiting. They stay unposted."

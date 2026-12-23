@@ -2,7 +2,7 @@
 checked:
   docs/adr/0011-local-modular-monolith.md: 4792ef60fdc033c952b3dc6d252ba9138881bb26
   OfflineCPA/src/Domain/Ledger/IDomainEvent.cs: ba907ed5f4659c16c52c0e6250a48cf89af5390b
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 3a7b8a6ee7d270a93f7fd0259892376af60d5f42
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 9f3d23a7dea6c71c79fdcd551652671196a92b33
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 55d1f65aa1043ef8739653d958fa3cd0a875c299
   OfflineCPA/src/Domain/Entities/Period.cs: b1f38f82f6668a4eba80b9e8d8f9487d3eb3c4d5
   OfflineCPA/src/Application/Ledger/YearClose.cs: aaf0ee9b2db3387c173695acda586e96a9d8fd83
@@ -53,4 +53,4 @@ Add the event on the aggregate, a `LedgerAction` value with its `ToEventName()` 
 
 ## Expense and trip actions (Release 2)
 
-Actions 13 to 16 are `ExpenseCreated`, `ExpenseChanged`, `ExpensePosted` and `TripCreated`, added in that order so the existing numbers keep their meaning, and action 17 is `PostRefused` (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L18-L22). Each expense and trip row also carries the period the change belongs to, so the event log can name it (repo: OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs#L13-L50). The event-log report keeps the journal-entry and period ids on every row and resolves the entry's own date and the period name, so its columns are Date, Entry date, Period, Action, Details (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L22-L45) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L707-L728).
+Actions 13 to 16 are `ExpenseCreated`, `ExpenseChanged`, `ExpensePosted` and `TripCreated`, added in that order so the existing numbers keep their meaning, and action 17 is `PostRefused` (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L18-L22). Actions 23 and 24 are `ProcessedOriginalsSwept` and `DataKeyRotated`, appended after `ReconciliationUndone` so the earlier numbers stay put (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L28-L29) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L60-L61). The vault routes write those two rows through the ledger store. A failure to write the row is logged and does not fail the sweep or the rotation. Each expense and trip row also carries the period the change belongs to, so the event log can name it (repo: OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs#L13-L50). The event-log report keeps the journal-entry and period ids on every row and resolves the entry's own date and the period name, so its columns are Date, Entry date, Period, Action, Details (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L22-L45) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L707-L728).

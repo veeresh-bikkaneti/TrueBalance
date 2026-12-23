@@ -6,6 +6,8 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ### Added
 
+- Person names the books already know are masked wherever the masker runs, and masking the same text twice does not nest a token inside a token (TD-067). A name corpus scored precision 100 and recall 100 (15 true hits, 0 false hits, 0 misses, 16 true clears).
+- Settings can remove a plain file under processed/ after its sealed copy opens, and can rotate the data key. The old recovery code stops working, because it still held the retired key. Both actions write a ledger audit row (TD-068).
 - R8 round 12 fixes: hash query strings no longer break routing (BG-227); leaving a paper out of the books now requires a short reason, writes an audit row, and is reversible only while no year is locked (BG-228); the Sort screen reloads after post and discard so counts stay fresh (BG-229); a Post with no category picked says so instead of failing silently (BG-226); an unsigned Amount column shows a plain warning with all-out / all-in / signs-correct choices (BG-225).
 - Per-year purge screen in Settings: pick a locked year, preview what would go and what stays, type the year to confirm (BG-010).
 - Posted-at column in the account register, the general-ledger export and the Schedule C drill-down (TD-080).
@@ -32,6 +34,10 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ### Fixed
 
+- The paper card shows the stage words, and Open, each stage, and Leave out are separate buttons (BG-131).
+- Close the year writes a real leave-out, with a reason, before Lock can turn on (BG-253).
+- A fresh books file does not start with the plaintext SQLite header. The cipher stays the library default (TD-089).
+- New schema changes have one EF migration folder. The older SQLite history folder stays, so books that already applied it still open (TD-023, ADR 0012).
 - Ledger → Add account saves again: the screen posts the account type camelCase and the backend now reads the type name in any case, instead of refusing every save with "Pick an account type." (BG-235).
 - Reconciliation can be undone: the Reconcile screen shows an Undo reconciliation button while the statement period's newest marker is a finish, the undo writes its own audit row and hides the button, and reversing an entry dated in a reconciled period is now refused until the reconciliation is undone (BG-237).
 - The Cash flow report no longer crashes the Reports screen: the generic report fetch no longer runs for cash flow (its panel owns its request and answer shape), a wrong-shaped answer is shown as one plain sentence instead of throwing, and the panel guards every field it reads (BG-246).

@@ -2,6 +2,9 @@
 checked:
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c61efb620e2001b465fc51ef21fa4160cd12dd22
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
+  docs/adr/0012-one-migration-source.md: 5019e51d6548cbb8782116bcf7ea18df8a36a8b4
+  OfflineCPA/tests/TrueBalance.Tests/Data/OneMigrationSourceTests.cs: 0886f82f9d8604704868a5ff684173387df7da18
+  OfflineCPA/tests/TrueBalance.Tests/Sqlite/BooksHeaderBytesTests.cs: 283d4f71d2832f272485c2e93a08a9e6abcfdc04
   OfflineCPA/src/Infrastructure/Migrations/20261218014308_BusinessName.cs: 590486c8d99c27886550c2f5cb5da054ad36f888
   OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261218014314_BusinessName.cs: 6b2806f4739167ae26220d23e506884f2238b5bc
   OfflineCPA/src/Infrastructure/Migrations/20261219025223_AccountKind.cs: 1a1c74154a4da393a092f3e57f30028e0f1c1277
@@ -67,6 +70,14 @@ Change the entity and `OnModelCreating` together, add a migration, and keep the 
 ## Payroll records
 
 `PayrollRecords` and its owned `PayrollWithholdingLines` rows are added to both migration sets (repo: OfflineCPA/src/Infrastructure/Migrations, repo: OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations), and a test proves both sets carry the migration.
+
+## One migration source (TD-023)
+
+ADR 0012 keeps SQLite as the default store and names `OfflineCPA/src/Infrastructure/Migrations` as the only folder for new work (repo: docs/adr/0012-one-migration-source.md#L1-L18). The historical folder `OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations` stays. Deleting it would make existing encrypted books look unmigrated. `OneMigrationSourceTests` allows exactly those two folders and compares the `UseSqlite` and `UseNpgsql` migration id lists. No live Postgres server is required (repo: OfflineCPA/tests/TrueBalance.Tests/Data/OneMigrationSourceTests.cs#L7-L14). Vote: approach A, unanimous. ADR 0006 is unchanged.
+
+## Books file header (TD-089)
+
+A fresh books file does not start with the plaintext bytes of `SQLite format 3`. The measured header is `696793002C7D416ADCF9B66152F445AE`. The cipher stays the library default. `BooksHeaderBytesTests.The_books_file_does_not_start_with_the_plaintext_sqlite_header` holds that (repo: OfflineCPA/tests/TrueBalance.Tests/Sqlite/BooksHeaderBytesTests.cs#L15-L15). Vote: approach A.
 
 ## PaperLeftOut (v1.0.x)
 `PaperLeftOut` adds `LeftOutOnPurpose` to `PaperRecords` as a non-null bool defaulting to false, in both migration sets, so existing books open with every paper still waiting (repo: OfflineCPA/src/Infrastructure/Migrations/20261220214403_PaperLeftOut.cs#L1-L35) (repo: OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261220214421_PaperLeftOut.cs#L1-L35). The same migration backfills account 3000's kind for existing books with one SQL statement, because the seeder never rewrites a stored row (repo: OfflineCPA/src/Infrastructure/Migrations/20261220214403_PaperLeftOut.cs#L14-L20).
