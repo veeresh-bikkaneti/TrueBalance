@@ -14,6 +14,9 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ### Changed
 
+- The website explains the product: Home says what TrueBalance does, shows real pictures of the app with example data, and backs each trust promise with a check. The download button appears only when a release is published on GitHub; until then the site says "Built, not yet published".
+- The website has short addresses (`/roadmap/`, `/board/`, `/features/`, `/screens/`), and the old ones redirect.
+- On the roadmap every sign is fully visible, the wheel and Page Down scroll the page again, and the road ends at "Ready for small businesses" with no celebration until the goal is reached.
 - The roadmap road panel never covers the stage: two columns at ≥1024px (stage ~2/3, panel ~1/3 with its own scroll), stacked below on smaller screens. Tech-view tickets collapse under a "Tickets (n)" disclosure. The finish arch stays hidden until the last two stops. Sign boards sit wider from the road so no two overlap in depth. Product-view wave lines read as user goals, not plan notes.
 
 - The Pages site is one React app on one header and one theme: Home, the Board, the Feature map, the Screens page and the roadmap road. A single shared data module reads the board file on main, the releases endpoint and the pulls endpoint — unauthenticated, no token anywhere, 60 requests per hour per IP, cached in sessionStorage with a 15-minute TTL plus ETag revalidation, falling back to the copies bundled at build time, with an "as of" stamp from whichever source answered. Product view speaks plain words on every page; Tech view is the only place ticket IDs, counts and PR links (each linked, with its merge commit) render. The old board page is a redirect, and the screen demos wear the same header through a small shared CSS file and header include.
