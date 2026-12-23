@@ -200,9 +200,8 @@ public sealed class ReconcileAccountTests
         Assert.Equal(clock.UtcNow, record.FinishedAtUtc);
 
         var row = Assert.Single(store.AuditRecords);
-        // Placeholder action until the parent adds LedgerAction.Reconciled (TD-069).
-        Assert.Equal(LedgerAction.PostRefused, row.Action);
-        Assert.Equal("PostRefused", row.EventType);
+        Assert.Equal(LedgerAction.Reconciled, row.Action);
+        Assert.Equal("Reconciled", row.EventType);
         Assert.Equal("fake-user", row.LocalUserId);
         Assert.Equal(period.Id, row.PeriodId);
         Assert.Null(row.JournalEntryId);
@@ -285,8 +284,8 @@ public sealed class ReconcileAccountTests
     [Fact]
     public async Task Edit_is_allowed_when_the_periods_postrefused_row_is_not_a_reconciliation()
     {
-        // PostRefused is shared: a refused post leaves the same action with its own details
-        // (PostEntry). Only a reconciliation finish row marks the period reconciled.
+        // PostRefused is shared with refused posts and deleted trips. The edit check reads only
+        // Reconciled/ReconciliationUndone rows, so an unrelated PostRefused row never blocks.
         var period = YearPeriod();
         var entry = PostedOn(period, new DateOnly(2026, 6, 5), 100m);
         var store = await StoreWithEntriesAsync(period, entry);
@@ -338,9 +337,8 @@ public sealed class ReconcileAccountTests
         Assert.Equal(clock.UtcNow, record.UndoneAtUtc);
 
         Assert.Equal(2, store.AuditRecords.Count);
-        var row = store.AuditRecords.Single(r => r.Action == LedgerAction.PeriodReopened);
-        // Placeholder action until the parent adds a proper enum value (TD-069).
-        Assert.Equal("PeriodReopened", row.EventType);
+        var row = store.AuditRecords.Single(r => r.Action == LedgerAction.ReconciliationUndone);
+        Assert.Equal("ReconciliationUndone", row.EventType);
         Assert.Equal("fake-user", row.LocalUserId);
         Assert.Equal(period.Id, row.PeriodId);
         Assert.Null(row.JournalEntryId);
@@ -377,5 +375,88 @@ public sealed class ReconcileAccountTests
 
         Assert.Contains("local user id", ex.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(store.AuditRecords);
+    }
+
+    // ── R8 step 1(a): undo lifts the edit block, newest marker wins ──
+
+    [Fact]
+    public async Task Undo_lifts_the_edit_block_and_a_new_finish_blocks_it_again()
+    {
+        var period = YearPeriod();
+        var first = PostedOn(period, new DateOnly(2026, 6, 5), 100m);
+        var second = PostedOn(period, new DateOnly(2026, 6, 10), 25m);
+        var store = await StoreWithEntriesAsync(period, first, second);
+        var clock = new FakeClock();
+        var useCase = new ReconcileAccount(store, clock);
+
+        // Reconcile: the edit block goes up.
+        await useCase.HandleAsync(
+            new ReconcileAccountCommand(Checking().Id, EndDate, -125m, new[] { first.Id, second.Id }, "fake-user"));
+        await Assert.ThrowsAsync<LedgerRuleException>(() => useCase.EnsureEntryEditableAsync(first.Id));
+
+        // Undo: the edit block comes down — the newest marker for the period is the undo.
+        clock.Advance(TimeSpan.FromHours(1));
+        await useCase.UndoAsync(Checking().Id, EndDate, "fake-user");
+        await useCase.EnsureEntryEditableAsync(first.Id); // must not throw
+
+        // Re-reconcile: the newest marker is a finish again, so the block goes back up.
+        clock.Advance(TimeSpan.FromHours(1));
+        await useCase.HandleAsync(
+            new ReconcileAccountCommand(Checking().Id, EndDate, -125m, new[] { first.Id, second.Id }, "fake-user"));
+        await Assert.ThrowsAsync<LedgerRuleException>(() => useCase.EnsureEntryEditableAsync(first.Id));
+    }
+
+    [Fact]
+    public async Task Undo_then_edit_succeeds_when_the_undo_is_the_newest_marker()
+    {
+        var period = YearPeriod();
+        var entry = PostedOn(period, new DateOnly(2026, 6, 5), 100m);
+        var store = await StoreWithEntriesAsync(period, entry);
+        var clock = new FakeClock();
+        var useCase = new ReconcileAccount(store, clock);
+
+        await useCase.HandleAsync(
+            new ReconcileAccountCommand(Checking().Id, EndDate, -100m, new[] { entry.Id }, "fake-user"));
+        clock.Advance(TimeSpan.FromHours(1));
+        await useCase.UndoAsync(Checking().Id, EndDate, "fake-user");
+
+        // The undo is newer than the finish, so the period is no longer reconciled.
+        await useCase.EnsureEntryEditableAsync(entry.Id);
+    }
+
+    // ── R8 step 1(b): dedicated audit actions Reconciled and ReconciliationUndone ──
+
+    [Fact]
+    public async Task Finish_writes_a_Reconciled_audit_row()
+    {
+        var period = YearPeriod();
+        var entry = PostedOn(period, new DateOnly(2026, 6, 5), 100m);
+        var store = await StoreWithEntriesAsync(period, entry);
+
+        await new ReconcileAccount(store, new FakeClock()).HandleAsync(
+            new ReconcileAccountCommand(Checking().Id, EndDate, -100m, new[] { entry.Id }, "fake-user"));
+
+        var row = Assert.Single(store.AuditRecords);
+        Assert.Equal(LedgerAction.Reconciled, row.Action);
+        Assert.Equal("Reconciled", row.EventType);
+    }
+
+    [Fact]
+    public async Task Undo_writes_a_ReconciliationUndone_audit_row()
+    {
+        var period = YearPeriod();
+        var entry = PostedOn(period, new DateOnly(2026, 6, 5), 100m);
+        var store = await StoreWithEntriesAsync(period, entry);
+        var clock = new FakeClock();
+        var useCase = new ReconcileAccount(store, clock);
+        await useCase.HandleAsync(
+            new ReconcileAccountCommand(Checking().Id, EndDate, -100m, new[] { entry.Id }, "fake-user"));
+        clock.Advance(TimeSpan.FromHours(1));
+
+        await useCase.UndoAsync(Checking().Id, EndDate, "fake-user");
+
+        var undoRow = store.AuditRecords.Single(r => r.Action == LedgerAction.ReconciliationUndone);
+        Assert.Equal("ReconciliationUndone", undoRow.EventType);
+        Assert.Equal(period.Id, undoRow.PeriodId);
     }
 }

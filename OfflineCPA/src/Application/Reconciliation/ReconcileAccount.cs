@@ -46,9 +46,7 @@ public sealed record ReconciliationWorksheet(
 /// </summary>
 public sealed class ReconcileAccount(ILedgerStore ledger, IClock clock)
 {
-    // The details prefix that marks an audit row as a reconciliation finish. PostRefused is shared
-    // with refused posts and deleted trips, so until the parent adds LedgerAction.Reconciled
-    // (TD-069) the edit-protection check tells reconciliation rows apart by this prefix.
+    // The details prefix that marks an audit row as a reconciliation marker (finish or undo).
     private const string ReconciliationDetailsPrefix = "reconciliation through ";
 
     /// <summary>
@@ -105,8 +103,7 @@ public sealed class ReconcileAccount(ILedgerStore ledger, IClock clock)
             $"{command.StatementEndDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}: " +
             $"{clearedIds.Count} cleared lines, ending balance {command.StatementEndingBalance.ToString("0.00", CultureInfo.InvariantCulture)}, difference 0.00";
         await ledger.AppendAuditAsync(LedgerAuditRecord.For(
-            // Placeholder action until the parent adds LedgerAction.Reconciled (TD-069).
-            LedgerAction.PostRefused, LedgerAction.PostRefused.ToEventName(),
+            LedgerAction.Reconciled, LedgerAction.Reconciled.ToEventName(),
             command.LocalUserId, clock.UtcNow, periodId: period?.Id, details: details), ct);
         await ledger.SaveChangesAsync(ct);
 
@@ -117,12 +114,10 @@ public sealed class ReconcileAccount(ILedgerStore ledger, IClock clock)
     }
 
     /// <summary>
-    /// TD-069 edit protection: refuses when the entry's date falls in a period that has a finished
-    /// reconciliation. ReconciliationRecord is not persisted, so the check reads the audit log: a
-    /// finish leaves a PostRefused row (the placeholder until the parent adds LedgerAction.Reconciled)
-    /// against the statement period, and only a row whose details carry the reconciliation prefix
-    /// counts — a refused post or a deleted trip leaves the same action with its own details and
-    /// does not mark a period reconciled. Read-only: nothing is written and no period is opened.
+    /// TD-069 edit protection: refuses when the entry's date falls in a period whose newest
+    /// reconciliation marker is a finish. Reads the audit log: a finish leaves a Reconciled row,
+    /// an undo leaves a ReconciliationUndone row, both against the statement period. The newest
+    /// marker wins — undo lifts the block, a later finish raises it again. Read-only.
     /// </summary>
     /// <exception cref="LedgerRuleException">The entry does not exist, or its date falls in a reconciled period.</exception>
     public async Task EnsureEntryEditableAsync(Guid entryId, CancellationToken ct = default)
@@ -131,12 +126,15 @@ public sealed class ReconcileAccount(ILedgerStore ledger, IClock clock)
             ?? throw new LedgerRuleException("Pick an existing entry.");
 
         // int.MaxValue: an unpaged read, the same pattern as LedgerReads.EventLogRowsAsync.
-        var rows = await ledger.GetAuditRecordsAsync(new[] { LedgerAction.PostRefused }, int.MaxValue, ct);
+        var rows = await ledger.GetAuditRecordsAsync(
+            new[] { LedgerAction.Reconciled, LedgerAction.ReconciliationUndone }, int.MaxValue, ct);
+
+        // Newest marker per period wins: group by period, take the latest by OccurredAtUtc.
         var reconciledPeriodIds = rows
-            .Where(IsReconciliationFinishRow)
-            .Select(r => r.PeriodId)
-            .Where(id => id is not null)
-            .Select(id => id!.Value)
+            .Where(r => r.PeriodId is not null)
+            .GroupBy(r => r.PeriodId!.Value)
+            .Where(g => g.OrderByDescending(r => r.OccurredAtUtc).First().Action == LedgerAction.Reconciled)
+            .Select(g => g.Key)
             .ToHashSet();
         if (reconciledPeriodIds.Count == 0)
             return; // Nothing is reconciled, so no period covering the entry's date can be.
@@ -149,9 +147,8 @@ public sealed class ReconcileAccount(ILedgerStore ledger, IClock clock)
 
     /// <summary>
     /// TD-069: undoes the reconciliation of one account through a statement end date. Writes one
-    /// audit row — PeriodReopened is the placeholder until the parent adds a proper enum value —
-    /// and returns the confirmation. Like every write use case the period-lock guard runs first
-    /// (BG-150), so a statement dated in a locked period is left untouched.
+    /// ReconciliationUndone audit row and returns the confirmation. Like every write use case the
+    /// period-lock guard runs first (BG-150), so a statement dated in a locked period is untouched.
     /// </summary>
     /// <exception cref="LedgerRuleException">No local user id, an unknown account, or the statement period is locked.</exception>
     public async Task<ReconciliationUndoRecord> UndoAsync(
@@ -168,8 +165,7 @@ public sealed class ReconcileAccount(ILedgerStore ledger, IClock clock)
         var details = ReconciliationDetailsPrefix +
             $"{statementEndDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} undone";
         await ledger.AppendAuditAsync(LedgerAuditRecord.For(
-            // Placeholder action until the parent adds a proper enum value (TD-069).
-            LedgerAction.PeriodReopened, LedgerAction.PeriodReopened.ToEventName(),
+            LedgerAction.ReconciliationUndone, LedgerAction.ReconciliationUndone.ToEventName(),
             localUserId, clock.UtcNow, periodId: period?.Id, details: details), ct);
         await ledger.SaveChangesAsync(ct);
 
@@ -177,9 +173,6 @@ public sealed class ReconcileAccount(ILedgerStore ledger, IClock clock)
             Guid.NewGuid(), account.Id, account.Code, account.Name,
             period?.Id, period?.Name, statementEndDate, clock.UtcNow);
     }
-
-    private static bool IsReconciliationFinishRow(LedgerAuditRecord row)
-        => row.Details.StartsWith(ReconciliationDetailsPrefix, StringComparison.Ordinal);
 
     private async Task<Account> FindAccountAsync(Guid accountId, CancellationToken ct)
         => (await ledger.GetAccountsAsync(ct)).FirstOrDefault(a => a.Id == accountId)

@@ -38,6 +38,8 @@ public class LedgerActionPinningTests
     [InlineData(LedgerAction.ReportExported, 18, "ReportExported")]
     [InlineData(LedgerAction.PaperLeftOut, 19, "PaperLeftOut")]
     [InlineData(LedgerAction.PaperPutBack, 20, "PaperPutBack")]
+    [InlineData(LedgerAction.Reconciled, 21, "Reconciled")]
+    [InlineData(LedgerAction.ReconciliationUndone, 22, "ReconciliationUndone")]
     public void Every_action_value_and_event_name_is_pinned(LedgerAction action, int value, string eventName)
     {
         Assert.Equal(value, (int)action);
@@ -45,9 +47,9 @@ public class LedgerActionPinningTests
     }
 
     [Fact]
-    public void The_enum_has_exactly_these_twenty_one_values()
+    public void The_enum_has_exactly_these_twenty_three_values()
     {
-        Assert.Equal(21, Enum.GetValues<LedgerAction>().Length);
+        Assert.Equal(23, Enum.GetValues<LedgerAction>().Length);
         Assert.Equal(
             new[]
             {
@@ -58,7 +60,8 @@ public class LedgerActionPinningTests
                 LedgerAction.PeriodReopened,
                 LedgerAction.ExpenseCreated, LedgerAction.ExpenseChanged, LedgerAction.ExpensePosted, LedgerAction.TripCreated,
                 LedgerAction.PostRefused, LedgerAction.ReportExported,
-                LedgerAction.PaperLeftOut, LedgerAction.PaperPutBack
+                LedgerAction.PaperLeftOut, LedgerAction.PaperPutBack,
+                LedgerAction.Reconciled, LedgerAction.ReconciliationUndone
             },
             Enum.GetValues<LedgerAction>());
     }
