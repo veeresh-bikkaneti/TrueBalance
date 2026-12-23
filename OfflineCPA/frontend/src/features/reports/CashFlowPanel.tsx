@@ -59,6 +59,39 @@ const SECTION_LABELS: Record<string, string> = {
 const errorText = (error: unknown) =>
   error instanceof ApiError ? error.message : 'The report could not be built. Nothing was saved. Try again.';
 
+/**
+ * BG-246: true when an answer carries every field the panel reads, lines included.
+ * Any other answer — an error body, another report's shape, a truncated payload — is
+ * shown as one plain sentence instead of reaching the render and throwing.
+ */
+function isCashFlowResult(data: unknown): data is CashFlowResult {
+  if (typeof data !== 'object' || data === null) return false;
+  const result = data as Record<string, unknown>;
+  const numbers = [
+    'netIncome',
+    'workingCapitalChange',
+    'investingChange',
+    'financingChange',
+    'netChangeInCash',
+    'actualCashChange',
+    'tieOutDifference',
+  ];
+  return (
+    typeof result.from === 'string' &&
+    typeof result.to === 'string' &&
+    typeof result.tiesOut === 'boolean' &&
+    numbers.every((field) => typeof result[field] === 'number') &&
+    Array.isArray(result.lines) &&
+    result.lines.every(
+      (line) =>
+        typeof line === 'object' &&
+        line !== null &&
+        typeof (line as Record<string, unknown>).amount === 'number' &&
+        typeof (line as Record<string, unknown>).section === 'string',
+    )
+  );
+}
+
 /** Display formatting only; the server owns the math and the tie-out decision. */
 const money = (value: number) => value.toFixed(2);
 
@@ -90,6 +123,14 @@ export function CashFlowPanel({ onError }: CashFlowPanelProps) {
     api<CashFlowResult>(`/reports/cash-flow?${params.toString()}`)
       .then((data) => {
         if (!active) return;
+        if (!isCashFlowResult(data)) {
+          // BG-246: a wrong-shaped answer is a plain sentence, never a render throw.
+          const message = 'The report could not be built. Nothing was saved. Try again.';
+          setResult(null);
+          setError(message);
+          onError?.(message);
+          return;
+        }
         setResult(data);
         onError?.('');
       })

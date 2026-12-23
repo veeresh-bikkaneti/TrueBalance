@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError, api } from '../../shared/api';
 import { isUnimportedPaper } from '../../shared/inboxRule';
 import { humanizeMaskTokens } from '../../shared/maskTokens';
@@ -160,6 +160,16 @@ function netIncome(report: ReportData): string | null {
   return row ? row[row.length - 1] : null;
 }
 
+/**
+ * BG-246: true when an answer carries the generic report shape. The cash-flow endpoint
+ * answers the same URL pattern with a different shape, so an answer is checked here,
+ * once, instead of letting a wrong shape reach the render and throw.
+ */
+function isReportResult(data: unknown): data is ReportResult {
+  const report = (data as ReportResult | null | undefined)?.report;
+  return report != null && Array.isArray(report.columns) && Array.isArray(report.rows);
+}
+
 function covers(period: PeriodRow, year: number, month: number): boolean {
   const day = `${year}-${String(month).padStart(2, '0')}-01`;
   return period.startDate <= day && day <= period.endDate;
@@ -279,9 +289,11 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
   })();
 
   useEffect(() => {
-    if (kind === 'schedule-c-map') {
-      // The Schedule C map panel builds its own screen from the same query string; the
-      // generic table path below stays untouched for the other reports.
+    if (kind === 'schedule-c-map' || kind === 'cash-flow') {
+      // Both panels build their own screen from their own request and answer shape; the
+      // generic table path below stays untouched for the other reports. BG-246: fetching
+      // cash-flow here stored the CashFlowResult answer as `report`, and the render read
+      // report.report.rows off undefined and threw, taking the whole screen down.
       setReport(null);
       setLoading(false);
       return;
@@ -292,6 +304,12 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
     api<ReportResult>(`/reports/${kind}?${query}&format=json`)
       .then((data) => {
         if (!active) return;
+        if (!isReportResult(data)) {
+          // BG-246: a wrong-shaped answer is a plain sentence, never a render throw.
+          setReport(null);
+          onError('The report could not be built. Nothing was saved. Try again.');
+          return;
+        }
         setReport(data);
         onError('');
       })
@@ -394,8 +412,14 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
       {kind !== 'schedule-c-map' && (
         <>
           <div className="reports-actions">
-            <button type="button" className="btn btn-quiet" disabled={!rangeReady} onClick={() => void download('csv')}>Download CSV</button>
-            <button type="button" className="btn btn-quiet" disabled={!rangeReady} onClick={() => void download('xlsx')}>Download XLSX</button>
+            {kind !== 'cash-flow' && (
+              <>
+                {/* BG-246: the cash-flow URL is the dedicated endpoint's, which answers
+                    JSON and ignores format, so the generic file downloads do not apply. */}
+                <button type="button" className="btn btn-quiet" disabled={!rangeReady} onClick={() => void download('csv')}>Download CSV</button>
+                <button type="button" className="btn btn-quiet" disabled={!rangeReady} onClick={() => void download('xlsx')}>Download XLSX</button>
+              </>
+            )}
             <button type="button" className="btn btn-primary" disabled={packetBusy} onClick={() => void packet()}>{packetBusy ? 'Building…' : 'Build CPA packet'}</button>
           </div>
           {saved && (
@@ -480,6 +504,10 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
   const [targetId, setTargetId] = useState<string | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
   const [busy, setBusy] = useState(false);
+  // BG-240: the tab works on the selected year, not only the books' tax year, so a
+  // prior year can be locked from the screen. The selector below lists every year
+  // the periods know about plus the tax year and defaults to the tax year.
+  const [selectedYear, setSelectedYear] = useState(year);
 
   const refresh = useCallback(() => {
     Promise.all([
@@ -499,25 +527,37 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
     refresh();
   }, [refresh]);
 
+  // Every year a period touches, plus the tax year (which may have no periods yet).
+  const years = useMemo(() => {
+    const found = new Set<number>([year]);
+    for (const period of periods) {
+      const start = dateParts(period.startDate);
+      const end = dateParts(period.endDate);
+      if (start) found.add(start.year);
+      if (end) found.add(end.year);
+    }
+    return [...found].sort((a, b) => a - b);
+  }, [periods, year]);
+
   // BG-173 + BG-179 (decision 8): Close the year reads the same one inbox rule as
   // Home and the inbox chips (shared/inboxRule, mirroring the backend InboxRule.IsUnimported).
   const unimportedPapers = papers.filter(isUnimportedPaper);
   const allUnimportedConfirmed = unimportedPapers.every((paper) => Boolean(leftOutPapers[paper.id]));
-  const locked = lockedInYear(periods, year);
+  const locked = lockedInYear(periods, selectedYear);
   // The picked period, defaulting to the latest locked one until the owner chooses another, so the
   // picker and the phrase it asks for name the same month (F4).
   const reopenTarget = locked.find((period) => period.id === targetId) ?? lastLocked(locked);
   const phrase = reopenTarget ? `UNLOCK ${reopenTarget.name}` : '';
   // The typed phrase is a safety rule: it must equal the expected phrase exactly, not contain it.
   const reopenReady = reopenTarget !== null && typed === phrase;
-  const yearPhrase = `UNLOCK ${year}`;
+  const yearPhrase = `UNLOCK ${selectedYear}`;
   const yearReopenReady = yearTyped === yearPhrase;
 
   const lock = async () => {
     if (!allUnimportedConfirmed) return;
     setBusy(true);
     try {
-      const result = await api<CloseResult>(`/ledger/years/${year}/close`, {
+      const result = await api<CloseResult>(`/ledger/years/${selectedYear}/close`, {
         method: 'POST',
         body: { allowUnimportedPapers: unimportedPapers.length > 0 && allUnimportedConfirmed },
       });
@@ -553,11 +593,11 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
     if (!yearReopenReady) return;
     setBusy(true);
     try {
-      const result = await api<{ reopened: number }>(`/ledger/years/${year}/reopen`, {
+      const result = await api<{ reopened: number }>(`/ledger/years/${selectedYear}/reopen`, {
         method: 'POST',
         body: { phrase: yearTyped },
       });
-      setNote(`Reopened ${result.reopened} periods of ${year}. They accept new posts again.`);
+      setNote(`Reopened ${result.reopened} periods of ${selectedYear}. They accept new posts again.`);
       setYearTyped('');
       onError('');
       refresh();
@@ -572,11 +612,33 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
     <div id="reports-panel-close" role="tabpanel" aria-labelledby="reports-tab-close" className="reports">
       <div>
         <h2>Close the year</h2>
-        <p className="reports-lede">Calendar year {year}. You can lock with rows still waiting. They stay unposted. After the lock, post into a locked month is refused.</p>
+        <p className="reports-lede">Calendar year {selectedYear}. You can lock with rows still waiting. They stay unposted. After the lock, post into a locked month is refused.</p>
       </div>
+      <label className="reports-field">
+        Year
+        <select
+          aria-label="Year"
+          value={selectedYear}
+          onChange={(event) => {
+            setSelectedYear(Number(event.target.value));
+            // The typed phrases and the confirm step belong to the year they named.
+            setTyped('');
+            setYearTyped('');
+            setTargetId(null);
+            setConfirmClose(false);
+            setNote('');
+          }}
+        >
+          {years.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </select>
+      </label>
       <ul className="reports-months">
         {MONTHS.map((name, index) => {
-          const status = monthStatus(periods, year, index + 1);
+          const status = monthStatus(periods, selectedYear, index + 1);
           const tone = status === 'Open' ? 'open' : status === 'Not started' ? 'later' : '';
           return (
             <li key={name} className={tone}>
@@ -592,7 +654,7 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
         <div className="reports-warn reports-block" role="region" aria-label="Unimported papers in inbox">
           <p>
             <strong>Unimported papers in your inbox ({unimportedPapers.length}):</strong> Add each paper in{' '}
-            <a href="#/papers">Paper inbox</a> or confirm leaving it out on purpose before locking {year}.
+            <a href="#/papers">Paper inbox</a> or confirm leaving it out on purpose before locking {selectedYear}.
           </p>
           <ul className="reports-unimported">
             {unimportedPapers.map((paper) => (
@@ -614,7 +676,7 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
       )}
       {confirmClose ? (
         <div className="reports-block">
-          <p>This locks all 12 months of {year}. Locked months refuse new posts.</p>
+          <p>This locks all 12 months of {selectedYear}. Locked months refuse new posts.</p>
           <p>
             <button type="button" className="btn btn-primary" disabled={busy || !allUnimportedConfirmed} onClick={() => void lock()}>
               Confirm
@@ -632,7 +694,7 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
             disabled={busy || !allUnimportedConfirmed}
             onClick={() => setConfirmClose(true)}
           >
-            Lock calendar year {year}
+            Lock calendar year {selectedYear}
           </button>
         </p>
       )}
@@ -673,7 +735,7 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
       {locked.length > 0 && (
         <div className="reports-block">
           <h3>Reopen the whole year</h3>
-          <p className="reports-lede">One phrase reopens every locked period of {year}. Type {yearPhrase} to confirm.</p>
+          <p className="reports-lede">One phrase reopens every locked period of {selectedYear}. Type {yearPhrase} to confirm.</p>
           <label className="reports-field">
             Type {yearPhrase}
             <input
