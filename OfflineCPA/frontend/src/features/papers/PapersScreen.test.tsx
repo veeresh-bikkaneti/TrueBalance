@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PapersScreen } from './PapersScreen';
 
@@ -955,5 +955,65 @@ describe('BG-245 the Amount layout pick saves its code name', () => {
     await waitFor(() => expect(calls.some((c) => c.url === '/api/papers/p1/template')).toBe(true));
     const saved = calls.find((c) => c.url === '/api/papers/p1/template');
     expect((saved?.body as { options: { amountLayout: string } }).options.amountLayout).toBe('DebitCredit');
+  });
+});
+
+// BG-131: the five stage names have to be readable without a screen reader, the Needs you
+// pill must not sit on the same hit target as those stages, and Open is not Leave out or Put back.
+describe('BG-131 paper card', () => {
+  it('shows visible stage words, a Needs you pill that is not the stage hit target, and separate Open, Leave out, and Put back buttons', async () => {
+    install((call) => {
+      if (call.url === '/api/papers') {
+        return json([
+          paperRow,
+          {
+            ...paperRow,
+            id: 'p9',
+            fileName: 'parked.csv',
+            status: 'Left out',
+            leftOutOnPurpose: true,
+            leftOutReason: 'Not this year',
+          },
+        ]);
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+
+    const card = (await screen.findByText('statement.csv')).closest('li') as HTMLElement;
+    const parked = screen.getByText('parked.csv').closest('li') as HTMLElement;
+    const bar = within(card).getByLabelText('Stages');
+    const segments = Array.from(bar.querySelectorAll('.seg'));
+    const visibleWords = (el: Element) => {
+      const copy = el.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll('.vh').forEach((node) => node.remove());
+      return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
+    };
+    expect(segments.map(visibleWords)).toEqual(['Read', 'Mask', 'Identify', 'Layout', 'Ready']);
+
+    const pill = card.querySelector('.status-pill') as HTMLElement;
+    expect(pill.textContent).toBe('Needs you');
+    const hit = (el: Element) => el.closest('button, a, [role="button"]') ?? el;
+    const pillHit = hit(pill);
+    for (const seg of segments) {
+      expect(hit(seg)).not.toBe(pillHit);
+      expect(pill.contains(seg)).toBe(false);
+      expect(seg.contains(pill)).toBe(false);
+    }
+
+    const open = within(card).getByRole('button', { name: 'Open statement.csv' });
+    const leave = within(card).getByRole('button', { name: 'Leave statement.csv out of the books' });
+    const openParked = within(parked).getByRole('button', { name: 'Open parked.csv' });
+    const putBack = within(parked).getByRole('button', { name: 'Put parked.csv back in the inbox' });
+    for (const button of [open, leave, openParked, putBack]) {
+      expect(button.tabIndex).toBeGreaterThanOrEqual(0);
+      expect((button as HTMLButtonElement).disabled).toBe(false);
+    }
+    expect(open.contains(leave)).toBe(false);
+    expect(leave.contains(open)).toBe(false);
+    expect(openParked.contains(putBack)).toBe(false);
+    expect(putBack.contains(openParked)).toBe(false);
+    expect(open.contains(bar)).toBe(false);
+    expect(bar.contains(pill)).toBe(false);
   });
 });
