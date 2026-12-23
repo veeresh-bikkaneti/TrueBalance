@@ -94,7 +94,7 @@ code{display:block;margin-top:12px;padding:12px 14px;border:1px solid var(--rule
  <div class="hero__top">
   <div>
    <h1>Books that balance, on your own PC</h1>
-   <p class="hero__what">TrueBalance is a free bookkeeping app for Windows. It reads your bank statements, keeps books that have to balance, and makes a yearly packet your CPA can work from.</p>
+   <p class="hero__what">TrueBalance is a free Windows bookkeeping app that reads your bank statements, keeps books that have to balance, and makes a yearly packet for your CPA.</p>
    <!-- Shown: no published release. Published: "Download for Windows" button + "See the screens" link. Failed request: "Open the releases page". -->
    <div class="actions"><a class="btn" href="#">See the screens</a><span class="soon">Download opens soon</span></div>
    <p class="fine">Free, with its source on GitHub. For small businesses and households.</p>
@@ -109,7 +109,7 @@ code{display:block;margin-top:12px;padding:12px 14px;border:1px solid var(--rule
   <div><dt>Your books say</dt><dd>$1,250.00</dd></div>
   <div class="tie__zero"><dt>Difference</dt><dd>$0.00</dd></div>
  </dl>
- <p class="hero__close">That is the whole idea. At $0.00, your books and the bank agree. When they do not, you see it now, not in April.</p>
+ <p class="hero__close">That is the whole idea. At $0.00, your books and the bank agree. When they do not, you see it when you reconcile, not in April.</p>
 </section>
 
 <section class="band">
@@ -127,9 +127,9 @@ code{display:block;margin-top:12px;padding:12px 14px;border:1px solid var(--rule
  <div class="how">
   <ol class="steps">
    <li><h3>Set up your books</h3><p>Choose household or business, and lock the books with a passphrase only you know.</p></li>
-   <li><h3>Add a statement</h3><p>Drop in a PDF or CSV from your bank. TrueBalance reads the lines so you do not retype them.</p></li>
+   <li><h3>Add a statement</h3><p>Drop in a CSV, OFX, QFX or PDF statement and skip the retyping. PDF reading is experimental, so check those lines.</p></li>
    <li><h3>Sort and post</h3><p>Say what each line was for. An entry that does not balance cannot be posted.</p></li>
-   <li><h3>Hand over the year</h3><p>Print your reports or export one packet for your CPA.</p></li>
+   <li><h3>Hand over the year</h3><p>Download reports as CSV or Excel, or build one packet for your CPA.</p></li>
   </ol>
   <figure>
    <div class="screen"><img src="../shots/cash-flow.webp" width="1080" height="630" loading="lazy" alt="The Cash flow report: net income, working capital, investing and financing add up to a $3,350.00 change in cash, with a difference of $0.00."></div>
@@ -143,7 +143,7 @@ code{display:block;margin-top:12px;padding:12px 14px;border:1px solid var(--rule
  <table class="trust">
   <thead><tr><th scope="col">The promise</th><th scope="col">How it is checked</th></tr></thead>
   <tbody>
-   <tr><th scope="row">Your books stay in one folder on your PC.</th><td>A test checks that every path the app saves to is inside that folder.</td></tr>
+   <tr><th scope="row">Your books stay in one folder on your PC.</th><td>A test checks that every place the app keeps your data is inside that folder.</td></tr>
    <tr><th scope="row">The books file is encrypted.</th><td>A test tries to open it with a wrong key, and it must fail.</td></tr>
    <tr><th scope="row">TrueBalance never sends your books anywhere.</th><td>A test runs the main tasks and fails if the app opens a connection to the outside. The Windows web component that draws the window may send Microsoft its own diagnostic data.</td></tr>
    <tr><th scope="row">No AI reads your data.</th><td>A test fails if any AI assistant is registered in the app.</td></tr>
@@ -156,7 +156,7 @@ code{display:block;margin-top:12px;padding:12px 14px;border:1px solid var(--rule
  <h2>Before you download</h2>
  <div class="checks">
   <div><h3>Windows will show a warning</h3><p>The app is not signed with a certificate Windows knows, so SmartScreen warns you the first time you run it. That is expected. Check the file first, then decide.</p></div>
-  <div><h3>Check the file is the real one</h3><p>Open PowerShell in your download folder, run this, and compare the result with the SHA256SUMS file on the release page. Capital and small letters count as the same.</p><code>Get-FileHash TrueBalance.exe -Algorithm SHA256</code></div>
+  <div><h3>Check your download</h3><p>Open PowerShell in your download folder, run this, and compare the result with the SHA256SUMS file on the release page. Capital and small letters count as the same.</p><code>Get-FileHash TrueBalance.exe -Algorithm SHA256</code></div>
   <div><h3>Keep your recovery code</h3><p>If you lose both your passphrase and your recovery code, nobody can open the books for you.</p></div>
  </div>
  <div class="actions"><a class="btn" href="#">See the screens</a><span class="soon">Download opens soon</span></div>

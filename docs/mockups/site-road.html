@@ -41,13 +41,14 @@ button{min-height:44px;padding:0 18px;border:1px solid var(--ink);border-radius:
  <div class="roadwrap">
   <div>
    <div class="stage" tabindex="0" role="group" aria-label="The road, stop 7 of 19. Arrow keys move between stops."><div class="deck"></div>
-    <div class="sign"><small>Works today</small><b>A register that ties out</b><span>Every account checks to $0.00.</span></div></div>
+    <div class="sign"><small>Works today</small><b>A register that ties out</b><span>Reconcile until the difference is $0.00.</span></div></div>
    <div class="walkbar"><button type="button">Previous</button><button type="button">Next</button><span class="count">Stop 7 of 19</span><button class="list" type="button">Read as a list</button></div>
   </div>
-  <aside class="panel" aria-live="polite"><small>Works today</small><h2>A register that ties out</h2><p>Every card and account register checks to $0.00, so a mistake shows the day it happens, not in April.</p></aside>
+  <aside class="panel" aria-live="polite"><small>Works today</small><h2>A register that ties out</h2><p>Reconcile a bank or card account with its statement until the difference is $0.00, so mistakes show before tax time.</p></aside>
  </div>
- <ul class="strip"><li><button type="button">Reads your bank statements</button></li><li><button type="button" aria-current="true">A register that ties out</button></li><li><button type="button">Snap papers into the inbox</button></li><li><button type="button">Reports a CPA can work from</button></li><li><button type="button">Private and offline by design</button></li></ul>
+ <ul class="strip"><li><button type="button">Reads your bank statements</button></li><li><button type="button" aria-current="true">A register that ties out</button></li><li><button type="button">Snap papers into the inbox</button></li><li><button type="button">Reports a CPA can work from</button></li><li><button type="button">Your books stay on your PC</button></li></ul>
  <p class="keys">Click the road, then use the arrow keys, Page Up, Page Down, Home or End. The wheel always scrolls the page.</p>
 </main>
+<script>document.querySelector('.strip [aria-current]').scrollIntoView({inline:'center',block:'nearest'})</script>
 </body>
 </html>
