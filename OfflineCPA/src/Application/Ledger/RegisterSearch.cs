@@ -10,7 +10,8 @@ public sealed record RegisterLine(
     decimal? Credit,
     decimal Balance,
     Guid EntryId,
-    Guid? ReversesEntryId);
+    Guid? ReversesEntryId,
+    DateTime? PostedAtUtc);
 
 public sealed record AccountRegister(Guid AccountId, decimal OpeningBalance, IReadOnlyList<RegisterLine> Rows);
 
@@ -79,7 +80,8 @@ public sealed class GetAccountRegister
                 line.Amount < 0m ? -line.Amount : null,
                 balance,
                 line.EntryId,
-                line.ReversesEntryId));
+                line.ReversesEntryId,
+                line.PostedAtUtc));
         }
 
         return new AccountRegister(accountId, opening, rows);
