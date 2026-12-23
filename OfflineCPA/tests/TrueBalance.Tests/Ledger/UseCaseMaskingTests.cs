@@ -74,6 +74,7 @@ public class UseCaseMaskingTests
         builder.Services.AddScoped<CreateDraftEntry>();
         builder.Services.AddScoped<PostEntry>();
         builder.Services.AddScoped<ReverseEntry>();
+        builder.Services.AddScoped<Application.Reconciliation.ReconcileAccount>();
         builder.Services.AddScoped<LockPeriod>();
         builder.Services.AddScoped<CloseYear>();
         builder.Services.AddScoped<ReopenPeriod>();
@@ -106,7 +107,7 @@ public class UseCaseMaskingTests
     [Fact]
     public async Task Posting_a_staged_row_does_not_mask_its_token_a_second_time()
     {
-        // A fingerprint can hold a long digit run, which a second pass would read as an account.
+        // A fingerprint can hold a long digit run. A second pass must leave the token as it is.
         const string Masked = "Fake payment [ACCT ****0123 fp:ab1234567890cdef]";
         await using var db = new OfflineCPADbContext(new DbContextOptionsBuilder<OfflineCPADbContext>()
             .UseInMemoryDatabase($"staged-memo-{Guid.NewGuid():N}").Options);
@@ -117,10 +118,10 @@ public class UseCaseMaskingTests
         db.AddRange(bank, category, YearPeriod(), batch, row);
         db.SaveChanges();
 
-        var id = await new PostStagedRow(new EfImportStore(db), new EfLedgerStore(db), new SystemClock(), new EfVendorPaymentStore(db), new EfVendorStore(db))
+        var id = await new PostStagedRow(new EfImportStore(db), new EfLedgerStore(db), new EfExpenseStore(db), new SystemClock(), new EfVendorPaymentStore(db), new EfVendorStore(db))
             .HandleAsync(new PostStagedRowCommand(row.Id, category.Id, false, false, "local"));
 
-        Assert.NotEqual(Masked, new MaskingPiiMasker().Mask(Masked));
+        Assert.Equal(Masked, new MaskingPiiMasker().Mask(Masked));
         Assert.Equal(Masked, db.JournalEntries.Single(e => e.Id == id).Memo);
     }
 

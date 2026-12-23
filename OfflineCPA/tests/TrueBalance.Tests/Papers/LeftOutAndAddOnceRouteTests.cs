@@ -58,6 +58,41 @@ public sealed class LeftOutAndAddOnceRouteTests : IDisposable
     }
 
     /// <summary>
+    /// BG-253: the leave-out route is the contract the close screen must call. The body is
+    /// { leftOut, reason }, an empty reason writes no audit row, and the PaperLeftOut row
+    /// exists while the year is still open — before lock is allowed.
+    /// </summary>
+    [Fact]
+    public async Task Leave_out_audit_row_exists_before_the_year_lock_is_allowed()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var paper = await host.UploadAsync(StatementCsv, "january.csv");
+
+        var refused = await host.PostResponseAsync("/api/ledger/years/2026/close", new { allowUnimportedPapers = false });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+
+        var noReason = await host.PostResponseAsync($"/api/papers/{paper}/left-out", new { leftOut = true, reason = "  " });
+        Assert.Equal(HttpStatusCode.BadRequest, noReason.StatusCode);
+
+        var before = (await host.GetAsync("/api/ledger/audit")).EnumerateArray().ToList();
+        Assert.DoesNotContain(before, row => row.GetProperty("action").GetString() == "PaperLeftOut");
+
+        var leftOut = await host.PostAsync($"/api/papers/{paper}/left-out", new { leftOut = true, reason = "Personal, not business" });
+        Assert.True(leftOut.GetProperty("leftOutOnPurpose").GetBoolean());
+        Assert.Equal("Left out", leftOut.GetProperty("status").GetString());
+
+        var audit = (await host.GetAsync("/api/ledger/audit")).EnumerateArray();
+        var row = Assert.Single(audit, entry => entry.GetProperty("action").GetString() == "PaperLeftOut");
+        Assert.Equal("paper left out of the books on purpose", row.GetProperty("details").GetString());
+
+        var periods = (await host.GetAsync("/api/ledger/periods")).EnumerateArray().ToList();
+        Assert.All(periods, period => Assert.False(period.GetProperty("isLocked").GetBoolean()));
+
+        var closed = await host.PostResponseAsync("/api/ledger/years/2026/close", new { allowUnimportedPapers = false });
+        Assert.Equal(HttpStatusCode.OK, closed.StatusCode);
+    }
+
+    /// <summary>
     /// BG-228: a paper left out can be put back while the books are open, and the put-back is
     /// refused once a year is locked, so a closed year cannot change.
     /// </summary>

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import wireEnums from '../../shared/wire-enums.json';
 import { LedgerScreen } from './LedgerScreen';
 
 const json = (body: unknown, status = 200) =>
@@ -469,6 +470,40 @@ describe('Add account', () => {
     expect(saveButton.disabled).toBe(true);
     fireEvent.change(await screen.findByLabelText('Tax line'), { target: { value: 'A-1' } });
     expect(saveButton.disabled).toBe(false);
+  });
+
+  it('posts only the wire-contract type values (BG-235)', async () => {
+    // BG-235: the screen posts the type camelCase and the backend once refused it because its
+    // check was case-sensitive. The shared fixture is the one enum naming policy for the wire
+    // (BG-134), so the option values and the posted body are pinned to it here: a casing drift
+    // on either side of the wire now fails a test instead of reaching a person.
+    let sent = '';
+    install((call) => {
+      if (call.url === '/api/ledger/accounts' && call.method === 'POST') {
+        sent = call.body ?? '';
+        return json({ ...checking, accountId: 'a2', code: '1020', name: 'Savings' });
+      }
+      if (call.url === '/api/ledger/accounts') return json([checking]);
+      if (call.url === '/api/ledger/tax-lines') return json([]);
+      if (call.url === '/api/ledger/balances') return json([]);
+      if (call.url === '/api/books/settings') return json(books);
+      if (call.url === '/api/ledger/opening-balances') return json({ lines: [] });
+      return json({ accountId: 'a1', lines: [] });
+    });
+    render(<LedgerScreen />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Add account' }));
+
+    const wireTypes = (wireEnums as { AccountType: string[] }).AccountType;
+    const options = Array.from(screen.getByLabelText('Type').querySelectorAll('option')).map((option) => option.value);
+    expect(options.sort()).toEqual([...wireTypes].sort());
+
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: '1020' } });
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Savings' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save account' }));
+
+    expect(await screen.findByText('Added 1020 Savings.')).toBeTruthy();
+    const body = JSON.parse(sent) as { type: string };
+    expect(wireTypes).toContain(body.type);
   });
 });
 

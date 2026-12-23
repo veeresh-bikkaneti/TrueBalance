@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PapersScreen } from './PapersScreen';
 
@@ -889,5 +889,131 @@ describe('PapersScreen, the fixes v1.0.2 lands', () => {
     expect(screen.getByRole('button', { name: 'Save and re-read' })).toBeTruthy();
     expect(calls.some((c) => c.url === '/api/templates/t1')).toBe(true);
     window.location.hash = '';
+  });
+});
+
+// BG-245: the Amount layout pick must travel as the stored code name, not the words on the
+// option. The options carried no value attribute, so the label text was saved and the backend's
+// enum parse silently fell back to Signed; "signs swapped" and "separate debit and credit"
+// picks had no effect.
+describe('BG-245 the Amount layout pick saves its code name', () => {
+  const reachLayoutStep = async () => {
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+    fireEvent.click(await screen.findByRole('button', { name: /Confirm: Bank or card statement/ }));
+    return (await screen.findByLabelText('Amount layout')) as HTMLSelectElement;
+  };
+
+  it('sends the picked layout as its enum name, not its label text', async () => {
+    const calls = install((call) => {
+      if (call.url === '/api/papers') return json([paperRow]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/kind') {
+        return json({ id: 'p1', kindId: 'statement', layoutStage: 'needsYou', readyStage: 'notReached', templateId: null });
+      }
+      if (call.url === '/api/papers/p1/template' && call.method === 'POST') return json({ id: 'p1', templateId: 't1' });
+      if (call.url === '/api/papers/p1/review') return json(review);
+      if (call.url === '/api/ledger/accounts') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    const select = await reachLayoutStep();
+    // Pick by the words the person reads; the option's own value is what gets stored.
+    const option = Array.from(select.querySelectorAll('option'))
+      .find((o) => o.textContent === 'One signed amount, signs swapped');
+    expect(option).toBeTruthy();
+    fireEvent.change(select, { target: { value: (option as HTMLOptionElement).value } });
+    fireEvent.change(screen.getByLabelText('Template name'), { target: { value: 'My bank' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save template and read' }));
+
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/papers/p1/template')).toBe(true));
+    const saved = calls.find((c) => c.url === '/api/papers/p1/template');
+    expect((saved?.body as { options: { amountLayout: string } }).options.amountLayout).toBe('SignedReversed');
+  });
+
+  it('sends DebitCredit when separate debit and credit columns are picked', async () => {
+    const calls = install((call) => {
+      if (call.url === '/api/papers') return json([paperRow]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/kind') {
+        return json({ id: 'p1', kindId: 'statement', layoutStage: 'needsYou', readyStage: 'notReached', templateId: null });
+      }
+      if (call.url === '/api/papers/p1/template' && call.method === 'POST') return json({ id: 'p1', templateId: 't1' });
+      if (call.url === '/api/papers/p1/review') return json(review);
+      if (call.url === '/api/ledger/accounts') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    const select = await reachLayoutStep();
+    const option = Array.from(select.querySelectorAll('option'))
+      .find((o) => o.textContent === 'Separate debit and credit columns');
+    expect(option).toBeTruthy();
+    fireEvent.change(select, { target: { value: (option as HTMLOptionElement).value } });
+    fireEvent.change(screen.getByLabelText('Template name'), { target: { value: 'My bank' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save template and read' }));
+
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/papers/p1/template')).toBe(true));
+    const saved = calls.find((c) => c.url === '/api/papers/p1/template');
+    expect((saved?.body as { options: { amountLayout: string } }).options.amountLayout).toBe('DebitCredit');
+  });
+});
+
+// BG-131: the five stage names have to be readable without a screen reader, the Needs you
+// pill must not sit on the same hit target as those stages, and Open is not Leave out or Put back.
+describe('BG-131 paper card', () => {
+  it('shows visible stage words, a Needs you pill that is not the stage hit target, and separate Open, Leave out, and Put back buttons', async () => {
+    install((call) => {
+      if (call.url === '/api/papers') {
+        return json([
+          paperRow,
+          {
+            ...paperRow,
+            id: 'p9',
+            fileName: 'parked.csv',
+            status: 'Left out',
+            leftOutOnPurpose: true,
+            leftOutReason: 'Not this year',
+          },
+        ]);
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+
+    const card = (await screen.findByText('statement.csv')).closest('li') as HTMLElement;
+    const parked = screen.getByText('parked.csv').closest('li') as HTMLElement;
+    const bar = within(card).getByLabelText('Stages');
+    const segments = Array.from(bar.querySelectorAll('.seg'));
+    const visibleWords = (el: Element) => {
+      const copy = el.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll('.vh').forEach((node) => node.remove());
+      return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
+    };
+    expect(segments.map(visibleWords)).toEqual(['Read', 'Mask', 'Identify', 'Layout', 'Ready']);
+
+    const pill = card.querySelector('.status-pill') as HTMLElement;
+    expect(pill.textContent).toBe('Needs you');
+    const hit = (el: Element) => el.closest('button, a, [role="button"]') ?? el;
+    const pillHit = hit(pill);
+    for (const seg of segments) {
+      expect(hit(seg)).not.toBe(pillHit);
+      expect(pill.contains(seg)).toBe(false);
+      expect(seg.contains(pill)).toBe(false);
+    }
+
+    const open = within(card).getByRole('button', { name: 'Open statement.csv' });
+    const leave = within(card).getByRole('button', { name: 'Leave statement.csv out of the books' });
+    const openParked = within(parked).getByRole('button', { name: 'Open parked.csv' });
+    const putBack = within(parked).getByRole('button', { name: 'Put parked.csv back in the inbox' });
+    for (const button of [open, leave, openParked, putBack]) {
+      expect(button.tabIndex).toBeGreaterThanOrEqual(0);
+      expect((button as HTMLButtonElement).disabled).toBe(false);
+    }
+    expect(open.contains(leave)).toBe(false);
+    expect(leave.contains(open)).toBe(false);
+    expect(openParked.contains(putBack)).toBe(false);
+    expect(putBack.contains(openParked)).toBe(false);
+    expect(open.contains(bar)).toBe(false);
+    expect(bar.contains(pill)).toBe(false);
   });
 });

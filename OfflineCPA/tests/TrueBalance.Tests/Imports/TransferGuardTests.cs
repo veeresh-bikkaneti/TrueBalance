@@ -129,6 +129,7 @@ public sealed class TransferGuardTests
             builder.Services.AddDbContext<OfflineCPADbContext>(o => o.UseInMemoryDatabase(name));
             builder.Services.AddScoped<ILedgerStore, EfLedgerStore>();
             builder.Services.AddScoped<IImportStore, EfImportStore>();
+            builder.Services.AddScoped<IExpenseStore, EfExpenseStore>();
             builder.Services.AddScoped<IVendorStore, EfVendorStore>();
             builder.Services.AddScoped<IVendorPaymentStore, EfVendorPaymentStore>();
             builder.Services.AddSingleton<IClock, SystemClock>();

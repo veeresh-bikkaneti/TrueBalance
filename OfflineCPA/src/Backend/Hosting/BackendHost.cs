@@ -137,6 +137,8 @@ public static class BackendHost
         builder.Services.AddScoped<Application.Imports.ImportStatement>();
         builder.Services.AddScoped<Application.Imports.SaveCsvProfile>();
         builder.Services.AddScoped<Application.Imports.PreviewCsvLayout>();
+        builder.Services.AddScoped<Application.Imports.GetStagedAmountDirection>();
+        builder.Services.AddScoped<Application.Imports.ApplyStagedAmountDirection>();
         builder.Services.AddScoped<Application.Ledger.DiscardStagedBatch>();
         builder.Services.AddScoped<PostStagedRow>();
         builder.Services.AddSingleton<Application.Imports.ImportReviewMemory>();

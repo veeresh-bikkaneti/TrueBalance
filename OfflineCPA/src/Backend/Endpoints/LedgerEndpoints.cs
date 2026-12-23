@@ -1,5 +1,6 @@
 using Application.Interfaces;
 using Application.Ledger;
+using Application.Reconciliation;
 using Domain.Ledger;
 
 namespace Backend.Endpoints;
@@ -35,10 +36,13 @@ public static class LedgerEndpoints
         .WithName("PostLedgerEntry")
         .WithOpenApi();
 
-        app.MapPost("/api/ledger/entries/{id:guid}/reverse", async (Guid id, ReverseEntryRequest request, ReverseEntry useCase, IPiiMasker masker, CancellationToken ct)
+        // BG-237: the reconciled-period edit protection runs on the reverse route too, so an
+        // entry dated in a reconciled period cannot be reversed until the reconciliation is undone.
+        app.MapPost("/api/ledger/entries/{id:guid}/reverse", async (Guid id, ReverseEntryRequest request, ReverseEntry useCase, ReconcileAccount reconcile, IPiiMasker masker, CancellationToken ct)
             => await ApiErrors.RunAsync(masker, async () =>
             {
                 var reversalDate = AppDateParser.Parse(request.ReversalDate, "reversal date");
+                await reconcile.EnsureEntryEditableAsync(id, ct);
                 var reversalId = await useCase.HandleAsync(new ReverseEntryCommand(id, reversalDate, request.Memo ?? string.Empty, LocalUserId), ct);
                 return new { id = reversalId };
             }))

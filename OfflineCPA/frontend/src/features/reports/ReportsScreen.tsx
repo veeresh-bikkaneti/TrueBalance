@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError, api } from '../../shared/api';
 import { isUnimportedPaper } from '../../shared/inboxRule';
 import { humanizeMaskTokens } from '../../shared/maskTokens';
@@ -96,6 +96,8 @@ interface InboxPaper {
   fileName: string;
   status: string;
   ready?: string;
+  leftOutOnPurpose?: boolean;
+  leftOutReason?: string | null;
 }
 
 interface AuditRow {
@@ -158,6 +160,16 @@ function isTotal(row: string[]): boolean {
 function netIncome(report: ReportData): string | null {
   const row = report.rows.find((cells) => cells.includes('Net income'));
   return row ? row[row.length - 1] : null;
+}
+
+/**
+ * BG-246: true when an answer carries the generic report shape. The cash-flow endpoint
+ * answers the same URL pattern with a different shape, so an answer is checked here,
+ * once, instead of letting a wrong shape reach the render and throw.
+ */
+function isReportResult(data: unknown): data is ReportResult {
+  const report = (data as ReportResult | null | undefined)?.report;
+  return report != null && Array.isArray(report.columns) && Array.isArray(report.rows);
 }
 
 function covers(period: PeriodRow, year: number, month: number): boolean {
@@ -279,9 +291,11 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
   })();
 
   useEffect(() => {
-    if (kind === 'schedule-c-map') {
-      // The Schedule C map panel builds its own screen from the same query string; the
-      // generic table path below stays untouched for the other reports.
+    if (kind === 'schedule-c-map' || kind === 'cash-flow') {
+      // Both panels build their own screen from their own request and answer shape; the
+      // generic table path below stays untouched for the other reports. BG-246: fetching
+      // cash-flow here stored the CashFlowResult answer as `report`, and the render read
+      // report.report.rows off undefined and threw, taking the whole screen down.
       setReport(null);
       setLoading(false);
       return;
@@ -292,6 +306,12 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
     api<ReportResult>(`/reports/${kind}?${query}&format=json`)
       .then((data) => {
         if (!active) return;
+        if (!isReportResult(data)) {
+          // BG-246: a wrong-shaped answer is a plain sentence, never a render throw.
+          setReport(null);
+          onError('The report could not be built. Nothing was saved. Try again.');
+          return;
+        }
         setReport(data);
         onError('');
       })
@@ -394,8 +414,14 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
       {kind !== 'schedule-c-map' && (
         <>
           <div className="reports-actions">
-            <button type="button" className="btn btn-quiet" disabled={!rangeReady} onClick={() => void download('csv')}>Download CSV</button>
-            <button type="button" className="btn btn-quiet" disabled={!rangeReady} onClick={() => void download('xlsx')}>Download XLSX</button>
+            {kind !== 'cash-flow' && (
+              <>
+                {/* BG-246: the cash-flow URL is the dedicated endpoint's, which answers
+                    JSON and ignores format, so the generic file downloads do not apply. */}
+                <button type="button" className="btn btn-quiet" disabled={!rangeReady} onClick={() => void download('csv')}>Download CSV</button>
+                <button type="button" className="btn btn-quiet" disabled={!rangeReady} onClick={() => void download('xlsx')}>Download XLSX</button>
+              </>
+            )}
             <button type="button" className="btn btn-primary" disabled={packetBusy} onClick={() => void packet()}>{packetBusy ? 'Building…' : 'Build CPA packet'}</button>
           </div>
           {saved && (
@@ -472,7 +498,7 @@ function ReportsTab({ year, basis, onError }: { year: number; basis: Basis; onEr
 function CloseTab({ year, onError }: { year: number; onError: (message: string) => void }) {
   const [periods, setPeriods] = useState<PeriodRow[]>([]);
   const [papers, setPapers] = useState<InboxPaper[]>([]);
-  const [leftOutPapers, setLeftOutPapers] = useState<Record<string, boolean>>({});
+  const [reasons, setReasons] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState(false);
   const [note, setNote] = useState('');
   const [typed, setTyped] = useState('');
@@ -480,6 +506,10 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
   const [targetId, setTargetId] = useState<string | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
   const [busy, setBusy] = useState(false);
+  // BG-240: the tab works on the selected year, not only the books' tax year, so a
+  // prior year can be locked from the screen. The selector below lists every year
+  // the periods know about plus the tax year and defaults to the tax year.
+  const [selectedYear, setSelectedYear] = useState(year);
 
   const refresh = useCallback(() => {
     Promise.all([
@@ -499,27 +529,63 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
     refresh();
   }, [refresh]);
 
+  // Every year a period touches, plus the tax year (which may have no periods yet).
+  const years = useMemo(() => {
+    const found = new Set<number>([year]);
+    for (const period of periods) {
+      const start = dateParts(period.startDate);
+      const end = dateParts(period.endDate);
+      if (start) found.add(start.year);
+      if (end) found.add(end.year);
+    }
+    return [...found].sort((a, b) => a - b);
+  }, [periods, year]);
+
   // BG-173 + BG-179 (decision 8): Close the year reads the same one inbox rule as
   // Home and the inbox chips (shared/inboxRule, mirroring the backend InboxRule.IsUnimported).
   const unimportedPapers = papers.filter(isUnimportedPaper);
-  const allUnimportedConfirmed = unimportedPapers.every((paper) => Boolean(leftOutPapers[paper.id]));
-  const locked = lockedInYear(periods, year);
+  // Left-out papers stay on the list so they can be put back before the year locks.
+  const leaveOutPapers = papers.filter((paper) => isUnimportedPaper(paper) || paper.leftOutOnPurpose === true);
+  const locked = lockedInYear(periods, selectedYear);
   // The picked period, defaulting to the latest locked one until the owner chooses another, so the
   // picker and the phrase it asks for name the same month (F4).
   const reopenTarget = locked.find((period) => period.id === targetId) ?? lastLocked(locked);
   const phrase = reopenTarget ? `UNLOCK ${reopenTarget.name}` : '';
   // The typed phrase is a safety rule: it must equal the expected phrase exactly, not contain it.
   const reopenReady = reopenTarget !== null && typed === phrase;
-  const yearPhrase = `UNLOCK ${year}`;
+  const yearPhrase = `UNLOCK ${selectedYear}`;
   const yearReopenReady = yearTyped === yearPhrase;
 
-  const lock = async () => {
-    if (!allUnimportedConfirmed) return;
+  // BG-253: a tick writes the leave-out. An empty reason does not count, and Lock stays
+  // off until the server says every unimported paper is left out.
+  const leaveOut = async (paper: InboxPaper, next: boolean) => {
+    const reason = (reasons[paper.id] ?? '').trim();
+    if (next && !reason) {
+      onError('Give a short reason for leaving this paper out.');
+      return;
+    }
     setBusy(true);
     try {
-      const result = await api<CloseResult>(`/ledger/years/${year}/close`, {
+      await api(`/papers/${paper.id}/left-out`, {
         method: 'POST',
-        body: { allowUnimportedPapers: unimportedPapers.length > 0 && allUnimportedConfirmed },
+        body: { leftOut: next, reason: next ? reason : undefined },
+      });
+      onError('');
+      refresh();
+    } catch (err) {
+      onError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const lock = async () => {
+    if (unimportedPapers.length > 0) return;
+    setBusy(true);
+    try {
+      const result = await api<CloseResult>(`/ledger/years/${selectedYear}/close`, {
+        method: 'POST',
+        body: { allowUnimportedPapers: false },
       });
       setConfirmClose(false);
       setNote(`Locked ${result.periodsLocked} periods. ${result.unpostedStagedRows} rows are still waiting. They stay unposted.`);
@@ -553,11 +619,11 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
     if (!yearReopenReady) return;
     setBusy(true);
     try {
-      const result = await api<{ reopened: number }>(`/ledger/years/${year}/reopen`, {
+      const result = await api<{ reopened: number }>(`/ledger/years/${selectedYear}/reopen`, {
         method: 'POST',
         body: { phrase: yearTyped },
       });
-      setNote(`Reopened ${result.reopened} periods of ${year}. They accept new posts again.`);
+      setNote(`Reopened ${result.reopened} periods of ${selectedYear}. They accept new posts again.`);
       setYearTyped('');
       onError('');
       refresh();
@@ -572,11 +638,33 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
     <div id="reports-panel-close" role="tabpanel" aria-labelledby="reports-tab-close" className="reports">
       <div>
         <h2>Close the year</h2>
-        <p className="reports-lede">Calendar year {year}. You can lock with rows still waiting. They stay unposted. After the lock, post into a locked month is refused.</p>
+        <p className="reports-lede">Calendar year {selectedYear}. You can lock with rows still waiting. They stay unposted. After the lock, post into a locked month is refused.</p>
       </div>
+      <label className="reports-field">
+        Year
+        <select
+          aria-label="Year"
+          value={selectedYear}
+          onChange={(event) => {
+            setSelectedYear(Number(event.target.value));
+            // The typed phrases and the confirm step belong to the year they named.
+            setTyped('');
+            setYearTyped('');
+            setTargetId(null);
+            setConfirmClose(false);
+            setNote('');
+          }}
+        >
+          {years.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </select>
+      </label>
       <ul className="reports-months">
         {MONTHS.map((name, index) => {
-          const status = monthStatus(periods, year, index + 1);
+          const status = monthStatus(periods, selectedYear, index + 1);
           const tone = status === 'Open' ? 'open' : status === 'Not started' ? 'later' : '';
           return (
             <li key={name} className={tone}>
@@ -588,25 +676,39 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
       </ul>
       {note && <p className="reports-ok">{note}</p>}
       {loaded && periods.length === 0 && <p className="reports-note">No periods are in these books yet.</p>}
-      {unimportedPapers.length > 0 && (
+      {leaveOutPapers.length > 0 && (
         <div className="reports-warn reports-block" role="region" aria-label="Unimported papers in inbox">
-          <p>
-            <strong>Unimported papers in your inbox ({unimportedPapers.length}):</strong> Add each paper in{' '}
-            <a href="#/papers">Paper inbox</a> or confirm leaving it out on purpose before locking {year}.
-          </p>
+          {unimportedPapers.length > 0 && (
+            <p>
+              <strong>Unimported papers in your inbox ({unimportedPapers.length}):</strong> Add each paper in{' '}
+              <a href="#/papers">Paper inbox</a> or leave it out on purpose, with a reason, before locking {selectedYear}.
+            </p>
+          )}
           <ul className="reports-unimported">
-            {unimportedPapers.map((paper) => (
+            {leaveOutPapers.map((paper) => (
               <li key={paper.id}>
                 <label>
                   <input
                     type="checkbox"
-                    checked={Boolean(leftOutPapers[paper.id])}
-                    onChange={(event) =>
-                      setLeftOutPapers((current) => ({ ...current, [paper.id]: event.target.checked }))
-                    }
+                    checked={paper.leftOutOnPurpose === true}
+                    onChange={(event) => {
+                      void leaveOut(paper, event.target.checked);
+                    }}
                   />{' '}
                   Leave out on purpose: <span className="mono">{paper.fileName}</span> ({paper.status})
                 </label>
+                {paper.leftOutOnPurpose !== true && (
+                  <label className="reports-field">
+                    Reason
+                    <input
+                      aria-label={`Reason for leaving out ${paper.fileName}`}
+                      value={reasons[paper.id] ?? ''}
+                      onChange={(event) =>
+                        setReasons((current) => ({ ...current, [paper.id]: event.target.value }))
+                      }
+                    />
+                  </label>
+                )}
               </li>
             ))}
           </ul>
@@ -614,9 +716,9 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
       )}
       {confirmClose ? (
         <div className="reports-block">
-          <p>This locks all 12 months of {year}. Locked months refuse new posts.</p>
+          <p>This locks all 12 months of {selectedYear}. Locked months refuse new posts.</p>
           <p>
-            <button type="button" className="btn btn-primary" disabled={busy || !allUnimportedConfirmed} onClick={() => void lock()}>
+            <button type="button" className="btn btn-primary" disabled={busy || unimportedPapers.length > 0} onClick={() => void lock()}>
               Confirm
             </button>
             <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => setConfirmClose(false)}>
@@ -629,10 +731,10 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
           <button
             type="button"
             className="btn btn-primary"
-            disabled={busy || !allUnimportedConfirmed}
+            disabled={busy || unimportedPapers.length > 0}
             onClick={() => setConfirmClose(true)}
           >
-            Lock calendar year {year}
+            Lock calendar year {selectedYear}
           </button>
         </p>
       )}
@@ -673,7 +775,7 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
       {locked.length > 0 && (
         <div className="reports-block">
           <h3>Reopen the whole year</h3>
-          <p className="reports-lede">One phrase reopens every locked period of {year}. Type {yearPhrase} to confirm.</p>
+          <p className="reports-lede">One phrase reopens every locked period of {selectedYear}. Type {yearPhrase} to confirm.</p>
           <label className="reports-field">
             Type {yearPhrase}
             <input

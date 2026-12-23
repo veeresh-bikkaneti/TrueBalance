@@ -61,10 +61,16 @@ public sealed class MaskingPiiMasker : IPiiMasker
 {
     private readonly PiiMasker _masker;
 
-    public IReadOnlyList<Domain.Pii.IPiiDetector> Detectors { get; } = PiiDetectors.All();
+    public IReadOnlyList<Domain.Pii.IPiiDetector> Detectors { get; }
 
     public MaskingPiiMasker()
+        : this(null, null)
     {
+    }
+
+    public MaskingPiiMasker(IEnumerable<string>? knownPersonNames, string? businessName = null)
+    {
+        Detectors = PiiDetectors.All(knownPersonNames, businessName);
         var options = Microsoft.Extensions.Options.Options.Create(
             new Infrastructure.Options.PiiOptions
             {

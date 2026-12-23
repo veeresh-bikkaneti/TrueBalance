@@ -6,7 +6,7 @@ using Domain.Ledger;
 namespace Application.Ledger;
 
 /// <summary>Posts one staged row as one balanced entry split across several categories. The row total is not changed.</summary>
-public sealed class SplitStagedRow(IImportStore store, ILedgerStore ledger, IClock clock, IPiiMasker masker)
+public sealed class SplitStagedRow(IImportStore store, ILedgerStore ledger, IExpenseStore expenses, IClock clock, IPiiMasker masker)
 {
     public async Task<SplitReview> ReviewAsync(Guid rowId, IReadOnlyList<SplitLine> lines, CancellationToken ct = default)
     {
@@ -29,8 +29,8 @@ public sealed class SplitStagedRow(IImportStore store, ILedgerStore ledger, IClo
         row.EnsureCanPost(allowDuplicate, reviewed);
         if (!allowSecondTransfer)
         {
-            var (rows, booked) = await TransferGuard.LoadAsync(store, ledger, ct);
-            TransferGuard.EnsureFirstSide(row, lines.Select(l => l.CategoryAccountId).ToHashSet(), rows, booked);
+            var (rows, booked, allExpenses) = await TransferGuard.LoadAsync(store, ledger, expenses, ct);
+            TransferGuard.EnsureFirstSide(row, lines.Select(l => l.CategoryAccountId).ToHashSet(), rows, booked, allExpenses);
         }
         await ledger.EnsureOpenForDateAsync(row.Date, ct);
         var period = await ledger.ForDateAsync(row.Date, ct);

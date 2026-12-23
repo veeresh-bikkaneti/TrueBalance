@@ -13,7 +13,8 @@ public enum ReportKind
     ExpenseList,
     Vendor1099Summary,
     EventLog,
-    CashFlow
+    CashFlow,
+    Reconciliation
 }
 
 /// <summary>

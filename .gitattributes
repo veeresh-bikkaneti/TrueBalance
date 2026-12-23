@@ -1,14 +1,16 @@
 # The roadmap page under docs/ is a committed build. Keep its bytes exactly as the build
 # wrote them, so the CI freshness job can fail when the published copy drifts.
+# BG-252: these three paths are text the Windows build was copying as CRLF. Force LF
+# so a later add cannot store that drift. Do not commit a rebuilt docs/roadmap.
 docs/assets/** -text
-docs/roadmap/** -text
+docs/roadmap/** text eol=lf
 docs/board/** -text
 docs/features/** -text
 docs/screens/** -text
 docs/shots/** -text
 docs/index.html -text
-docs/404.html -text
-docs/favicon.svg -text
+docs/404.html text eol=lf
+docs/favicon.svg text eol=lf
 docs/share.png -text
 # Vite copies these files into the built page, so keep them LF: a CRLF checkout would make the
 # committed build differ from a fresh one on CI.

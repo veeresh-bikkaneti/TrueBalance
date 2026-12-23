@@ -54,7 +54,7 @@ public sealed class ImportFlowTests : IDisposable
     {
         var ledger = new EfLedgerStore(db);
         var clock = new SystemClock();
-        return new PostStagedRow(new EfImportStore(db), ledger, clock, new EfVendorPaymentStore(db), new EfVendorStore(db));
+        return new PostStagedRow(new EfImportStore(db), ledger, new EfExpenseStore(db), clock, new EfVendorPaymentStore(db), new EfVendorStore(db));
     }
 
     [Fact]

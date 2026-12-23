@@ -100,6 +100,32 @@ public abstract class BooksKeyStoreBase : IBooksKeyStore
         }
     }
 
+    /// <summary>
+    /// Seals a books key the caller already holds with the vault's current data key.
+    /// Rotation calls this after the data key has changed, so the sealed copy matches the new key.
+    /// </summary>
+    public void SealWithCurrentVault(byte[] plainKey)
+    {
+        lock (_gate)
+        {
+            var vault = _vault() ?? throw new VaultLockedException();
+            if (vault is not { Unlocked: true })
+            {
+                throw new VaultLockedException();
+            }
+
+            var temporary = _vaultFile + ".tmp";
+            File.WriteAllBytes(temporary, vault.SealWithVaultKey(plainKey));
+            File.Move(temporary, _vaultFile, overwrite: true);
+            if (File.Exists(_machineFile))
+            {
+                File.Delete(_machineFile);
+            }
+
+            _key = plainKey.ToArray();
+        }
+    }
+
     public void RewrapWithVault()
     {
         lock (_gate)

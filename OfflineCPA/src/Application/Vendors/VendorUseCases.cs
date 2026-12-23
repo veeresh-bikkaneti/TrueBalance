@@ -29,20 +29,22 @@ public interface IVendorStore
     Task SaveAsync(CancellationToken cancellationToken = default);
 }
 
-public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecretCipher cipher)
+public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecretCipher cipher, IBookSettingsStore? settings = null)
 {
     public const int MaxStoredNameLength = 400;
 
     public async Task<IReadOnlyList<VendorRow>> ListAsync(CancellationToken cancellationToken = default)
     {
         var vendors = await store.ListAsync(cancellationToken);
-        return vendors.Select(ToRow).ToArray();
+        var business = await BusinessNameAsync(cancellationToken);
+        return vendors.Select(vendor => ToRow(vendor, business)).ToArray();
     }
 
     public async Task<VendorRow> AddAsync(
         string? name, bool issue1099, string? taxIdType, string? taxId, CancellationToken cancellationToken = default)
     {
-        var maskedName = MaskName(name);
+        var business = await BusinessNameAsync(cancellationToken);
+        var maskedName = MaskName(name, business);
         var id = Guid.NewGuid();
         string? kind = null;
         string? last4 = null;
@@ -54,7 +56,7 @@ public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecre
             var existing = await store.FindByFingerprintAsync(parts.Fingerprint, cancellationToken);
             if (existing is not null)
             {
-                throw new VendorDuplicateException(existing.Name);
+                throw new VendorDuplicateException(VendorNamePrivacy.Show(masker, existing.Name, business));
             }
 
             kind = parts.Kind;
@@ -75,16 +77,17 @@ public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecre
         };
         await store.AddAsync(vendor, cancellationToken);
         await store.SaveAsync(cancellationToken);
-        return ToRow(vendor);
+        return ToRow(vendor, business);
     }
 
     public async Task<VendorRow> EditAsync(Guid id, string? name, bool issue1099, CancellationToken cancellationToken = default)
     {
         var vendor = await store.FindAsync(id, cancellationToken) ?? throw new VendorNotFoundException();
-        vendor.Name = MaskName(name);
+        var business = await BusinessNameAsync(cancellationToken);
+        vendor.Name = MaskName(name, business);
         vendor.Issue1099 = issue1099;
         await store.SaveAsync(cancellationToken);
-        return ToRow(vendor);
+        return ToRow(vendor, business);
     }
 
     public async Task<VendorRow> ReplaceTaxIdAsync(
@@ -98,9 +101,10 @@ public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecre
 
         var parts = TaxIdShape.Read(masker, taxIdType, taxId);
         var existing = await store.FindByFingerprintAsync(parts.Fingerprint, cancellationToken);
+        var business = await BusinessNameAsync(cancellationToken);
         if (existing is not null && existing.Id != vendor.Id)
         {
-            throw new VendorDuplicateException(existing.Name);
+            throw new VendorDuplicateException(VendorNamePrivacy.Show(masker, existing.Name, business));
         }
 
         var secret = cipher.Seal(vendor.Id, Encoding.UTF8.GetBytes(parts.Digits));
@@ -109,10 +113,20 @@ public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecre
         vendor.TaxIdFingerprint = parts.Fingerprint;
         vendor.EncryptedTaxId = secret;
         await store.SaveAsync(cancellationToken);
-        return ToRow(vendor);
+        return ToRow(vendor, business);
     }
 
-    private string MaskName(string? name)
+    private async Task<string?> BusinessNameAsync(CancellationToken cancellationToken)
+    {
+        if (settings is null)
+        {
+            return null;
+        }
+
+        return (await settings.GetAsync(cancellationToken))?.BusinessName;
+    }
+
+    private string MaskName(string? name, string? business)
     {
         var trimmed = (name ?? string.Empty).Trim();
         if (trimmed.Length == 0)
@@ -125,7 +139,7 @@ public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecre
             throw new VendorInputException("That name is too long.");
         }
 
-        var masked = masker.Mask(trimmed);
+        var masked = VendorNamePrivacy.Show(masker, trimmed, business);
         if (string.IsNullOrWhiteSpace(masked) || masked.Length > MaxStoredNameLength)
         {
             throw new VendorInputException("That name is too long.");
@@ -134,8 +148,34 @@ public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecre
         return masked;
     }
 
-    private static VendorRow ToRow(Vendor vendor) =>
-        new(vendor.Id, vendor.Name, vendor.Issue1099, vendor.TaxIdKind, vendor.TaxIdLastFour);
+    private VendorRow ToRow(Vendor vendor, string? business) =>
+        new(vendor.Id, VendorNamePrivacy.Show(masker, vendor.Name, business), vendor.Issue1099, vendor.TaxIdKind, vendor.TaxIdLastFour);
+}
+
+/// <summary>
+/// A vendor name is a name field. A person is stored and shown as [NAME fp:...].
+/// The business name stays readable. A value that is already a token is left as it is.
+/// </summary>
+internal static class VendorNamePrivacy
+{
+    public static string Show(IPiiMasker masker, string? name, string? business)
+    {
+        var trimmed = (name ?? string.Empty).Trim();
+        if (trimmed.Length == 0 || trimmed.Contains(" fp:", StringComparison.Ordinal))
+        {
+            return trimmed;
+        }
+
+        if (!string.IsNullOrWhiteSpace(business)
+            && trimmed.Equals(business.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            return trimmed;
+        }
+
+        var marked = masker.Mask("Name: " + trimmed);
+        const string prefix = "Name: ";
+        return marked.StartsWith(prefix, StringComparison.Ordinal) ? marked[prefix.Length..] : marked;
+    }
 }
 
 internal readonly record struct TaxIdParts(string Kind, string Last4, string Fingerprint, string Digits);

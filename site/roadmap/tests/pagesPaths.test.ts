@@ -47,7 +47,9 @@ const relativeLinks = (file: string) =>
 describe('every relative link in the published pages resolves', () => {
   it('finds a file or folder for each href and src', () => {
     const published = pages.filter((file) => {
-      const rel = file.slice(docs.length + 1);
+      // BG-249: rel keeps the OS separator, so normalize before matching — on Windows the
+      // raw slice reads "board\index.html" and the folder regex below matched nothing.
+      const rel = file.slice(docs.length + 1).replace(/\\/g, '/');
       return rel === 'index.html' || rel === '404.html' || /^(board|features|screens|roadmap|demo)\//.test(rel);
     });
     expect(published.length).toBeGreaterThan(5);

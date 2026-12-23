@@ -1,6 +1,8 @@
 using System.Globalization;
 using Application.Interfaces;
 using Application.Uploads;
+using Domain.Entities;
+using Domain.Enums;
 using Domain.Ledger;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -14,6 +16,7 @@ public sealed record RecoverRequest(string RecoveryCode, string NewPassphrase);
 /// <summary>BG-010: a purge names its year; a missing year picks the oldest locked one.</summary>
 public sealed record PurgeRequest(int? Year = null, bool Confirm = false);
 public sealed record SetupVaultRequest(string Passphrase);
+public sealed record RotateKeyRequest(string Passphrase);
 
 /// <summary>Vault routes. No log line holds a passphrase, a recovery code or a key.</summary>
 public sealed class VaultEndpoints : IEndpointModule
@@ -113,6 +116,55 @@ public sealed class VaultEndpoints : IEndpointModule
                 return Results.Ok(new { unlocked = true, plainFilesEncrypted = encrypted, makeNewCode = true });
             }));
 
+        app.MapPost("/api/vault/processed-originals", async (HttpContext http, [FromServices] IVaultControl vault, CancellationToken ct) =>
+        {
+            if (vault is not Infrastructure.Vault.EncryptedFileVault files)
+            {
+                return Results.BadRequest(new { error = "This build has no file vault." });
+            }
+
+            try
+            {
+                var report = await files.SweepProcessedOriginalsAsync(ct);
+                await AppendVaultAuditAsync(http, Domain.Enums.LedgerAction.ProcessedOriginalsSwept, "processed plain copies checked", ct);
+                return Results.Ok(new { count = report.Count, sentence = report.Sentence });
+            }
+            catch (VaultException ex)
+            {
+                return Results.BadRequest(new { error = ex.Message });
+            }
+        });
+
+        app.MapPost("/api/vault/rotate-key", async (RotateKeyRequest request, HttpContext http, [FromServices] IVaultControl vault, [FromServices] IWrongTryThrottle throttle, CancellationToken ct) =>
+            await TryAsync(throttle, recovery: false, async () =>
+            {
+                if (vault is not Infrastructure.Vault.EncryptedFileVault files)
+                {
+                    return Results.BadRequest(new { error = "This build has no file vault." });
+                }
+
+                var store = http.RequestServices.GetService<IBooksKeyStore>();
+                var plain = store?.GetKey();
+                try
+                {
+                    var sentence = await files.RotateDataKeyAsync(request.Passphrase, ct);
+                    if (plain is not null && store is Infrastructure.BooksKeys.BooksKeyStoreBase books)
+                    {
+                        books.SealWithCurrentVault(plain);
+                    }
+
+                    await AppendVaultAuditAsync(http, Domain.Enums.LedgerAction.DataKeyRotated, "data key rotated", ct);
+                    return Results.Ok(new { sentence });
+                }
+                finally
+                {
+                    if (plain is not null)
+                    {
+                        System.Security.Cryptography.CryptographicOperations.ZeroMemory(plain);
+                    }
+                }
+            }));
+
         app.MapPost("/api/vault/purge-originals", async (PurgeRequest request, [FromServices] PurgeOriginals purge, CancellationToken ct) =>
         {
             try
@@ -130,6 +182,27 @@ public sealed class VaultEndpoints : IEndpointModule
                 return Results.BadRequest(new { error = ex.Message });
             }
         });
+    }
+
+    private static async Task AppendVaultAuditAsync(HttpContext http, Domain.Enums.LedgerAction action, string details, CancellationToken ct)
+    {
+        try
+        {
+            var ledger = http.RequestServices.GetService<ILedgerStore>();
+            var clock = http.RequestServices.GetService<IClock>();
+            if (ledger is null || clock is null)
+            {
+                return;
+            }
+
+            await ledger.AppendAuditAsync(LedgerAuditRecord.For(
+                action, action.ToEventName(), "local", clock.UtcNow, details: details), ct);
+            await ledger.SaveChangesAsync(ct);
+        }
+        catch (Exception)
+        {
+            http.RequestServices.GetService<ILogger<VaultEndpoints>>()?.LogWarning("The vault audit row could not be saved.");
+        }
     }
 
     /// <summary>Records the passphrase change so the Backups tab can say older backups open with the old one.</summary>

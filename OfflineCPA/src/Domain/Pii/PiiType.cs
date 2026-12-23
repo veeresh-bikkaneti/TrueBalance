@@ -16,4 +16,5 @@ public enum PiiType
     StreetAddress,
     Phone,
     Email,
+    PersonName,
 }

@@ -1,13 +1,17 @@
 ---
 checked:
   docs/adr/0010-pii-masking-before-import.md: 99d7139b39965aef01e0ff0e94963e7b5e5db733
-  OfflineCPA/src/Domain/Pii/PiiPolicy.cs: 7f080feb32849c8de4e07ddcda392b75e746cacf
+  OfflineCPA/src/Domain/Pii/PiiPolicy.cs: 80d641b0a2ffb281cf310b256a211a6929b9d41a
   OfflineCPA/src/Infrastructure/Pii/Detectors/BankAccountNumberDetector.cs: 11320bc9d91f88d638c89fe66db3aa295087602c
   OfflineCPA/src/Application/Interfaces/IPiiMasker.cs: cac5e10811120e7f056f265fd5a71028b64d6f20
-  OfflineCPA/src/Infrastructure/Pii/PiiMasker.cs: ceb5a27e21a6f8fa0920a4f5939bb03d2f0ad477
+  OfflineCPA/src/Infrastructure/Pii/PiiMasker.cs: c32fd395aa1882383977da20c27476473c54cdbe
   OfflineCPA/src/Infrastructure/Pii/LocalFingerprintKeyStore.cs: fecfcde2d6b5e8c2c89339ed70b771fa98a90c3c
-  OfflineCPA/src/Infrastructure/Pii/PiiModule.cs: 46bdf6555102ff58bf2241609ac04084c67bf2e9
-  OfflineCPA/src/Infrastructure/Pii/Detectors/PiiDetectors.cs: 322da7c5bed306d343010cce9d0103d646bb9035
+  OfflineCPA/src/Infrastructure/Pii/PiiModule.cs: 8ac82a4eab261dcf631d09eda17248041329ec87
+  OfflineCPA/src/Infrastructure/Pii/Detectors/PersonNameDetector.cs: 2de807d3c02129f1c71f484d38ec5dc0bdb9dca4
+  OfflineCPA/src/Infrastructure/Pii/BookKnownPersonNames.cs: 4d739ec45a4b7fc095a19bee7a26361a1302e9cf
+  OfflineCPA/tests/TrueBalance.Tests/Pii/PersonNameMaskerTests.cs: 177089cbcfbf4e356b2514cd25f934a09126b3b7
+  OfflineCPA/tests/TrueBalance.Tests/Pii/PersonNameMaskingTests.cs: 838b8065c8667e318c87601c654ccb136d660e0c
+  OfflineCPA/src/Infrastructure/Pii/Detectors/PiiDetectors.cs: 0676ce6070706403fd2014e02ffd53b904b4ce16
   OfflineCPA/src/Infrastructure/Pii/Detectors/SsnDetector.cs: 8173fe31c27dce7c81a307a66efb9d6b4dfa54b1
   OfflineCPA/src/Infrastructure/Pii/Detectors/EinItinDetector.cs: 010b52872b3fc4f2cc8064cb204f33b6d390bf07
   OfflineCPA/src/Infrastructure/Pii/Detectors/AbaRoutingNumberDetector.cs: 9c7f47fe4ea374f862ae466ca2c7b4a57742c962
@@ -18,12 +22,12 @@ checked:
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 11ea4fe9e99ef9979a7ba929782c120691da370a
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: d144ea41fb106ee69dcfe1796cd3bbdaa8474643
   OfflineCPA/src/Backend/Extensions/PiiRedactionLoggerProvider.cs: 50ff20605e62fc05011c5f6a16392eeb23aeb600
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 187d66b9e9f562ddbdafb02393271212419fe96a
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 89668340e2ca3d05bc3fdae62ee3e79f84f15588
   OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 1a0363005fd7d633d8386337df21739131ee4e79
   OfflineCPA/tests/TrueBalance.Tests/Pii/Fixtures/FakePii.cs: 862083bc55b6f480ea7f19694bc08750f2eaacf4
-  OfflineCPA/tests/TrueBalance.Tests/Pii/PiiNoLeakTests.cs: af9cabd02f43abb0674ad4268e343f5200de9778
+  OfflineCPA/tests/TrueBalance.Tests/Pii/PiiNoLeakTests.cs: 3cb7f82fe297406b2bcdc5db9730e2df14fa31d4
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
-  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 5ac03e18da75d80cfe0843d6c6ccf0f362888860
+  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 0cbd6386d062bca5dca8e1a8098f22a0d0d4f254
   OfflineCPA/tests/TrueBalance.Tests/Pii/PiiGapTests.cs: bb198d1d6ecd492cabb0969d351eaa556c4e3329
   OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
 ---
@@ -58,3 +62,7 @@ Do not add a detector with a network call or an AI hook; local patterns only. Do
 ## Our own words never go through the masker (BG-198)
 
 Mask user data, not app sentences. Report warnings are written by the app with counts and amounts only, so `ReportEndpoints` returns them whole on both the JSON body and the `X-Report-Warnings` header instead of running `masker.Mask` over them (repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L56-L70). The street detector also stopped reading an ordinary "row" as a street suffix: `Row` is not case-blind in the suffix list, so "12 staged statement row(s)" stays readable while "742 Savile Row" is still masked (repo: OfflineCPA/src/Infrastructure/Pii/Detectors/StreetAddressDetector.cs#L24-L30). `PiiGapTests` holds both directions and `ReportWarningTextRouteTests` reads the warning back through the real host (repo: OfflineCPA/tests/TrueBalance.Tests/Pii/PiiGapTests.cs#L92-L127) (repo: OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs#L26-L47).
+
+## Person names (TD-067)
+
+A person name the books already know is masked wherever the masker runs. Label patterns and a capitalized two-to-three-word run apply only inside a name field, so "Operating Checking" stays readable (repo: OfflineCPA/src/Infrastructure/Pii/Detectors/PersonNameDetector.cs#L10-L26). The fingerprint is 16 hex characters, and masking an existing token does not nest another token inside it (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L17-L17) (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L324-L324). Known names load once from vendors and expense payees, skip the business name, and skip any value that already contains ` fp:` (repo: OfflineCPA/src/Infrastructure/Pii/BookKnownPersonNames.cs#L11-L11). The masker does not load them from its constructor. A mask call that starts while names are still loading does not load them again, so a SQL log line cannot recurse into that load (repo: OfflineCPA/src/Infrastructure/Pii/PiiMasker.cs#L106-L145). `PiiModule` registers the name source before the masker (repo: OfflineCPA/src/Infrastructure/Pii/PiiModule.cs#L18-L18). A vendor name is stored masked (repo: OfflineCPA/tests/TrueBalance.Tests/Pii/PersonNameMaskingTests.cs#L203-L203). `PersonNameMaskerTests.Name_corpus_reports_precision_and_recall` scores precision 100 and recall 100 on 15 true hits, 0 false hits, 0 misses and 16 true clears (repo: OfflineCPA/tests/TrueBalance.Tests/Pii/PersonNameMaskerTests.cs#L97-L97). Vote: approach A, unanimous.

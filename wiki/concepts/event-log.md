@@ -2,13 +2,13 @@
 checked:
   docs/adr/0011-local-modular-monolith.md: 4792ef60fdc033c952b3dc6d252ba9138881bb26
   OfflineCPA/src/Domain/Ledger/IDomainEvent.cs: ba907ed5f4659c16c52c0e6250a48cf89af5390b
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 3a7b8a6ee7d270a93f7fd0259892376af60d5f42
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 9f3d23a7dea6c71c79fdcd551652671196a92b33
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 55d1f65aa1043ef8739653d958fa3cd0a875c299
   OfflineCPA/src/Domain/Entities/Period.cs: b1f38f82f6668a4eba80b9e8d8f9487d3eb3c4d5
   OfflineCPA/src/Application/Ledger/YearClose.cs: aaf0ee9b2db3387c173695acda586e96a9d8fd83
   OfflineCPA/src/Application/Ledger/PostEntry.cs: fe7d10caab0365c906656f218304235e94c10ec5
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 187d66b9e9f562ddbdafb02393271212419fe96a
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 89668340e2ca3d05bc3fdae62ee3e79f84f15588
   OfflineCPA/src/Application/Ledger/DomainEventDispatcher.cs: 4f1408224d3710b077716d95447a85ef3876c93f
   OfflineCPA/src/Domain/Entities/LedgerAuditRecord.cs: a364845a8971c0d605ea46a778e09261d8f282a4
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 11ea4fe9e99ef9979a7ba929782c120691da370a
@@ -18,7 +18,10 @@ checked:
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
   OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs: 4676c31199a4d029534996f5f3f668331c2d25a4
   OfflineCPA/src/Application/Ledger/LedgerReads.cs: 7aed4ffe57f157b7d7288dc88bff5684c4c032fe
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 5a3e0546cbbc3ec52e9be93b2479c308b490a711
+  OfflineCPA/src/Application/Reports/BuildReport.cs: fd4dd8858bf145f3da7e178831ae7788937142f4
+  OfflineCPA/src/Application/Reconciliation/ReconciliationMarkerText.cs: 1fbe776780e8fcd91f36e70d67a6bd48d416c6fe
+  OfflineCPA/src/Application/Reconciliation/ReconciliationSummary.cs: 6d9bc2557c6c84362e41b92345d5914570e2337c
+  OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs: e34ede6a6b7091243140bf64c6ebce8b5636551d
 ---
 # Event log
 
@@ -40,10 +43,14 @@ The use case calls dispatch and then `SaveChanges`, so a thrown rule writes neit
 
 The gate writes two more actions to the same append-only table: `NetworkGateDenied` and `NetworkGateGranted`, with strings from `ToEventName()` (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L25-L50). The wired decorator `ScopedNetworkAttemptLog` opens a fresh scope per attempt, so the row is the only change that scope saves; see [[network-gate]]. They are not aggregate events; `LedgerNetworkAttemptLog` appends the row, and the summary carries only the sanitized adapter name and host (repo: OfflineCPA/src/Application/Ledger/LedgerNetworkAttemptLog.cs#L25-L47).
 
+## Reconciliation markers (BG-238)
+
+Finishing a reconciliation writes a `Reconciled` row and undoing writes a `ReconciliationUndone` row, both against the statement period; since BG-238 their details name the account as an internal id, so the state can be read back per account: `reconciliation through 2026-01-31: 13 cleared lines, ending balance 4070.00, difference 0.00; account <guid>` for a finish and `reconciliation through 2026-01-31 undone; account <guid>` for an undo (repo: OfflineCPA/src/Application/Reconciliation/ReconciliationMarkerText.cs#L35-L46) (repo: OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs#L100-L101) (repo: OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs#L162-L162). The id is an internal identifier, never a name or an account number; markers written before BG-238 carry no account and stay unattributable, which reads as not reconciled — the safe direction (repo: OfflineCPA/src/Application/Reconciliation/ReconciliationMarkerText.cs#L49-L66). `ReconciliationSummary.ReconciledAccountsAsync` reads the rows newest first and the first marker per account wins, so an undo lifts the state and a later finish raises it again (repo: OfflineCPA/src/Application/Reconciliation/ReconciliationSummary.cs#L28-L52). The CPA packet's reconciliation report and the reports screen's reconciliation note both read this summary; see [[ledger]].
+
 ## Change it safely
 
 Add the event on the aggregate, a `LedgerAction` value with its `ToEventName()` string, a dispatcher arm with a fixed summary, and a `LedgerTests` fact. Do not put a memo, a name, an account number, or a posting count in `Details` (repo: docs/architecture/modules.md#L31-L46). See [[ledger]], [[double-entry-invariants]], and [[network-gate]].
 
 ## Expense and trip actions (Release 2)
 
-Actions 13 to 16 are `ExpenseCreated`, `ExpenseChanged`, `ExpensePosted` and `TripCreated`, added in that order so the existing numbers keep their meaning, and action 17 is `PostRefused` (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L18-L22). Each expense and trip row also carries the period the change belongs to, so the event log can name it (repo: OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs#L13-L50). The event-log report keeps the journal-entry and period ids on every row and resolves the entry's own date and the period name, so its columns are Date, Entry date, Period, Action, Details (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L22-L45) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L707-L728).
+Actions 13 to 16 are `ExpenseCreated`, `ExpenseChanged`, `ExpensePosted` and `TripCreated`, added in that order so the existing numbers keep their meaning, and action 17 is `PostRefused` (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L18-L22). Actions 23 and 24 are `ProcessedOriginalsSwept` and `DataKeyRotated`, appended after `ReconciliationUndone` so the earlier numbers stay put (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L28-L29) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L60-L61). The vault routes write those two rows through the ledger store. A failure to write the row is logged and does not fail the sweep or the rotation. Each expense and trip row also carries the period the change belongs to, so the event log can name it (repo: OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs#L13-L50). The event-log report keeps the journal-entry and period ids on every row and resolves the entry's own date and the period name, so its columns are Date, Entry date, Period, Action, Details (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L22-L45) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L707-L728).

@@ -205,7 +205,14 @@ public sealed record Vendor1099Summary(
 /// entry, and the reversing entry itself, count zero and are flagged Reversed. Card payments are shown
 /// but not counted toward the limit. Not-known payments count and flag the row.
 /// </summary>
-public sealed class Get1099Summary(IVendorStore vendors, ILedgerStore ledger, IVendorPaymentStore payments, ITaxMapCatalog taxMaps, IClock? clock = null)
+public sealed class Get1099Summary(
+    IVendorStore vendors,
+    ILedgerStore ledger,
+    IVendorPaymentStore payments,
+    ITaxMapCatalog taxMaps,
+    IClock? clock = null,
+    IPiiMasker? masker = null,
+    IBookSettingsStore? settings = null)
 {
     /// <summary>Verified against the IRS instructions for Forms 1099-MISC and 1099-NEC (see the year's tax-map source).</summary>
     public const string CardNote = "Card payments are shown but not counted: the card company reports those.";
@@ -218,6 +225,7 @@ public sealed class Get1099Summary(IVendorStore vendors, ILedgerStore ledger, IV
     {
         var links = await payments.ListAllAsync(ct);
         var vendorById = (await vendors.ListAsync(ct)).ToDictionary(v => v.Id);
+        var business = settings is null ? null : (await settings.GetAsync(ct))?.BusinessName;
         var limitKnown = taxMaps.TryGetForm1099Threshold(year, out var limit, out var limitSource);
 
         var rows = new List<Vendor1099Row>();
@@ -273,8 +281,9 @@ public sealed class Get1099Summary(IVendorStore vendors, ILedgerStore ledger, IV
                 }
             }
 
+            var shownName = masker is null ? vendor.Name : VendorNamePrivacy.Show(masker, vendor.Name, business);
             rows.Add(new Vendor1099Row(
-                vendor.Id, vendor.Name, vendor.Issue1099, vendor.TaxIdKind, vendor.TaxIdLastFour, TaxIdText(vendor),
+                vendor.Id, shownName, vendor.Issue1099, vendor.TaxIdKind, vendor.TaxIdLastFour, TaxIdText(vendor),
                 paidTotal, countedTotal, cardTotal,
                 hasNotKnown, hasReversed, Status(vendor, limitKnown, limit, countedTotal, cardTotal), details));
         }

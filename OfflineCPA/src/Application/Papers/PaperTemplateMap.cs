@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Domain.Enums;
+using Domain.Ledger;
 
 namespace Application.Papers;
 
@@ -52,6 +53,20 @@ public sealed record PaperOptions(
 {
     public static readonly PaperOptions Default = new(null, "Signed", false, null, null, "FromAccountType");
 
+    /// <summary>
+    /// BG-245: the words the map screen shows for each layout. A template saved before the
+    /// screen sent code names carries these labels, and they still resolve to the layout the
+    /// person picked; the screen and this list must stay in step.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string, Domain.Enums.AmountLayout> LabelLayouts =
+        new Dictionary<string, Domain.Enums.AmountLayout>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["One signed amount"] = Domain.Enums.AmountLayout.Signed,
+            ["One signed amount, signs swapped"] = Domain.Enums.AmountLayout.SignedReversed,
+            ["Separate debit and credit columns"] = Domain.Enums.AmountLayout.DebitCredit,
+            ["Amount plus a plus or minus sign"] = Domain.Enums.AmountLayout.Indicator
+        };
+
     public static PaperOptions Parse(string json)
     {
         if (string.IsNullOrWhiteSpace(json)) return Default;
@@ -67,7 +82,27 @@ public sealed record PaperOptions(
 
     public string ToJson() => JsonSerializer.Serialize(this, FieldMapEntry.JsonOptions);
 
-    public AmountLayout Layout => Enum.TryParse<AmountLayout>(AmountLayout, out var l) ? l : Domain.Enums.AmountLayout.Signed;
+    /// <summary>
+    /// BG-245: the layout the person picked, or a plain-sentence refusal. A code name parses
+    /// (case-insensitively, so camelCase wire names still read), a stored map-screen label
+    /// resolves to the layout it words, and anything else is refused here — never silently
+    /// read as Signed. No layout stored keeps the Signed default.
+    /// </summary>
+    public Domain.Enums.AmountLayout Layout => ResolveLayout(AmountLayout);
+
+    private static Domain.Enums.AmountLayout ResolveLayout(string? stored)
+    {
+        if (string.IsNullOrWhiteSpace(stored)) return Domain.Enums.AmountLayout.Signed;
+        if (Enum.TryParse<Domain.Enums.AmountLayout>(stored.Trim(), ignoreCase: true, out var parsed))
+            return parsed;
+        if (LabelLayouts.TryGetValue(stored.Trim(), out var labeled))
+            return labeled;
+        throw new LedgerRuleException(
+            "That amount layout is not supported. Open the paper's layout and pick the amount layout again.");
+    }
+
+    /// <summary>BG-245: the save gate. An option set that cannot resolve is refused before it is stored.</summary>
+    public void EnsureSupported() => _ = Layout;
 
     public BalanceMeaning Meaning => Enum.TryParse<BalanceMeaning>(BalanceMeaning, out var m) ? m : Domain.Enums.BalanceMeaning.FromAccountType;
 }

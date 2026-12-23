@@ -15,6 +15,7 @@ public sealed class PiiModule : IAdapterModule
             services.AddSingleton<IPiiDetector>(detector);
         }
 
+        services.AddSingleton<IKnownPersonNames, BookKnownPersonNames>();
         services.AddSingleton<IPiiMasker, PiiMasker>();
     }
 }

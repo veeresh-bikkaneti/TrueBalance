@@ -991,3 +991,104 @@ describe('BG-225 an unsigned Amount column asks for the direction', () => {
     expect(screen.queryByRole('group', { name: 'Amount direction' })).toBeNull();
   });
 });
+
+// BG-244: R8's unsigned-amount warning only rendered for a queued CSV batch, but the paper flow
+// always stages its batch, so an unsigned all-positive Amount column read every row as money in
+// with no warning. The warning, the three radios (none pre-picked) and the disabled-until-choice
+// post must also appear for a staged paper batch, and the pick must restate the staged rows.
+describe('BG-244 a staged paper batch with an unsigned Amount column asks for the direction', () => {
+  const pdfBatch = { id: 'batch-1', extension: '.pdf', status: 'staged', sourceName: 'p1-text-layer.pdf' };
+  const stagedRows = (amounts: number[]) =>
+    amounts.map((amount, i) => ({
+      row: {
+        id: `row-${i + 1}`,
+        rowNumber: i + 1,
+        date: '2026-02-03',
+        description: 'Fernwood',
+        amount,
+        balance: null,
+        status: 'pending',
+        isExperimental: false,
+        balanceCheckFailed: false,
+        bankAccountId: bank.accountId,
+      },
+      suggestedCategoryAccountId: null,
+    }));
+
+  it('warns at Sort, pre-picks nothing, keeps Post off until a pick, and sends the pick', async () => {
+    let amounts = [75, 20, 55];
+    const calls = install((call) => {
+      if (call.url === '/api/imports' && call.method === 'GET') return json([pdfBatch]);
+      if (call.url === '/api/ledger/accounts') return json([bank, office]);
+      if (call.url === '/api/vendors') return json({ vendors: [] });
+      if (call.url === '/api/books/settings') return json({ kinds: [], current: null, years: [] });
+      if (call.url === '/api/imports/batch-1/rows') return json(stagedRows(amounts));
+      if (call.url === '/api/imports/batch-1/amount-direction' && call.method === 'GET') {
+        return json({ applies: true, direction: 'MoneyIn' });
+      }
+      if (call.url === '/api/imports/batch-1/amount-direction' && call.method === 'POST') {
+        amounts = [-75, -20, -55];
+        return json({ rows: 3 });
+      }
+      if (call.url === '/api/imports/rows/row-1/post' && call.method === 'POST') return json({ id: 'entry-1' });
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open PDF batch' }));
+
+    // The warning and the three radios appear, none pre-picked.
+    const warning = await screen.findByRole('group', { name: 'Amount direction' });
+    expect(warning.textContent).toContain('every row reads as money in');
+    const out = within(warning).getByRole('radio', { name: 'All money out' }) as HTMLInputElement;
+    const into = within(warning).getByRole('radio', { name: 'All money in' }) as HTMLInputElement;
+    const kept = within(warning).getByRole('radio', { name: 'The signs are correct' }) as HTMLInputElement;
+    expect(out.checked).toBe(false);
+    expect(into.checked).toBe(false);
+    expect(kept.checked).toBe(false);
+
+    // Even with a category picked, Post stays off until a direction is picked.
+    fireEvent.change(await screen.findByLabelText('Category for row 1'), { target: { value: office.accountId } });
+    expect((screen.getByRole('button', { name: 'Post row 1' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /Post all ready/ }) as HTMLButtonElement).disabled).toBe(true);
+
+    // The pick goes to the server as the real request body, then the rows reload restated.
+    fireEvent.click(out);
+    await waitFor(() =>
+      expect(calls.some((c) => c.url === '/api/imports/batch-1/amount-direction' && c.method === 'POST')).toBe(true));
+    const applied = calls.find((c) => c.url === '/api/imports/batch-1/amount-direction' && c.method === 'POST');
+    expect(applied?.body).toEqual({ choice: 'out' });
+
+    // With the direction confirmed and a category picked, the row posts with the real body.
+    await waitFor(() =>
+      expect((screen.getByRole('button', { name: 'Post row 1' }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Post row 1' }));
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/imports/rows/row-1/post')).toBe(true));
+    const posted = calls.find((c) => c.url === '/api/imports/rows/row-1/post');
+    expect(posted?.body).toEqual({
+      categoryAccountId: office.accountId,
+      allowDuplicate: false,
+      reviewed: false,
+      vendorId: null,
+    });
+  });
+
+  it('shows no warning when the server says the column carries its own signs', async () => {
+    install((call) => {
+      if (call.url === '/api/imports' && call.method === 'GET') return json([pdfBatch]);
+      if (call.url === '/api/ledger/accounts') return json([bank, office]);
+      if (call.url === '/api/vendors') return json({ vendors: [] });
+      if (call.url === '/api/books/settings') return json({ kinds: [], current: null, years: [] });
+      if (call.url === '/api/imports/batch-1/rows') return json(stagedRows([-75, 20]));
+      if (call.url === '/api/imports/batch-1/amount-direction' && call.method === 'GET') {
+        return json({ applies: false, direction: null });
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open PDF batch' }));
+    await screen.findAllByText('Fernwood');
+    expect(screen.queryByRole('group', { name: 'Amount direction' })).toBeNull();
+  });
+});

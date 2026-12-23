@@ -122,7 +122,12 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
             expense.Date.AddDays(-ExpenseMatcher.DateWindowDays), expense.Date.AddDays(ExpenseMatcher.DateWindowDays), ct);
         var others = (await expenses.ListAsync(ct)).Where(e => e.Id != expense.Id).ToList();
         var claimedRows = others.Where(e => e.MatchedStagedRowId is not null).Select(e => e.MatchedStagedRowId!.Value).ToHashSet();
-        var claimedEntries = others.Where(e => e.MatchedEntryId is not null).Select(e => e.MatchedEntryId!.Value).ToHashSet();
+        // BG-236: an already-posted card expense has had its money put in the books once; its
+        // entry is claimed too, so a second expense never attaches to the same posted entry.
+        var claimedEntries = others.Where(e => e.MatchedEntryId is not null).Select(e => e.MatchedEntryId!.Value)
+            .Concat(others.Where(e => e.Status == ExpenseStatus.Posted && e.PostedEntryId is not null)
+                .Select(e => e.PostedEntryId!.Value))
+            .ToHashSet();
         if (expense.CreditAccountId is { } card)
         {
             var onCard = ledgerLines.Where(l => l.AccountId == card).Select(l => l.EntryId).ToHashSet();
@@ -143,8 +148,9 @@ public sealed record PostExpenseResult(Guid ExpenseId, bool Posted, Guid? EntryI
 
 /// <summary>
 /// Posts one expense as a balanced ledger entry through the existing ledger use cases.
-/// A matched expense posts nothing new; a business-card expense with no match waits for the statement line.
-/// An expense filed under several categories posts as one entry: one debit line per category, one credit line for the whole amount.
+/// A matched expense posts nothing new; a business-card expense with no match posts against the
+/// card payable account the person picked (BG-236). An expense filed under several categories
+/// posts as one entry: one debit line per category, one credit line for the whole amount.
 /// </summary>
 public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, IClock clock, IPiiMasker masker,
     IVendorPaymentStore vendorPayments, IDomainEventDispatcher dispatcher, IVendorStore vendors)
@@ -261,7 +267,10 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
     /// The credit side of the entry is the account the person picked on the Expenses screen —
     /// never chosen by name, by order or by type alone. The picked account is looked up again at
     /// posting: it is refused if it is missing, inactive or not the type this expense needs.
-    /// A business-card expense never posts from here: its card account only says which statement line it waits for.
+    /// BG-236: a business-card expense with no matching statement line posts against the card
+    /// payable account the person picked, the same account a card statement import stages its
+    /// lines on; the once-only guard in TransferGuard keeps a later statement line from posting
+    /// the same money twice.
     /// </summary>
     private async Task<Guid> CreditAccountForAsync(ExpenseRecord expense, CancellationToken ct)
     {
@@ -269,6 +278,7 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
         {
             case PaidWith.Cash:
             case PaidWith.PersonalCard:
+            case PaidWith.BusinessCard:
                 if (expense.CreditAccountId is not { } creditAccountId)
                     throw new LedgerRuleException("Pick the account this came out of first.");
                 var required = UpdateExpense.RequiredCreditAccountType(expense);
@@ -281,8 +291,7 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
                     throw new LedgerRuleException($"That account is not a {required.ToString().ToLowerInvariant()} account, which is what this expense needs.");
                 return creditAccountId;
             default:
-                throw new LedgerRuleException(
-                    "This was paid with the business card and is not in your books yet. Import the statement line first; the expense then attaches to it.");
+                throw new LedgerRuleException("Pick how this was paid first.");
         }
     }
 }

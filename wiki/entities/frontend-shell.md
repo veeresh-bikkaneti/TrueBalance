@@ -9,7 +9,9 @@ checked:
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
   OfflineCPA/frontend/src/features/setup/route.tsx: e1c9cebe250ad44d7e38250a6d435dce28e3ed32
   OfflineCPA/frontend/src/shell/Shell.tsx: b12553475e91301eefe3601b8f73bb07dc750e23
-  OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 553e587531b6efcbab53f8109a758602d4293a66
+  OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 466f4173bf3c2fe7f6255e1308834b83431a5b1f
+  OfflineCPA/frontend/src/features/reports/CloseTabLeaveOut.test.tsx: 0deef4e225dbda3ddac596b353fea57da187b420
   OfflineCPA/frontend/src/features/vault/route.tsx: d2d4a626710aa9d7eb1e7109f710e5004465a948
   OfflineCPA/frontend/src/features/setup/SetupScreen.tsx: d4886bcba53c31fba42696221d518d3726901e95
   OfflineCPA/frontend/src/shell/useHashPath.ts: 56a9265f64c90237b0a5b6503a506e97bab348e0
@@ -21,13 +23,15 @@ checked:
   OfflineCPA/frontend/package.json: fbf0aac92fc860b168c9c4cc0c99df0f7e904b01
   OfflineCPA/frontend/src/setup-walkthrough.test.tsx: fbbeb84a7bed83c30ad1a367fc4fa1a805545785
   OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
-  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 5ac03e18da75d80cfe0843d6c6ccf0f362888860
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d989ea4fd6de3305b2d2338495ee798a98f7d419
-  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: b77e424c7ad288d5632a4f53d9dafa96a3536174
+  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 0cbd6386d062bca5dca8e1a8098f22a0d0d4f254
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d80ca6bd0110c536374697246c6b80b7d611d08c
+  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: f8edda083e4f00cc7d488c01674bddb5aceaa819
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: ac535d012e06cfbc1c1b00a0ac616813a03bab71
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 5a3e0546cbbc3ec52e9be93b2479c308b490a711
+  OfflineCPA/frontend/src/features/reconcile/route.tsx: 9d1c413329a616807489766db81b86e140e1067e
+  OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: 6a779a11f17ca40e36a190502124b2574db70d54
+  OfflineCPA/src/Application/Reports/BuildReport.cs: fd4dd8858bf145f3da7e178831ae7788937142f4
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 6a87622e7a5c7a4e013ea858a5d8f6d422afc1ec
   OfflineCPA/frontend/src/shared/contrast.test.ts: 643b09b336b5d80a65fcce9802abb7478a4b0a16
   OfflineCPA/frontend/src/features/home/Home.test.tsx: ff8f71575e035a93cb519047f8db260cc104bfd0
@@ -37,6 +41,8 @@ checked:
   OfflineCPA/frontend/src/shared/steps.ts: 570b046090af0c94c7faa29000ce8c164089aed5
   docs/mockups/setup-wizard.html: 97b889fb461b41ec564b15647ac8a3be7264f1ad
   OfflineCPA/frontend/src/shell/Shell.test.tsx: 3f0d20535d2b6e6a83e623c82db577210552ec23
+  OfflineCPA/frontend/src/features/reports/CashFlowPanel.tsx: cc2cb54b2a3f404b0999076c5c5c9dc77ce4b03d
+
 ---
 # Frontend shell
 
@@ -70,7 +76,7 @@ The build never inlines a font: `assetsInlineLimit` refuses every font file, bec
 
 ## Reports
 
-Reports is one main-menu screen at `/reports`, order 70. The footer note is "Not tax advice." (repo: OfflineCPA/frontend/src/features/reports/route.tsx#L5-L12). Four tabs use the mockup names: Reports, Close the year, Accounting basis, and Audit log. The 1099 summary stays on Vendors. `GET /api/reports/{name}?format=json` returns the report columns, rows, period label, and warnings. csv and xlsx stay file downloads (repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L51-L70). Close the year reads periods already in the store. The audit log reads those rows and masks the detail text (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L107-L112). Accounting basis is a label on the screen. It is not saved yet. The CPA packet button answers a click: it shows Building… while the zip is built and names the saved file afterwards, so a click no longer looks like a no-op (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L302-L315). The report picker also lists Schedule C map: that kind renders `ScheduleCMapPanel` instead of the generic table — the BG-136 screen built to mockup `docs/mockups/schedule-c-map.html` rev 5 (the SC1b council fixes and the PR 161 review notes), with the draft/ready headline (muted while draft), the payroll warning row, the readiness pill, lock warning banner, to-do and kind-based excluded panels, the form-order worksheet with preparer notes, the tie-out sentence and step table with the SCHC-NONE listings, the records footer, a read-only keyboard-operable drill-down (a to-do opens the drill-down first, then the mapping flow) and its own Download CSV button (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L406-L406) (repo: OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx#L131-L185).
+Reports is one main-menu screen at `/reports`, order 70. The footer note is "Not tax advice." (repo: OfflineCPA/frontend/src/features/reports/route.tsx#L5-L12). Four tabs use the mockup names: Reports, Close the year, Accounting basis, and Audit log. The 1099 summary stays on Vendors. `GET /api/reports/{name}?format=json` returns the report columns, rows, period label, and warnings. csv and xlsx stay file downloads (repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L51-L70). Close the year reads periods already in the store. The audit log reads those rows and masks the detail text (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L107-L112). Accounting basis is a label on the screen. It is not saved yet. The CPA packet button answers a click: it shows Building… while the zip is built and names the saved file afterwards, so a click no longer looks like a no-op (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L343-L360). The cash-flow kind renders `CashFlowPanel`, which owns its own from/to request and its own answer shape; since BG-246 the generic report fetch skips it (it used to store the CashFlowResult answer as a generic report, and the render then read `report.report.rows` off undefined and threw), a wrong-shaped answer shows one plain sentence instead of throwing, and the panel guards every field it reads (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L292-L320) (repo: OfflineCPA/frontend/src/features/reports/CashFlowPanel.tsx#L67-L95) (repo: OfflineCPA/frontend/src/features/reports/CashFlowPanel.tsx#L126-L135). The report picker also lists Schedule C map: that kind renders `ScheduleCMapPanel` instead of the generic table — the BG-136 screen built to mockup `docs/mockups/schedule-c-map.html` rev 5 (the SC1b council fixes and the PR 161 review notes), with the draft/ready headline (muted while draft), the payroll warning row, the readiness pill, lock warning banner, to-do and kind-based excluded panels, the form-order worksheet with preparer notes, the tie-out sentence and step table with the SCHC-NONE listings, the records footer, a read-only keyboard-operable drill-down (a to-do opens the drill-down first, then the mapping flow) and its own Download CSV button (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L406-L406) (repo: OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx#L131-L185).
 
 ## Ledger
 
@@ -78,7 +84,7 @@ The Ledger screen is a main-menu route at `/ledger`, order 35, with its own char
 
 ## Planned, not built
 
-ADR 0003 (accepted) names the target screens: setup wizard, transactions, reconcile, reports, and settings / network log (repo: docs/adr/0003-clean-architecture-ports-adapters.md#L15). Reports now has a screen (repo: OfflineCPA/frontend/src/features/reports/route.tsx#L5-L12). Reconcile does not. The old one-screen dashboard is gone; its backend routes are untouched.
+ADR 0003 (accepted) names the target screens: setup wizard, transactions, reconcile, reports, and settings / network log (repo: docs/adr/0003-clean-architecture-ports-adapters.md#L15). Reports has a screen (repo: OfflineCPA/frontend/src/features/reports/route.tsx#L5-L12), and so does Reconcile: a main-menu route at `/reconcile`, order 36, that reconciles one account to a statement and, since BG-237, offers an Undo reconciliation button while the statement period's newest marker is a finish (repo: OfflineCPA/frontend/src/features/reconcile/route.tsx#L5-L13) (repo: OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx#L310-L314). Transactions and the settings / network log screen are still planned. The old one-screen dashboard is gone; its backend routes are untouched.
 
 ## Change it safely
 
@@ -86,7 +92,7 @@ Do not add a CDN, a web font, or telemetry. See [[backend-host]] and [[uploads]]
 
 ## The close-year tab (Release 2)
 
-The close-year tab locks the calendar year on screen after a confirm panel (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L537-L545) and picks its reopen target from the locked periods inside that year only — any locked period of the year can be picked — so a locked month of another year can never be reopened from here by accident (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L154-L160) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L459-L463). The typed phrase must equal `UNLOCK` plus the period name exactly, not contain it, and a whole-year reopen action asks for `UNLOCK` plus the year and posts to `/api/ledger/years/{year}/reopen` (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L498-L510). The tax-line summary names its totals "tax lines only" and lists "Income not on a tax line" and "Expenses not on a tax line" apart, so those totals never pass for the profit and loss (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L290-L296).
+The close-year tab locks the calendar year on screen after a confirm panel (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L679-L690) and picks its reopen target from the locked periods inside the selected year only — any locked period of that year can be picked — so a locked month of another year can never be reopened from here by accident (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L197-L202) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L705-L715). The typed phrase must equal `UNLOCK` plus the period name exactly, not contain it, and a whole-year reopen action asks for `UNLOCK` plus the year and posts to `/api/ledger/years/{year}/reopen` (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L596-L606). Since BG-240 the tab works on a selected year, not only the books' tax year: a Year selector lists every year a period touches plus the tax year and defaults to the tax year, so a prior year can be locked from the screen, and the months list, the lock, the unimported-papers leave-out tickboxes and the reopen phrases all follow the selection (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L510-L510) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L531-L542) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L616-L640). The tax-line summary names its totals "tax lines only" and lists "Income not on a tax line" and "Expenses not on a tax line" apart, so those totals never pass for the profit and loss (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L290-L296).
 
 ## Escape, steps and the two checks
 
@@ -100,7 +106,7 @@ The Needs you list reads one item in the singular: "1 paper waiting for you to c
 
 After a full-year lock Home names the year — "You locked 2026" — and a single month lock still names its month. A year close locks all twelve months in one dispatch, so all twelve audit rows carry one instant; the banner reads that and names the year instead of picking one month out of the twelve (repo: OfflineCPA/src/Application/Backups/BackupStatus.cs#L43-L56). `BackupFlowTests.Locking_every_month_in_one_action_makes_home_name_the_year_it_locked` proves it against the use case (repo: OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs#L281-L304).
 
-The reopen picker opens on the last locked month through one named helper, `lastLocked`, and the select is keyed on the period it opens on, so the control and the phrase it asks for always name the same month (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L176-L184) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L636-L646). `ReportsScreen.test.tsx` renders the twelve-locked-month shape the route returns and asserts the picker opens on December while the hint says `UNLOCK December 2026` (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.test.tsx#L257-L292).
+The reopen picker opens on the last locked month through one named helper, `lastLocked`, and the select is keyed on the period it opens on, so the control and the phrase it asks for always name the same month (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L192-L195) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L705-L715). `ReportsScreen.test.tsx` renders the twelve-locked-month shape the route returns and asserts the picker opens on December while the hint says `UNLOCK December 2026` (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.test.tsx#L257-L292).
 
 ## Setup Continue is a button (BG-210)
 The action bar's Continue control is a real `<button type="button">` that sets the hash, not an anchor, so role-based and keyboard navigation reach the last setup step (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L176-L190).
@@ -112,3 +118,11 @@ The step chrome used to count menu sections: the setup group held four screens (
 ## Round 11: the business name in the window title (BG-222)
 
 BG-130's other half: the app bar's meta line already read the name, but `document.title` — the native window title — was never set, so the real window stayed "TrueBalance" whatever the books said. `Shell`'s books meta read now names the window too: `TrueBalance - <business name>` once books are open, `TrueBalance` alone before the books exist or when the read fails (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L16-L50). `Shell.test.tsx` holds both directions: the title reads `TrueBalance - Example Studio` and the app bar shows `Example Studio · 2026` when the books are open, and the window stays `TrueBalance` alone with no books (repo: OfflineCPA/frontend/src/shell/Shell.test.tsx#L316-L377).
+
+## Paper card buttons (BG-131)
+
+The inbox card is the list item. Open, each stage, and Leave out or Put back are separate buttons, and the stage words are visible. The Needs you pill is not the hit target for a stage. `PapersScreen.test.tsx` holds it (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx#L964-L964). Round 13b saw Read, Mask, Identify, Layout and Ready on the exe.
+
+## Close the year leave-out (BG-253)
+
+A tick on Close the year posts `{ leftOut, reason }` before Lock can enable. An empty reason does not count, and Lock stays off while any paper is still unimported. `CloseTabLeaveOut.test.tsx` holds both directions (repo: OfflineCPA/frontend/src/features/reports/CloseTabLeaveOut.test.tsx#L134-L166). Round 13b locked 2025 only after three real reasons, and the sentence was "Locked 12 periods. 2 rows are still waiting. They stay unposted."

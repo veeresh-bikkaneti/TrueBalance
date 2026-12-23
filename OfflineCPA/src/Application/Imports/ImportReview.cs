@@ -60,9 +60,11 @@ public sealed class ImportReviewMemory
 /// The import review list. Two staged rows on accounts the user owns, same amount, opposite sign,
 /// within <see cref="TransferWindowDays"/> days, are labeled a matched transfer.
 /// </summary>
-public sealed class ImportReview(IImportStore store, ILedgerStore ledger, ImportReviewMemory? memory = null)
+public sealed class ImportReview(IImportStore store, ILedgerStore ledger, IExpenseStore expenses, ImportReviewMemory? memory = null)
 {
     public const string MatchedTransferLabel = "Matched transfer";
+    /// <summary>BG-236: the label on a card statement line an already-posted card expense holds.</summary>
+    public const string BookedExpenseLabel = "Already in your books as a posted expense";
     public const int TransferWindowDays = 5;
 
     // Used only when the host did not hand in a shared memory.
@@ -72,7 +74,7 @@ public sealed class ImportReview(IImportStore store, ILedgerStore ledger, Import
         bool includeDiscarded = false)
     {
         var owned = (await ledger.GetAccountsAsync(ct)).Select(a => a.Id).ToHashSet();
-        var (staged, lines) = await TransferGuard.LoadAsync(store, ledger, ct);
+        var (staged, lines, allExpenses) = await TransferGuard.LoadAsync(store, ledger, expenses, ct);
         var pairs = Pairs(staged, owned);
         var accountOf = staged.ToDictionary(r => r.Id, r => r.BankAccountId);
 
@@ -84,11 +86,15 @@ public sealed class ImportReview(IImportStore store, ILedgerStore ledger, Import
                 ? null
                 : await store.LastPostedCategoryAsync(row.MatchKey, ct);
             Guid? pair = pairs.TryGetValue(row.Id, out var other) ? other : null;
-            result.Add(new ImportReviewRow(row, suggested, pair is null ? null : MatchedTransferLabel)
+            var booked = TransferGuard.FindBooked(row, staged, lines, allExpenses);
+            // BG-236: a line an already-posted card expense holds says so in its own words.
+            var label = booked is { FromExpense: true } ? BookedExpenseLabel
+                : pair is null ? null : MatchedTransferLabel;
+            result.Add(new ImportReviewRow(row, suggested, label)
             {
                 PairRowId = pair,
                 PairAccountId = pair is { } id ? accountOf[id] : null,
-                Booked = TransferGuard.FindBooked(row, staged, lines)
+                Booked = booked
             });
         }
         return result;

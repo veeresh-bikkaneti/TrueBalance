@@ -480,37 +480,29 @@ export function PapersScreen() {
           <div className="inbox-cols">
             <ul className="paper-list">
               {visible.map((p) => (
-                <li key={p.id}>
-                  <button
-                    type="button"
-                    className={p.status === 'Needs you' ? 'paper-row needsyou' : 'paper-row'}
-                    onClick={() => void openPaper(p)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        void openPaper(p);
-                      }
-                    }}
-                  >
-                    <span className={tagClass(p.format)}>{p.format.toUpperCase()}</span>
+                <li key={p.id} className={p.status === 'Needs you' ? 'paper-row needsyou' : 'paper-row'}>
+                  <span className={tagClass(p.format)}>{p.format.toUpperCase()}</span>
+                  <button type="button" className="paper-open" aria-label={`Open ${p.fileName}`} onClick={() => void openPaper(p)}>
                     <span className="mono pname">{p.fileName}</span>
-                    <span className="pmeta">
-                      {p.suggestedKindId ? `Suggested: ${p.suggestedKindId}` : 'Not identified yet'}
-                      {p.matchedTemplateName ? ` · ${p.matchedTemplateName}` : ''}
-                      {p.errorMessage ? ` · ${p.errorMessage}` : ''}
-                      {p.leftOutOnPurpose && p.leftOutReason ? ` · Left out: ${p.leftOutReason}` : ''}
-                    </span>
-                    <span className="stagebar" aria-label="Stages">
-                      {STAGES.map((s, i) => (
-                        <span key={s} className={stageClass(p[s])} title={STAGE_LABELS[i]}>
-                          <span className="vh">{STAGE_LABELS[i]}</span>
-                        </span>
-                      ))}
-                    </span>
-                    <span className={`status-pill ${p.status === 'Ready' ? 'ok' : p.status === "Can't read" ? 'bad' : p.status === 'Left out' ? 'ok' : 'warn'}`}>
-                      {p.status}
-                    </span>
                   </button>
+                  <span className={`status-pill ${p.status === 'Ready' ? 'ok' : p.status === "Can't read" ? 'bad' : p.status === 'Left out' ? 'ok' : 'warn'}`}>
+                    {p.status}
+                  </span>
+                  <span className="pmeta">
+                    {p.suggestedKindId ? `Suggested: ${p.suggestedKindId}` : 'Not identified yet'}
+                    {p.matchedTemplateName ? ` · ${p.matchedTemplateName}` : ''}
+                    {p.errorMessage ? ` · ${p.errorMessage}` : ''}
+                    {p.leftOutOnPurpose && p.leftOutReason ? ` · Left out: ${p.leftOutReason}` : ''}
+                  </span>
+                  <ol className="stagebar" aria-label="Stages">
+                    {STAGES.map((s, i) => (
+                      <li key={s}>
+                        <button type="button" className={stageClass(p[s])} onClick={() => void openPaper(p)}>
+                          {STAGE_LABELS[i]}
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
                   {!p.leftOutOnPurpose && p.status !== 'Ready' && (
                     <button
                       type="button"
@@ -762,7 +754,11 @@ export function PapersScreen() {
                   onChange={(e) => setOptions({ ...options, amountLayout: e.target.value })}
                 >
                   {AMOUNT_LAYOUTS.map((a) => (
-                    <option key={a}>{LAYOUT_LABELS[a] ?? a}</option>
+                    // BG-245: the option carries the stored code name as its value; without it the
+                    // label text was saved and the backend's parse silently fell back to Signed.
+                    <option key={a} value={a}>
+                      {LAYOUT_LABELS[a] ?? a}
+                    </option>
                   ))}
                 </select>
               </label>

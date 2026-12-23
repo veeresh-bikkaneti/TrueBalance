@@ -15,7 +15,7 @@ public sealed record PostStagedRowCommand(
 
 /// <summary>Turns one staged row into one balanced entry: bank account against the chosen category.
 /// A money-out row with a vendor picked links the new entry to that vendor in the same unit of work.</summary>
-public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, IClock clock, IVendorPaymentStore vendorPayments, IVendorStore vendors)
+public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, IExpenseStore expenses, IClock clock, IVendorPaymentStore vendorPayments, IVendorStore vendors)
 {
     public async Task<Guid> HandleAsync(PostStagedRowCommand command, CancellationToken ct = default)
     {
@@ -32,8 +32,8 @@ public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, ICl
             throw new LedgerRuleException("A zero amount row cannot be posted.");
         if (!command.AllowSecondTransfer)
         {
-            var (rows, lines) = await TransferGuard.LoadAsync(imports, ledger, ct);
-            TransferGuard.EnsureFirstSide(row, new[] { command.CategoryAccountId }, rows, lines);
+            var (rows, lines, allExpenses) = await TransferGuard.LoadAsync(imports, ledger, expenses, ct);
+            TransferGuard.EnsureFirstSide(row, new[] { command.CategoryAccountId }, rows, lines, allExpenses);
         }
         await ledger.EnsureOpenForDateAsync(row.Date, ct);
         var period = await ledger.ForDateAsync(row.Date, ct);

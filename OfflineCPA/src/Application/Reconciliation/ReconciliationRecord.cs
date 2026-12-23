@@ -34,3 +34,13 @@ public sealed record ReconciliationUndoRecord(
     string? PeriodName,
     DateOnly StatementEndDate,
     DateTime UndoneAtUtc);
+
+/// <summary>
+/// BG-237: whether the statement period containing the end date is reconciled (its newest
+/// marker is a finish). A plain record, not an EF entity, like the records above; the screen
+/// reads it to show the undo button, and the edit protection reads the same markers.
+/// </summary>
+public sealed record ReconciliationStatus(
+    Guid AccountId,
+    DateOnly StatementEndDate,
+    bool Reconciled);

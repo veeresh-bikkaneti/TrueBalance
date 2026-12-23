@@ -19,6 +19,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
+using TrueBalance.Tests.Fakes;
 using TrueBalance.Tests.Ledger;
 using TrueBalance.Tests.Pii;
 
@@ -511,7 +512,7 @@ public sealed class VendorPaymentTests
         imports.Rows.Add(moneyIn);
 
         var clock = new FakeClock();
-        var poster = new PostStagedRow(imports, rig.Ledger, clock, rig.Payments, rig.Vendors);
+        var poster = new PostStagedRow(imports, rig.Ledger, new FakeExpenseStore(), clock, rig.Payments, rig.Vendors);
         var savesBefore = rig.Ledger.SaveCount;
 
         var entryId = await poster.HandleAsync(new PostStagedRowCommand(row.Id, category.Id, true, true, "local", rig.Vendor.Id));
@@ -815,7 +816,7 @@ public sealed class VendorPaymentTests
         imports.Rows.Add(row);
 
         var clock = new FakeClock();
-        var poster = new PostStagedRow(imports, rig.Ledger, clock, rig.Payments, rig.Vendors);
+        var poster = new PostStagedRow(imports, rig.Ledger, new FakeExpenseStore(), clock, rig.Payments, rig.Vendors);
         var savesBefore = rig.Ledger.SaveCount;
         await Assert.ThrowsAsync<VendorNotFoundException>(() => poster.HandleAsync(
             new PostStagedRowCommand(row.Id, category.Id, true, true, "local", Guid.NewGuid())));

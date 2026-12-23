@@ -153,5 +153,8 @@ public sealed class WrongTryTests
 
         public Task<int> PurgeOriginalsAsync(IReadOnlyCollection<Guid> documentIds,
             CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+        public Task<IReadOnlyCollection<Guid>> StoredDocumentIdsAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyCollection<Guid>>(Array.Empty<Guid>());
     }
 }

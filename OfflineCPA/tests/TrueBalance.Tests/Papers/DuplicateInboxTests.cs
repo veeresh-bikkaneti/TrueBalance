@@ -135,7 +135,7 @@ public class DuplicateInboxTests
         db.StagedRows.Add(row);
         db.SaveChanges();
 
-        var poster = new PostStagedRow(new EfImportStore(db), new EfLedgerStore(db), new SystemClock(),
+        var poster = new PostStagedRow(new EfImportStore(db), new EfLedgerStore(db), new EfExpenseStore(db), new SystemClock(),
             new EfVendorPaymentStore(db), new EfVendorStore(db));
         await Assert.ThrowsAsync<LedgerRuleException>(() => poster.HandleAsync(
             new PostStagedRowCommand(row.Id, category.Id, false, false, "local")));

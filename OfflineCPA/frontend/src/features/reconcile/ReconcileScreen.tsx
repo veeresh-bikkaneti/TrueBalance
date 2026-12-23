@@ -5,11 +5,13 @@ import { ApiError } from '../../shared/api';
 import {
   finishReconciliation,
   formatMoney,
+  getReconciliationStatus,
   listReconcileAccounts,
   listReconcileLines,
   parseIsoDate,
   parseMoneyInput,
   toCents,
+  undoReconciliation,
   type ReconcileAccountRow,
   type ReconcileLine,
   type ReconciliationResult,
@@ -23,6 +25,8 @@ const errorText = (error: unknown) =>
  * statement's end date and ending balance, and ticks the posted lines the statement shows as
  * cleared. The difference (statement balance minus the cleared sum) updates on every tick, in
  * integer cents so no cent drifts, and Finish stays off until the difference is exactly $0.00.
+ * BG-237: when the statement period's newest marker is a finish, an Undo reconciliation button
+ * shows; undoing writes the ReconciliationUndone audit row and hides the button again.
  */
 export function ReconcileScreen() {
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -37,6 +41,8 @@ export function ReconcileScreen() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const [finished, setFinished] = useState<ReconciliationResult | null>(null);
+  const [reconciled, setReconciled] = useState(false);
+  const [undone, setUndone] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -63,6 +69,7 @@ export function ReconcileScreen() {
   useEffect(() => {
     if (!accountId || !isoEndDate) {
       setLines(null);
+      setReconciled(false);
       return undefined;
     }
     let active = true;
@@ -70,12 +77,23 @@ export function ReconcileScreen() {
     setLinesError('');
     setCleared(new Set());
     setFinished(null);
+    setUndone(null);
+    setReconciled(false);
     listReconcileLines(accountId, isoEndDate)
       .then((nextLines) => {
         if (active) setLines(nextLines);
       })
       .catch((error: unknown) => {
         if (active) setLinesError(errorText(error));
+      });
+    // BG-237: the undo button follows the statement period's newest marker. A failed read
+    // fails closed — the button stays hidden rather than offering an undo that will refuse.
+    getReconciliationStatus(accountId, isoEndDate)
+      .then((status) => {
+        if (active) setReconciled(status.reconciled);
+      })
+      .catch(() => {
+        if (active) setReconciled(false);
       });
     return () => {
       active = false;
@@ -121,6 +139,7 @@ export function ReconcileScreen() {
     setBusy(true);
     setActionError('');
     setFinished(null);
+    setUndone(null);
     try {
       const result = await finishReconciliation({
         accountId: selected.accountId,
@@ -129,6 +148,27 @@ export function ReconcileScreen() {
         clearedEntryIds: (lines ?? []).filter((line) => cleared.has(line.entryId)).map((line) => line.entryId),
       });
       setFinished(result);
+      setReconciled(true);
+    } catch (error) {
+      setActionError(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // BG-237: undo is offered exactly when the statement period's newest marker is a finish.
+  const canUndo = phase === 'ready' && selected !== null && isoEndDate !== null && reconciled && !busy;
+
+  const onUndo = async () => {
+    if (!canUndo || !selected || !isoEndDate) return;
+    setBusy(true);
+    setActionError('');
+    setFinished(null);
+    setUndone(null);
+    try {
+      const result = await undoReconciliation(selected.accountId, isoEndDate);
+      setReconciled(false);
+      setUndone(result.statementEndDate);
     } catch (error) {
       setActionError(errorText(error));
     } finally {
@@ -159,6 +199,11 @@ export function ReconcileScreen() {
       {finished && (
         <p role="status" className="ok-line">
           Reconciled {finished.accountName} through {finished.statementEndDate}: difference {formatMoney(toCents(finished.difference))}.
+        </p>
+      )}
+      {undone && (
+        <p role="status" className="ok-line">
+          Reconciliation through {undone} undone.
         </p>
       )}
 
@@ -262,6 +307,11 @@ export function ReconcileScreen() {
           <button type="button" className="btn btn-primary" disabled={!canFinish} onClick={() => void onFinish()}>
             Finish reconciliation
           </button>
+          {reconciled && (
+            <button type="button" className="btn btn-quiet" disabled={!canUndo} onClick={() => void onUndo()}>
+              Undo reconciliation
+            </button>
+          )}
           {!canFinish && differenceCents !== 0 && (
             <p className="muted">Finish stays off until the difference is $0.00.</p>
           )}

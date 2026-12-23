@@ -375,7 +375,7 @@ public class ReportTests
     }
 
     [Fact]
-    public async Task The_cpa_packet_lists_eleven_reports_including_the_1099_summary_and_no_raw_pii()
+    public async Task The_cpa_packet_lists_twelve_reports_including_the_1099_summary_the_reconciliation_and_no_raw_pii()
     {
         await using var app = await ReportHostAsync(PiiMemo);
 
@@ -393,7 +393,7 @@ public class ReportTests
         var expected = new[]
             {
                 "trial-balance", "profit-and-loss", "balance-sheet", "general-ledger", "tax-lines", "receipts-index",
-                "mileage-log", "expense-list", "vendor-1099-summary", "event-log", "cash-flow"
+                "mileage-log", "expense-list", "vendor-1099-summary", "event-log", "cash-flow", "reconciliation"
             }
             .SelectMany(n => new[] { $"{n}.csv", $"{n}.xlsx" })
             .Append("README.txt")

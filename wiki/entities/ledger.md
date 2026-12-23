@@ -1,7 +1,7 @@
 ---
 checked:
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 55d1f65aa1043ef8739653d958fa3cd0a875c299
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d989ea4fd6de3305b2d2338495ee798a98f7d419
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d80ca6bd0110c536374697246c6b80b7d611d08c
   OfflineCPA/src/Domain/Entities/Posting.cs: a3ccfafecd9474d5b4f0d7e8f60e1271078a1521
   OfflineCPA/src/Domain/Entities/Period.cs: b1f38f82f6668a4eba80b9e8d8f9487d3eb3c4d5
   OfflineCPA/src/Domain/Enums/JournalEntryStatus.cs: 8eb3b37ef9b17fad255980f39c475a6dfcde9fd3
@@ -14,14 +14,14 @@ checked:
   OfflineCPA/src/Application/Ledger/YearClose.cs: aaf0ee9b2db3387c173695acda586e96a9d8fd83
   OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
   OfflineCPA/src/Backend/LedgerRequests.cs: 10a690f583dfac1930f1f2cc155e834e1bb847eb
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/LockGuardWalkTests.cs: c171e63d3c0e68b299dd88d3d3ceb36cdacac1ac
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 5a3e0546cbbc3ec52e9be93b2479c308b490a711
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 3a7b8a6ee7d270a93f7fd0259892376af60d5f42
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/LockGuardWalkTests.cs: e508a36a9ecddb4dc150b351715827af417242df
+  OfflineCPA/src/Application/Reports/BuildReport.cs: fd4dd8858bf145f3da7e178831ae7788937142f4
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 9f3d23a7dea6c71c79fdcd551652671196a92b33
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
   OfflineCPA/src/Backend/Endpoints/ApiErrors.cs: 2257f5efff66214484515836d3483944c34c4a9c
   OfflineCPA/tests/TrueBalance.Tests/ApiErrorMapperTests.cs: be4eeb717461471818913d5c7a688eb25bebe60a
   OfflineCPA/src/Backend/Endpoints/AccountEndpoints.cs: 1e65025bd99b77f01b346f274da64c9e17f0675a
-  OfflineCPA/src/Application/Ledger/AddAccount.cs: 95fb8b48c42b08196ed2b86244ed1fce4c3d6a78
+  OfflineCPA/src/Application/Ledger/AddAccount.cs: b8db26e56c9fdd41bc563aa58971b9cc0d5ed0ee
   OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs: a846a2b8c1cd2f590c46428787049683763b0d3f
   OfflineCPA/src/Backend/Endpoints/OpeningBalanceEndpoints.cs: 4093a0879ce5f52bd015c85de5dd9cd335f31341
   OfflineCPA/frontend/src/features/ledger/format.ts: c399063c789748ad786f79e136ece259ecd685a1
@@ -31,20 +31,27 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs: afc1cdc58770ccf3c05ad0aa6ba2b61f35fbd665
   OfflineCPA/tests/TrueBalance.Tests/Ledger/OpeningBalanceTests.cs: e5cdaf34b870944a3a6693d5527eb95bb0dcd398
   OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs: 5ca61a71761eb34592a419e9985fbae020b92db0
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs: 3f8ba77402f6def41922b52b7219bd47a3d328a8
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: d523fc31c2d7353786b1a097c75ae6eff864bab3
-  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 4e1692ade33d2e29948cdf59488f7c8e1e90d7f0
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs: c7518a074f1eb22009f8cfbb9c3ad0db6f5ba9f1
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 56ded103bc0ef0405f3b52da6a5636253344281e
+  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: ec3f136fd8d136491911b2f58608bcceab85f01b
   OfflineCPA/src/Application/Ledger/PostSplitEntry.cs: 71ce4dcedebf06f4205110dde552fa65f74f824c
   OfflineCPA/src/Application/Ledger/PostSimpleEntry.cs: 932365ac0b3f7be3708295b7dd76c3b3bdaba212
   OfflineCPA/tests/TrueBalance.Tests/Ledger/AuditLogGapTests.cs: e7125ba852e3d4dce0aef03c3f042366d3cae283
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: ac535d012e06cfbc1c1b00a0ac616813a03bab71
+  OfflineCPA/src/Backend/Endpoints/ReconcileEndpoints.cs: 00fe4f2268479763ff4be0f87c7fd4ef8aade6a3
+  OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs: e34ede6a6b7091243140bf64c6ebce8b5636551d
+  OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: 6a779a11f17ca40e36a190502124b2574db70d54
+  OfflineCPA/frontend/src/features/reconcile/api.ts: cdc1f451575a692a2e99345d3c74a715043403c4
+  OfflineCPA/tests/TrueBalance.Tests/Reconciliation/ReconcileRouteTests.cs: 42e2ef104e021c91e7aeb9683d504f9f61836c76
+  OfflineCPA/tests/TrueBalance.Tests/Reconciliation/ReconcileAccountTests.cs: 9f65822eb5184e2881649dd11afb09ed94baf9c7
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
   OfflineCPA/src/Application/Ledger/LedgerReads.cs: 7aed4ffe57f157b7d7288dc88bff5684c4c032fe
-  OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx: a3131a302622f67b8ba142b20908df7b393378ce
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx: 1c6111c64a111a87f2f7ef8c03aa0d2b9cf414f8
+  OfflineCPA/src/Application/Reports/ReportModels.cs: 2f0ec7a76ead0a8c75ff76e57e0cb07ede4778b2
 ---
 # Ledger
 
-The ledger is the double-entry book: draft an entry, post it, reverse it, lock a period, close a calendar year, reopen one period or a whole year, read account balances, and read one account's register or search posted entries (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L50-L138) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L126).
+The ledger is the double-entry book: draft an entry, post it, reverse it, lock a period, close a calendar year, reopen one period or a whole year, read account balances, and read one account's register or search posted entries (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L50-L138) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L132).
 
 ## Types and files
 
@@ -62,7 +69,7 @@ A reference is optional and at most 100 characters. Blank stores nothing. A reve
 
 Release 2 made three cleanups: `LedgerAction` is the one event list and `ToEventName()` next to it derives every stored or shown string (`LedgerEventType` is deleted; stored audit strings are unchanged, and `VendorPaymentLinked=6`/`VendorPaymentUnlinked=7` cover payment links, see [[vendors]]) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L1-L50). The dispatcher is injected as `IDomainEventDispatcher` instead of `new` inside the four use cases (repo: OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs#L1-L8). `Period.LockedAtUtc` records when locking happened, set from `IClock` at lock time, never `DateTime.UtcNow`; periods locked before Release 2 keep null and read as "Lock time not recorded" (repo: OfflineCPA/src/Domain/Entities/Period.cs#L17-L51). Reopen clears that timestamp and does not change posted entries (repo: OfflineCPA/src/Domain/Entities/Period.cs#L55-L63). The audit table and its append-only trigger are untouched.
 
-Routes stay thin and answer every refusal through the one error mapper `ApiErrors` (BG-157): known domain refusals keep their status and plain sentence, an argument exception loses the " (Parameter 'name')" suffix .NET appends, an out-of-range or null argument becomes one plain sentence, and anything unknown becomes one generic 500 that names no type and quotes no message (repo: OfflineCPA/src/Backend/Endpoints/ApiErrors.cs#L51-L73) (repo: OfflineCPA/tests/TrueBalance.Tests/ApiErrorMapperTests.cs#L43-L126). A ledger rule failure is HTTP 400. A wrong reopen phrase is HTTP 409 and the period stays locked; a wrong whole-year phrase is HTTP 409 and every period stays locked. Until a later prompt there is no auth, so the user id is the constant `local` (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L126):
+Routes stay thin and answer every refusal through the one error mapper `ApiErrors` (BG-157): known domain refusals keep their status and plain sentence, an argument exception loses the " (Parameter 'name')" suffix .NET appends, an out-of-range or null argument becomes one plain sentence, and anything unknown becomes one generic 500 that names no type and quotes no message (repo: OfflineCPA/src/Backend/Endpoints/ApiErrors.cs#L51-L73) (repo: OfflineCPA/tests/TrueBalance.Tests/ApiErrorMapperTests.cs#L43-L126). A ledger rule failure is HTTP 400. A wrong reopen phrase is HTTP 409 and the period stays locked; a wrong whole-year phrase is HTTP 409 and every period stays locked. Until a later prompt there is no auth, so the user id is the constant `local` (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L132):
 
 - `POST /api/ledger/entries`
 - `POST /api/ledger/entries/{id}/post`
@@ -70,10 +77,10 @@ Routes stay thin and answer every refusal through the one error mapper `ApiError
 - `POST /api/ledger/periods/{id}/lock`
 - `POST /api/ledger/years/{year}/close`
 - `POST /api/ledger/periods/{id}/reopen`
-- `POST /api/ledger/years/{year}/reopen` reopens every locked period of the year: the body is `{phrase}`, the phrase must equal `UNLOCK {year}` exactly (ordinal match), a wrong phrase is HTTP 409 with every period left locked, and the answer is `{reopened: count}` (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L89-L99) (repo: OfflineCPA/src/Backend/LedgerRequests.cs#L8-L8)
+- `POST /api/ledger/years/{year}/reopen` reopens every locked period of the year: the body is `{phrase}`, the phrase must equal `UNLOCK {year}` exactly (ordinal match), a wrong phrase is HTTP 409 with every period left locked, and the answer is `{reopened: count}` (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L80-L87) (repo: OfflineCPA/src/Backend/LedgerRequests.cs#L8-L8)
 - `GET /api/ledger/balances`
 - `GET /api/ledger/accounts`
-- `POST /api/ledger/accounts` adds one account: a 3 to 6 digit code, a unique name, a type, and a tax line. When the books have a tax map, an income or expense account must have a line, and any line given must be on the map, so no amount drops off the tax-line summary. `GET /api/ledger/tax-lines` lists the choices (repo: OfflineCPA/src/Backend/Endpoints/AccountEndpoints.cs#L19-L27). Names and tax lines that start like a spreadsheet formula are refused, and text is masked before it is saved (repo: OfflineCPA/src/Application/Ledger/AddAccount.cs#L19-L59).
+- `POST /api/ledger/accounts` adds one account: a 3 to 6 digit code, a unique name, a type, and a tax line. When the books have a tax map, an income or expense account must have a line, and any line given must be on the map, so no amount drops off the tax-line summary. `GET /api/ledger/tax-lines` lists the choices (repo: OfflineCPA/src/Backend/Endpoints/AccountEndpoints.cs#L19-L27). Names and tax lines that start like a spreadsheet formula are refused, and text is masked before it is saved (repo: OfflineCPA/src/Application/Ledger/AddAccount.cs#L17-L53). BG-235: the type name is read in any case — the screen posts it camelCase, like every enum on the wire — and a value that is not a type name at all, a number included, is still refused with the same plain sentence (repo: OfflineCPA/src/Application/Ledger/AddAccount.cs#L26-L33).
 - `GET /api/ledger/accounts/{accountId}/register?from=&to=`
 - `GET /api/ledger/entries/search?from=&to=&amount=&memo=&reference=&text=`
 - `GET /api/ledger/opening-balances`
@@ -83,9 +90,9 @@ Routes stay thin and answer every refusal through the one error mapper `ApiError
 
 `GET /api/ledger/opening-balances` returns the lines of the live opening entry, the one that is posted and neither reversed nor a reversal (repo: OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs#L105-L131) (repo: OfflineCPA/src/Backend/Endpoints/OpeningBalanceEndpoints.cs#L23-L26). The screen loads them before anyone posts again, so a second run keeps the earlier figures. A liability is shown as what is owed, and a minus sign flips the side: an overdrawn bank account posts as a credit (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L269-L301).
 
-`GET /api/ledger/accounts/{accountId}/register` returns date, reference, memo, debit, credit, and a running balance for one account. The running balance starts at the signed sum of every posted or reversed line before `from` (the account balance at the start). With no `from`, that start is zero and every posted line is a row. A positive line is a debit; a negative line is a credit. A reversal row carries `reversesEntryId`, the original entry id. An unknown account is 404 (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L104-L113) (repo: OfflineCPA/src/Application/Ledger/RegisterSearch.cs#L46-L68).
+`GET /api/ledger/accounts/{accountId}/register` returns date, reference, memo, debit, credit, and a running balance for one account. The running balance starts at the signed sum of every posted or reversed line before `from` (the account balance at the start). With no `from`, that start is zero and every posted line is a row. A positive line is a debit; a negative line is a credit. A reversal row carries `reversesEntryId`, the original entry id. An unknown account is 404 (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L112-L121) (repo: OfflineCPA/src/Application/Ledger/RegisterSearch.cs#L46-L68).
 
-`GET /api/ledger/entries/search` returns posted and reversed entries. Date, amount, memo, and reference are optional and combined. Amount matches a line or its opposite sign. Memo is the entry memo. Reference is `JournalEntries.Reference`, not the memo and not the entry id. `text`, which the Find box sends, matches the memo or the reference, spaces included (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L115-L124) (repo: OfflineCPA/src/Application/Ledger/RegisterSearch.cs#L100-L113) (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L59-L64). Drafts stay out of both reads.
+`GET /api/ledger/entries/search` returns posted and reversed entries. Date, amount, memo, and reference are optional and combined. Amount matches a line or its opposite sign. Memo is the entry memo. Reference is `JournalEntries.Reference`, not the memo and not the entry id. `text`, which the Find box sends, matches the memo or the reference, spaces included (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L123-L132) (repo: OfflineCPA/src/Application/Ledger/RegisterSearch.cs#L100-L113) (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L59-L64). Drafts stay out of both reads.
 
 ## Book periods
 
@@ -105,18 +112,32 @@ A refused post writes an audit row of its own before the original exception is r
 
 The journal form starts from `blankLines()` — two empty lines with no sample figures (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L205-L211). `parseBookDate` accepts ISO `yyyy-MM-dd` as well as month-name dates and returns null for text that is not a real date, and the screen shows an inline hint next to the date field while the typed text does not parse (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L154-L182) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L849-L851). The draft persists to sessionStorage under the key `truebalance.journal.draft` and is restored on mount, so a nav-away or a reload loses nothing; it is cleared after a post, because a successful post resets the form to blank and the save effect removes the stored key whenever the draft is blank (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L65-L65) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L75-L78) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L148-L156) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L245-L249).
 
+## Bank reconciliation (TD-069, BG-237)
+
+`ReconcileAccount` is the use case behind the Reconcile screen. `GET /api/reconcile/accounts/{accountId}/lines?through=` lists the account's posted lines up to the statement end date, and `POST .../finish` refuses until the difference (statement ending balance minus the cleared lines' sum) is exactly 0.00, then writes one `Reconciled` audit row against the statement period (repo: OfflineCPA/src/Backend/Endpoints/ReconcileEndpoints.cs#L35-L62) (repo: OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs#L81-L116).
+
+The markers are per statement period and the newest one wins: a finish leaves a `Reconciled` row, an undo leaves a `ReconciliationUndone` row, both against the period, and their details carry structured data only — a date, a count, amounts — never a name, memo, account number or GUID (repo: OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs#L205-L213).
+
+BG-237 made undo reachable. `GET /api/reconcile/accounts/{accountId}/status?through=` answers whether the statement period's newest marker is a finish, and `POST /api/reconcile/accounts/{accountId}/undo` writes the `ReconciliationUndone` row with details "reconciliation through {date} undone". The undo runs the period-lock guard first like every write, and refuses with the plain sentence "There is no reconciliation to undo." when the period's newest marker is not a finish — no finish yet, or already undone (repo: OfflineCPA/src/Backend/Endpoints/ReconcileEndpoints.cs#L64-L79) (repo: OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs#L153-L197).
+
+The same newest-marker read protects entries: `EnsureEntryEditableAsync` refuses changes to an entry dated in a period whose newest marker is a finish, and BG-237 wired it into `POST /api/ledger/entries/{id}/reverse`, so a reconciled-period entry cannot be reversed until an undo lifts the block and a later finish raises it again (repo: OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs#L125-L150) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L39-L50).
+
+The screen reads the status next to the worksheet and shows an "Undo reconciliation" button exactly while the statement period is reconciled: a successful undo hides it, a successful finish shows it again, and a refusal shows the server's plain sentence (repo: OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx#L91-L97) (repo: OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx#L160-L179) (repo: OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx#L310-L314) (repo: OfflineCPA/frontend/src/features/reconcile/api.ts#L88-L99). Endpoint proof lives in `ReconcileRouteTests` — the nothing-to-undo refusal, finish/undo/re-finish over the wire with the audit row, and undo lifting the reverse block — and the use-case facts in `ReconcileAccountTests` (repo: OfflineCPA/tests/TrueBalance.Tests/Reconciliation/ReconcileRouteTests.cs#L64-L134) (repo: OfflineCPA/tests/TrueBalance.Tests/Reconciliation/ReconcileAccountTests.cs#L381-L460).
+
 ## Change it safely
 
 Put a new rule on the entity method, then on the use case that calls it, then on `EfLedgerStore` if the query changes, and add a fact in `LedgerTests`. A new type that touches `JournalEntry`, `Posting`, `Period`, `LedgerAuditRecord`, or `IDomainEvent` must stay in a namespace from the module table (repo: docs/architecture/modules.md#L7-L19). Posted entries are not edited in place. `JournalEntry` has no public property setters (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs#L65-L73).
 
 ## Search filters and reversal date
-Entry search also filters by account: any line on that account keeps the whole entry (repo: OfflineCPA/src/Application/Ledger/RegisterSearch.cs#L95-L115). A reversal takes the date the user picks and can't be dated before the entry it reverses (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L28-L42).
+Entry search also filters by account: any line on that account keeps the whole entry (repo: OfflineCPA/src/Application/Ledger/RegisterSearch.cs#L95-L115). A reversal takes the date the user picks and can't be dated before the entry it reverses (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L28-L42). BG-237: the reverse route first runs the reconciled-period edit protection, so an entry dated in a period whose newest reconciliation marker is a finish cannot be reversed until the reconciliation is undone (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L39-L50). See the reconciliation section below.
 
 Reversing an entry releases every statement row posted to it back to waiting, in the same save, and a reversal entry cannot itself be reversed (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L54-L73).
 
 ## Reads that reports and packets use (Release 2)
 
 Reports and the CPA packet read the ledger through `LedgerReads`, the `AuditRowsAsync`, `EventLogRowsAsync` and `PeriodViewsAsync` extensions over `ILedgerStore`, so the reports layer never touches the journal, the period or the event log directly and the architecture test holds (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L9-L52). `EventLogRowsAsync` keeps the journal-entry and period ids on each row and resolves the entry's own date and the period name, which is how the event-log report gained its Entry date and Period columns (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L22-L45) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L707-L728).
+
+BG-238/BG-243: the reports layer also reads reconciliation state, through `ReconciliationSummary` over the audit markers (see [[event-log]]). `ReportKind.Reconciliation` builds the CPA packet's twelfth report — one row per account whose newest marker is a finish (code, masked name, reconciled-through date, cleared line count, statement ending balance, difference) and one row per asset or liability account still carrying a balance in the range without a finish marker (repo: OfflineCPA/src/Application/Reports/ReportModels.cs#L3-L18) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L1055-L1090). The reports note is data-driven since BG-243: it counts only balance-carrying asset and liability accounts whose newest marker is not a finish, and once none remain it says every balance-carrying account is reconciled to its statement, instead of the old static roadmap sentence (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L113-L132).
 
 ## A credit opening balance is confirmed (BG-203)
 

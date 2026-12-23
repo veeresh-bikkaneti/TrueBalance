@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { ApiError } from '../../shared/api';
+import { ApiError, api } from '../../shared/api';
 
 import { listNetworkAttempts, type NetworkAttempts } from './api';
 
@@ -29,6 +29,30 @@ export function SettingsScreen() {
   const [tab, setTab] = useState<Tab>('network');
   const [data, setData] = useState<NetworkAttempts | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [vaultNote, setVaultNote] = useState<string | null>(null);
+  const [passphrase, setPassphrase] = useState('');
+
+  async function sweepPlain() {
+    try {
+      const body = await api<{ sentence?: string }>('/vault/processed-originals', { method: 'POST' });
+      setVaultNote(body.sentence ?? 'Plain copies checked.');
+    } catch (caught: unknown) {
+      setVaultNote(errorText(caught));
+    }
+  }
+
+  async function rotateKey() {
+    try {
+      const body = await api<{ sentence?: string }>('/vault/rotate-key', {
+        method: 'POST',
+        body: { passphrase },
+      });
+      setPassphrase('');
+      setVaultNote(body.sentence ?? 'Data key rotated.');
+    } catch (caught: unknown) {
+      setVaultNote(errorText(caught));
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -48,6 +72,21 @@ export function SettingsScreen() {
     <section className="settings" aria-labelledby="settings-heading">
       <h2 id="settings-heading">Settings</h2>
       <p>Everything TrueBalance does stays on this computer. If anything ever tries to reach the internet, it is stopped and listed here.</p>
+      <div className="settings-vault">
+        <button type="button" onClick={() => void sweepPlain()}>Remove plain copies</button>
+        <label>
+          Passphrase
+          <input
+            type="password"
+            autoComplete="current-password"
+            aria-label="Passphrase for key rotation"
+            value={passphrase}
+            onChange={(event) => setPassphrase(event.target.value)}
+          />
+        </label>
+        <button type="button" onClick={() => void rotateKey()}>Rotate the data key</button>
+        {vaultNote && <p role="status">{vaultNote}</p>}
+      </div>
 
       <div className="settings-tabs" role="tablist" aria-label="Settings tabs">
         {TABS.map((item) => (

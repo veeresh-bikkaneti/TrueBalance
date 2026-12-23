@@ -58,7 +58,7 @@ public sealed class StatementImportReviewTests
         await imports.AddBatchAsync(batch);
         var row = StagedRow.Stage(batch, bank.Id, 1, new DateOnly(2026, 1, 22), "Fake market", -48m, null, false);
         await imports.AddRowsAsync(new[] { row });
-        var split = new SplitStagedRow(imports, ledger, new FakeClock(Now), new KeepText());
+        var split = new SplitStagedRow(imports, ledger, new FakeExpenseStore(), new FakeClock(Now), new KeepText());
 
         var shortLines = new[] { new SplitLine(supplies.Id, 30m), new SplitLine(meals.Id, 12m) };
         var blocked = await split.ReviewAsync(row.Id, shortLines);
@@ -96,7 +96,7 @@ public sealed class StatementImportReviewTests
             new[] { checking, cash },
             (checking.Id, new DateOnly(2026, 1, 10), -200m),
             (cash.Id, new DateOnly(2026, 1, 15), 200m));
-        var review = new ImportReview(imports, ledger);
+        var review = new ImportReview(imports, ledger, new FakeExpenseStore());
 
         var left = await review.ForBatchAsync(rows[0].BatchId);
         var right = await review.ForBatchAsync(rows[1].BatchId);
@@ -119,25 +119,25 @@ public sealed class StatementImportReviewTests
             new[] { checking, cash },
             (checking.Id, new DateOnly(2026, 1, 10), -200m),
             (cash.Id, new DateOnly(2026, 1, 16), 200m));
-        Assert.Null(Assert.Single(await new ImportReview(tooFar.Imports, tooFar.Ledger).ForBatchAsync(tooFar.Rows[0].BatchId)).Label);
+        Assert.Null(Assert.Single(await new ImportReview(tooFar.Imports, tooFar.Ledger, new FakeExpenseStore()).ForBatchAsync(tooFar.Rows[0].BatchId)).Label);
 
         var sameSign = await StageAsync(
             new[] { checking, cash },
             (checking.Id, new DateOnly(2026, 1, 10), -200m),
             (cash.Id, new DateOnly(2026, 1, 12), -200m));
-        Assert.Null(Assert.Single(await new ImportReview(sameSign.Imports, sameSign.Ledger).ForBatchAsync(sameSign.Rows[0].BatchId)).Label);
+        Assert.Null(Assert.Single(await new ImportReview(sameSign.Imports, sameSign.Ledger, new FakeExpenseStore()).ForBatchAsync(sameSign.Rows[0].BatchId)).Label);
 
         var sameAccount = await StageAsync(
             new[] { checking },
             (checking.Id, new DateOnly(2026, 1, 10), -200m),
             (checking.Id, new DateOnly(2026, 1, 11), 200m));
-        Assert.Null(Assert.Single(await new ImportReview(sameAccount.Imports, sameAccount.Ledger).ForBatchAsync(sameAccount.Rows[0].BatchId)).Label);
+        Assert.Null(Assert.Single(await new ImportReview(sameAccount.Imports, sameAccount.Ledger, new FakeExpenseStore()).ForBatchAsync(sameAccount.Rows[0].BatchId)).Label);
 
         var notOwned = await StageAsync(
             new[] { checking },
             (checking.Id, new DateOnly(2026, 1, 10), -200m),
             (other.Id, new DateOnly(2026, 1, 12), 200m));
-        Assert.Null(Assert.Single(await new ImportReview(notOwned.Imports, notOwned.Ledger).ForBatchAsync(notOwned.Rows[0].BatchId)).Label);
+        Assert.Null(Assert.Single(await new ImportReview(notOwned.Imports, notOwned.Ledger, new FakeExpenseStore()).ForBatchAsync(notOwned.Rows[0].BatchId)).Label);
     }
 
     [Fact]
@@ -149,6 +149,7 @@ public sealed class StatementImportReviewTests
         builder.Services.AddDbContext<OfflineCPADbContext>(o => o.UseInMemoryDatabase(name));
         builder.Services.AddScoped<ILedgerStore, EfLedgerStore>();
         builder.Services.AddScoped<IImportStore, EfImportStore>();
+        builder.Services.AddScoped<IExpenseStore, EfExpenseStore>();
         builder.Services.AddScoped<IVendorStore, EfVendorStore>();
         builder.Services.AddScoped<IVendorPaymentStore, EfVendorPaymentStore>();
         builder.Services.AddSingleton<IClock, SystemClock>();

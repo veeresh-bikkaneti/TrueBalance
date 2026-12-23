@@ -377,6 +377,90 @@ public sealed class ReconcileAccountTests
         Assert.Empty(store.AuditRecords);
     }
 
+    // ── BG-237: undo refuses when there is nothing to undo ──
+
+    [Fact]
+    public async Task Undo_is_refused_when_there_is_nothing_to_undo()
+    {
+        var period = YearPeriod();
+        var entry = PostedOn(period, new DateOnly(2026, 6, 5), 100m);
+        var store = await StoreWithEntriesAsync(period, entry);
+
+        var ex = await Assert.ThrowsAsync<LedgerRuleException>(() =>
+            new ReconcileAccount(store, new FakeClock()).UndoAsync(Checking().Id, EndDate, "fake-user"));
+
+        Assert.Contains("no reconciliation to undo", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(store.AuditRecords);
+        Assert.Equal(0, store.SaveCount);
+    }
+
+    [Fact]
+    public async Task Undo_is_refused_when_the_newest_marker_is_already_an_undo()
+    {
+        var period = YearPeriod();
+        var entry = PostedOn(period, new DateOnly(2026, 6, 5), 100m);
+        var store = await StoreWithEntriesAsync(period, entry);
+        var clock = new FakeClock();
+        var useCase = new ReconcileAccount(store, clock);
+        await useCase.HandleAsync(
+            new ReconcileAccountCommand(Checking().Id, EndDate, -100m, new[] { entry.Id }, "fake-user"));
+        clock.Advance(TimeSpan.FromHours(1));
+        await useCase.UndoAsync(Checking().Id, EndDate, "fake-user");
+        clock.Advance(TimeSpan.FromHours(1));
+
+        var ex = await Assert.ThrowsAsync<LedgerRuleException>(() => useCase.UndoAsync(Checking().Id, EndDate, "fake-user"));
+
+        Assert.Contains("no reconciliation to undo", ex.Message, StringComparison.OrdinalIgnoreCase);
+        // The finish and the first undo are the only rows; the refused undo writes nothing.
+        Assert.Equal(2, store.AuditRecords.Count);
+        Assert.Equal(2, store.SaveCount);
+    }
+
+    // ── BG-237: the status read follows the newest marker ──
+
+    [Fact]
+    public async Task Status_follows_the_newest_marker_for_the_statement_period()
+    {
+        var period = YearPeriod();
+        var entry = PostedOn(period, new DateOnly(2026, 6, 5), 100m);
+        var store = await StoreWithEntriesAsync(period, entry);
+        var clock = new FakeClock();
+        var useCase = new ReconcileAccount(store, clock);
+
+        var before = await useCase.GetStatusAsync(Checking().Id, EndDate);
+        Assert.False(before.Reconciled);
+        Assert.Equal(Checking().Id, before.AccountId);
+        Assert.Equal(EndDate, before.StatementEndDate);
+
+        await useCase.HandleAsync(
+            new ReconcileAccountCommand(Checking().Id, EndDate, -100m, new[] { entry.Id }, "fake-user"));
+        Assert.True((await useCase.GetStatusAsync(Checking().Id, EndDate)).Reconciled);
+
+        clock.Advance(TimeSpan.FromHours(1));
+        await useCase.UndoAsync(Checking().Id, EndDate, "fake-user");
+        Assert.False((await useCase.GetStatusAsync(Checking().Id, EndDate)).Reconciled);
+
+        clock.Advance(TimeSpan.FromHours(1));
+        await useCase.HandleAsync(
+            new ReconcileAccountCommand(Checking().Id, EndDate, -100m, new[] { entry.Id }, "fake-user"));
+        Assert.True((await useCase.GetStatusAsync(Checking().Id, EndDate)).Reconciled);
+
+        // The read is read-only: the three writes are the only saves.
+        Assert.Equal(3, store.SaveCount);
+    }
+
+    [Fact]
+    public async Task Status_is_refused_for_an_unknown_account()
+    {
+        var period = YearPeriod();
+        var store = await StoreWithEntriesAsync(period, PostedOn(period, new DateOnly(2026, 6, 5), 100m));
+
+        var ex = await Assert.ThrowsAsync<LedgerRuleException>(() =>
+            new ReconcileAccount(store, new FakeClock()).GetStatusAsync(Guid.NewGuid(), EndDate));
+
+        Assert.Contains("existing account", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
     // ── R8 step 1(a): undo lifts the edit block, newest marker wins ──
 
     [Fact]
