@@ -13,7 +13,7 @@ checked:
   OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
   OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs: f588863068c9f44dfb92edabd91bdfc5d228d235
   OfflineCPA/frontend/src/shell/Shell.tsx: b12553475e91301eefe3601b8f73bb07dc750e23
-  OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 1fa250dd3fb4d3fbcea039e7ccff87c2836021f4
+  OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 553e587531b6efcbab53f8109a758602d4293a66
   OfflineCPA/src/Desktop/SelfTestRunner.cs: 86acdc371fdc7ff4f7f5285b94352f3d50dd02aa
   OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: addce7a70ab2e81d250aa257b67c0ecdc4322df6
   OfflineCPA/src/Desktop/AppHost.cs: 43830c8213b9bec06df240e7dee025ede8798d34

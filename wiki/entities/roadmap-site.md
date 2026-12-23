@@ -18,11 +18,11 @@ checked:
   site/roadmap/src/pages/demos.tsx: fc29bc44f73260af1d19d17815e81127cbffbb11
   site/roadmap/src/pages/road.tsx: 752154501f0e2d8728672098b5a2ddcd965431df
   site/roadmap/tests/pages.test.tsx: 15833cc85eb9d305a9300764cc5b2579060467c4
-  site/roadmap/src/data/stops.ts: 7dd7941d984ff9bff7e4922560e5430bbee930db
-  site/roadmap/src/ui/InfoPanel.tsx: da2efe377e6a188490c8c81f47cf8e337afb15fb
-  site/roadmap/src/styles.css: 83e174ae8fd8d81f2163921a4666658607676189
+  site/roadmap/src/data/stops.ts: 2297ce55a6488ac685698af12e898c222990902e
+  site/roadmap/src/ui/InfoPanel.tsx: 04f0820742f88f6c53a0eb57ca9c686b52888396
+  site/roadmap/src/styles.css: 552ee4427c658accbfb0c83be443b0442c00ce04
   site/roadmap/src/scene/camera.ts: db38e0f645df1fb9e5da8f0cfc350cc82a009150
-  site/roadmap/src/scene/FinishArch.tsx: 8d0685f99340170b1b71e459135a8b1249e14004
+  site/roadmap/src/scene/FinishArch.tsx: 1041502c4caa1b4bad1f1939ec4b4daaf7e2d955
   site/roadmap/src/scene/Mascot.tsx: 401e800c45568b0918cb43f9f3bfc3fc1309889e
   site/roadmap/src/scene/Signpost.tsx: 792a5950804f054415c6f541763a0e4f25d48612
   site/roadmap/src/scene/billboard.ts: d6a1dbf1ec162ea3b5339a2537729207abe1cc79
@@ -31,7 +31,7 @@ checked:
   site/roadmap/tests/camera.test.ts: 19d1001c79ed644f6fd3bfc915645d47722cc3c8
   .github/workflows/pages.yml: 78535a66bd8c2de525cd38f13ea204bfd988a424
   site/roadmap/tests/pagesPaths.test.ts: 5f302431d157ccc10f46d412305a2ab20eb19fb7
-  docs/backlog/backlog.md: 55a5c7e1c07450a85b37bee05dc3692c2cf45467
+  docs/backlog/backlog.md: 6c6cf558d3b62015f81b5cab00a9e218dbdf6390
 ---
 # Roadmap site
 
