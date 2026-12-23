@@ -38,6 +38,8 @@ const productPurity = /\b(?:FT|BG|TD)-\d+\b/;
 const renderPage = (node: React.ReactElement) => render(<ViewProvider>{node}</ViewProvider>);
 const toTech = (container: HTMLElement) =>
   fireEvent.click([...container.querySelectorAll('button')].find((button) => button.textContent === 'Tech')!);
+const toProduct = (container: HTMLElement) =>
+  fireEvent.click([...container.querySelectorAll('button')].find((button) => button.textContent === 'Product')!);
 
 describe('the pages, in Product view', () => {
   it('home, board and the feature map never name a ticket', () => {
@@ -147,9 +149,16 @@ describe('the toggle changes every page it shows on', () => {
       ['roadmap', <RoadPage />],
     ] as const) {
       const { container, unmount } = renderPage(page);
+      // The toggle remembers the last view in localStorage, and where storage works (Node 20,
+      // CI) it persists across the tests in this file, so a fresh mount may already read Tech.
+      // Press Product first: the Tech click below must start from a known view on every Node.
+      toProduct(container);
       const before = container.innerHTML;
       toTech(container);
       expect(container.innerHTML, name).not.toBe(before);
+      // The click reaches setTech only when the toggle reports the new view, not just new markup.
+      const tech = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Tech')!;
+      expect(tech.getAttribute('aria-pressed'), name).toBe('true');
       unmount();
     }
   });
