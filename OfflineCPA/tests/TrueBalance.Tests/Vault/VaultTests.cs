@@ -334,6 +334,60 @@ public sealed class VaultTests : IDisposable
         Assert.Equal(2, Directory.GetFiles(Uploads).Length); // settings and one encrypted file
     }
 
+    /// <summary>
+    /// BG-228 full scenario: three unimportable papers are left out with a reason, the year is
+    /// locked, and the purge deletes the unlinked originals while refusing the one a kept receipt
+    /// links to. Proves the whole chain: leave-out → lock → purge with receipt protection.
+    /// </summary>
+    [Fact]
+    public async Task BG228_leave_out_then_lock_then_purge_refuses_the_linked_receipt()
+    {
+        var vault = await UnlockedVaultAsync();
+        var paper1 = await SaveAsync(vault, Csv);
+        var paper2 = await SaveAsync(vault, Csv);
+        var paper3 = await SaveAsync(vault, Csv);
+        var database = Guid.NewGuid().ToString();
+        using var db = NewDb(database);
+
+        var period = LedgerTestData.YearPeriod(); // 2026
+        period.Lock(new DateTime(2026, 12, 31, 0, 0, 0, DateTimeKind.Utc));
+        db.AddRange(LedgerTestData.Checking(), period);
+
+        // Three papers from 2026, all left out of the books on purpose with a reason (BG-228).
+        foreach (var (id, name) in new[] { (paper1.Id, "fake-a.csv"), (paper2.Id, "fake-b.csv"), (paper3.Id, "fake-c.csv") })
+            db.Add(new PaperRecord
+            {
+                Id = id, FileName = name, Format = PaperFormat.Csv, Status = "Left out",
+                LeftOutOnPurpose = true, LeftOutReason = "Duplicate of another file",
+                CreatedUtc = new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc),
+            });
+
+        // A kept receipt links paper1 to an expense, so the purge must refuse to delete it.
+        var expense = ExpenseRecord.Stage(new DateOnly(2026, 3, 2), "fake vendor", 12.34m,
+            "fake purpose", PaidWith.Cash, true, null, new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc));
+        expense.AttachReceipt(paper1.Id);
+        db.Add(expense);
+        db.SaveChanges();
+
+        var purge = new PurgeOriginals(vault, new Application.Ledger.GetLockedYears(new EfLedgerStore(db)),
+            new EfPaperStore(db), new EfImportStore(db), new EfExpenseStore(db));
+
+        // Preview: 2 would be deleted, 1 is refused because a kept receipt links to it.
+        var plan = await purge.HandleAsync(year: 2026, confirm: false);
+        Assert.Equal(2, plan.Count);
+        var refusal = Assert.Single(plan.Refused!);
+        Assert.Equal(paper1.Id, refusal.DocumentId);
+        Assert.Contains("kept receipt", refusal.Reason);
+
+        // Confirm: the two unlinked originals are deleted, the linked one survives.
+        var done = await purge.HandleAsync(year: 2026, confirm: true);
+        Assert.True(done.Purged);
+        Assert.Equal(2, done.Deleted);
+        Assert.Null(await ReadAsync(vault, paper2));
+        Assert.Null(await ReadAsync(vault, paper3));
+        Assert.NotNull(await ReadAsync(vault, paper1));
+    }
+
     private static OfflineCPADbContext NewDb(string name) =>
         new(new DbContextOptionsBuilder<OfflineCPADbContext>().UseInMemoryDatabase(name).Options);
 }
