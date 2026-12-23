@@ -702,9 +702,9 @@ public sealed partial class EncryptedFileVault : IDocumentVault, IVaultControl
     /// Re-seals every stored file under a new data key. The old key stays until every file
     /// opens with the new one. A later call on the same folder resumes; if the new key is
     /// gone, files go back to the old key.
-    /// shortcut: a recovery wrap is left on the old key, upgrade when rotation is given the recovery code.
+    /// A recovery wrap holds the data key, so it is cleared. The old code would open the retired key.
     /// </summary>
-    public async Task RotateDataKeyAsync(string passphrase, CancellationToken cancellationToken = default)
+    public async Task<string> RotateDataKeyAsync(string passphrase, CancellationToken cancellationToken = default)
     {
         RequireLongEnough(passphrase);
         await _unlocking.WaitAsync(cancellationToken);
@@ -717,6 +717,7 @@ public sealed partial class EncryptedFileVault : IDocumentVault, IVaultControl
             }
 
             var (settings, settingsKey) = await OpenAsync(settingsPath, passphrase, cancellationToken);
+            var sentence = "Data key rotated. Every sealed file opens. The old key is retired.";
             var journal = ReadJournal();
             byte[] newKey;
             byte[] oldKey;
@@ -727,7 +728,7 @@ public sealed partial class EncryptedFileVault : IDocumentVault, IVaultControl
                     Rollback(journal);
                     _key = settingsKey;
                     Audit("rotate rolled back");
-                    return;
+                    return "Rotation rolled back. Every file opens with the key it had before.";
                 }
             }
             else
@@ -779,7 +780,15 @@ public sealed partial class EncryptedFileVault : IDocumentVault, IVaultControl
 
             if (journal.Phase == "Verified")
             {
-                await WriteSettingsAsync(settingsPath, Rewrap(settings, newKey, passphrase), cancellationToken);
+                if (settings.Recovery is not null)
+                {
+                    sentence = "Data key rotated. Every sealed file opens. The old recovery code no longer works. Make a new one.";
+                }
+
+                await WriteSettingsAsync(
+                    settingsPath,
+                    Rewrap(settings, newKey, passphrase) with { Recovery = null },
+                    cancellationToken);
                 foreach (var name in journal.Order)
                 {
                     var oldCopy = Path.Combine(_root, name + ".old");
@@ -796,6 +805,8 @@ public sealed partial class EncryptedFileVault : IDocumentVault, IVaultControl
                 _key = newKey;
                 Audit("rotate");
             }
+
+            return sentence;
         }
         finally
         {

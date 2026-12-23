@@ -125,11 +125,7 @@ public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecre
             throw new VendorInputException("That name is too long.");
         }
 
-        var detailed = masker.MaskDetailed(trimmed);
-        // A vendor row keeps a pure person name readable. Other PII in that name is still masked.
-        var masked = detailed.Matches.All(match => match.Type == PiiType.PersonName)
-            ? trimmed
-            : detailed.MaskedText;
+        var masked = masker.Mask(trimmed);
         if (string.IsNullOrWhiteSpace(masked) || masked.Length > MaxStoredNameLength)
         {
             throw new VendorInputException("That name is too long.");

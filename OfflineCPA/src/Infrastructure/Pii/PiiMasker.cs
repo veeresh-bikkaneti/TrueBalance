@@ -64,8 +64,6 @@ public sealed class PiiMasker : IPiiMasker
             _configuredKey = key;
             _policy = new PiiPolicy(key, _detectors);
         }
-
-        PushNames();
     }
 
     /// <summary>Names masked on later passes. A business name in the list is left readable.</summary>

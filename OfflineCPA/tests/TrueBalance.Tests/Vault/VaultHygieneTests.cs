@@ -1,4 +1,5 @@
 using System.Text;
+using Application.Uploads;
 using Infrastructure.Options;
 using Infrastructure.Vault;
 using Microsoft.Extensions.Options;
@@ -79,6 +80,20 @@ public sealed class VaultHygieneTests : IDisposable
         Assert.Equal("second file", await ReadAsync(second, two));
         Assert.Single(File.ReadAllLines(Path.Combine(_root, "audit.log")));
         Assert.False(Directory.GetFiles(_root, "*.old").Any());
+    }
+
+    [Fact]
+    public async Task Rotation_clears_a_recovery_code_that_still_holds_the_old_key()
+    {
+        var vault = await UnlockedAsync();
+        await SaveTextAsync(vault, "kept");
+        var code = await vault.CreateRecoveryCodeAsync(Passphrase);
+
+        var sentence = await vault.RotateDataKeyAsync(Passphrase);
+
+        Assert.Contains("recovery code no longer works", sentence);
+        var again = NewVault();
+        await Assert.ThrowsAsync<VaultException>(() => again.RecoverAsync(code, "another passphrase"));
     }
 
     [Fact]

@@ -11,11 +11,17 @@ namespace Infrastructure.Pii;
 public sealed class BookKnownPersonNames : IKnownPersonNames
 {
     private readonly IServiceScopeFactory _scopes;
+    private IReadOnlyList<string>? _cached;
 
     public BookKnownPersonNames(IServiceScopeFactory scopes) => _scopes = scopes;
 
     public IReadOnlyList<string> Current()
     {
+        if (_cached is not null)
+        {
+            return _cached;
+        }
+
         using var scope = _scopes.CreateScope();
         var services = scope.ServiceProvider;
         var business = services.GetService<IBookSettingsStore>()?.GetAsync().GetAwaiter().GetResult()?.BusinessName;
@@ -38,6 +44,7 @@ public sealed class BookKnownPersonNames : IKnownPersonNames
             }
         }
 
+        _cached = names;
         return names;
     }
 

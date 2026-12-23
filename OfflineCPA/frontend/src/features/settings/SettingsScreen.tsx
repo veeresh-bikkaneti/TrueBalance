@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { ApiError } from '../../shared/api';
+import { ApiError, api } from '../../shared/api';
 
 import { listNetworkAttempts, type NetworkAttempts } from './api';
 
@@ -30,21 +30,28 @@ export function SettingsScreen() {
   const [data, setData] = useState<NetworkAttempts | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [vaultNote, setVaultNote] = useState<string | null>(null);
+  const [passphrase, setPassphrase] = useState('');
 
   async function sweepPlain() {
-    const response = await fetch('/api/vault/processed-originals', { method: 'POST' });
-    if (!response.ok) {
-      setVaultNote('Plain copies were not checked.');
-      return;
+    try {
+      const body = await api<{ sentence?: string }>('/vault/processed-originals', { method: 'POST' });
+      setVaultNote(body.sentence ?? 'Plain copies checked.');
+    } catch (caught: unknown) {
+      setVaultNote(errorText(caught));
     }
-
-    const body = (await response.json()) as { sentence?: string };
-    setVaultNote(body.sentence ?? 'Plain copies checked.');
   }
 
   async function rotateKey() {
-    const response = await fetch('/api/vault/rotate-key', { method: 'POST' });
-    setVaultNote(response.ok ? 'Data key rotated.' : 'The data key was not rotated.');
+    try {
+      const body = await api<{ sentence?: string }>('/vault/rotate-key', {
+        method: 'POST',
+        body: { passphrase },
+      });
+      setPassphrase('');
+      setVaultNote(body.sentence ?? 'Data key rotated.');
+    } catch (caught: unknown) {
+      setVaultNote(errorText(caught));
+    }
   }
 
   useEffect(() => {
@@ -67,6 +74,16 @@ export function SettingsScreen() {
       <p>Everything TrueBalance does stays on this computer. If anything ever tries to reach the internet, it is stopped and listed here.</p>
       <div className="settings-vault">
         <button type="button" onClick={() => void sweepPlain()}>Remove plain copies</button>
+        <label>
+          Passphrase
+          <input
+            type="password"
+            autoComplete="current-password"
+            aria-label="Passphrase for key rotation"
+            value={passphrase}
+            onChange={(event) => setPassphrase(event.target.value)}
+          />
+        </label>
         <button type="button" onClick={() => void rotateKey()}>Rotate the data key</button>
         {vaultNote && <p role="status">{vaultNote}</p>}
       </div>

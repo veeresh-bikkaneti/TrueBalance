@@ -200,7 +200,7 @@ public class PersonNameMaskingTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task Vendor_name_on_the_books_stays_plaintext()
+    public async Task Vendor_name_is_stored_masked()
     {
         var masker = BooksMasker();
         var store = new FakeVendorStore();
@@ -208,9 +208,9 @@ public class PersonNameMaskingTests(ITestOutputHelper output)
 
         var row = await use.AddAsync("Sam Rivera", false, null, null);
 
-        Assert.Contains("[NAME", masker.Mask("Paid Sam Rivera today"));
-        Assert.Equal("Sam Rivera", row.Name);
-        Assert.Equal("Sam Rivera", Assert.Single(store.Vendors).Name);
+        Assert.Contains("[NAME", row.Name);
+        Assert.DoesNotContain("Sam Rivera", row.Name);
+        Assert.Contains("[NAME", Assert.Single(store.Vendors).Name);
     }
 
     [Fact]
