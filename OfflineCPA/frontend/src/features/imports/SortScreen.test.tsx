@@ -839,3 +839,155 @@ describe('BG-202 a prior-year row names the year it posts to', () => {
     expect(screen.queryByText('This posts to 2026')).toBeNull();
   });
 });
+
+// BG-225: a single Amount column whose values carry no minus sign reads as one direction for
+// every row, so an expense can import as money in silently. The screen warns, offers three
+// direction choices with none pre-picked, and keeps the import disabled until one is picked.
+describe('BG-225 an unsigned Amount column asks for the direction', () => {
+  const openLayoutForm = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+    fireEvent.change(screen.getByLabelText('Bank name'), { target: { value: 'Sample Bank' } });
+    fireEvent.change(screen.getByLabelText('Bank account'), { target: { value: bank.accountId } });
+  };
+
+  const installLayout = (rows: unknown[], amountLayout = 'signed') => install((call) => {
+    if (call.url === '/api/imports' && call.method === 'GET') return json([{ id: 'batch-1', extension: '.csv', status: 'queued' }]);
+    if (call.url === '/api/ledger/accounts') return json([bank, account]);
+    if (call.url === '/api/imports/batch-1/layout-preview') {
+      return json({
+        layout: { amountLayout, debitsCarryMinus: false },
+        balanceCheck: 'passed',
+        balanceBacksIt: true,
+        rows,
+        balanceMeaning: 'available',
+      });
+    }
+    if (call.url === '/api/imports/batch-1/import' && call.method === 'POST') return json({ rows: rows.length });
+    if (call.url === '/api/imports/batch-1/rows') return json([]);
+    return json({ error: 'unexpected' }, 500);
+  });
+
+  const importButton = () => screen.getByRole('button', { name: 'Looks right, import it' }) as HTMLButtonElement;
+
+  it('warns when every row is positive, pre-picks nothing, and imports only after a pick', async () => {
+    const calls = installLayout([
+      { date: '2026-01-05', description: 'Coffee', direction: 'MoneyIn', amount: 4.5 },
+      { date: '2026-01-06', description: 'Lunch', direction: 'MoneyIn', amount: 12 },
+    ]);
+
+    render(<SortScreen routes={routes} />);
+    await openLayoutForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview the layout' }));
+
+    const warning = await screen.findByRole('group', { name: 'Amount direction' });
+    const out = within(warning).getByRole('radio', { name: 'All money out' }) as HTMLInputElement;
+    const into = within(warning).getByRole('radio', { name: 'All money in' }) as HTMLInputElement;
+    const kept = within(warning).getByRole('radio', { name: 'The signs are correct' }) as HTMLInputElement;
+    // None of the three comes pre-picked.
+    expect(out.checked).toBe(false);
+    expect(into.checked).toBe(false);
+    expect(kept.checked).toBe(false);
+
+    // The import stays disabled until one is picked.
+    expect(importButton().disabled).toBe(true);
+
+    fireEvent.click(out);
+    expect(out.checked).toBe(true);
+    // The pick drives the same money-out control the import body is built from.
+    expect((screen.getByLabelText('Money out shows as') as HTMLSelectElement).value).toBe('plus');
+    await waitFor(() => expect(importButton().disabled).toBe(false));
+
+    fireEvent.click(importButton());
+    await waitFor(() => expect(calls.some((call) => call.url === '/api/imports/batch-1/import')).toBe(true));
+    const imported = calls.find((call) => call.url === '/api/imports/batch-1/import');
+    expect((imported?.body as { layout: unknown }).layout).toEqual({ amountLayout: 'signedReversed', debitsCarryMinus: false });
+  });
+
+  it('maps All money in to the signed layout sent to the backend', async () => {
+    const calls = installLayout([
+      { date: '2026-01-05', description: 'Coffee', direction: 'MoneyIn', amount: 4.5 },
+      { date: '2026-01-06', description: 'Lunch', direction: 'MoneyIn', amount: 12 },
+    ]);
+
+    render(<SortScreen routes={routes} />);
+    await openLayoutForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview the layout' }));
+
+    const warning = await screen.findByRole('group', { name: 'Amount direction' });
+    fireEvent.click(within(warning).getByRole('radio', { name: 'All money in' }));
+    expect((screen.getByLabelText('Money out shows as') as HTMLSelectElement).value).toBe('minus');
+
+    await waitFor(() => expect(importButton().disabled).toBe(false));
+    fireEvent.click(importButton());
+    await waitFor(() => expect(calls.some((call) => call.url === '/api/imports/batch-1/import')).toBe(true));
+    const imported = calls.find((call) => call.url === '/api/imports/batch-1/import');
+    expect((imported?.body as { layout: unknown }).layout).toEqual({ amountLayout: 'signed', debitsCarryMinus: false });
+  });
+
+  it('maps The signs are correct to the layout the preview read', async () => {
+    const calls = installLayout([
+      { date: '2026-01-05', description: 'Coffee', direction: 'MoneyOut', amount: 4.5 },
+      { date: '2026-01-06', description: 'Lunch', direction: 'MoneyOut', amount: 12 },
+    ], 'signedReversed');
+
+    render(<SortScreen routes={routes} />);
+    await openLayoutForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview the layout' }));
+
+    const warning = await screen.findByRole('group', { name: 'Amount direction' });
+    fireEvent.click(within(warning).getByRole('radio', { name: 'The signs are correct' }));
+    // The control keeps the sign the preview read.
+    expect((screen.getByLabelText('Money out shows as') as HTMLSelectElement).value).toBe('plus');
+
+    await waitFor(() => expect(importButton().disabled).toBe(false));
+    fireEvent.click(importButton());
+    await waitFor(() => expect(calls.some((call) => call.url === '/api/imports/batch-1/import')).toBe(true));
+    const imported = calls.find((call) => call.url === '/api/imports/batch-1/import');
+    expect((imported?.body as { layout: unknown }).layout).toEqual({ amountLayout: 'signedReversed', debitsCarryMinus: false });
+  });
+
+  it('shows no warning when the amounts carry minus signs', async () => {
+    installLayout([
+      { date: '2026-01-05', description: 'Coffee', direction: 'MoneyOut', amount: -4.5 },
+      { date: '2026-01-06', description: 'Refund', direction: 'MoneyIn', amount: 500 },
+    ]);
+
+    render(<SortScreen routes={routes} />);
+    await openLayoutForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview the layout' }));
+
+    await screen.findByRole('list', { name: 'Layout preview' });
+    expect(screen.queryByRole('group', { name: 'Amount direction' })).toBeNull();
+    // No pick is owed, so the import enables on the preview alone.
+    await waitFor(() => expect(importButton().disabled).toBe(false));
+  });
+
+  it('shows no warning when every row is negative, since the signs carry the direction', async () => {
+    installLayout([
+      { date: '2026-01-05', description: 'Coffee', direction: 'MoneyOut', amount: -4.5 },
+      { date: '2026-01-06', description: 'Lunch', direction: 'MoneyOut', amount: -12 },
+    ]);
+
+    render(<SortScreen routes={routes} />);
+    await openLayoutForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview the layout' }));
+
+    await screen.findByRole('list', { name: 'Layout preview' });
+    expect(screen.queryByRole('group', { name: 'Amount direction' })).toBeNull();
+    await waitFor(() => expect(importButton().disabled).toBe(false));
+  });
+
+  it('shows no warning when the layout uses separate debit and credit columns', async () => {
+    installLayout([
+      { date: '2026-01-05', description: 'Coffee', direction: 'MoneyOut', amount: 4.5 },
+      { date: '2026-01-06', description: 'Lunch', direction: 'MoneyOut', amount: 12 },
+    ], 'debitCredit');
+
+    render(<SortScreen routes={routes} />);
+    await openLayoutForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview the layout' }));
+
+    await screen.findByRole('list', { name: 'Layout preview' });
+    expect(screen.queryByRole('group', { name: 'Amount direction' })).toBeNull();
+  });
+});

@@ -135,6 +135,15 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [discarded, setDiscarded] = useState(false);
   const [discardError, setDiscardError] = useState<string | null>(null);
+  /** BG-225: the owner's direction pick when a single Amount column carries no signs; null until picked. */
+  const [directionPick, setDirectionPick] = useState<'out' | 'in' | 'kept' | null>(null);
+
+  // BG-225: a single Amount column whose values carry no minus sign reads as one direction for
+  // every row, so an expense can import as money in with no word of warning. The preview amount
+  // keeps the file's own sign under both signed layouts, so "no negative amounts" is the tell.
+  const unsignedWarning = !sides && preview !== null && preview.rows.length > 0
+    && preview.rows.every((row) => row.amount >= 0)
+    && preview.rows.every((row) => row.direction === preview.rows[0]?.direction);
 
   const vendorsRoute = routes.find((route) => route.path === '/vendors');
   const openBatch = batches?.find((batch) => batch.id === openId) ?? null;
@@ -196,6 +205,16 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   const clearPreview = () => {
     setPreviewOk(false);
     setPreview(null);
+    setDirectionPick(null);
+  };
+
+  /** BG-225: the pick drives the same moneyOut control the import body is built from, so the
+      choice needs no separate path to the backend. With no minus signs in the file, a plus
+      sign is the only way a row can read as money out. */
+  const pickDirection = (choice: 'out' | 'in' | 'kept') => {
+    setDirectionPick(choice);
+    if (choice === 'out') setMoneyOut('plus');
+    if (choice === 'in') setMoneyOut('minus');
   };
 
   // BG-166: a reload merges suggestions under the picks already made — a server
@@ -286,7 +305,8 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   };
 
   const remember = async () => {
-    if (!openId || !previewOk) return;
+    // BG-225: no import while an unsigned column still waits for the owner's direction pick.
+    if (!openId || !previewOk || (unsignedWarning && directionPick === null)) return;
     setBusy(true);
     setLayoutError(null);
     const mapped = columns();
@@ -572,12 +592,32 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
               {preview.rows.length === 0 && <li>The preview came back with no rows to show.</li>}
             </ul>
           )}
+          {unsignedWarning && preview && (
+            <div className="imports-box" role="group" aria-label="Amount direction">
+              <p>
+                No amount in this file has a minus sign, so every row reads as {directionWords(preview.rows[0]?.direction ?? '')}.
+                If the Amount column carries no signs at all, pick which way the money moves before importing.
+              </p>
+              <label>
+                <input type="radio" name="amount-direction" checked={directionPick === 'out'} onChange={() => pickDirection('out')} />
+                All money out
+              </label>
+              <label>
+                <input type="radio" name="amount-direction" checked={directionPick === 'in'} onChange={() => pickDirection('in')} />
+                All money in
+              </label>
+              <label>
+                <input type="radio" name="amount-direction" checked={directionPick === 'kept'} onChange={() => pickDirection('kept')} />
+                The signs are correct
+              </label>
+            </div>
+          )}
           {layoutError && <Problem message={layoutError} routes={routes} />}
           <div className="imports-bar">
             <button type="button" className="imports-quiet" disabled={busy || bankName.trim() === '' || bankAccountId === ''} onClick={() => void runPreview()}>
               Preview the layout
             </button>
-            <button type="submit" disabled={!previewOk || busy || bankName.trim() === '' || bankAccountId === ''}>
+            <button type="submit" disabled={!previewOk || busy || bankName.trim() === '' || bankAccountId === '' || (unsignedWarning && directionPick === null)}>
               Looks right, import it
             </button>
           </div>
