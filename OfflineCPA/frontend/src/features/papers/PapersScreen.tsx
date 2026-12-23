@@ -809,6 +809,7 @@ export function PapersScreen() {
             const fields = suggestion?.fields ?? [];
             const columns = fields.length > 0 ? fields.map((f) => f.name) : Object.keys(records[0]?.values ?? {});
             return (
+              <div className="data-scroll">
               <table className="data-grid">
                 <thead>
                   <tr>
@@ -872,6 +873,7 @@ export function PapersScreen() {
                   </tfoot>
                 )}
               </table>
+              </div>
             );
           })()}
           {kind === 'statement' && (

@@ -1,0 +1,191 @@
+// Loads every screen at five widths and fails on page overflow, overlapping controls, targets under 44px, or text under 14px.
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+
+const base = process.env.LAYOUT_BASE_URL ?? 'http://localhost:5173';
+const widths = [1440, 1024, 768, 480, 390];
+const screens = [
+  { id: 'home', hash: '#/' },
+  { id: 'ledger', hash: '#/ledger' },
+  { id: 'ledger-register', hash: '#/ledger', click: 'Register' },
+  { id: 'ledger-journal', hash: '#/ledger', click: 'Journal entry' },
+  { id: 'reconcile', hash: '#/reconcile' },
+  { id: 'expenses', hash: '#/expenses' },
+  { id: 'mileage', hash: '#/mileage' },
+  { id: 'papers', hash: '#/papers' },
+  { id: 'sort', hash: '#/imports' },
+  { id: 'reports', hash: '#/reports' },
+  { id: 'reports-cash-flow', hash: '#/reports', click: 'Cash flow' },
+  { id: 'reports-schedule-c', hash: '#/reports', click: 'Schedule C map' },
+  { id: 'close-year', hash: '#/reports', click: 'Close the year' },
+  { id: 'setup', hash: '#/setup' },
+  { id: 'settings', hash: '#/settings' },
+  { id: 'settings-purge', hash: '#/settings', click: 'Purge' },
+  { id: 'vault', hash: '#/vault' },
+  { id: 'vendors', hash: '#/vendors' },
+  { id: 'templates', hash: '#/templates' },
+];
+
+const edge = [
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+].find((path) => existsSync(path));
+if (!edge) {
+  console.error('FAILED: Edge is not installed, so the layout check cannot drive a window');
+  process.exit(1);
+}
+
+const port = 9333;
+const child = spawn(edge, [
+  '--headless=new',
+  `--remote-debugging-port=${port}`,
+  `--user-data-dir=${path.resolve(process.cwd(), '..', '.layout-edge')}`,
+  '--disable-gpu',
+  'about:blank',
+], { stdio: 'ignore' });
+
+async function waitJson() {
+  for (let i = 0; i < 40; i++) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/json/version`);
+      if (res.ok) return;
+    } catch { /* starting */ }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error('Edge did not open a debug port');
+}
+
+await waitJson();
+const created = await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' });
+const page = await created.json();
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((resolve, reject) => {
+  ws.addEventListener('open', resolve);
+  ws.addEventListener('error', reject);
+});
+
+let seq = 0;
+const pending = new Map();
+ws.addEventListener('message', (event) => {
+  const msg = JSON.parse(event.data);
+  if (msg.id && pending.has(msg.id)) {
+    const hold = pending.get(msg.id);
+    pending.delete(msg.id);
+    if (msg.error) hold.reject(new Error(JSON.stringify(msg.error)));
+    else hold.resolve(msg.result);
+  }
+});
+const send = (method, params = {}) => new Promise((resolve, reject) => {
+  const id = ++seq;
+  pending.set(id, { resolve, reject });
+  ws.send(JSON.stringify({ id, method, params }));
+});
+
+await send('Page.enable');
+await send('Runtime.enable');
+
+const expr = `(() => {
+  const root = document.documentElement;
+  const selector = 'button, a, input, select, textarea, summary, [role="tab"], [role="button"]';
+  const visible = (el) => {
+    const box = el.getBoundingClientRect();
+    if (box.width < 1 || box.height < 1) return false;
+    const style = getComputedStyle(el);
+    return style.visibility !== 'hidden' && style.display !== 'none';
+  };
+  const nodes = [...document.querySelectorAll(selector)].filter((el) => {
+    if (!visible(el)) return false;
+    const closed = el.closest('details:not([open])');
+    return !(closed && !closed.querySelector('summary')?.contains(el) && el.tagName !== 'SUMMARY');
+  });
+  const boxes = nodes.map((el) => ({ el, box: el.getBoundingClientRect(), text: (el.innerText || el.getAttribute('aria-label') || el.tagName).trim().slice(0, 40) }));
+  const overlaps = [];
+  for (let i = 0; i < boxes.length && overlaps.length < 8; i++) {
+    for (let j = i + 1; j < boxes.length && overlaps.length < 8; j++) {
+      const A = boxes[i], B = boxes[j];
+      if (A.el.contains(B.el) || B.el.contains(A.el)) continue;
+      const x = Math.max(0, Math.min(A.box.right, B.box.right) - Math.max(A.box.left, B.box.left));
+      const y = Math.max(0, Math.min(A.box.bottom, B.box.bottom) - Math.max(A.box.top, B.box.top));
+      if (x * y < 8) continue;
+      overlaps.push(A.text + ' | ' + B.text);
+    }
+  }
+  const small = [];
+  for (const item of boxes) {
+    const type = (item.el.getAttribute('type') || '').toLowerCase();
+    if ((type === 'checkbox' || type === 'radio') && item.el.closest('label')) {
+      const label = item.el.closest('label').getBoundingClientRect();
+      if (label.width >= 44 && label.height >= 44) continue;
+    }
+    if (item.box.width < 44 || item.box.height < 44) small.push(item.text + ' ' + Math.round(item.box.width) + 'x' + Math.round(item.box.height));
+    if (small.length >= 6) break;
+  }
+  const tiny = [];
+  document.querySelectorAll('body *').forEach((el) => {
+    if (tiny.length >= 6) return;
+    if (el.closest('.vh, .vendor-sr')) return;
+    const closed = el.closest('details:not([open])');
+    if (closed && closed.querySelector('summary') !== el) return;
+    if (![...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim())) return;
+    if (!visible(el)) return;
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    if (size < 14) tiny.push((el.innerText || '').trim().slice(0, 30) + ' ' + size.toFixed(1) + 'px');
+  });
+  return {
+    h1: document.querySelector('h1')?.textContent?.trim() ?? '',
+    pageOverflow: root.scrollWidth > root.clientWidth + 1,
+    scrollWidth: root.scrollWidth,
+    clientWidth: root.clientWidth,
+    overlaps,
+    small,
+    tiny,
+  };
+})()`;
+
+const failures = [];
+for (const screen of screens) {
+  for (const width of widths) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
+    await send('Page.navigate', { url: `${base}/${screen.hash}` });
+    for (let attempt = 0; attempt < 12; attempt++) {
+      await new Promise((r) => setTimeout(r, 250));
+      const ready = await send('Runtime.evaluate', { expression: '!!document.querySelector("h1")', returnByValue: true });
+      if (ready.result?.value) break;
+    }
+    if (screen.click) {
+      await send('Runtime.evaluate', {
+        expression: `(() => { const b = [...document.querySelectorAll('button')].find((el) => el.textContent.trim() === ${JSON.stringify(screen.click)}); if (b) b.click(); return !!b; })()`,
+      });
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    const evaled = await send('Runtime.evaluate', { expression: expr, returnByValue: true });
+    const value = evaled.result?.value;
+    if (!value) {
+      failures.push(`${screen.id} ${width}: no measurement`);
+      continue;
+    }
+    const bits = [];
+    if ((value.h1 || '').includes('ERR_') || (value.tiny || []).some((line) => line.includes('ERR_'))) {
+      console.error('FAILED: the app is not open at ' + base);
+      ws.close();
+      child.kill();
+      process.exit(1);
+    }
+    if (!value.h1) bits.push('no heading');
+    if (value.pageOverflow) bits.push(`overflow ${value.scrollWidth}>${value.clientWidth}`);
+    if (value.overlaps.length) bits.push(`overlap ${value.overlaps[0]}`);
+    if (value.small.length) bits.push(`small ${value.small[0]}`);
+    if (value.tiny.length) bits.push(`text ${value.tiny[0]}`);
+    if (bits.length) failures.push(`${screen.id} ${width}: ${bits.join('; ')}`);
+  }
+}
+
+ws.close();
+child.kill();
+if (failures.length) {
+  console.log(failures.join('\n'));
+  console.error(`FAILED: ${failures.length} layout checks`);
+  process.exit(1);
+}
+console.log('layout check passed');

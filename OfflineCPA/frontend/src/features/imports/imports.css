@@ -1,9 +1,10 @@
 /* Ledger screen. Colors come only from the theme tokens (docs/design/app-theme.md). */
-.imports { display: grid; gap: 14px; min-width: 0; }
+.imports { display: grid; gap: 14px; min-width: 0; max-width: 100%; }
 .imports p { margin: 0; }
-.imports-note { color: var(--muted); font-size: 0.85rem; }
-.imports-box { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surface2); }
-.imports-field { display: grid; gap: 6px; max-width: 22rem; }
+.imports a { display: inline-flex; align-items: center; min-height: 44px; }
+.imports-note { color: var(--muted); font-size: 0.875rem; }
+.imports-box { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surface2); min-width: 0; max-width: 100%; }
+.imports-field { display: grid; gap: 6px; max-width: min(22rem, 100%); min-width: 0; }
 .imports-field label { font-weight: 600; }
 .imports select, .imports input[type="text"] {
   font: inherit;
@@ -12,10 +13,13 @@
   border-radius: var(--r-btn);
   background: var(--surface);
   color: var(--ink);
+  max-width: 100%;
+  min-width: 0;
 }
 .imports button {
   font: inherit;
   font-weight: 600;
+  min-height: 44px;
   padding: 8px 16px;
   border: 1px solid var(--accent);
   border-radius: var(--r-btn);
@@ -26,19 +30,21 @@
 .imports button:disabled { opacity: 0.55; cursor: not-allowed; }
 .imports .imports-quiet { background: var(--surface); color: var(--ink); border-color: var(--lineStrong); }
 .imports-error, .imports [role="alert"] { color: var(--bad); }
-.imports-batches, .imports-preview { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.imports-batches li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.imports-batches, .imports-preview { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; max-width: 100%; }
+.imports-batches li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-width: 0; }
+.imports-preview li { overflow-wrap: anywhere; min-width: 0; }
+.imports-scroll { overflow-x: auto; max-width: 100%; min-width: 0; }
 .imports-table { width: 100%; border-collapse: collapse; }
-.imports-table caption { text-align: left; color: var(--muted); font-size: 0.85rem; padding-bottom: 6px; }
+.imports-table caption { text-align: left; color: var(--muted); font-size: 0.875rem; padding-bottom: 6px; }
 .imports-table th, .imports-table td { border-bottom: 1px solid var(--line); text-align: left; padding: 7px 8px; vertical-align: top; }
-.imports-table th { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.imports-table th { font-family: var(--font-mono); font-size: 0.875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
 .imports-table td.num, .imports-table tfoot td { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 /* BG-181: a long memo wraps inside its cell instead of overflowing the table at 1008x681. */
 .imports-table td.imports-desc { overflow-wrap: anywhere; word-break: break-word; max-width: 32ch; }
 /* BG-196: every text cell wraps, so a long description or vendor name cannot stretch the table. */
 .imports-table td.imports-text { overflow-wrap: anywhere; word-break: break-word; max-width: 32ch; }
-.imports-dup { color: var(--warn); background: var(--warnSoft); border-radius: 4px; padding: 0 4px; font-size: 0.85rem; }
-.imports-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.imports-dup { color: var(--warn); background: var(--warnSoft); border-radius: 4px; padding: 0 4px; font-size: 0.875rem; }
+.imports-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-width: 0; max-width: 100%; }
 .imports-split-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
 /* BG-202: the year a prior-year row posts to, named before Post. */
-.imports-year { color: var(--warn); background: var(--warnSoft); border-radius: 4px; padding: 0 4px; font-size: 0.8rem; margin-top: 2px; display: inline-block; }
+.imports-year { color: var(--warn); background: var(--warnSoft); border-radius: 4px; padding: 0 4px; font-size: 0.875rem; margin-top: 2px; display: inline-block; }

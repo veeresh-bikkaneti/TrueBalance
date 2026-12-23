@@ -4,7 +4,7 @@
 .vendor-table th, .vendor-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .vendor-table th {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -21,11 +21,12 @@
   color: var(--ink);
 }
 .vendor-tick { display: flex; gap: 8px; align-items: center; }
-.vendor-note, .vendor-hint { color: var(--muted); font-size: 0.85rem; margin: 0; }
+.vendor-note, .vendor-hint { color: var(--muted); font-size: 0.875rem; margin: 0; }
 .vendor-error { color: var(--bad); margin: 0; }
 .vendor-form button, .vendor-edit button, .vendor-table button {
   font: inherit;
   font-weight: 600;
+  min-height: 44px;
   padding: 8px 16px;
   border: 1px solid var(--accent);
   border-radius: var(--r-btn);
@@ -37,13 +38,15 @@
 .vendor-table button { padding: 4px 10px; }
 .vendor-form button:disabled, .vendor-edit button:disabled { opacity: 0.6; cursor: not-allowed; }
 .vendor-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.vendor-actions button { min-height: 44px; }
 .vendor-actions .vendor-quiet { background: var(--surface); color: var(--ink); border-color: var(--lineStrong); }
 
 /* Tabs, the 1099 summary and the link-payments panel. Colors come only from the theme tokens. */
 .vendor-tabs, .vendor-years { display: flex; flex-wrap: wrap; gap: 8px; }
 .vendor-tab {
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
+  min-height: 44px;
   padding: 6px 14px;
   border: 1px solid var(--line);
   border-radius: var(--r-pill);
@@ -65,12 +68,12 @@
 }
 .vendor-side h3 { margin: 0; }
 .vendor-side p { margin: 0; font-size: 0.88rem; }
-.vendor-source { word-break: break-all; font-size: 0.75rem; color: var(--muted); }
+.vendor-source { word-break: break-all; font-size: 0.875rem; color: var(--muted); }
 .vendor-dim { opacity: 0.55; }
 .vendor-link { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
 .vendor-link select {
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   padding: 5px 8px;
   border: 1px solid var(--lineStrong);
   border-radius: var(--r-btn);

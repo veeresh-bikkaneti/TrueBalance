@@ -262,6 +262,7 @@ export function ExpensesScreen() {
         ))}
       </div>
 
+      <div className="table-scroll">
       <table className="data-grid">
         <thead>
           <tr>
@@ -477,6 +478,7 @@ export function ExpensesScreen() {
           )}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

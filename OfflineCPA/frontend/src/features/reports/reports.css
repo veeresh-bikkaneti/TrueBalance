@@ -4,6 +4,7 @@
 .reports-tab {
   font: inherit;
   font-size: 0.88rem;
+  min-height: 44px;
   padding: 8px 12px;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -16,8 +17,8 @@
 .reports-switch {
   display: inline-flex;
   flex-wrap: wrap;
-  width: max-content;
   max-width: 100%;
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-pill);
@@ -32,25 +33,26 @@
   cursor: pointer;
   color: var(--ink2);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 500;
+  min-height: 44px;
 }
 .reports-switch button[aria-current='page'] { background: var(--ink); color: var(--surface); }
 .reports-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.reports-note { color: var(--muted); font-size: 0.84rem; margin: 0; }
+.reports-note { color: var(--muted); font-size: 0.875rem; margin: 0; }
 .reports-hero { display: grid; gap: 2px; }
-.reports-hero span { color: var(--muted); font-size: 0.8rem; }
+.reports-hero span { color: var(--muted); font-size: 0.875rem; }
 .reports-hero strong {
   font-family: var(--font-display);
   font-size: 2rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.reports-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-panel); }
-.reports-table { border-collapse: collapse; width: 100%; min-width: 36rem; font-size: 0.86rem; }
+.reports-table-wrap { overflow-x: auto; max-width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: var(--r-panel); }
+.reports-table { border-collapse: collapse; width: 100%; min-width: 36rem; font-size: 0.875rem; }
 .reports-table th {
   text-align: left;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -90,7 +92,7 @@
 .reports-block { display: grid; gap: 8px; }
 .reports-unimported { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .reports-unimported label { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.reports-field { display: grid; gap: 4px; font-size: 0.8rem; font-weight: 600; color: var(--ink2); }
+.reports-field { display: grid; gap: 4px; font-size: 0.875rem; font-weight: 600; color: var(--ink2); }
 .reports-field input, .reports-field select {
   font: inherit;
   font-weight: 400;
@@ -137,7 +139,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.74rem;
+  font-size: 0.875rem;
   font-weight: 600;
   padding: 3px 9px;
   border-radius: var(--r-pill);
@@ -172,7 +174,7 @@
   font-weight: 600;
   line-height: 1.1;
 }
-.scm-stats span { font-size: 0.74rem; color: var(--muted); }
+.scm-stats span { font-size: 0.875rem; color: var(--muted); }
 .scm-panel { border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surface); min-width: 0; }
 .scm-panel-head {
   display: flex;
@@ -186,16 +188,16 @@
 .scm-panel-body { padding: 14px; display: grid; gap: 12px; }
 .scm-tiesentence { margin: 0; color: var(--ink); font-size: 0.92rem; }
 .scm-panel-body .scm-table-wrap { border: 0; }
-.scm-kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 0.86rem; margin: 0; }
+.scm-kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 0.875rem; margin: 0; }
 .scm-kv dt { color: var(--muted); }
 .scm-kv dd { margin: 0; }
-.scm-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surface); }
-.scm-table { border-collapse: collapse; width: 100%; min-width: 36rem; font-size: 0.86rem; }
+.scm-table-wrap { overflow-x: auto; max-width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surface); }
+.scm-table { border-collapse: collapse; width: 100%; min-width: 36rem; font-size: 0.875rem; }
 .scm-table.scm-fit { min-width: 0; }
-.scm-table caption { caption-side: top; text-align: left; padding: 8px 12px; color: var(--muted); font-size: 0.84rem; }
+.scm-table caption { caption-side: top; text-align: left; padding: 8px 12px; color: var(--muted); font-size: 0.875rem; }
 .scm-table th {
   text-align: left;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -208,7 +210,7 @@
 .scm-table .num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .scm-table tr.scm-sec td {
   background: var(--surface2);
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -220,7 +222,7 @@
 .scm-table tr.scm-draft td { color: var(--muted); background: var(--surface2); }
 .scm-table tr.scm-empty td { color: var(--muted); }
 .scm-table tr.scm-total td { font-weight: 600; background: var(--surface2); }
-.scm-table tr.scm-note td { color: var(--muted); font-size: 0.84rem; }
+.scm-table tr.scm-note td { color: var(--muted); font-size: 0.875rem; }
 .scm-table tr.scm-ok td { color: var(--ok); font-weight: 600; }
 .scm-table tr.scm-bad td { color: var(--bad); font-weight: 600; background: var(--badSoft); }
 .scm-table td.scm-ind { padding-left: 28px; }
@@ -232,6 +234,7 @@
   border: 0;
   padding: 0;
   margin: 0;
+  min-height: 44px;
   cursor: pointer;
   text-align: left;
 }
@@ -243,11 +246,12 @@
   background: none;
   border: 0;
   padding: 0;
+  min-height: 44px;
   cursor: pointer;
   text-align: left;
 }
 .scm-lnbtn:hover { color: var(--accent); text-decoration: underline; }
-.scm-btn-sm { padding: 6px 11px; font-size: 0.82rem; border-radius: 8px; }
+.scm-btn-sm { padding: 6px 11px; font-size: 0.875rem; min-height: 44px; border-radius: 8px; }
 .scm-drillrow td { background: var(--surface2); }
 .scm-drill {
   border: 1px dashed var(--lineStrong);
@@ -258,12 +262,12 @@
   background: var(--surface2);
 }
 .scm-drill-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
-.scm-drill-title { font-weight: 600; font-size: 0.86rem; margin: 0; }
-.scm-drill-scroll { overflow-x: auto; }
-.scm-drill-table { border-collapse: collapse; width: 100%; font-size: 0.82rem; }
+.scm-drill-title { font-weight: 600; font-size: 0.875rem; margin: 0; }
+.scm-drill-scroll { overflow-x: auto; max-width: 100%; min-width: 0; }
+.scm-drill-table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
 .scm-drill-table th {
   text-align: left;
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;

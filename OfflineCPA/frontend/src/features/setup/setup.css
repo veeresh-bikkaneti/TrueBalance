@@ -3,7 +3,7 @@
 .setup-kinds { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; }
 .setup-kinds legend {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
@@ -22,7 +22,7 @@
 }
 .setup-card:has(input:checked) { border-color: var(--accent); background: var(--accentSoft); }
 .setup-card b, .setup-card small { display: block; }
-.setup-card small, .setup-hint { color: var(--muted); font-size: 0.85rem; }
+.setup-card small, .setup-hint { color: var(--muted); font-size: 0.875rem; }
 .setup-field { display: grid; gap: 6px; max-width: 14rem; }
 .setup-field label { font-weight: 600; }
 .setup-field select {
@@ -42,10 +42,11 @@
   border-top: 1px solid var(--line);
   padding-top: 14px;
 }
-.setup-bar p { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.setup-bar p { margin: 0; color: var(--muted); font-size: 0.875rem; }
 .setup-bar button {
   font: inherit;
   font-weight: 600;
+  min-height: 44px;
   padding: 8px 16px;
   border: 1px solid var(--accent);
   border-radius: var(--r-btn);
@@ -54,6 +55,7 @@
   cursor: pointer;
 }
 .setup-bar button:disabled { opacity: 0.6; cursor: progress; }
+.setup-error + button { min-height: 44px; }
 .setup-error { color: var(--bad); margin: 0; }
 .setup-summary dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0; }
 .setup-summary dt { color: var(--muted); }

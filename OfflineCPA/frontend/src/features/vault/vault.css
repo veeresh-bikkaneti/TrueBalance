@@ -11,11 +11,12 @@
   background: var(--surface);
   color: var(--ink);
 }
-.vault-hint, .vault-note { color: var(--muted); font-size: 0.85rem; margin: 0; }
+.vault-hint, .vault-note { color: var(--muted); font-size: 0.875rem; margin: 0; }
 .vault-error { color: var(--bad); margin: 0; }
 .vault-form button, .vault-box button, .vault-bar button {
   font: inherit;
   font-weight: 600;
+  min-height: 44px;
   padding: 8px 16px;
   border: 1px solid var(--accent);
   border-radius: var(--r-btn);
@@ -25,7 +26,9 @@
   justify-self: start;
 }
 .vault-form button:disabled, .vault-box button:disabled, .vault-bar button:disabled { opacity: 0.6; cursor: not-allowed; }
+.vault-panel button { min-height: 44px; }
 .vault-tick { display: flex; gap: 8px; align-items: center; }
 .vault-code { margin: 0; padding: 10px 12px; border: 1px solid var(--lineStrong); border-radius: var(--r-btn); background: var(--bg2); }
 .vault-bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.vault-bar a { display: inline-flex; align-items: center; min-height: 44px; }
 .vault-bar a { color: var(--accent); font-weight: 600; }
