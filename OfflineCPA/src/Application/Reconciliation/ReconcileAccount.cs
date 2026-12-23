@@ -43,6 +43,8 @@ public sealed record ReconciliationWorksheet(
 /// math is decimal, so no cent can drift. Finishing writes one audit row and returns the record.
 /// EnsureEntryEditableAsync refuses changes to an entry dated in a reconciled period, and
 /// UndoAsync marks one reconciliation undone with its own audit row and returns a confirmation.
+/// GetStatusAsync reads the same newest-marker-wins state so the screen's undo button and the
+/// edit protection always agree (BG-237).
 /// </summary>
 public sealed class ReconcileAccount(ILedgerStore ledger, IClock clock)
 {
@@ -126,8 +128,7 @@ public sealed class ReconcileAccount(ILedgerStore ledger, IClock clock)
             ?? throw new LedgerRuleException("Pick an existing entry.");
 
         // int.MaxValue: an unpaged read, the same pattern as LedgerReads.EventLogRowsAsync.
-        var rows = await ledger.GetAuditRecordsAsync(
-            new[] { LedgerAction.Reconciled, LedgerAction.ReconciliationUndone }, int.MaxValue, ct);
+        var rows = await MarkerRowsAsync(ct);
 
         // Newest marker per period wins: group by period, take the latest by OccurredAtUtc.
         var reconciledPeriodIds = rows
@@ -149,8 +150,10 @@ public sealed class ReconcileAccount(ILedgerStore ledger, IClock clock)
     /// TD-069: undoes the reconciliation of one account through a statement end date. Writes one
     /// ReconciliationUndone audit row and returns the confirmation. Like every write use case the
     /// period-lock guard runs first (BG-150), so a statement dated in a locked period is untouched.
+    /// BG-237: refused with a plain sentence when there is nothing to undo — when the statement
+    /// period's newest marker is not a finish (no finish yet, or already undone).
     /// </summary>
-    /// <exception cref="LedgerRuleException">No local user id, an unknown account, or the statement period is locked.</exception>
+    /// <exception cref="LedgerRuleException">No local user id, an unknown account, the statement period is locked, or there is no reconciliation to undo.</exception>
     public async Task<ReconciliationUndoRecord> UndoAsync(
         Guid accountId, DateOnly statementEndDate, string localUserId, CancellationToken ct = default)
     {
@@ -160,6 +163,10 @@ public sealed class ReconcileAccount(ILedgerStore ledger, IClock clock)
         var account = await FindAccountAsync(accountId, ct);
         await ledger.EnsureOpenForDateAsync(statementEndDate, ct);
         var period = await ledger.FindPeriodForDateAsync(statementEndDate, ct);
+
+        // BG-237: nothing to undo when the statement period's newest marker is not a finish.
+        if (period is null || !NewestMarkerIsFinish(await MarkerRowsAsync(ct), period.Id))
+            throw new LedgerRuleException("There is no reconciliation to undo.");
 
         // Structured data only — a date — never a name, memo or account number.
         var details = ReconciliationDetailsPrefix +
@@ -174,6 +181,21 @@ public sealed class ReconcileAccount(ILedgerStore ledger, IClock clock)
             period?.Id, period?.Name, statementEndDate, clock.UtcNow);
     }
 
+    /// <summary>
+    /// BG-237: whether the statement period containing the end date is reconciled — whether its
+    /// newest marker (a finish or an undo) is a finish. Markers are per statement period, the
+    /// same newest-marker-wins read EnsureEntryEditableAsync uses, so the screen's undo button
+    /// and the edit protection always agree. Read-only.
+    /// </summary>
+    public async Task<ReconciliationStatus> GetStatusAsync(
+        Guid accountId, DateOnly statementEndDate, CancellationToken ct = default)
+    {
+        var account = await FindAccountAsync(accountId, ct);
+        var period = await ledger.FindPeriodForDateAsync(statementEndDate, ct);
+        var reconciled = period is not null && NewestMarkerIsFinish(await MarkerRowsAsync(ct), period.Id);
+        return new ReconciliationStatus(account.Id, statementEndDate, reconciled);
+    }
+
     private async Task<Account> FindAccountAsync(Guid accountId, CancellationToken ct)
         => (await ledger.GetAccountsAsync(ct)).FirstOrDefault(a => a.Id == accountId)
             ?? throw new LedgerRuleException("Pick an existing account.");
@@ -182,6 +204,17 @@ public sealed class ReconcileAccount(ILedgerStore ledger, IClock clock)
         => (await ledger.GetLedgerLinesAsync(DateOnly.MinValue, through, ct))
             .Where(l => l.AccountId == accountId)
             .ToList();
+
+    /// <summary>The reconciliation marker rows (finishes and undos), newest first, unpaged.</summary>
+    private Task<IReadOnlyList<LedgerAuditRecord>> MarkerRowsAsync(CancellationToken ct)
+        => ledger.GetAuditRecordsAsync(
+            new[] { LedgerAction.Reconciled, LedgerAction.ReconciliationUndone }, int.MaxValue, ct);
+
+    /// <summary>Newest marker wins: true when the period's latest marker row is a finish.</summary>
+    private static bool NewestMarkerIsFinish(IReadOnlyList<LedgerAuditRecord> rows, Guid periodId)
+        => rows.Where(r => r.PeriodId == periodId)
+            .OrderByDescending(r => r.OccurredAtUtc)
+            .FirstOrDefault() is { Action: LedgerAction.Reconciled };
 
     private static string Text(decimal amount) => amount.ToString("0.00", CultureInfo.InvariantCulture);
 }

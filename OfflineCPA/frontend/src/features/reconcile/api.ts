@@ -40,6 +40,25 @@ export interface FinishReconciliationInput {
   clearedEntryIds: string[];
 }
 
+/** Whether the statement period containing the end date is reconciled (BG-237). */
+export interface ReconciliationStatus {
+  accountId: string;
+  statementEndDate: string;
+  reconciled: boolean;
+}
+
+/** The confirmation an undo returns (BG-237). */
+export interface ReconciliationUndoResult {
+  id: string;
+  accountId: string;
+  accountCode: string;
+  accountName: string;
+  periodId: string | null;
+  periodName: string | null;
+  statementEndDate: string;
+  undoneAtUtc: string;
+}
+
 /** The accounts the owner can pick from, same list the ledger screen shows. */
 export function listReconcileAccounts(): Promise<ReconcileAccountRow[]> {
   return api<ReconcileAccountRow[]>('/ledger/accounts');
@@ -62,6 +81,21 @@ export function finishReconciliation(input: FinishReconciliationInput): Promise<
       statementEndingBalance: input.statementEndingBalance,
       clearedEntryIds: input.clearedEntryIds,
     },
+  });
+}
+
+/** Whether the statement period containing `through` is reconciled (BG-237). */
+export function getReconciliationStatus(accountId: string, through: string): Promise<ReconciliationStatus> {
+  return api<ReconciliationStatus>(
+    `/reconcile/accounts/${accountId}/status?through=${encodeURIComponent(through)}`,
+  );
+}
+
+/** Undoes the reconciliation through the statement end date (BG-237). */
+export function undoReconciliation(accountId: string, statementEndDate: string): Promise<ReconciliationUndoResult> {
+  return api<ReconciliationUndoResult>(`/reconcile/accounts/${accountId}/undo`, {
+    method: 'POST',
+    body: { statementEndDate },
   });
 }
 

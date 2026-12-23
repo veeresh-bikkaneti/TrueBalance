@@ -74,6 +74,7 @@ public class UseCaseMaskingTests
         builder.Services.AddScoped<CreateDraftEntry>();
         builder.Services.AddScoped<PostEntry>();
         builder.Services.AddScoped<ReverseEntry>();
+        builder.Services.AddScoped<Application.Reconciliation.ReconcileAccount>();
         builder.Services.AddScoped<LockPeriod>();
         builder.Services.AddScoped<CloseYear>();
         builder.Services.AddScoped<ReopenPeriod>();

@@ -11,10 +11,15 @@ public sealed record ReconcileFinishRequest(
     decimal StatementEndingBalance,
     IReadOnlyList<Guid> ClearedEntryIds);
 
+/// <summary>Request body for undoing a reconciliation (BG-237).</summary>
+public sealed record ReconcileUndoRequest(DateOnly StatementEndDate);
+
 /// <summary>
 /// TD-069: bank reconciliation routes. The worksheet is a read-only GET; finishing is a POST
-/// that writes one audit row and returns the reconciliation record. All behind the launch-token
-/// lock; every refusal is the server's plain sentence.
+/// that writes one audit row and returns the reconciliation record. BG-237: the status GET
+/// reads the statement period's newest marker so the screen can show the undo button, and the
+/// undo POST writes the ReconciliationUndone row. All behind the launch-token lock; every
+/// refusal is the server's plain sentence.
 /// </summary>
 public sealed class ReconcileEndpoints : IEndpointModule
 {
@@ -55,5 +60,22 @@ public sealed class ReconcileEndpoints : IEndpointModule
                     accountId, request.StatementEndDate, request.StatementEndingBalance,
                     request.ClearedEntryIds, "local"), ct)))
             .WithName("FinishReconciliation");
+
+        // BG-237: the status read — whether the statement period's newest marker is a finish —
+        // so the screen shows the undo button exactly when the edit protection is up.
+        app.MapGet("/api/reconcile/accounts/{accountId:guid}/status", async (
+            Guid accountId, DateOnly through,
+            ReconcileAccount reconcile, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, () => reconcile.GetStatusAsync(accountId, through, ct)))
+            .WithName("GetReconciliationStatus");
+
+        // BG-237: undo. Refused with a plain sentence when there is nothing to undo; like every
+        // write it runs the period-lock guard first. Writes one ReconciliationUndone audit row.
+        app.MapPost("/api/reconcile/accounts/{accountId:guid}/undo", async (
+            Guid accountId, ReconcileUndoRequest request,
+            ReconcileAccount reconcile, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, () => reconcile.UndoAsync(
+                accountId, request.StatementEndDate, "local", ct)))
+            .WithName("UndoReconciliation");
     }
 }
