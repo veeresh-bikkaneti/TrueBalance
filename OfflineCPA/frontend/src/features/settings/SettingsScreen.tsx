@@ -5,16 +5,18 @@ import { ApiError } from '../../shared/api';
 import { listNetworkAttempts, type NetworkAttempts } from './api';
 
 import { BackupsTab } from './BackupsTab';
+import { PurgePanel } from './PurgePanel';
 
 import { APP_VERSION } from '../../shared/version';
 
 import './settings.css';
 
-type Tab = 'network' | 'backups' | 'about';
+type Tab = 'network' | 'backups' | 'purge' | 'about';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'network', label: 'Network' },
   { id: 'backups', label: 'Backups' },
+  { id: 'purge', label: 'Purge' },
   { id: 'about', label: 'About' },
 ];
 
@@ -22,7 +24,7 @@ function errorText(error: unknown): string {
   return error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
 }
 
-/** Settings: read-only. The Network tab lists every attempt the offline gate recorded; nothing here writes. */
+/** Settings: the Network tab lists every attempt the offline gate recorded; Backups and Purge write. */
 export function SettingsScreen() {
   const [tab, setTab] = useState<Tab>('network');
   const [data, setData] = useState<NetworkAttempts | null>(null);
@@ -112,6 +114,8 @@ export function SettingsScreen() {
       )}
 
       {tab === 'backups' && <BackupsTab />}
+
+      {tab === 'purge' && <PurgePanel />}
 
       {tab === 'about' && (
         <div className="settings-panel" role="tabpanel" id="settings-panel-about" aria-labelledby="settings-tab-about">

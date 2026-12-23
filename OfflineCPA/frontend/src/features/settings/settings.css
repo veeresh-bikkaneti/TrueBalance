@@ -66,3 +66,10 @@
 @media (max-width: 860px) {
   .backups-main{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Purge tab (BG-010). Colors come only from the theme tokens. */
+.purge-main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+.purge-main .panel{display:grid;gap:12px}
+@media (max-width: 860px) {
+  .purge-main{grid-template-columns:minmax(0,1fr)}
+}
