@@ -22,6 +22,7 @@
 }
 .vendor-tick { display: flex; gap: 8px; align-items: center; }
 .vendor-note, .vendor-hint { color: var(--muted); font-size: 0.875rem; margin: 0; }
+.vendor-open-books { display: inline-flex; align-items: center; min-height: 44px; }
 .vendor-error { color: var(--bad); margin: 0; }
 .vendor-form button, .vendor-edit button, .vendor-table button {
   font: inherit;

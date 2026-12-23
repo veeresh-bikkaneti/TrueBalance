@@ -5,7 +5,7 @@ checked:
   OfflineCPA/src/Application/Papers/Model/PaperModel.cs: 038c444e817909bb16754b815d32bcbc9b215411
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
   OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: eeef6674485033a8311fd0f18f460b4b51c898f4
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: c0de3408d4a164baf65de726a6299e6618ef0863
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: d8e7f77eaa44b897df4c5075dfa2a77f59ae47f9
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: d33d3924d80437be33b70df5c3b89a97f94d536e
   OfflineCPA/src/Application/Papers/PaperUseCases.cs: fa2778caf2ca178215d01b7e426011bfdf376c05
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs: b6e72d730e95f2437678026eb85975a9a14e95c4
@@ -23,7 +23,7 @@ checked:
   OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs: b847c0384f2991f584c2238573d167798a8bf10d
   OfflineCPA/frontend/src/features/papers/api.ts: 4dd10be7cbcfc633dfbfdaeabb4cbe85449c4793
   OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 466f4173bf3c2fe7f6255e1308834b83431a5b1f
-  OfflineCPA/frontend/src/features/papers/papers.css: 301ed4cbb9431d58bef0547ce577262b79fca883
+  OfflineCPA/frontend/src/features/papers/papers.css: 0c6cbda3a1232821b0bd120408cbc87e6fea0f41
   OfflineCPA/frontend/src/shared/postYear.ts: 9608fc35e94451b6b14e049706ed4c819af95711
   OfflineCPA/src/Domain/Entities/PaperRecord.cs: 7361e796809e7cf1b1d8d8230aa683ce523c578f
   OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
@@ -93,7 +93,7 @@ The screen never trusts a list to be on the payload: `normalisePreview` and `nor
 
 ## Round 5 screen fixes (BG-196, BG-199, BG-200)
 
-Opening another paper starts the review clean: `openPaper` clears the bank-account pick, so a card statement never inherits the account chosen on the bank statement before it and Add is off until the person picks again (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L151-L165). Every cell that holds paper text wraps, so a 700-character description cannot stretch the preview sheet to one long row (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L525-L537) (repo: OfflineCPA/frontend/src/features/papers/papers.css#L54-L62). The account list is read when the review opens, and a failed read now offers its own "Load your accounts again" control instead of leaving Add off (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L729-L742). `PapersScreen.test.tsx` holds all three: opens a second paper with no bank account picked and Add off, gives the preview cell a wrap rule, keeps Add off and reloads the list from the review (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx#L444-L478).
+Opening another paper starts the review clean: `openPaper` clears the bank-account pick, so a card statement never inherits the account chosen on the bank statement before it and Add is off until the person picks again (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L151-L165). Every cell that holds paper text wraps, so a 700-character description cannot stretch the preview sheet to one long row (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L525-L537) (repo: OfflineCPA/frontend/src/features/papers/papers.css#L70-L72). The account list is read when the review opens, and a failed read now offers its own "Load your accounts again" control instead of leaving Add off (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L729-L742). `PapersScreen.test.tsx` holds all three: opens a second paper with no bank account picked and Add off, gives the preview cell a wrap rule, keeps Add off and reloads the list from the review (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx#L444-L478).
 
 ## Round 6: the year notice on the check screen (BG-202 / F1)
 

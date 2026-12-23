@@ -1,5 +1,5 @@
 // Loads every screen at five widths and fails on page overflow, overlapping controls, targets under 44px, or text under 14px.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
@@ -27,21 +27,34 @@ const screens = [
   { id: 'templates', hash: '#/templates' },
 ];
 
-const edge = [
+function which(name) {
+  const finder = process.platform === 'win32' ? 'where' : 'which';
+  const found = spawnSync(finder, [name], { encoding: 'utf8' });
+  if (found.status !== 0) return null;
+  const line = found.stdout.split(/\r?\n/).map((item) => item.trim()).find(Boolean);
+  return line && existsSync(line) ? line : null;
+}
+
+const browser = [
+  process.env.LAYOUT_BROWSER,
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-].find((path) => existsSync(path));
-if (!edge) {
-  console.error('FAILED: Edge is not installed, so the layout check cannot drive a window');
+].find((item) => item && existsSync(item))
+  ?? ['msedge', 'chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable'].map(which).find(Boolean);
+
+if (!browser) {
+  console.error('FAILED: no Edge or Chromium browser found. Set LAYOUT_BROWSER to the executable.');
   process.exit(1);
 }
 
 const port = 9333;
-const child = spawn(edge, [
+const child = spawn(browser, [
   '--headless=new',
   `--remote-debugging-port=${port}`,
   `--user-data-dir=${path.resolve(process.cwd(), '..', '.layout-edge')}`,
   '--disable-gpu',
+  '--no-sandbox',
+  '--disable-dev-shm-usage',
   'about:blank',
 ], { stdio: 'ignore' });
 

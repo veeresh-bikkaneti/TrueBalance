@@ -91,5 +91,11 @@ Four findings from round 6 on main ed93d59, each with a test that fails on that 
 - [[data-and-migrations]]: ADR 0012 one EF migration source, and the books header is not plaintext SQLite.
 - [[frontend-shell]]: paper card buttons (BG-131) and Close the year leave-out (BG-253).
 
+## [2026-12-23] update | Small-window layout breakpoints
+- [[layout-breakpoints]]: 768px tablet cut, 860px nav cut, 44px targets, 14px text floor, and `npm run test:layout`.
+- [[frontend-shell]]: the shell points at those cuts.
+- Re-read [[paper-inbox]], [[statement-import]], [[roadmap-site]], [[tax-maps]], [[trips-and-expenses]], [[windows-app]] and [[overview]] after the layout edits and refreshed their checked hashes.
+- [[vendors]]: the locked-screen "Open my books" link is at least 44px tall.
+
 ## [2026-12-23] feature | The site explains the product and offers the download honestly
 - [[roadmap-site]]: page rewritten for the new addresses, the published/none/unknown release states, the framing math and the controls. The wheel walks no more, which reopens row 12 of the layout audit; the reason and the evidence per issue are in `docs/audit/site-consumer-audit-2026-12.md`.
