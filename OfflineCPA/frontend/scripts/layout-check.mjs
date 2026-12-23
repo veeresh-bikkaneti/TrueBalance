@@ -27,6 +27,20 @@ const screens = [
   { id: 'templates', hash: '#/templates' },
 ];
 
+// Node 20, which CI uses, only exposes WebSocket behind this flag. Node 22 and newer have it already.
+if (typeof WebSocket === 'undefined') {
+  if (process.env.LAYOUT_WS_RELAUNCH === '1') {
+    console.error('FAILED: this Node has no WebSocket. Node 22 or newer has it built in.');
+    process.exit(1);
+  }
+  const relaunch = spawnSync(
+    process.execPath,
+    ['--experimental-websocket', process.argv[1]],
+    { stdio: 'inherit', env: { ...process.env, LAYOUT_WS_RELAUNCH: '1' } },
+  );
+  process.exit(relaunch.status ?? 1);
+}
+
 function which(name) {
   const finder = process.platform === 'win32' ? 'where' : 'which';
   const found = spawnSync(finder, [name], { encoding: 'utf8' });

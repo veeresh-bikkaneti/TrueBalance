@@ -1,7 +1,7 @@
 ---
 checked:
   OfflineCPA/frontend/src/shared/theme.css: b47b4260b445d0226a0856ccda1606168f0ff73f
-  OfflineCPA/frontend/scripts/layout-check.mjs: fd8daddb67dc9cf2389e9dcb73ef302cd5df94af
+  OfflineCPA/frontend/scripts/layout-check.mjs: 55e4d2cc155d4e255c2d44df1ee7c7939675e429
   OfflineCPA/frontend/package.json: 832bdae35ae6cec8a1c056d6703c16223d5baa23
 ---
 

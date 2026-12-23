@@ -9,7 +9,7 @@ checked:
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
   OfflineCPA/frontend/src/features/setup/route.tsx: e1c9cebe250ad44d7e38250a6d435dce28e3ed32
   OfflineCPA/frontend/src/shared/theme.css: b47b4260b445d0226a0856ccda1606168f0ff73f
-  OfflineCPA/frontend/scripts/layout-check.mjs: fd8daddb67dc9cf2389e9dcb73ef302cd5df94af
+  OfflineCPA/frontend/scripts/layout-check.mjs: 55e4d2cc155d4e255c2d44df1ee7c7939675e429
   OfflineCPA/frontend/package.json: 832bdae35ae6cec8a1c056d6703c16223d5baa23
   OfflineCPA/frontend/src/shell/Shell.tsx: b12553475e91301eefe3601b8f73bb07dc750e23
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
