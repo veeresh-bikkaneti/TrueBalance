@@ -18,7 +18,10 @@ checked:
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
   OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs: 4676c31199a4d029534996f5f3f668331c2d25a4
   OfflineCPA/src/Application/Ledger/LedgerReads.cs: 7aed4ffe57f157b7d7288dc88bff5684c4c032fe
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 5a3e0546cbbc3ec52e9be93b2479c308b490a711
+  OfflineCPA/src/Application/Reports/BuildReport.cs: fd4dd8858bf145f3da7e178831ae7788937142f4
+  OfflineCPA/src/Application/Reconciliation/ReconciliationMarkerText.cs: 1fbe776780e8fcd91f36e70d67a6bd48d416c6fe
+  OfflineCPA/src/Application/Reconciliation/ReconciliationSummary.cs: 6d9bc2557c6c84362e41b92345d5914570e2337c
+  OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs: d46cfe8e6fb5e5d791911b7a020ba50e8fec0b23
 ---
 # Event log
 
@@ -39,6 +42,10 @@ The use case calls dispatch and then `SaveChanges`, so a thrown rule writes neit
 ## Network gate rows
 
 The gate writes two more actions to the same append-only table: `NetworkGateDenied` and `NetworkGateGranted`, with strings from `ToEventName()` (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L25-L50). The wired decorator `ScopedNetworkAttemptLog` opens a fresh scope per attempt, so the row is the only change that scope saves; see [[network-gate]]. They are not aggregate events; `LedgerNetworkAttemptLog` appends the row, and the summary carries only the sanitized adapter name and host (repo: OfflineCPA/src/Application/Ledger/LedgerNetworkAttemptLog.cs#L25-L47).
+
+## Reconciliation markers (BG-238)
+
+Finishing a reconciliation writes a `Reconciled` row and undoing writes a `ReconciliationUndone` row, both against the statement period; since BG-238 their details name the account as an internal id, so the state can be read back per account: `reconciliation through 2026-01-31: 13 cleared lines, ending balance 4070.00, difference 0.00; account <guid>` for a finish and `reconciliation through 2026-01-31 undone; account <guid>` for an undo (repo: OfflineCPA/src/Application/Reconciliation/ReconciliationMarkerText.cs#L35-L46) (repo: OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs#L100-L101) (repo: OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs#L162-L162). The id is an internal identifier, never a name or an account number; markers written before BG-238 carry no account and stay unattributable, which reads as not reconciled — the safe direction (repo: OfflineCPA/src/Application/Reconciliation/ReconciliationMarkerText.cs#L49-L66). `ReconciliationSummary.ReconciledAccountsAsync` reads the rows newest first and the first marker per account wins, so an undo lifts the state and a later finish raises it again (repo: OfflineCPA/src/Application/Reconciliation/ReconciliationSummary.cs#L28-L52). The CPA packet's reconciliation report and the reports screen's reconciliation note both read this summary; see [[ledger]].
 
 ## Change it safely
 

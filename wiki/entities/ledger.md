@@ -15,7 +15,7 @@ checked:
   OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
   OfflineCPA/src/Backend/LedgerRequests.cs: 10a690f583dfac1930f1f2cc155e834e1bb847eb
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LockGuardWalkTests.cs: c171e63d3c0e68b299dd88d3d3ceb36cdacac1ac
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 5a3e0546cbbc3ec52e9be93b2479c308b490a711
+  OfflineCPA/src/Application/Reports/BuildReport.cs: fd4dd8858bf145f3da7e178831ae7788937142f4
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 3a7b8a6ee7d270a93f7fd0259892376af60d5f42
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
   OfflineCPA/src/Backend/Endpoints/ApiErrors.cs: 2257f5efff66214484515836d3483944c34c4a9c
@@ -47,6 +47,7 @@ checked:
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
   OfflineCPA/src/Application/Ledger/LedgerReads.cs: 7aed4ffe57f157b7d7288dc88bff5684c4c032fe
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx: 1c6111c64a111a87f2f7ef8c03aa0d2b9cf414f8
+  OfflineCPA/src/Application/Reports/ReportModels.cs: 2f0ec7a76ead0a8c75ff76e57e0cb07ede4778b2
 ---
 # Ledger
 
@@ -135,6 +136,8 @@ Reversing an entry releases every statement row posted to it back to waiting, in
 ## Reads that reports and packets use (Release 2)
 
 Reports and the CPA packet read the ledger through `LedgerReads`, the `AuditRowsAsync`, `EventLogRowsAsync` and `PeriodViewsAsync` extensions over `ILedgerStore`, so the reports layer never touches the journal, the period or the event log directly and the architecture test holds (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L9-L52). `EventLogRowsAsync` keeps the journal-entry and period ids on each row and resolves the entry's own date and the period name, which is how the event-log report gained its Entry date and Period columns (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L22-L45) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L707-L728).
+
+BG-238/BG-243: the reports layer also reads reconciliation state, through `ReconciliationSummary` over the audit markers (see [[event-log]]). `ReportKind.Reconciliation` builds the CPA packet's twelfth report — one row per account whose newest marker is a finish (code, masked name, reconciled-through date, cleared line count, statement ending balance, difference) and one row per asset or liability account still carrying a balance in the range without a finish marker (repo: OfflineCPA/src/Application/Reports/ReportModels.cs#L3-L18) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L1055-L1090). The reports note is data-driven since BG-243: it counts only balance-carrying asset and liability accounts whose newest marker is not a finish, and once none remain it says every balance-carrying account is reconciled to its statement, instead of the old static roadmap sentence (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L113-L132).
 
 ## A credit opening balance is confirmed (BG-203)
 
