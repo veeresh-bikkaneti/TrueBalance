@@ -114,12 +114,32 @@ describe('Close the year year selector (BG-240)', () => {
   });
 
   it('keeps the unimported-papers leave-out flow working for the selected prior year', async () => {
+    let leftOut = false;
     const calls = install((call) => {
       if (call.url.includes('/api/books/settings')) return settings();
       if (call.url.includes('format=json')) return emptyReport();
       if (call.url.includes('/api/ledger/periods')) return periods();
+      if (call.url === '/api/papers/p1/left-out') {
+        const body = call.body as { leftOut?: boolean; reason?: string };
+        leftOut = Boolean(body.leftOut && body.reason?.trim());
+        return json({
+          id: 'p1',
+          leftOutOnPurpose: leftOut,
+          leftOutReason: leftOut ? 'Not a business paper' : null,
+          status: leftOut ? 'Left out' : 'Needs you',
+        });
+      }
       if (call.url === '/api/papers') {
-        return json([{ id: 'p1', fileName: 'half-added.csv', status: 'Needs you', ready: 'done' }]);
+        return json([
+          {
+            id: 'p1',
+            fileName: 'half-added.csv',
+            status: leftOut ? 'Left out' : 'Needs you',
+            ready: 'done',
+            leftOutOnPurpose: leftOut,
+            leftOutReason: leftOut ? 'Not a business paper' : null,
+          },
+        ]);
       }
       if (call.url.includes('/close')) return json({ year: 2025, periodsLocked: 12, unpostedStagedRows: 2 });
       return json({ error: 'nope' }, 400);
@@ -133,15 +153,21 @@ describe('Close the year year selector (BG-240)', () => {
     expect(await screen.findByText(/Unimported papers in your inbox \(1\)/)).toBeTruthy();
     const lock = screen.getByRole('button', { name: 'Lock calendar year 2025' }) as HTMLButtonElement;
     expect(lock.disabled).toBe(true);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Reason for leaving out half-added.csv' }), {
+      target: { value: 'Not a business paper' },
+    });
     fireEvent.click(screen.getByRole('checkbox'));
-    expect((screen.getByRole('button', { name: 'Lock calendar year 2025' }) as HTMLButtonElement).disabled).toBe(false);
+    await waitFor(() => {
+      expect((screen.getByRole('button', { name: 'Lock calendar year 2025' }) as HTMLButtonElement).disabled).toBe(false);
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Lock calendar year 2025' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm' }));
 
     await waitFor(() => {
       const close = calls.find((call) => call.url === '/api/ledger/years/2025/close');
-      expect(close?.body).toEqual({ allowUnimportedPapers: true });
+      // The paper is left out on the server, so the close no longer needs the override.
+      expect(close?.body).toEqual({ allowUnimportedPapers: false });
     });
   });
 });
