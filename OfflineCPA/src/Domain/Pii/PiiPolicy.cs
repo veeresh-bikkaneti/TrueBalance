@@ -38,6 +38,7 @@ public sealed class PiiPolicy
         [PiiType.StreetAddress] = 5,
         [PiiType.Phone] = 6,
         [PiiType.BankAccountNumber] = 7,
+        [PiiType.PersonName] = 8,
     };
 
     private static readonly IReadOnlyDictionary<PiiType, string> TypeToken = new Dictionary<PiiType, string>
@@ -51,12 +52,20 @@ public sealed class PiiPolicy
         [PiiType.StreetAddress] = "ADDR",
         [PiiType.Phone] = "PHONE",
         [PiiType.Email] = "EMAIL",
+        [PiiType.PersonName] = "NAME",
     };
+
+    // A token already written by this policy. A second pass must leave it alone.
+    private static readonly Regex ExistingToken = new(
+        @"\[[A-Z]+(?:\s\*{4}\d{1,4})?\sfp:[0-9a-f]+\]",
+        RegexOptions.Compiled);
 
     private const string UnknownTypeToken = "PII";
 
     private readonly byte[] _key;
     private readonly IReadOnlyList<IPiiDetector> _detectors;
+    private IReadOnlyList<string> _knownNames = [];
+    private string? _businessName;
 
     public PiiPolicy(byte[] key, IReadOnlyList<IPiiDetector> detectors)
     {
@@ -64,7 +73,19 @@ public sealed class PiiPolicy
         _detectors = detectors;
     }
 
-    public PiiMaskingResult Mask(string text)
+    /// <summary>Names masked on every pass. The business name is not one of them.</summary>
+    public void SetKnownNames(IEnumerable<string>? names, string? businessName = null)
+    {
+        _businessName = string.IsNullOrWhiteSpace(businessName) ? null : businessName.Trim();
+        _knownNames = (names ?? [])
+            .Select(name => name.Trim())
+            .Where(name => name.Length > 0 && !IsBusiness(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(name => name.Length)
+            .ToArray();
+    }
+
+    public PiiMaskingResult Mask(string text, bool nameField = false)
     {
         ArgumentNullException.ThrowIfNull(text);
 
@@ -73,14 +94,54 @@ public sealed class PiiPolicy
         // account run that swallows it. Within one type, the earliest match
         // claims its span.
         // Detectors read an ASCII-digit copy of the same length, so their
-        // spans index straight into the original text.
+        // spans index straight into the original text. Spans already masked
+        // are blanked first so a fingerprint cannot be read as a new value.
+        var tokenSpans = ExistingToken.Matches(text)
+            .Select(m => (Start: m.Index, End: m.Index + m.Length))
+            .ToList();
         var ascii = ToAsciiDigits(text);
+        if (tokenSpans.Count > 0)
+        {
+            var blanked = ascii.ToCharArray();
+            foreach (var span in tokenSpans)
+            {
+                for (var i = span.Start; i < span.End && i < blanked.Length; i++)
+                {
+                    blanked[i] = ' ';
+                }
+            }
+
+            ascii = new string(blanked);
+        }
+
         var uuidSpans = UuidPattern.Matches(text)
             .Select(m => (Start: m.Index, End: m.Index + m.Length))
             .ToList();
         var candidates = _detectors
             .SelectMany((detector, index) => detector.Find(ascii).Select(match => (DetectorIndex: index, Match: match)))
             .Where(c => !uuidSpans.Any(u => c.Match.Start < u.End && c.Match.Start + c.Match.Length > u.Start))
+            .Where(c => !tokenSpans.Any(t => c.Match.Start < t.End && c.Match.Start + c.Match.Length > t.Start))
+            .ToList();
+
+        foreach (var name in _knownNames)
+        {
+            foreach (var span in PhraseSpans(text, name))
+            {
+                if (tokenSpans.Any(t => span.Start < t.End && span.End > t.Start))
+                {
+                    continue;
+                }
+
+                candidates.Add((int.MaxValue, new PiiMatch(PiiType.PersonName, text[span.Start..span.End], span.Start, span.End - span.Start)));
+            }
+        }
+
+        if (nameField)
+        {
+            AddMarkedName(text, tokenSpans, candidates);
+        }
+
+        candidates = candidates
             .OrderBy(c => Priority.GetValueOrDefault(c.Match.Type, int.MaxValue))
             .ThenBy(c => c.Match.Start)
             .ThenByDescending(c => c.Match.Length)
@@ -196,8 +257,57 @@ public sealed class PiiPolicy
     {
         PiiType.Email => Hmac(match.RawValue.ToLowerInvariant()),
         PiiType.StreetAddress => Hmac(NormalizeAddress(match.RawValue)),
+        PiiType.PersonName => Hmac(NormalizeName(match.RawValue)),
         _ => Fingerprint(match.RawValue),
     };
+
+    private static string NormalizeName(string value) =>
+        Regex.Replace(value.ToLowerInvariant(), @"\s+", " ").Trim();
+
+    private bool IsBusiness(string value) =>
+        _businessName is not null && value.Trim().Equals(_businessName, StringComparison.OrdinalIgnoreCase);
+
+    private void AddMarkedName(
+        string text,
+        List<(int Start, int End)> tokenSpans,
+        List<(int DetectorIndex, PiiMatch Match)> candidates)
+    {
+        var trimmed = text.Trim();
+        if (trimmed.Length == 0 || IsBusiness(trimmed) || ExistingToken.IsMatch(trimmed))
+        {
+            return;
+        }
+
+        var start = text.IndexOf(trimmed, StringComparison.Ordinal);
+        var end = start + trimmed.Length;
+        if (start < 0 || tokenSpans.Any(t => start < t.End && end > t.Start))
+        {
+            return;
+        }
+
+        candidates.Add((int.MaxValue, new PiiMatch(PiiType.PersonName, trimmed, start, trimmed.Length)));
+    }
+
+    private static IEnumerable<(int Start, int End)> PhraseSpans(string text, string name)
+    {
+        var from = 0;
+        while (from <= text.Length - name.Length)
+        {
+            var at = text.IndexOf(name, from, StringComparison.OrdinalIgnoreCase);
+            if (at < 0)
+            {
+                yield break;
+            }
+
+            var end = at + name.Length;
+            if ((at == 0 || !char.IsLetter(text[at - 1])) && (end == text.Length || !char.IsLetter(text[end])))
+            {
+                yield return (at, end);
+            }
+
+            from = at + 1;
+        }
+    }
 
     // Case, spacing and punctuation vary between statements for one address.
     private static string NormalizeAddress(string value) =>
@@ -222,7 +332,7 @@ public sealed class PiiPolicy
     // birth, street address, phone number or email keeps none: any readable
     // part would narrow the value down, so only the fingerprint stays.
     private static bool KeepsLast4(PiiType type) =>
-        type is not (PiiType.DateOfBirth or PiiType.StreetAddress or PiiType.Phone or PiiType.Email);
+        type is not (PiiType.DateOfBirth or PiiType.StreetAddress or PiiType.Phone or PiiType.Email or PiiType.PersonName);
 
     // A value of four digits or fewer keeps nothing either: its "last four" would be the
     // whole value (BG-151, a labeled suffix like "acct 4412"), so only the fingerprint stays.

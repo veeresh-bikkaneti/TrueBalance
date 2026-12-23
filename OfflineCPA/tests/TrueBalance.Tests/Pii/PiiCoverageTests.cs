@@ -191,6 +191,6 @@ public class PiiCoverageTests
         var test = new MaskingPiiMasker().Detectors.Select(d => d.GetType().Name).Order();
 
         Assert.Equal(app, test);
-        Assert.Equal(9, app.Count());
+        Assert.Equal(10, app.Count());
     }
 }
