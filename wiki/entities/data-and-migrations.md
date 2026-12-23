@@ -10,7 +10,7 @@ checked:
   OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs: e9a88657b2bea914a76921239982eba4df689c19
   OfflineCPA/src/Infrastructure/Migrations/20261127135749_CardBalanceAndDiscard.cs: f722d2f1aa50070d35441554477d14bcda624505
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: d523fc31c2d7353786b1a097c75ae6eff864bab3
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 187d66b9e9f562ddbdafb02393271212419fe96a
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 89668340e2ca3d05bc3fdae62ee3e79f84f15588
   OfflineCPA/src/Infrastructure/Migrations/20261127054233_StatementImport.cs: b1a5dc047d31c5c85b864e2fddc5f23f3cf8d2c4
   OfflineCPA/src/Infrastructure/Data/ImportConfigurations.cs: dcab12a9e4ec604cd77ac8fa57b7892344848e0d
   OfflineCPA/src/Infrastructure/Migrations/20261203023143_PaperTemplates.cs: 90f27f8d1d235e945f7215cc4a6d67c95d147e80
@@ -40,7 +40,7 @@ Two stores can sit behind this model. With `ConnectionStrings:DefaultConnection`
 
 `CardBalanceAndDiscard` only adds columns: the balance meaning on a bank profile (0 is `FromAccountType`, so old profiles keep working) and the reset count and time on an import batch (repo: OfflineCPA/src/Infrastructure/Migrations/20261127135749_CardBalanceAndDiscard.cs#L12-L31).
 
-`Ledger_model_matches_the_snapshot` asserts `HasPendingModelChanges()` is false. The comment says it does not open a database (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs#L133-L142). Server mode calls `Database.Migrate()` at startup only when the Postgres store is registered, then adds missing chart accounts when book settings already exist; with no connection string the encrypted SQLite store migrates when the books first open, so a created, locked vault does not stop the host from starting (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L232-L248).
+`Ledger_model_matches_the_snapshot` asserts `HasPendingModelChanges()` is false. The comment says it does not open a database (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs#L133-L142). Server mode calls `Database.Migrate()` at startup only when the Postgres store is registered, then adds missing chart accounts when book settings already exist; with no connection string the encrypted SQLite store migrates when the books first open, so a created, locked vault does not stop the host from starting (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L234-L250).
 
 `StatementImport` adds the tables for import batches, staged rows, and CSV mapping profiles (repo: OfflineCPA/src/Infrastructure/Migrations/20261127054233_StatementImport.cs#L1-L20); their EF configuration lives in its own file (repo: OfflineCPA/src/Infrastructure/Data/ImportConfigurations.cs#L1-L36). See [[statement-import]]. `PaperTemplates` adds the `PaperTemplates` and `PaperRecords` tables, copies every `CsvMappingProfiles` row into a `statement` template (name from `BankName`, fields by header name), and drops the old profile table, in both stores (repo: OfflineCPA/src/Infrastructure/Migrations/20261203023143_PaperTemplates.cs#L80-L108). See [[paper-inbox]].
 
