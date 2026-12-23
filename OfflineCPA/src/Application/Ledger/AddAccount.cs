@@ -24,13 +24,18 @@ public sealed class AddAccount(IChartStore chart, IPiiMasker masker, GetActiveTa
         var taxLine = Text(command.TaxLineId, 20, "tax line");
 
         var typeName = (command.Type ?? "").Trim();
-        if (!Enum.GetNames<AccountType>().Contains(typeName))
+        // BG-235: the screen posts the type camelCase ("asset"), and every enum on the wire is
+        // camelCase (BG-134), so the name is accepted in any case. A value that is not a type
+        // name — a number or a word that is not one — is still refused with the plain sentence.
+        if (!Enum.TryParse<AccountType>(typeName, ignoreCase: true, out var accountType)
+            || !Enum.IsDefined(accountType)
+            || typeName.Any(char.IsAsciiDigit))
             throw new LedgerRuleException("Pick an account type.");
 
         // Income and expense with no line, or a mistyped one, would silently drop off the tax-line summary.
         if (await taxMap.ExecuteAsync(ct) is { } map)
         {
-            if (taxLine is null && typeName is nameof(AccountType.Revenue) or nameof(AccountType.Expense))
+            if (taxLine is null && accountType is AccountType.Revenue or AccountType.Expense)
                 throw new LedgerRuleException("Pick a tax line for an income or expense account.");
             if (taxLine is not null && !map.LineIds.Contains(taxLine))
                 throw new LedgerRuleException("That tax line is not on this year's form. Pick one from the list.");
@@ -42,7 +47,7 @@ public sealed class AddAccount(IChartStore chart, IPiiMasker masker, GetActiveTa
         if (accounts.Any(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase)))
             throw new LedgerRuleException("An account with that name is already in the chart. Pick another name.");
 
-        var account = new Account { Code = code, Name = name, Type = Enum.Parse<AccountType>(typeName), TaxLineId = taxLine };
+        var account = new Account { Code = code, Name = name, Type = accountType, TaxLineId = taxLine };
         await chart.AddAsync(account, ct);
         return new ChartAccountDto(account.Id, account.Code, account.Name, account.Type, account.IsActive, account.Kind);
     }

@@ -49,6 +49,29 @@ public sealed class AddAccountTests
         Assert.Null(chart.Accounts[^1].TaxLineId);
     }
 
+    // BG-235: the Ledger screen posts the type camelCase ("asset"), so the name is accepted
+    // in any case; a value that is not a type name at all is still refused below.
+    [Theory]
+    [InlineData("asset", AccountType.Asset)]
+    [InlineData("ASSET", AccountType.Asset)]
+    [InlineData("Liability", AccountType.Liability)]
+    [InlineData("equity", AccountType.Equity)]
+    public async Task Accepts_the_type_name_in_any_case(string type, AccountType expected)
+    {
+        var chart = new Chart();
+        var added = await Sut(chart).HandleAsync(new("1020", "Savings", type, ""));
+        Assert.Equal(expected, added.Type);
+    }
+
+    [Fact]
+    public async Task Accepts_a_camel_case_expense_with_its_tax_line()
+    {
+        var chart = new Chart();
+        var added = await Sut(chart).HandleAsync(new("6000", "Supplies", "expense", "A-1"));
+        Assert.Equal(AccountType.Expense, added.Type);
+        Assert.Equal("A-1", chart.Accounts[^1].TaxLineId);
+    }
+
     [Theory]
     [InlineData("1010", "Savings", "Asset", null)]
     [InlineData("1020", "checking", "Asset", null)]
@@ -56,6 +79,8 @@ public sealed class AddAccountTests
     [InlineData("1020", "Savings", "Asset", "@line")]
     [InlineData("10a0", "Savings", "Asset", null)]
     [InlineData("1020", "Savings", "7", null)]
+    [InlineData("1020", "Savings", "0", null)]
+    [InlineData("1020", "Savings", "money", null)]
     [InlineData("1020", "  ", "Asset", null)]
     [InlineData("6000", "Supplies", "Expense", null)]
     [InlineData("4000", "Sales", "Revenue", "A-9")]
