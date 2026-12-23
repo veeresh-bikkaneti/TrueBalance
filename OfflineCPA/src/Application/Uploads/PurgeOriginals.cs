@@ -134,7 +134,12 @@ public sealed class PurgeOriginals(IVaultControl vault, GetLockedYears lockedYea
             originals.Add(new Original(documentId, name, year, blockers));
         }
 
-        return originals;
+        // BG-242: only originals whose file the vault still holds. The paper, batch and row
+        // records outlive the file, so without this check the preview kept offering a year
+        // whose originals were already purged. The blockers above still protect every file
+        // that does exist; a record whose file is gone has nothing left to purge or keep.
+        var stored = await vault.StoredDocumentIdsAsync(ct);
+        return originals.Where(original => stored.Contains(original.DocumentId)).ToList();
     }
 
     private sealed record Original(Guid DocumentId, string FileName, int Year, List<string> Blockers);

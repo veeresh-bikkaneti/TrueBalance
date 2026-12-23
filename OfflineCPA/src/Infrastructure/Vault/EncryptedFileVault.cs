@@ -248,6 +248,27 @@ public sealed partial class EncryptedFileVault : IDocumentVault, IVaultControl
         return Task.FromResult(deleted);
     }
 
+    /// <summary>
+    /// BG-242: the documents whose sealed file is still in the vault. Names only — no key is
+    /// needed, so the purge preview can ask while the vault is locked. Only sealed files
+    /// count, because only those a purge can delete.
+    /// </summary>
+    public Task<IReadOnlyCollection<Guid>> StoredDocumentIdsAsync(CancellationToken cancellationToken = default)
+    {
+        var ids = new HashSet<Guid>();
+        foreach (var file in Directory.EnumerateFiles(_root, "*" + Sealed))
+        {
+            var name = Path.GetFileName(file)[..^Sealed.Length];
+            if (_options.AllowedExtensions.Contains(Path.GetExtension(name))
+                && Guid.TryParseExact(Path.GetFileNameWithoutExtension(name), "N", out var id))
+            {
+                ids.Add(id);
+            }
+        }
+
+        return Task.FromResult<IReadOnlyCollection<Guid>>(ids);
+    }
+
     internal static string SanitizeFileName(string fileName)
     {
         var name = Path.GetFileName((fileName ?? string.Empty).Replace('\0', '_'));

@@ -36,4 +36,12 @@ public interface IVaultControl
     /// </summary>
     /// <returns>The number of files deleted.</returns>
     Task<int> PurgeOriginalsAsync(IReadOnlyCollection<Guid> documentIds, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// BG-242: the ids of the documents the vault still holds a file for. The purge preview
+    /// filters on this so it offers only originals that actually exist — a paper or batch
+    /// record whose file was already purged is not offered again. Listing names needs no
+    /// key, so this answers while the vault is locked, exactly like the preview did before.
+    /// </summary>
+    Task<IReadOnlyCollection<Guid>> StoredDocumentIdsAsync(CancellationToken cancellationToken = default);
 }
