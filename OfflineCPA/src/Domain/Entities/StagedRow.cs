@@ -54,6 +54,26 @@ public class StagedRow
 
     public void FlagBalanceFailed() => BalanceCheckFailed = true;
 
+    /// <summary>BG-244: a duplicate flag judged under old signs is judged again under the new ones.</summary>
+    public void ClearDuplicate()
+    {
+        if (Status == StagedRowStatus.Duplicate) Status = StagedRowStatus.Pending;
+    }
+
+    /// <summary>BG-244: the balance check is rerun when the amounts are restated.</summary>
+    public void SetBalanceCheckFailed(bool failed) => BalanceCheckFailed = failed;
+
+    /// <summary>
+    /// BG-244: restates the amount under a confirmed direction. Only a row still waiting can be
+    /// restated; a posted or discarded row keeps the amount it was imported with.
+    /// </summary>
+    public void RestateAmount(decimal amount)
+    {
+        if (Status is StagedRowStatus.Posted or StagedRowStatus.Discarded)
+            throw new LedgerRuleException("A posted or discarded row keeps the amount it was imported with.");
+        Amount = Money.Validated(amount);
+    }
+
     /// <summary>The row stays as the record of what was imported.</summary>
     public void Discard() => Status = StagedRowStatus.Discarded;
 

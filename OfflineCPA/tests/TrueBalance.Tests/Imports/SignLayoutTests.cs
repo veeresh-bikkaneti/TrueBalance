@@ -58,7 +58,7 @@ public sealed class SignLayoutTests : IDisposable
             new IStatementImporter[] { new ReaderStatementImporter(new CsvPaperReader(), ".csv") }, new MaskingPiiMasker()).HandleAsync(id, Bank);
 
     private static PostStagedRow Poster(OfflineCPADbContext db)
-        => new(new EfImportStore(db), new EfLedgerStore(db), new SystemClock(), new EfVendorPaymentStore(db), new EfVendorStore(db));
+        => new(new EfImportStore(db), new EfLedgerStore(db), new EfExpenseStore(db), new SystemClock(), new EfVendorPaymentStore(db), new EfVendorStore(db));
 
     [Theory]
     [InlineData(AmountLayout.Signed, false, "amount\n2026-06-15,a,-5\n2026-06-16,b,7\n")]

@@ -57,6 +57,8 @@ export interface RowEnvelope {
   canPost?: boolean;
   /** Set when the other account's statement already put this money in the books. */
   bookedEntryId?: string | null;
+  /** BG-236: set when an already-posted card expense holds this line, not another account's statement. */
+  bookedFromExpense?: boolean;
   /** Set when this row is one side of a transfer the user matched or the server suggested. */
   pairRowId?: string | null;
   pairAccountId?: string | null;
@@ -147,4 +149,19 @@ export function postRow(
 
 export function discardBatch(batchId: string) {
   return api<{ discarded: number }>(`/imports/${batchId}/discard`, { method: 'POST' });
+}
+
+/** BG-244: whether a staged paper batch's single Amount column carries no signs, and the way every row reads. */
+export interface StagedDirection {
+  applies: boolean;
+  direction: string | null;
+}
+
+export function getStagedDirection(batchId: string) {
+  return api<StagedDirection>(`/imports/${batchId}/amount-direction`);
+}
+
+/** BG-244: applies the direction pick to the staged rows; 'kept' confirms the signs as they are. */
+export function applyStagedDirection(batchId: string, choice: 'out' | 'in' | 'kept') {
+  return api<{ rows: number }>(`/imports/${batchId}/amount-direction`, { method: 'POST', body: { choice } });
 }

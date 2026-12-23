@@ -62,7 +62,7 @@ public sealed class CardBalanceDiscardTests : IDisposable
         => new DiscardStagedBatch(new EfImportStore(db), new EfLedgerStore(db), new SystemClock()).HandleAsync(id);
 
     private Task<Guid> PostAsync(OfflineCPADbContext db, Guid rowId)
-        => new PostStagedRow(new EfImportStore(db), new EfLedgerStore(db), new SystemClock(), new EfVendorPaymentStore(db), new EfVendorStore(db))
+        => new PostStagedRow(new EfImportStore(db), new EfLedgerStore(db), new EfExpenseStore(db), new SystemClock(), new EfVendorPaymentStore(db), new EfVendorStore(db))
             .HandleAsync(new PostStagedRowCommand(rowId, _category.Id, true, true, "local"));
 
     [Fact]

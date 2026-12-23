@@ -71,6 +71,18 @@ public static class ImportEndpoints
             (Guid batchId, DiscardStagedBatch useCase, IPiiMasker masker, CancellationToken ct)
                 => RunAsync(masker, async () => new { discarded = await useCase.HandleAsync(batchId, ct) }));
 
+        // BG-244: a staged paper batch whose single Amount column carries no signs asks for the
+        // direction here; the pick restates the staged rows (POST) after the screen showed the
+        // warning and the three radios (GET).
+        app.MapGet("/api/imports/{batchId:guid}/amount-direction",
+            (Guid batchId, [FromServices] GetStagedAmountDirection useCase, IPiiMasker masker, CancellationToken ct)
+                => RunAsync(masker, () => useCase.HandleAsync(batchId, ct)));
+
+        app.MapPost("/api/imports/{batchId:guid}/amount-direction",
+            (Guid batchId, AmountDirectionRequest request, [FromServices] ApplyStagedAmountDirection useCase,
+                    IPiiMasker masker, CancellationToken ct)
+                => RunAsync(masker, async () => new { rows = await useCase.HandleAsync(batchId, request.Choice, ct) }));
+
         app.MapGet("/api/imports/{batchId:guid}/rows", async (Guid batchId, ImportReview review, SplitStagedRow split,
             ImportReviewMemory memory, CancellationToken ct, bool includeDiscarded = false) =>
         {
@@ -88,6 +100,9 @@ public static class ImportEndpoints
                     pairAccountId = item.PairAccountId,
                     bookedEntryId = item.Booked?.EntryId,
                     bookedAccountId = item.Booked?.OtherAccountId,
+                    // BG-236: set when an already-posted card expense holds this line, so the
+                    // screen can say so in its own words instead of "the other account".
+                    bookedFromExpense = item.Booked?.FromExpense ?? false,
                     splitLines = lines,
                     canPost = gate.CanPost
                 });

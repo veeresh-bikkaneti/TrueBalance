@@ -25,11 +25,14 @@ import {
   postRow,
   unmatchRow,
   previewLayout,
+  getStagedDirection,
+  applyStagedDirection,
   type AccountBalance,
   type ImportBatch,
   type LayoutPreview,
   type ProfileColumns,
   type RowEnvelope,
+  type StagedDirection,
   type StagedRow,
 } from './api';
 import { listVendorRefs, vendorMatchesPayee, type VendorRef } from '../../shared/vendors';
@@ -137,6 +140,9 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   const [discardError, setDiscardError] = useState<string | null>(null);
   /** BG-225: the owner's direction pick when a single Amount column carries no signs; null until picked. */
   const [directionPick, setDirectionPick] = useState<'out' | 'in' | 'kept' | null>(null);
+  /** BG-244: the server's answer on a staged paper batch's unsigned Amount column, and the pick's error. */
+  const [stagedDirection, setStagedDirection] = useState<StagedDirection | null>(null);
+  const [directionError, setDirectionError] = useState<string | null>(null);
 
   // BG-225: a single Amount column whose values carry no minus sign reads as one direction for
   // every row, so an expense can import as money in with no word of warning. The preview amount
@@ -217,6 +223,24 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     if (choice === 'in') setMoneyOut('minus');
   };
 
+  /** BG-244: on a staged paper batch the pick restates the staged rows on the server, then the rows reload. */
+  const pickStagedDirection = async (choice: 'out' | 'in' | 'kept') => {
+    if (!openId) return;
+    setDirectionPick(choice);
+    setDirectionError(null);
+    try {
+      await applyStagedDirection(openId, choice);
+      await loadRows(openId);
+      try {
+        setStagedDirection(await getStagedDirection(openId));
+      } catch {
+        setStagedDirection(null);
+      }
+    } catch (error) {
+      setDirectionError(errorText(error));
+    }
+  };
+
   // BG-166: a reload merges suggestions under the picks already made — a server
   // suggestion never overrides what the person picked, and a pick is never dropped.
   const loadRows = async (batchId: string) => {
@@ -256,7 +280,18 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     setBulkCategory('');
     setPostAllNote('');
     setStartBalance(null);
-    if (batchState(batch.status) === 'staged') await loadRows(batch.id);
+    setStagedDirection(null);
+    setDirectionError(null);
+    if (batchState(batch.status) === 'staged') {
+      await loadRows(batch.id);
+      // BG-244: a staged paper batch can carry an unsigned Amount column; ask the server
+      // whether this one waits for the direction pick. A failed read shows no panel.
+      try {
+        setStagedDirection(await getStagedDirection(batch.id));
+      } catch {
+        setStagedDirection(null);
+      }
+    }
   };
 
   const columns = (): ProfileColumns => {
@@ -419,12 +454,19 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   const showLayout = openBatch !== null && isCsv(openBatch.extension)
     && batchState(openBatch.status) !== 'staged' && !broughtIn;
   const staged = (openBatch !== null && batchState(openBatch.status) === 'staged') || broughtIn;
+  // BG-244: a staged paper batch whose Amount column carries no signs waits for the direction
+  // pick before anything posts; the pick itself is what enables the post buttons.
+  const directionPending = staged && Boolean(stagedDirection?.applies) && directionPick === null;
   const anyPosted = (rows ?? []).some((item) => postedLocal[item.row.id] || rowState(item.row.status) === 'posted');
 
   const waiting = (rows ?? []).filter((item) => {
     const state = rowState(item.row.status);
     return !postedLocal[item.row.id] && (state === 'pending' || state === 'duplicate');
   });
+  // BG-244: the warning and the three radios show on a staged paper batch with an unsigned
+  // Amount column while rows still wait; the pick restates them on the server.
+  const showStagedDirection = openBatch !== null && staged && Boolean(stagedDirection?.applies)
+    && waiting.length > 0 && !discarded;
   // Post all takes only the plain lines. Anything that asks a question waits for a person.
   // BG-165: the server answers canPost from the split gate, which is false for every plain
   // row (there are no split lines to add up), so that answer only blocks a row that
@@ -436,6 +478,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
       !splits[item.row.id] &&
       !item.pairRowId &&
       !item.bookedEntryId &&
+      !directionPending &&
       ((item.splitLines?.length ?? 0) === 0 || item.canPost !== false) &&
       (!(item.row.isExperimental || item.row.balanceCheckFailed) || Boolean(reviewed[item.row.id])),
   );
@@ -626,6 +669,28 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
 
       {rowsError && <Problem message={rowsError} routes={routes} />}
 
+      {showStagedDirection && stagedDirection && (
+        <div className="imports-box" role="group" aria-label="Amount direction">
+          <p>
+            No amount in this file has a minus sign, so every row reads as {directionWords(stagedDirection.direction ?? '')}.
+            If the Amount column carries no signs at all, pick which way the money moves before posting.
+          </p>
+          <label>
+            <input type="radio" name="staged-amount-direction" checked={directionPick === 'out'} onChange={() => void pickStagedDirection('out')} />
+            All money out
+          </label>
+          <label>
+            <input type="radio" name="staged-amount-direction" checked={directionPick === 'in'} onChange={() => void pickStagedDirection('in')} />
+            All money in
+          </label>
+          <label>
+            <input type="radio" name="staged-amount-direction" checked={directionPick === 'kept'} onChange={() => void pickStagedDirection('kept')} />
+            The signs are correct
+          </label>
+        </div>
+      )}
+      {directionError && <Problem message={directionError} routes={routes} />}
+
       {rows && rows.length > 0 && (
         <p className="imports-note">
           {rows.length} lines, {dates[0]} to {dates[dates.length - 1]}. {rows.length - waiting.length} done, {waiting.length} waiting.
@@ -686,8 +751,8 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
               const splitReady = lines ? splitsAddUp(splitTotalCents, lines) : false;
               const other = item.pairRowId ? (rows ?? []).find((candidate) => candidate.row.id === item.pairRowId)?.row : undefined;
               const blocked = lines
-                ? !splitReady || (duplicate && !anyway[row.id]) || (needsReview && !reviewed[row.id])
-                : !category || (duplicate && !anyway[row.id]) || (needsReview && !reviewed[row.id]);
+                ? !splitReady || (duplicate && !anyway[row.id]) || (needsReview && !reviewed[row.id]) || directionPending
+                : !category || (duplicate && !anyway[row.id]) || (needsReview && !reviewed[row.id]) || directionPending;
               const categoryName = accounts.find((account) => account.accountId === category)?.name;
               return (
                 <tr key={row.id}>
@@ -770,7 +835,11 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
                   <td>
                     {posted ? 'Posted' : item.bookedEntryId ? (
                       <>
-                        <div className="imports-dup">Already in your books from the other account</div>
+                        <div className="imports-dup">
+                          {item.bookedFromExpense
+                            ? 'Already in your books as a posted expense'
+                            : 'Already in your books from the other account'}
+                        </div>
                         <button type="button" aria-label={`Match row ${row.rowNumber}`} onClick={() => void match(row.id, item.bookedEntryId as string)}>
                           Match to that entry
                         </button>
@@ -789,7 +858,8 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
                           disabled={
                             (!item.pairAccountId && !category) ||
                             (duplicate && !anyway[row.id]) ||
-                            (needsReview && !reviewed[row.id])
+                            (needsReview && !reviewed[row.id]) ||
+                            directionPending
                           }
                           onClick={() => void post(row, item.pairAccountId ?? undefined)}
                         >

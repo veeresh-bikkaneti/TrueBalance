@@ -118,7 +118,7 @@ public class UseCaseMaskingTests
         db.AddRange(bank, category, YearPeriod(), batch, row);
         db.SaveChanges();
 
-        var id = await new PostStagedRow(new EfImportStore(db), new EfLedgerStore(db), new SystemClock(), new EfVendorPaymentStore(db), new EfVendorStore(db))
+        var id = await new PostStagedRow(new EfImportStore(db), new EfLedgerStore(db), new EfExpenseStore(db), new SystemClock(), new EfVendorPaymentStore(db), new EfVendorStore(db))
             .HandleAsync(new PostStagedRowCommand(row.Id, category.Id, false, false, "local"));
 
         Assert.NotEqual(Masked, new MaskingPiiMasker().Mask(Masked));

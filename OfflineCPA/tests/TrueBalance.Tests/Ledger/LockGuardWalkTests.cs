@@ -43,6 +43,7 @@ public class LockGuardWalkTests
         ["Application.Ledger.ReopenPeriod"] = "the lock itself",
         ["Application.Ledger.ReopenYear"] = "the lock itself",
         ["Application.Ledger.DiscardStagedBatch"] = "staged rows only; nothing is posted",
+        ["Application.Imports.ApplyStagedAmountDirection"] = "BG-244: restates staged rows only; nothing is posted, posting guards later in PostStagedRow",
         ["Application.Imports.QueueImport"] = "queues a batch; stages no posted money",
         ["Application.Imports.ImportStatement"] = "stages rows; posting guards later in PostStagedRow",
         ["Application.Imports.SaveCsvProfile"] = "mapping metadata only",
