@@ -32,7 +32,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Ledger/OpeningBalanceTests.cs: e5cdaf34b870944a3a6693d5527eb95bb0dcd398
   OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs: 5ca61a71761eb34592a419e9985fbae020b92db0
   OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs: c7518a074f1eb22009f8cfbb9c3ad0db6f5ba9f1
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: d523fc31c2d7353786b1a097c75ae6eff864bab3
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 56ded103bc0ef0405f3b52da6a5636253344281e
   OfflineCPA/src/Application/Ledger/PostStagedRow.cs: ec3f136fd8d136491911b2f58608bcceab85f01b
   OfflineCPA/src/Application/Ledger/PostSplitEntry.cs: 71ce4dcedebf06f4205110dde552fa65f74f824c
   OfflineCPA/src/Application/Ledger/PostSimpleEntry.cs: 932365ac0b3f7be3708295b7dd76c3b3bdaba212

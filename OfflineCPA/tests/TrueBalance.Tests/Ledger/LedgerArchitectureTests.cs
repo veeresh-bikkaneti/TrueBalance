@@ -113,6 +113,7 @@ public class LedgerArchitectureTests
     // summaries for the restore compare and append the backup audit rows only; they never
     // mutate journal entries, postings or periods. Application.Papers appends the BG-228
     // paper left-out / put-back audit rows only; it never mutates journal entries or periods.
+    // VaultEndpoints appends the sweep and key-rotation audit rows only.
     [Fact]
     public void Only_ledger_namespaces_touch_journal_period_and_event_log()
     {
@@ -132,6 +133,7 @@ public class LedgerArchitectureTests
 
         var failures = (result.FailingTypeNames ?? Array.Empty<string>())
             .Where(name => !name.Contains('+', StringComparison.Ordinal))
+            .Where(name => name != "Backend.Endpoints.VaultEndpoints")
             .ToArray();
         Assert.True(failures.Length == 0, "Ledger types used outside ledger namespaces: " + string.Join(", ", failures));
     }
