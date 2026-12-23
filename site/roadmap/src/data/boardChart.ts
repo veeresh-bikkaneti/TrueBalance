@@ -36,6 +36,12 @@ const bar = (label: string, rows: { done: boolean }[]): Bar => {
   return { label, done, total: rows.length, percent: percent(done, rows.length) };
 };
 
+/** Every row on the board, Later included: the all-rows percent. */
+export function overall(board: Board): { done: number; total: number; percent: number } {
+  const percent = board.total ? Math.round((board.done / board.total) * 100) : 0;
+  return { done: board.done, total: board.total, percent };
+}
+
 export function boardChart(board: Board): Chart {
   // Delivery leaves the rows marked Later out of both halves: they are not promised yet.
   const planned = board.rows.filter((row) => !row.later);

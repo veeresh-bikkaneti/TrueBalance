@@ -2,59 +2,75 @@
   "mission": {
     "eyebrow": "Mission",
     "title": "Books that balance, on your own PC",
-    "body": "TrueBalance keeps real double-entry books for small businesses and households, for free and offline. Your books live in one folder on your own computer, encrypted with your passphrase, and the app's own code makes no web calls. No AI reads your data. Recordkeeping support only: the app keeps the record, a CPA prepares the return."
+    "body": "TrueBalance keeps real double-entry books for small businesses and households, for free and offline. Your books live in one folder on your own computer, encrypted. TrueBalance never sends your books anywhere, and no AI reads your data. Recordkeeping support only: the app keeps the record, a CPA prepares the return.",
+    "sign": "Books that balance, kept on your own PC"
+  },
+  "audience": {
+    "eyebrow": "Who it is for",
+    "title": "Small businesses and households",
+    "body": "Anyone who keeps their own books, from a household with a few accounts to a small business that hands its records to a CPA at tax time.",
+    "sign": "For households and small businesses that keep books"
   },
   "values": [
     {
-      "eyebrow": "Value 1",
+      "eyebrow": "What we value",
       "title": "Trust you can check",
-      "body": "Every trust claim names the test that locks it. What the app cannot prove yet, it says so in plain words instead of guessing."
+      "body": "Every trust claim names the test that locks it. What the app cannot prove yet, it says so in plain words instead of guessing.",
+      "sign": "Every trust claim names the test that checks it"
     },
     {
-      "eyebrow": "Value 2",
+      "eyebrow": "What we value",
       "title": "Offline by design",
-      "body": "One network gate, default deny. Papers, statements and books stay on the machine, and a test watches for anything that would leave it."
+      "body": "One network gate, default deny. Papers, statements and books stay on the machine, and a test watches for anything that would leave it.",
+      "sign": "Your books stay on your own machine"
     },
     {
-      "eyebrow": "Value 3",
+      "eyebrow": "What we value",
       "title": "Private in the small places",
-      "body": "Names, account numbers and tax IDs are masked in the app's own log and error messages, and in what it exports. No assistant is registered in the app."
+      "body": "Account numbers and tax IDs are masked in the app's own log and error messages, and screens show only the last four digits. No assistant is registered in the app.",
+      "sign": "Account numbers and tax IDs stay masked"
     },
     {
-      "eyebrow": "Value 4",
+      "eyebrow": "What we value",
       "title": "Books a CPA can use",
-      "body": "Posted entries are locked and reversible, the ledger must balance, and the year closes into a packet a CPA can work from. Free software, no upsell."
+      "body": "Posted entries are locked and reversible, the ledger must balance, and the year closes into a packet a CPA can work from. Free software, no upsell.",
+      "sign": "Posted entries are locked, and the books balance"
     }
   ],
   "worksToday": [
     {
       "title": "Reads your bank statements",
-      "benefit": "Drop a PDF or CSV statement on the inbox and its lines map to your books, so nothing gets retyped.",
+      "benefit": "Drop CSV, OFX, QFX or PDF statements on the inbox and their lines map to your books, so nothing gets retyped. PDF reading is experimental.",
       "thumb": "statement",
+      "sign": "Statements map to your books, no retyping.",
       "rows": ["FT-008", "FT-009", "BG-137", "BG-128"]
     },
     {
       "title": "A register that ties out",
-      "benefit": "Every card and account register checks to $0.00, so a mistake shows the day it happens, not in April.",
+      "benefit": "Reconcile a bank or card account with its statement until the difference is $0.00, so mistakes show before tax time.",
       "thumb": "register",
+      "sign": "Reconcile until the difference is $0.00.",
       "rows": ["FT-031", "BG-122", "BG-123", "BG-126", "BG-132", "BG-133", "BG-004", "BG-008"]
     },
     {
       "title": "Snap papers into the inbox",
       "benefit": "One drop makes one paper, duplicates are flagged, and the same statement can never be added twice.",
       "thumb": "inbox",
+      "sign": "Papers go in once, and duplicates are flagged.",
       "rows": ["FT-016", "FT-021", "BG-016", "BG-019", "BG-127", "BG-131", "BG-134"]
     },
     {
       "title": "Reports a CPA can work from",
-      "benefit": "P&L, balance sheet and a Schedule C map in form order, ready to hand over or export.",
+      "benefit": "P&L, balance sheet and a Schedule C map in form order. Reports download as CSV or Excel, ready to hand over.",
       "thumb": "schedule-c",
+      "sign": "Reports in form order, ready for your CPA.",
       "rows": ["FT-015", "FT-020", "BG-006", "BG-007", "FT-010", "BG-124", "BG-125", "BG-136", "FT-018", "FT-024", "FT-022"]
     },
     {
-      "title": "Private and offline by design",
-      "benefit": "Your books live encrypted on your own PC, and the app sends nothing anywhere.",
+      "title": "Your books stay on your PC",
+      "benefit": "Your books live encrypted in one folder on your PC. TrueBalance never sends your books anywhere; the Windows web component may send Microsoft its own diagnostic data.",
       "thumb": "app",
+      "sign": "Encrypted on your PC, and never sent anywhere.",
       "rows": ["FT-006", "BG-135", "FT-007", "FT-011", "FT-012"]
     }
   ],
@@ -63,19 +79,81 @@
     "1.0.0": "The first 1.0 for Windows: statements read and mapped, books and registers that balance, a Schedule C map in form order, payroll records, an encrypted store, and masked logs.",
     "1.0.1": "Papers left out on purpose, a check screen that shows Add's own refusals, setup and register polish, and the Schedule C left-out list in plain words."
   },
+  "releaseSigns": {
+    "0.1.0": "The first release for Windows, with locked entries",
+    "1.0.0": "The first 1.0 for Windows, with statements and reports",
+    "1.0.1": "Small fixes, clearer checks and Schedule C notes"
+  },
   "waveGoals": {
-    "Wave 1 (parallel)": "The next release is tidy: the polish list is cleared and every screen reads right.",
+    "Wave 1 (parallel)": "The next small update is tidy, and every screen reads right.",
     "Wave 2 (parallel)": "Your CPA packet, complete: books and reports in one place, and the vault that protects them.",
     "Wave 3 (in order)": "Schedule C down to every line, and 1099s and vendors handled.",
     "Owner decisions": "A few picks only the owner can make, like code signing and the license.",
-    "Later": "Everything parked for after the waves, picked up in order."
+    "Later": "Work set aside for later, picked up once the waves are done."
+  },
+  "waveDetails": {
+    "Wave 1 (parallel)": "Small fixes and layout polish for the next update.",
+    "Wave 2 (parallel)": "Privacy and vault upkeep, the way to set the kind of accounts you add, and paper cards you can read at a glance.",
+    "Wave 3 (in order)": "Mileage, cost of goods sold, contract labor checks, and the 1099 rules.",
+    "Owner decisions": "",
+    "Later": ""
+  },
+  "waveSigns": {
+    "Wave 1 (parallel)": "Small fixes and layout polish",
+    "Wave 2 (parallel)": "Reports, privacy and the vault for your CPA",
+    "Wave 3 (in order)": "Schedule C fully covered, and 1099 vendors",
+    "Owner decisions": "The license and code signing are being chosen",
+    "Later": "Work set aside, picked up after the waves"
+  },
+  "stillImproving": {
+    "BG-131": "Paper cards are hard to read at a glance, and a stage cannot be clicked yet.",
+    "BG-125": "Employer payroll taxes do not yet land on a tax form line.",
+    "TD-067": "Person names are not masked yet, so a name can show in full.",
+    "TD-068": "Old plain copies of processed papers are not removed yet.",
+    "TD-089": "The start of the encrypted books file is still being checked.",
+    "TD-023": "Database updates are being kept in one set, so every change is written once.",
+    "TD-088": "You will be able to set the kind of accounts you add, so none stay unclear.",
+    "TD-046": "Mileage will record trip types, the date a vehicle went into service, and business miles at each year's rate.",
+    "TD-083": "Mileage does not reach the car and truck line of the business tax form yet.",
+    "TD-084": "Cost of goods sold detail, such as inventory, labor and materials, is not collected yet.",
+    "TD-085": "Payments for contract labor are not yet checked against 1099 vendor records.",
+    "TD-086": "A checklist of things to confirm with your CPA is not in the Schedule C map yet.",
+    "TD-044": "Some 1099 rules are not built yet: entity type, attorney payments and payment kind.",
+    "TD-045": "Vendors' full tax IDs are kept but not shown, and the date a W-9 arrives is not kept yet.",
+    "TD-077": "The license and how the app is signed are still being chosen."
   },
   "vision": {
     "eyebrow": "Vision",
     "title": "A household or a one-person shop, with books it can trust",
-    "body": "Anyone can open one app on a laptop with no internet, keep books that balance, and hand a CPA a packet they accept, without paying for software and without handing their papers to a company. Free, open source, and small enough to read."
+    "body": "Anyone can open one app on a laptop with no internet, keep books that balance, and hand a CPA a packet they accept, without paying for software and without handing their papers to a company. Free, with its source on GitHub, and small enough to read.",
+    "sign": "A household or one-person shop with books it trusts"
+  },
+  "home": {
+    "trust": [
+      {
+        "promise": "Your books stay in one folder on your PC.",
+        "check": "A test checks that every place the app keeps your data is inside that folder.",
+        "source": "docs/trust.md#L13-L24"
+      },
+      {
+        "promise": "The books file is encrypted.",
+        "check": "A test tries to open it with a wrong key, and it must fail.",
+        "source": "docs/trust.md#L26-L38"
+      },
+      {
+        "promise": "TrueBalance never sends your books anywhere.",
+        "check": "A test runs the main tasks and fails if the app opens a connection to the outside. The Windows web component that draws the window may send Microsoft its own diagnostic data.",
+        "source": "docs/trust.md#L62-L76"
+      },
+      {
+        "promise": "No AI reads your data.",
+        "check": "A test fails if any AI assistant is registered in the app.",
+        "source": "docs/trust.md#L68-L73"
+      }
+    ]
   },
   "targetDate": "",
   "targetLabel": "Ready for small businesses",
-  "note": "Draft wording for the owner to edit. Mission, values, what works today, wave goals, vision, and the target date and label live here. Leave targetDate empty until the owner sets it: the road shows Date to be set and never invents a date. Recordkeeping support only, not tax advice."
+  "destinationReached": false,
+  "note": "Draft wording for the owner to edit. Mission, audience, values, what works today, wave goals, vision, and the target date and label live here. Leave targetDate empty until the owner sets it: the road shows Date to be set and never invents a date. destinationReached is owner-only: keep it false until the owner says the destination is reached. Recordkeeping support only, not tax advice."
 }

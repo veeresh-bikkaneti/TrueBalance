@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import mission from '../src/content/mission.json';
 import { parseBoard, parseReleases, type Release } from '../src/data/parseBacklog';
-import { buildStops, destinationOf, overall, plain, prettyDate, type Mission } from '../src/data/stops';
+import { buildStops, destinationOf, overall, type Mission } from '../src/data/stops';
+import { releaseKind, releaseLine } from '../src/data/wording';
+import { rollUp } from '../src/data/features';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const board = parseBoard(read('../../../docs/backlog/backlog.md'));
@@ -12,16 +14,22 @@ const stops = buildStops(board, mission as Mission, releases, new Date('2026-12-
 const ticketId = /\b(?:FT|BG|TD)-\d+\b/;
 const rowCount = /\b\d+ \/ \d+\b/;
 const visible = (stop: (typeof stops)[number]) =>
-  [stop.eyebrow, stop.title, stop.body, stop.date ?? ''].join(' ');
+  [stop.eyebrow, stop.title, stop.body, stop.sign, stop.releaseLine ?? ''].join(' ');
 
 describe('the road, in the order the owner told', () => {
   it('walks values and mission, what works today, milestones, what is next, vision, destination', () => {
     const kinds = stops.map((stop) => stop.kind);
     expect(kinds[0]).toBe('mission');
-    expect(kinds.indexOf('today')).toBe(mission.values.length + 1);
-    expect(kinds.indexOf('milestone')).toBe(mission.values.length + 1 + mission.worksToday.length);
+    expect(kinds.indexOf('today')).toBe(mission.values.length + 2);
+    expect(kinds.indexOf('milestone')).toBe(mission.values.length + 2 + mission.worksToday.length);
     expect(kinds[kinds.length - 2]).toBe('vision');
     expect(kinds[kinds.length - 1]).toBe('destination');
+  });
+
+  it('places the audience stop right after the values', () => {
+    const kinds = stops.map((stop) => stop.kind);
+    expect(kinds[mission.values.length + 1]).toBe('audience');
+    expect(stops[mission.values.length + 1]).toMatchObject({ eyebrow: mission.audience.eyebrow, title: mission.audience.title });
   });
 
   it('tells every feature that works today in plain words, with a benefit and a thumbnail', () => {
@@ -33,12 +41,13 @@ describe('the road, in the order the owner told', () => {
     }
   });
 
-  it('makes each release a big milestone with its real date and what it brought, oldest first', () => {
+  it('makes each release a milestone: its kind, its release line, and what it brought, oldest first', () => {
     const milestones = stops.filter((stop) => stop.kind === 'milestone');
     const ordered = releases.slice().sort((a, b) => (a.date < b.date ? -1 : 1));
     expect(milestones.map((stop) => stop.title)).toEqual(ordered.map((release) => `Version ${release.version}`));
     for (const [i, stop] of milestones.entries()) {
-      if (ordered[i].date) expect(stop.date).toBe(prettyDate(ordered[i].date));
+      expect(stop.eyebrow).toBe(releaseKind(ordered[i].version));
+      expect(stop.releaseLine).toBe(releaseLine(ordered[i]));
       expect(stop.body, `${stop.id} needs what the release brought`).toBeTruthy();
     }
   });
@@ -111,31 +120,27 @@ describe('the tech view keeps the detail the road hides', () => {
   });
 });
 
-describe('plain(), the plan-note stripper (R8 Phase C)', () => {
-  it('strips the chunk number and every ticket id from a chunk title', () => {
-    expect(plain('Chunk 4 books and reports')).toBe('books and reports');
-    expect(plain('Chunk 1 v1.0.2 polish and tidy')).toBe('v1.0.2 polish and tidy');
-    expect(plain('Chunk 2 Schedule C complete (BG-125 checked against IRS sources by the CPA seat)')).toBe(
-      'Schedule C complete ( checked against IRS sources by the CPA seat)',
-    );
-    expect(plain('TD-080 receipts index, BG-225 and FT-012')).toBe('receipts index, and');
+describe('the feature and wave stops', () => {
+  it('give each feature stop the works-based eyebrow and the rows still to improve', () => {
+    const rolls = rollUp(mission.worksToday, board, mission.stillImproving);
+    const today = stops.filter((stop) => stop.kind === 'today');
+    for (const [i, stop] of today.entries()) {
+      expect(stop.eyebrow).toBe(rolls[i].status);
+      expect(stop.improving).toEqual(rolls[i].improving);
+    }
   });
 
-  it("strips the sequencing words: mockup, build, owner's OK, before/after the ...", () => {
-    expect(plain('mockup before the chunk 2 build')).toBe('');
-    expect(plain("after the mockup and the owner's OK")).toBe('');
-    expect(plain('Publish the mockup, before the chunk 2 build')).toBe('Publish the');
-  });
-
-  it('leaves a plain user goal word for word', () => {
-    expect(plain('Reconcile to a statement')).toBe('Reconcile to a statement');
-    expect(plain('Paper cards that read at a glance')).toBe('Paper cards that read at a glance');
-  });
-
-  it('leaves no plan-note word in any what-is-next line on the real board', () => {
-    const planNote = /\b(TD|BG|FT)-\d+|tickets done|mockup|chunk|owner's OK/i;
+  it('shows only the waves still open as the next stops', () => {
     const next = stops.filter((stop) => stop.kind === 'next');
-    expect(next.length).toBeGreaterThan(0);
-    for (const stop of next) expect(visible(stop), stop.id).not.toMatch(planNote);
+    expect(next.length).toBeGreaterThanOrEqual(1);
+    for (const stop of next) expect(stop.done).toBeLessThan(stop.total ?? 0);
+  });
+});
+
+describe('the destination stop', () => {
+  it('is not reached, and its sign is the date line', () => {
+    const last = stops[stops.length - 1];
+    expect(last.destination?.reached).toBe(false);
+    expect(last.sign).toBe(last.destination?.dateLine);
   });
 });
