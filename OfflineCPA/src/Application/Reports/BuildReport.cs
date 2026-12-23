@@ -61,6 +61,7 @@ public sealed class BuildReport(
             ReportKind.Vendor1099Summary => await Vendor1099SummaryAsync(query, ct),
             ReportKind.EventLog => await EventLogAsync(query, ct),
             ReportKind.CashFlow => await CashFlowAsync(query, ct),
+            ReportKind.Reconciliation => await ReconciliationAsync(query, accounts, lines, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(query), $"Unknown report kind {query.Kind}.")
         };
         return new ReportResult(report with { PeriodLabel = $"{report.PeriodLabel}, {basis} basis" }, warnings, basis);
@@ -109,13 +110,25 @@ public sealed class BuildReport(
         }
 
         var balances = SignedBalances(lines);
+        // BG-243: the note is data-driven. An asset or liability account counts as unreconciled
+        // only while it carries a balance in the range and its newest reconciliation marker is
+        // not a finish; once every balance-carrying account is reconciled the note says so
+        // instead of promising a feature that has since shipped.
+        var reconciled = await new Application.Reconciliation.ReconciliationSummary(ledger).ReconciledAccountsAsync(ct);
+        var reconciledIds = reconciled.Select(r => r.AccountId).ToHashSet();
         var unreconciled = accounts.Count(a =>
             (a.Type is AccountType.Asset or AccountType.Liability)
-            && balances.TryGetValue(a.Id, out var b) && b != 0m);
+            && balances.TryGetValue(a.Id, out var b) && b != 0m
+            && !reconciledIds.Contains(a.Id));
         if (unreconciled > 0)
         {
-            // One notice for the whole book. There is no reconciliation record yet, so a per-account count would only repeat itself.
-            warnings.Add("Asset and liability accounts are not reconciled to statements yet; reconciliation arrives with TB-09.");
+            warnings.Add(unreconciled == 1
+                ? "1 asset or liability account with a balance is not reconciled to a statement yet; the Reconcile screen finishes it."
+                : $"{unreconciled} asset and liability accounts with a balance are not reconciled to statements yet; the Reconcile screen finishes them.");
+        }
+        else if (reconciled.Count > 0)
+        {
+            warnings.Add("Every asset and liability account with a balance is reconciled to its statement.");
         }
 
         return warnings;
@@ -1029,6 +1042,52 @@ public sealed class BuildReport(
             rows.Add(Row(string.Empty, string.Empty, tieOutError, string.Empty));
         return new ReportData("cash-flow", "Cash flow", PeriodLabel(query),
             Cols("Section", "Code", "Name", "Amount"), rows);
+    }
+
+    /// <summary>
+    /// BG-238: the reconciliation report. One row per account whose newest reconciliation
+    /// marker is a finish — account, reconciled-through date, cleared line count, statement
+    /// ending balance, difference — then one row per asset or liability account that still
+    /// carries a balance in the range and has no finish marker. Account names are masked
+    /// like every other report; the state is read back from the audit markers, never from
+    /// roadmap copy.
+    /// </summary>
+    private async Task<ReportData> ReconciliationAsync(ReportQuery query, IReadOnlyList<Account> accounts,
+        IReadOnlyList<LedgerLine> lines, CancellationToken ct)
+    {
+        var reconciled = await new Application.Reconciliation.ReconciliationSummary(ledger).ReconciledAccountsAsync(ct);
+        var reconciledIds = reconciled.Select(r => r.AccountId).ToHashSet();
+        var balances = SignedBalances(lines);
+
+        var rows = new List<IReadOnlyList<string>>();
+        foreach (var view in reconciled)
+        {
+            rows.Add(Row("Reconciled", view.Code, masker.Mask(view.Name),
+                view.Through.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                view.ClearedLines.ToString(CultureInfo.InvariantCulture),
+                Fmt(view.StatementEndingBalance), Fmt(view.Difference)));
+        }
+
+        foreach (var account in accounts
+                     .Where(a => (a.Type is AccountType.Asset or AccountType.Liability)
+                                 && balances.TryGetValue(a.Id, out var b) && b != 0m
+                                 && !reconciledIds.Contains(a.Id))
+                     .OrderBy(a => a.Code, StringComparer.Ordinal))
+        {
+            rows.Add(Row("Not yet reconciled", account.Code, masker.Mask(account.Name),
+                string.Empty, string.Empty, string.Empty, string.Empty));
+        }
+
+        if (rows.Count == 0)
+        {
+            rows.Add(Row(string.Empty, string.Empty,
+                "No asset or liability account carries a balance in this range.",
+                string.Empty, string.Empty, string.Empty, string.Empty));
+        }
+
+        return new ReportData("reconciliation", "Reconciliation", PeriodLabel(query),
+            Cols("Section", "Code", "Name", "Reconciled through", "Cleared lines", "Statement ending balance", "Difference"),
+            rows);
     }
 
     private static string? Status1099(bool issue1099, decimal? limit, decimal counted, decimal card)

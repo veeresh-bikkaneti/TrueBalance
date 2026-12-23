@@ -48,9 +48,6 @@ public sealed record ReconciliationWorksheet(
 /// </summary>
 public sealed class ReconcileAccount(ILedgerStore ledger, IClock clock)
 {
-    // The details prefix that marks an audit row as a reconciliation marker (finish or undo).
-    private const string ReconciliationDetailsPrefix = "reconciliation through ";
-
     /// <summary>
     /// Lists the account's posted lines up to the statement end date with the live difference.
     /// Read-only: nothing is written and no period is opened. Posted and reversed lines both
@@ -100,10 +97,10 @@ public sealed class ReconcileAccount(ILedgerStore ledger, IClock clock)
         var period = await ledger.FindPeriodForDateAsync(command.StatementEndDate, ct);
 
         var clearedIds = worksheet.Lines.Where(l => l.Cleared).Select(l => l.EntryId).ToList();
-        // Structured data only — a date, a count, amounts — never a name, memo or account number.
-        var details = ReconciliationDetailsPrefix +
-            $"{command.StatementEndDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}: " +
-            $"{clearedIds.Count} cleared lines, ending balance {command.StatementEndingBalance.ToString("0.00", CultureInfo.InvariantCulture)}, difference 0.00";
+        // Structured data only — a date, a count, amounts and the internal account id,
+        // never a name, memo or account number (BG-238: the id lets the state be read back).
+        var details = ReconciliationMarkerText.Finish(
+            command.StatementEndDate, clearedIds.Count, command.StatementEndingBalance, worksheet.Difference, command.AccountId);
         await ledger.AppendAuditAsync(LedgerAuditRecord.For(
             LedgerAction.Reconciled, LedgerAction.Reconciled.ToEventName(),
             command.LocalUserId, clock.UtcNow, periodId: period?.Id, details: details), ct);
@@ -168,9 +165,8 @@ public sealed class ReconcileAccount(ILedgerStore ledger, IClock clock)
         if (period is null || !NewestMarkerIsFinish(await MarkerRowsAsync(ct), period.Id))
             throw new LedgerRuleException("There is no reconciliation to undo.");
 
-        // Structured data only — a date — never a name, memo or account number.
-        var details = ReconciliationDetailsPrefix +
-            $"{statementEndDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} undone";
+        // Structured data only — a date and the internal account id — never a name, memo or account number.
+        var details = ReconciliationMarkerText.Undo(statementEndDate, accountId);
         await ledger.AppendAuditAsync(LedgerAuditRecord.For(
             LedgerAction.ReconciliationUndone, LedgerAction.ReconciliationUndone.ToEventName(),
             localUserId, clock.UtcNow, periodId: period?.Id, details: details), ct);

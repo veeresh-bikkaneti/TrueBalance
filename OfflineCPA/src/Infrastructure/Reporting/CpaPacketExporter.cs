@@ -25,7 +25,8 @@ public sealed class CpaPacketExporter(BuildReport buildReport, IReportExporter f
         ReportKind.ExpenseList,
         ReportKind.Vendor1099Summary,
         ReportKind.EventLog,
-        ReportKind.CashFlow
+        ReportKind.CashFlow,
+        ReportKind.Reconciliation
     ];
 
     public async Task<byte[]> BuildPacketAsync(int taxYear, CancellationToken cancellationToken = default)
