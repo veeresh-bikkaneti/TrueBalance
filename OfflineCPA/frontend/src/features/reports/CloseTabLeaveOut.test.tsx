@@ -202,7 +202,8 @@ describe('Close the year leave-out (BG-253)', () => {
 
     fireEvent.click(screen.getByRole('checkbox', { name: /other-paper\.csv/ }));
     await waitFor(() => {
-      const untick = calls.filter((call) => call.url === '/api/papers/p2/left-out').at(-1);
+      const p2Calls = calls.filter((call) => call.url === '/api/papers/p2/left-out');
+      const untick = p2Calls[p2Calls.length - 1];
       expect(untick?.body).toEqual({ leftOut: false });
       expect(lockButton().disabled).toBe(true);
     });
