@@ -228,4 +228,154 @@ public sealed class ReconcileAccountTests
         Assert.Contains("locked", ex.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(store.AuditRecords);
     }
+
+    [Fact]
+    public async Task Edit_is_refused_when_the_entry_date_falls_in_a_reconciled_period()
+    {
+        var period = YearPeriod();
+        var first = PostedOn(period, new DateOnly(2026, 6, 5), 100m);
+        var second = PostedOn(period, new DateOnly(2026, 6, 10), 25m);
+        var store = await StoreWithEntriesAsync(period, first, second);
+        var useCase = new ReconcileAccount(store, new FakeClock());
+        // A real finish leaves the reconciliation audit row the edit protection reads.
+        await useCase.HandleAsync(
+            new ReconcileAccountCommand(Checking().Id, EndDate, -125m, new[] { first.Id, second.Id }, "fake-user"));
+
+        var ex = await Assert.ThrowsAsync<LedgerRuleException>(() => useCase.EnsureEntryEditableAsync(first.Id));
+
+        Assert.Contains("reconciled period", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Undo the reconciliation first", ex.Message, StringComparison.Ordinal);
+        // The check is read-only: the finish's row and save are the only ones.
+        Assert.Equal(1, store.AuditRecords.Count);
+        Assert.Equal(1, store.SaveCount);
+    }
+
+    [Fact]
+    public async Task Edit_is_allowed_when_no_reconciliation_exists_for_the_period()
+    {
+        var period = YearPeriod();
+        var entry = PostedOn(period, new DateOnly(2026, 6, 5), 100m);
+        var store = await StoreWithEntriesAsync(period, entry);
+
+        await new ReconcileAccount(store, new FakeClock()).EnsureEntryEditableAsync(entry.Id);
+
+        Assert.Empty(store.AuditRecords);
+        Assert.Equal(0, store.SaveCount);
+    }
+
+    [Fact]
+    public async Task Edit_is_allowed_for_an_entry_dated_outside_the_reconciled_period()
+    {
+        var reconciledPeriod = YearPeriod();
+        var otherPeriod = NextYearPeriod();
+        var inReconciled = PostedOn(reconciledPeriod, new DateOnly(2026, 6, 5), 100m);
+        var inOther = PostedOn(otherPeriod, new DateOnly(2027, 3, 5), 50m);
+        var store = await StoreWithEntriesAsync(reconciledPeriod, inReconciled, inOther);
+        store.AddPeriod(otherPeriod);
+        var useCase = new ReconcileAccount(store, new FakeClock());
+        // The 2027 line is dated after the statement end date, so it stays off the worksheet.
+        await useCase.HandleAsync(
+            new ReconcileAccountCommand(Checking().Id, EndDate, -100m, new[] { inReconciled.Id }, "fake-user"));
+
+        await useCase.EnsureEntryEditableAsync(inOther.Id);
+
+        await Assert.ThrowsAsync<LedgerRuleException>(() => useCase.EnsureEntryEditableAsync(inReconciled.Id));
+    }
+
+    [Fact]
+    public async Task Edit_is_allowed_when_the_periods_postrefused_row_is_not_a_reconciliation()
+    {
+        // PostRefused is shared: a refused post leaves the same action with its own details
+        // (PostEntry). Only a reconciliation finish row marks the period reconciled.
+        var period = YearPeriod();
+        var entry = PostedOn(period, new DateOnly(2026, 6, 5), 100m);
+        var store = await StoreWithEntriesAsync(period, entry);
+        await store.AppendAuditAsync(LedgerAuditRecord.For(
+            LedgerAction.PostRefused, LedgerAction.PostRefused.ToEventName(), "fake-user", Now,
+            journalEntryId: entry.Id, periodId: period.Id, details: "the period is locked"));
+        await store.SaveChangesAsync();
+
+        await new ReconcileAccount(store, new FakeClock()).EnsureEntryEditableAsync(entry.Id);
+
+        Assert.Equal(1, store.AuditRecords.Count);
+        Assert.Equal(1, store.SaveCount);
+    }
+
+    [Fact]
+    public async Task Edit_is_refused_for_an_unknown_entry()
+    {
+        var period = YearPeriod();
+        var store = await StoreWithEntriesAsync(period, PostedOn(period, new DateOnly(2026, 6, 5), 100m));
+
+        var ex = await Assert.ThrowsAsync<LedgerRuleException>(() =>
+            new ReconcileAccount(store, new FakeClock()).EnsureEntryEditableAsync(Guid.NewGuid()));
+
+        Assert.Contains("existing entry", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Undo_writes_one_audit_row_and_returns_the_confirmation()
+    {
+        var period = YearPeriod();
+        var first = PostedOn(period, new DateOnly(2026, 6, 5), 100m);
+        var second = PostedOn(period, new DateOnly(2026, 6, 10), 25m);
+        var store = await StoreWithEntriesAsync(period, first, second);
+        var clock = new FakeClock();
+        var useCase = new ReconcileAccount(store, clock);
+        await useCase.HandleAsync(
+            new ReconcileAccountCommand(Checking().Id, EndDate, -125m, new[] { first.Id, second.Id }, "fake-user"));
+        clock.Advance(TimeSpan.FromHours(1));
+
+        var record = await useCase.UndoAsync(Checking().Id, EndDate, "fake-user");
+
+        Assert.NotEqual(Guid.Empty, record.Id);
+        Assert.Equal(Checking().Id, record.AccountId);
+        Assert.Equal("1000", record.AccountCode);
+        Assert.Equal("Fake Checking", record.AccountName);
+        Assert.Equal(period.Id, record.PeriodId);
+        Assert.Equal(period.Name, record.PeriodName);
+        Assert.Equal(EndDate, record.StatementEndDate);
+        Assert.Equal(clock.UtcNow, record.UndoneAtUtc);
+
+        Assert.Equal(2, store.AuditRecords.Count);
+        var row = store.AuditRecords.Single(r => r.Action == LedgerAction.PeriodReopened);
+        // Placeholder action until the parent adds a proper enum value (TD-069).
+        Assert.Equal("PeriodReopened", row.EventType);
+        Assert.Equal("fake-user", row.LocalUserId);
+        Assert.Equal(period.Id, row.PeriodId);
+        Assert.Null(row.JournalEntryId);
+        Assert.Equal(clock.UtcNow, row.OccurredAtUtc);
+        Assert.Contains("reconciliation through 2026-06-30 undone", row.Details, StringComparison.Ordinal);
+        Assert.Equal(2, store.SaveCount);
+    }
+
+    [Fact]
+    public async Task Undo_is_refused_when_the_statement_period_is_locked()
+    {
+        var period = YearPeriod();
+        var entry = PostedOn(period, new DateOnly(2026, 6, 5), 100m);
+        var store = await StoreWithEntriesAsync(period, entry);
+        var clock = new FakeClock();
+        period.Lock(clock.UtcNow);
+
+        var ex = await Assert.ThrowsAsync<LedgerRuleException>(() =>
+            new ReconcileAccount(store, clock).UndoAsync(Checking().Id, EndDate, "fake-user"));
+
+        Assert.Contains("locked", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(store.AuditRecords);
+        Assert.Equal(0, store.SaveCount);
+    }
+
+    [Fact]
+    public async Task Undo_is_refused_without_a_local_user_id()
+    {
+        var period = YearPeriod();
+        var store = await StoreWithEntriesAsync(period, PostedOn(period, new DateOnly(2026, 6, 5), 100m));
+
+        var ex = await Assert.ThrowsAsync<LedgerRuleException>(() =>
+            new ReconcileAccount(store, new FakeClock()).UndoAsync(Checking().Id, EndDate, " "));
+
+        Assert.Contains("local user id", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(store.AuditRecords);
+    }
 }

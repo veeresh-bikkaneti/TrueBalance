@@ -45,7 +45,7 @@ public sealed class ReportEndpoints : IEndpointModule
                 {
                     error = masker.Mask($"Unknown report '{name}'. Supported: trial-balance, profit-and-loss, " +
                                         "balance-sheet, general-ledger, tax-lines, schedule-c-map, receipts-index, mileage-log, expense-list, " +
-                                        "vendor-1099-summary.")
+                                        "vendor-1099-summary, event-log, cash-flow.")
                 });
             }
 
@@ -265,6 +265,7 @@ public sealed class ReportEndpoints : IEndpointModule
             "expense-list" => ReportKind.ExpenseList,
             "vendor-1099-summary" => ReportKind.Vendor1099Summary,
             "event-log" => ReportKind.EventLog,
+            "cash-flow" => ReportKind.CashFlow,
             _ => (ReportKind)(-1)
         };
         return (int)kind >= 0;

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import mission from '../src/content/mission.json';
 import { parseBoard, parseReleases, type Release } from '../src/data/parseBacklog';
-import { buildStops, destinationOf, overall, prettyDate, type Mission } from '../src/data/stops';
+import { buildStops, destinationOf, overall, plain, prettyDate, type Mission } from '../src/data/stops';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const board = parseBoard(read('../../../docs/backlog/backlog.md'));
@@ -108,5 +108,34 @@ describe('the tech view keeps the detail the road hides', () => {
   it('still carries every board row, so the plates can return in Tech view', () => {
     expect(board.rows.length).toBeGreaterThan(0);
     for (const row of board.rows) expect(board.byId.get(row.id)?.done).toBe(row.done);
+  });
+});
+
+describe('plain(), the plan-note stripper (R8 Phase C)', () => {
+  it('strips the chunk number and every ticket id from a chunk title', () => {
+    expect(plain('Chunk 4 books and reports')).toBe('books and reports');
+    expect(plain('Chunk 1 v1.0.2 polish and tidy')).toBe('v1.0.2 polish and tidy');
+    expect(plain('Chunk 2 Schedule C complete (BG-125 checked against IRS sources by the CPA seat)')).toBe(
+      'Schedule C complete ( checked against IRS sources by the CPA seat)',
+    );
+    expect(plain('TD-080 receipts index, BG-225 and FT-012')).toBe('receipts index, and');
+  });
+
+  it("strips the sequencing words: mockup, build, owner's OK, before/after the ...", () => {
+    expect(plain('mockup before the chunk 2 build')).toBe('');
+    expect(plain("after the mockup and the owner's OK")).toBe('');
+    expect(plain('Publish the mockup, before the chunk 2 build')).toBe('Publish the');
+  });
+
+  it('leaves a plain user goal word for word', () => {
+    expect(plain('Reconcile to a statement')).toBe('Reconcile to a statement');
+    expect(plain('Paper cards that read at a glance')).toBe('Paper cards that read at a glance');
+  });
+
+  it('leaves no plan-note word in any what-is-next line on the real board', () => {
+    const planNote = /\b(TD|BG|FT)-\d+|tickets done|mockup|chunk|owner's OK/i;
+    const next = stops.filter((stop) => stop.kind === 'next');
+    expect(next.length).toBeGreaterThan(0);
+    for (const stop of next) expect(visible(stop), stop.id).not.toMatch(planNote);
   });
 });

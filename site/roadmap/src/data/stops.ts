@@ -95,6 +95,22 @@ export function destinationOf(mission: Mission, board: Board, releases: Release[
 }
 
 /**
+ * R8 Phase C: Product view never shows plan notes. Strips ticket IDs, chunk numbers,
+ * and sequencing words ("mockup", "build", "owner's OK", "before/after the ...") so
+ * every Product line reads as a user goal, not a plan note.
+ */
+export function plain(title: string): string {
+  return title
+    .replace(/^Chunk \d+\s+/i, '')
+    .replace(/\b(?:FT|BG|TD)-\d+\b/g, '')
+    .replace(/\b(?:mockup|build|owner's OK|owner OK)\b/gi, '')
+    .replace(/\b(?:before|after)\s+the\s+[^,·]*/gi, '')
+    .replace(/\s+/g, ' ')
+    .replace(/^[,·\s-]+|[,·\s-]*$/, '')
+    .trim();
+}
+
+/**
  * The road, in order: mission, values, what works today, each release as a big milestone,
  * the upcoming waves worded as goals, the vision, and the final destination with the tentative date.
  * Counts, ticket IDs and PR links never appear here; the tech view reads them from the board.
@@ -150,18 +166,6 @@ export function buildStops(board: Board, mission: Mission, releases: Release[] =
   }
   for (const wave of waves) {
     const chunks = board.chunks.filter((chunk) => chunk.wave === wave);
-    // R8 Phase C: Product view never shows plan notes. Strip ticket IDs, chunk numbers,
-    // and sequencing words ("mockup", "build", "owner's OK", "before/after the ...") so
-    // every Product line reads as a user goal, not a plan note.
-    const plain = (title: string) =>
-      title
-        .replace(/^Chunk \d+\s+/i, '')
-        .replace(/\b(?:FT|BG|TD)-\d+\b/g, '')
-        .replace(/\b(?:mockup|build|owner's OK|owner OK)\b/gi, '')
-        .replace(/\b(?:before|after)\s+the\s+[^,·]*/gi, '')
-        .replace(/\s+/g, ' ')
-        .replace(/^[,·\s-]+|[,·\s-]*$/, '')
-        .trim();
     const titles = chunks.map((chunk) => plain(chunk.title)).filter(Boolean);
     const tickets = chunks.flatMap((chunk) => chunk.tickets);
     stops.push({

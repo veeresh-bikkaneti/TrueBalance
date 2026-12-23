@@ -25,7 +25,8 @@ public sealed class BuildReport(
     IMileageLogStore mileage,
     IExpenseStore expenses,
     Get1099Summary vendor1099,
-    IPaperStore papers)
+    IPaperStore papers,
+    CashFlowReport? cashFlow = null)
 {
     public async Task<ReportResult> HandleAsync(ReportQuery query, CancellationToken ct = default)
     {
@@ -59,6 +60,7 @@ public sealed class BuildReport(
             ReportKind.ExpenseList => await ExpenseListAsync(query, accounts, ct),
             ReportKind.Vendor1099Summary => await Vendor1099SummaryAsync(query, ct),
             ReportKind.EventLog => await EventLogAsync(query, ct),
+            ReportKind.CashFlow => await CashFlowAsync(query, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(query), $"Unknown report kind {query.Kind}.")
         };
         return new ReportResult(report with { PeriodLabel = $"{report.PeriodLabel}, {basis} basis" }, warnings, basis);
@@ -834,17 +836,32 @@ public sealed class BuildReport(
                 string.Empty));
         }
 
-        // Each expense that became a posted entry, with or without a receipt on file.
+        // Each expense tied to an entry, with or without a receipt on file. TD-080: the index lists
+        // every entry with a kept receipt linked, not only the entries an expense created. A kept
+        // receipt reaches an entry through the entry the expense posted, the posted entry the expense
+        // matched (a card line already in the books), or the staged row it matched once that row posts.
         foreach (var e in (await expenses.ListAsync(ct))
-                     .Where(e => e.PostedEntryId is not null && e.Date >= query.Range.From && e.Date <= query.Range.To)
+                     .Where(e => e.Date >= query.Range.From && e.Date <= query.Range.To)
                      .OrderBy(e => e.Date))
         {
+            var entryId = e.PostedEntryId ?? e.MatchedEntryId ?? await PostedEntryForRowAsync(e.MatchedStagedRowId, ct);
+            if (e.PostedEntryId is null && (entryId is null || !e.ReceiptKept))
+                continue;
             rows.Add(Row(e.ReceiptPaperId?.ToString() ?? string.Empty, "expense", e.Status.ToString(),
                 e.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), string.Empty, string.Empty,
-                e.PostedEntryId!.Value.ToString(), e.ReceiptKept ? "yes" : "no"));
+                entryId?.ToString() ?? string.Empty, e.ReceiptKept ? "yes" : "no"));
         }
         return new ReportData("receipts-index", "Receipts and imported documents index", PeriodLabel(query),
             Cols("Document", "Type", "Batch status", "Imported at (UTC)", "Rows", "Posted rows", "Entry", "Receipt kept"), rows);
+    }
+
+    /// <summary>The entry a matched staged row became once it posted; null while the row still waits in Sort and post.</summary>
+    private async Task<Guid?> PostedEntryForRowAsync(Guid? stagedRowId, CancellationToken ct)
+    {
+        if (stagedRowId is null)
+            return null;
+        var row = await imports.FindRowAsync(stagedRowId.Value, ct);
+        return row is not null && row.Status == StagedRowStatus.Posted ? row.JournalEntryId : null;
     }
 
     /// <summary>Mileage log by date, with business miles by vehicle and in total, plus total miles for the year (personal trips included). The log is a record; no deduction or rate is computed.</summary>
@@ -980,6 +997,38 @@ public sealed class BuildReport(
         var label = generated is { } on ? $"{PeriodLabel(query)}, generated {on:yyyy-MM-dd}" : PeriodLabel(query);
         return new ReportData("vendor-1099-summary", "1099 vendor summary", label,
             Cols("Vendor", "Tax ID", paidHeader, "Paid by card", "1099"), rows);
+    }
+
+    /// <summary>
+    /// TD-082: the indirect-method cash-flow report as a ReportData, in the same
+    /// Section/Code/Name/Amount shape as the profit and loss. One row per account that
+    /// moved, in its own section, then one total row per section, the net change in cash
+    /// the sections add up to, the actual movement of the cash accounts, and the tie-out
+    /// difference. A tie-out failure rides as a visible row, never hidden. Account names
+    /// arrive already masked from CashFlowReport; positive always means money came in.
+    /// </summary>
+    private async Task<ReportData> CashFlowAsync(ReportQuery query, CancellationToken ct)
+    {
+        // The host injects the use case; a directly constructed BuildReport (the tests)
+        // builds it here from the same ledger and masker.
+        var useCase = cashFlow ?? new CashFlowReport(ledger, masker);
+        var result = await useCase.HandleAsync(query.Range.From, query.Range.To, ct);
+
+        var rows = new List<IReadOnlyList<string>>();
+        foreach (var line in result.Lines)
+            rows.Add(Row(line.Section, line.Code, line.Name, Fmt(line.Amount)));
+        rows.Add(Row(CashFlowReport.SectionOperating, string.Empty, "Net income (operating accounts)", Fmt(result.NetIncome)));
+        rows.Add(Row(CashFlowReport.SectionWorkingCapital, string.Empty, "Total working capital change", Fmt(result.WorkingCapitalChange)));
+        rows.Add(Row(CashFlowReport.SectionInvesting, string.Empty, "Total investing change", Fmt(result.InvestingChange)));
+        rows.Add(Row(CashFlowReport.SectionFinancing, string.Empty, "Total financing change", Fmt(result.FinancingChange)));
+        rows.Add(Row(CashFlowReport.SectionCash, string.Empty, "Total cash movement", Fmt(result.ActualCashChange)));
+        rows.Add(Row(string.Empty, string.Empty, "Net change in cash (the sections add up to this)", Fmt(result.NetChangeInCash)));
+        rows.Add(Row(string.Empty, string.Empty, "Actual change in cash (the cash accounts moved this)", Fmt(result.ActualCashChange)));
+        rows.Add(Row(string.Empty, string.Empty, "Tie-out difference (must be 0.00)", Fmt(result.TieOutDifference)));
+        if (result.TieOutError is { } tieOutError)
+            rows.Add(Row(string.Empty, string.Empty, tieOutError, string.Empty));
+        return new ReportData("cash-flow", "Cash flow", PeriodLabel(query),
+            Cols("Section", "Code", "Name", "Amount"), rows);
     }
 
     private static string? Status1099(bool issue1099, decimal? limit, decimal counted, decimal card)
