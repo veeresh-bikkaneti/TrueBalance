@@ -2,7 +2,7 @@
 
 | Folder | What's in it |
 |---|---|
-| `index.html` | The Pages site: home, screen demos, one board for features, bugs and tech debt, roadmap. Reads `backlog/backlog.md` live |
+| `index.html`, `board/`, `features/`, `screens/`, `roadmap/` | The Pages site: Home, Board, Feature map, Screens, Roadmap. Built from `site/roadmap` (`npm run build`); the build rewrites only the paths listed in `site/roadmap/generated.ts`. The board reads `backlog/backlog.md` live |
 | `backlog/backlog.md` | The one backlog: epics, shipped features, bugs, tech debt. Check an item off here and the board follows |
 | `demo/` | Approved screen mockups for each release, linked from the site |
 | `research/review.md` | Full review of commit 406eec1: tests run, security, accounting correctness, competitor gaps, IRS recordkeeping fit, PII design, target architecture, ranked plan, migration path |

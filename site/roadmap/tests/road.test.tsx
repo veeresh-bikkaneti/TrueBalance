@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { cleanup, render, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseBoard, parseReleases, type Release } from '../src/data/parseBacklog';
 import type { Loaded } from '../src/data/loadSite';
 import { ViewProvider } from '../src/shell/shell';
 import { RoadPage } from '../src/pages/road';
+import { walk } from '../src/state/walk';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const board = parseBoard(read('../../../docs/backlog/backlog.md'));
@@ -15,7 +16,7 @@ const data: Loaded = {
   boardSource: { kind: 'github', url: 'https://example.test/board', asOf: '2026-12-22', stale: false },
   releases,
   releaseSource: { kind: 'github', url: 'https://example.test/releases', asOf: '2026-12-22', stale: false },
-  fromGithubReleases: true,
+  publication: { state: 'none' },
   pulls: [],
   pullSource: { kind: 'github', url: 'https://example.test/pulls', asOf: '2026-12-22', stale: false },
 };
@@ -141,7 +142,7 @@ describe('the panel never covers the stage canvas (R8 Phase C)', () => {
     Object.defineProperty(document, 'fonts', { value: { ready: Promise.resolve() }, configurable: true });
     // The real stylesheet, so the emulator reads the shipping CSS.
     style = document.createElement('style');
-    style.textContent = read('../src/styles.css');
+    style.textContent = read('../src/styles.css') + read('../src/road.css');
     document.head.appendChild(style);
   });
 
@@ -225,5 +226,73 @@ describe('the panel never covers the stage canvas (R8 Phase C)', () => {
     } finally {
       overlay.remove();
     }
+  });
+});
+
+describe('the walk controls match the approved mockup (S8, S20)', () => {
+  let getContext: typeof HTMLCanvasElement.prototype.getContext;
+
+  beforeEach(() => {
+    getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = (() => ({})) as unknown as typeof getContext;
+    Object.defineProperty(document, 'fonts', { value: { ready: Promise.resolve() }, configurable: true });
+    walk.jumpTo(0);
+  });
+
+  afterEach(() => {
+    HTMLCanvasElement.prototype.getContext = getContext;
+    cleanup();
+  });
+
+  const renderPage = () =>
+    render(
+      <ViewProvider>
+        <RoadPage />
+      </ViewProvider>,
+    );
+
+  it('names the page "Where TrueBalance is going" and drops the About disclosure', () => {
+    const { container } = renderPage();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Where TrueBalance is going');
+    expect(screen.queryByText('About this page')).toBeNull();
+    expect(container.querySelector('details.about')).toBeNull();
+  });
+
+  it('gives the stage keyboard focus, a group role and an aria-label that says the stop and the keys', () => {
+    renderPage();
+    const stage = document.querySelector<HTMLElement>('.stage');
+    expect(stage?.tabIndex).toBe(0);
+    expect(stage?.getAttribute('role')).toBe('group');
+    expect(stage?.getAttribute('aria-label')).toMatch(/stop 1 of \d+/);
+    expect(stage?.getAttribute('aria-label')).toMatch(/arrow keys/i);
+  });
+
+  it('shows Previous, Next, the stop count and Read as a list, in that order', () => {
+    renderPage();
+    const bar = screen.getByRole('button', { name: 'Previous' }).parentElement as HTMLElement;
+    const labels = Array.from(bar.children).map((el) => el.textContent);
+    expect(labels).toEqual(['Previous', 'Next', expect.stringMatching(/^Stop 1 of \d+$/), 'Read as a list']);
+  });
+
+  it('disables Previous at the first stop with aria-disabled, and keeps it focusable', () => {
+    renderPage();
+    const previous = screen.getByRole('button', { name: 'Previous' });
+    expect(previous.getAttribute('aria-disabled')).toBe('true');
+    expect(previous.hasAttribute('disabled')).toBe(false);
+  });
+
+  it('Next walks from the stop being walked to, so two quick presses move two stops', () => {
+    renderPage();
+    const next = screen.getByRole('button', { name: 'Next' });
+    fireEvent.click(next);
+    fireEvent.click(next);
+    expect(walk.goalIndex).toBe(2);
+  });
+
+  it('Read as a list shows the plain road, and the list buttons focus their stop', () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Read as a list' }));
+    expect(screen.getByRole('region', { name: 'The roadmap as a road you scroll down' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Back to the 3D road' })).toBeTruthy();
   });
 });

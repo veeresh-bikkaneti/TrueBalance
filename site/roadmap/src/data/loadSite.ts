@@ -1,4 +1,5 @@
 import { parseBoard, parseReleases, type Board, type Release } from './parseBacklog';
+import { fromRoot, rootFrom } from './root';
 
 /**
  * One shared data module for every page: the board, the releases and the pull requests, read
@@ -42,8 +43,11 @@ export const BOARD_URL = `https://raw.githubusercontent.com/${REPO}/main/docs/ba
 export const RELEASES_URL = `https://api.github.com/repos/${REPO}/releases?per_page=20`;
 export const PULLS_URL = `https://api.github.com/repos/${REPO}/pulls?state=all&per_page=60`;
 /** The same files, bundled next to the page at build time. Read when GitHub is limited or offline. */
-export const BUNDLED_BOARD = '../backlog/backlog.md';
-export const BUNDLED_CHANGELOG = '../CHANGELOG.md';
+export const BUNDLED_BOARD = 'backlog/backlog.md';
+export const BUNDLED_CHANGELOG = 'CHANGELOG.md';
+/** A bundled file, resolved against the page's root, so one build serves every entry. */
+const bundledUrl = (file: string) =>
+  new URL(fromRoot(rootFrom(globalThis.document?.documentElement.dataset.root), file), location.href).href;
 const TTL = 15 * 60 * 1000;
 /** Where the spent budget is remembered, and how long after the reset before asking again. */
 const LIMIT_KEY = 'tb.ratelimit';
@@ -182,19 +186,74 @@ function writeEntry(io: Io, key: string, entry: Entry) {
   }
 }
 
-/** A GitHub release, trimmed to what the pages show. */
-export type GithubRelease = { tag_name: string; published_at: string | null };
+/** A GitHub release, trimmed to what the pages show. Optional fields are read defensively. */
+export type GithubRelease = {
+  tag_name: string;
+  published_at: string | null;
+  draft?: boolean;
+  prerelease?: boolean;
+  html_url?: string;
+  assets?: { name: string }[];
+};
 
-export function releasesFromGithub(list: GithubRelease[] | null, fallback: Release[]): { releases: Release[]; fromGithub: boolean } {
-  const fromApi = (list ?? [])
-    .filter((release) => /^v\d/.test(release.tag_name))
-    .map((release) => ({
-      version: release.tag_name.slice(1),
-      date: (release.published_at ?? '').slice(0, 10),
-    }))
-    .filter((release) => /^\d{4}-\d{2}-\d{2}$/.test(release.date));
-  if (fromApi.length) return { releases: fromApi, fromGithub: true };
-  return { releases: fallback, fromGithub: false };
+/** The one published release the pages link to: a state, never a guess. */
+export type Publication =
+  | { state: 'published'; url: string; version: string }
+  | { state: 'none' }
+  | { state: 'unknown' };
+
+export const REPO_PAGE = `https://github.com/${REPO}`;
+export const RELEASES_PAGE = `${REPO_PAGE}/releases`;
+export const TRUST_PAGE = `${REPO_PAGE}/blob/main/docs/trust.md`;
+const EXE = 'TrueBalance.exe';
+
+/** A release GitHub shows as public: not a draft, not a prerelease, tagged v<digit>. */
+function isPublic(release: GithubRelease): boolean {
+  return (
+    Boolean(release) &&
+    typeof release.tag_name === 'string' &&
+    !release.draft &&
+    !release.prerelease &&
+    /^v\d/.test(release.tag_name)
+  );
+}
+
+/**
+ * The newest public release, when the request answered. No list (a failed or limited request
+ * with no copy) is unknown; an empty or all-draft list is none; a newest public release without
+ * the exe is unknown, since it cannot be downloaded.
+ */
+export function publicationOf(list: GithubRelease[] | null): Publication {
+  if (!Array.isArray(list)) return { state: 'unknown' };
+  const newest = list
+    .filter(isPublic)
+    .sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''))[0];
+  if (!newest) return { state: 'none' };
+  if (!(newest.assets ?? []).some((asset) => asset?.name === EXE)) return { state: 'unknown' };
+  const url = typeof newest.html_url === 'string' && newest.html_url.startsWith(`${REPO_PAGE}/`) ? newest.html_url : RELEASES_PAGE;
+  return { state: 'published', url, version: newest.tag_name.slice(1) };
+}
+
+/**
+ * The changelog's versions plus GitHub's public releases. A version is published only when GitHub
+ * shows it public, and then carries GitHub's date. Drafts never appear.
+ */
+export function releasesOf(list: GithubRelease[] | null, changelog: Release[]): Release[] {
+  const merged: Release[] = changelog.map((release) => ({ ...release, published: false }));
+  for (const release of Array.isArray(list) ? list : []) {
+    if (!isPublic(release)) continue;
+    const version = release.tag_name.slice(1);
+    const githubDate = (release.published_at ?? '').slice(0, 10);
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(githubDate) ? githubDate : '';
+    const found = merged.find((item) => item.version === version);
+    if (found) {
+      found.published = true;
+      found.date = date || found.date;
+    } else {
+      merged.push({ version, date, published: true });
+    }
+  }
+  return merged;
 }
 
 /** A GitHub pull request, trimmed to what the Tech view links. */
@@ -224,7 +283,7 @@ export type Loaded = {
   boardSource: Source;
   releases: Release[];
   releaseSource: Source;
-  fromGithubReleases: boolean;
+  publication: Publication;
   pulls: Pull[];
   pullSource: Source | null;
 };
@@ -239,32 +298,31 @@ export async function loadSiteData(io: Io = defaultIo()): Promise<Loaded> {
     fetchText(BOARD_URL, 'tb.board', io),
     fetchJson<GithubRelease[]>(RELEASES_URL, 'tb.releases', io),
     fetchJson<GithubPull[]>(PULLS_URL, 'tb.pulls', io),
-    fetchText(new URL(BUNDLED_CHANGELOG, location.href).href, 'tb.changelog', io).catch(() => ({ body: null, source: null })),
+    fetchText(bundledUrl(BUNDLED_CHANGELOG), 'tb.changelog', io).catch(() => ({ body: null, source: null })),
   ]);
 
   let parsed: Board | null = board.body ? parseBoard(board.body) : null;
   let boardSource = board.source;
   // The bundled copy next to the page: same text, shipped with the build.
   if (!parsed || !parsed.rows.length) {
-    const bundled = await fetchText(new URL(BUNDLED_BOARD, location.href).href, 'tb.board.bundled', io).catch(() => ({ body: null, source: board.source }));
-    parsed = bundled.body ? parseBoard(bundled.body) : null;
-    if (parsed?.rows.length) boardSource = { ...bundled.source, stale: true };
+    const copy = await fetchText(bundledUrl(BUNDLED_BOARD), 'tb.board.bundled', io).catch(() => ({ body: null, source: board.source }));
+    parsed = copy.body ? parseBoard(copy.body) : null;
+    if (parsed?.rows.length) boardSource = { ...copy.source, stale: true };
   }
   if (!parsed || !parsed.rows.length) {
     throw new Error('the board did not load, from GitHub or from the bundled copy');
   }
 
-  const fallbackReleases = changelog.body ? parseReleases(changelog.body) : [];
-  const github = releasesFromGithub(releases.body, fallbackReleases);
+  const changelogReleases = changelog.body ? parseReleases(changelog.body) : [];
 
   return {
     board: parsed,
     boardSource,
-    releases: github.releases,
-    releaseSource: github.fromGithub
+    releases: releasesOf(releases.body, changelogReleases),
+    releaseSource: releases.body
       ? releases.source
-      : { kind: 'bundled', url: BUNDLED_CHANGELOG, asOf: changelog.body ? '' : '', stale: !github.fromGithub },
-    fromGithubReleases: github.fromGithub,
+      : { kind: 'bundled', url: bundledUrl(BUNDLED_CHANGELOG), asOf: '', stale: true },
+    publication: publicationOf(releases.body),
     pulls: pullsFromGithub(pulls.body),
     pullSource: pulls.body ? pulls.source : null,
   };

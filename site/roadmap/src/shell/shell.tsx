@@ -1,9 +1,11 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { REPO_PAGE, TRUST_PAGE } from '../data/loadSite';
+import { siteUrl } from './site';
 
 /**
- * The view state: Product or Tech. One toggle on every page, remembered across pages and
- * visits in localStorage. Tech view is the only place a ticket ID, an FT- number, a count or
- * a PR link may render.
+ * The view state: Product or Tech. One switch on the pages that have a Tech view, remembered
+ * across pages and visits in localStorage. Tech view is the only place a ticket ID, an FT- number,
+ * a count or a PR link may render.
  */
 type ViewState = { tech: boolean; setTech: (tech: boolean) => void };
 
@@ -26,7 +28,7 @@ export function ViewProvider({ children }: { children: ReactNode }) {
     try {
       globalThis.localStorage?.setItem(KEY, value ? 'tech' : 'product');
     } catch {
-      // A blocked storage loses only the memory of the toggle.
+      // A blocked storage loses only the memory of the switch.
     }
   };
   return <ViewContext.Provider value={{ tech, setTech }}>{children}</ViewContext.Provider>;
@@ -34,72 +36,101 @@ export function ViewProvider({ children }: { children: ReactNode }) {
 
 export const useView = () => useContext(ViewContext);
 
+/** The five pages, in the order the header shows them. Paths are from the site root. */
 const NAV = [
-  ['index.html', 'Home'],
-  ['board.html', 'Board'],
-  ['map.html', 'Feature map'],
-  ['demos.html', 'Screens'],
-  ['road.html', 'Roadmap'],
+  ['', 'Home'],
+  ['screens/', 'Screens'],
+  ['features/', 'Feature map'],
+  ['board/', 'Board'],
+  ['roadmap/', 'Roadmap'],
 ] as const;
 
-/** The one header for every page: brand, the same nav, the same active state, the view toggle.
- *  A page with nothing to change between views hides the toggle rather than leaving it inert. */
-export function Header({ active, hideToggle = false }: { active: string; hideToggle?: boolean }) {
+/**
+ * The one header for every page: brand, the same nav, the same active state. Only a page with
+ * `views` shows the Product and Tech switch; elsewhere a stored Tech view is ignored, so the page
+ * never shows a switch it does not use. At 820px and below the nav and switch fold behind Menu.
+ */
+export function Header({ active, views = false }: { active: string; views?: boolean }) {
   const { tech, setTech } = useView();
+  const showTech = views && tech;
+  const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    document.documentElement.dataset.view = tech ? 'tech' : 'product';
-  }, [tech]);
+    document.documentElement.dataset.view = showTech ? 'tech' : 'product';
+  }, [showTech]);
+
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'Escape' || !open) return;
+    setOpen(false);
+    menuButton.current?.focus();
+  };
+
   return (
-    <header className="topbar">
+    <header className="topbar" onKeyDown={onKeyDown}>
       <div className="topbar__brand">
-        <a className="brand" href="index.html">
+        <a className="brand" href={siteUrl('')}>
           <svg viewBox="0 0 26 26" aria-hidden="true">
             <rect x="2" y="3" width="22" height="20" rx="3" fill="none" stroke="currentColor" strokeWidth="2.4" />
             <path d="M2 10h22M2 16h22M10 3v20" stroke="currentColor" strokeWidth="2" />
           </svg>
           TrueBalance
         </a>
-        <span className="brand__note">free, offline bookkeeping</span>
+        <button
+          ref={menuButton}
+          type="button"
+          className="topbar__menu-btn"
+          aria-expanded={open}
+          aria-controls="site-menu"
+          onClick={() => setOpen((value) => !value)}
+        >
+          Menu
+        </button>
       </div>
-      <nav className="nav" aria-label="Site">
-        {NAV.map(([href, label]) => (
-          <a key={href} href={href} aria-current={label === active ? 'page' : undefined}>
-            {label}
-          </a>
-        ))}
-      </nav>
-      {!hideToggle && (
-        <div className="views" role="group" aria-label="Which view to read">
-          <button type="button" className="views__btn" aria-pressed={!tech} onClick={() => setTech(false)}>
-            Product
-          </button>
-          <button type="button" className="views__btn" aria-pressed={tech} onClick={() => setTech(true)}>
-            Tech
-          </button>
-        </div>
-      )}
+      <div id="site-menu" className="topbar__menu" data-open={open ? 'true' : 'false'}>
+        <nav className="nav" aria-label="Site">
+          {NAV.map(([path, label]) => (
+            <a key={path} href={siteUrl(path)} aria-current={label === active ? 'page' : undefined}>
+              {label}
+            </a>
+          ))}
+        </nav>
+        {views && (
+          <div className="views" role="group" aria-label="Which view to read">
+            <button type="button" className="views__btn" aria-pressed={!showTech} onClick={() => setTech(false)}>
+              Product
+            </button>
+            <button type="button" className="views__btn" aria-pressed={showTech} onClick={() => setTech(true)}>
+              Tech
+            </button>
+          </div>
+        )}
+      </div>
     </header>
   );
 }
 
-/** The one footer: where the data came from and when it was read. */
+/**
+ * The one footer: the scope line, the links, and one quiet line on the data. `stale` is only set
+ * once the data has loaded, so the data line stays out of a page that has nothing to report yet.
+ */
 export function Footer({ asOf, stale }: { asOf?: string; stale?: boolean }) {
+  const dataLine = [
+    asOf ? `Project data as of ${asOf}.` : '',
+    stale ? 'Project data is a saved copy; GitHub could not be reached.' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
     <footer className="foot">
-      <p>
-        Live from GitHub, with a copy bundled at build time as the fallback
-        {asOf ? (
-          <>
-            {' '}
-            — as of <strong>{asOf}</strong>
-            {stale ? ' (the bundled copy: GitHub was unreachable or limited)' : ''}
-          </>
-        ) : (
-          ''
-        )}
-        . Counts, ticket IDs and PR links live in Tech view only. TrueBalance is recordkeeping
-        support only, not tax or legal advice.
-      </p>
+      <p>TrueBalance helps you keep records. It is not tax or legal advice.</p>
+      <nav className="foot__links" aria-label="More">
+        <a href={TRUST_PAGE}>Trust</a>
+        <a href={siteUrl('features/')}>Feature map</a>
+        <a href={siteUrl('board/')}>Board</a>
+        <a href={siteUrl('roadmap/')}>Roadmap</a>
+        <a href={REPO_PAGE}>Source on GitHub</a>
+      </nav>
+      {stale !== undefined && dataLine && <p className="foot__data">{dataLine}</p>}
     </footer>
   );
 }

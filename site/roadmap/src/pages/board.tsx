@@ -3,7 +3,9 @@ import { boardChart, KIND_LABEL, type Bar } from '../data/boardChart';
 import { rollUp } from '../data/features';
 import type { Loaded } from '../data/loadSite';
 import { prettyDate } from '../data/stops';
+import { deliverySentence, releaseKind, releaseLine, upcoming } from '../data/wording';
 import { Footer, Header, useView } from '../shell/shell';
+import { siteUrl } from '../shell/site';
 import { mission, useSiteData } from '../shell/useSiteData';
 
 const STATUSES = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
@@ -16,7 +18,7 @@ export function BoardPage() {
   const { data, error } = useSiteData();
   return (
     <>
-      <Header active="Board" />
+      <Header active="Board" views />
       <main className="main">
         {!data && !error && <p className="oops">Reading the board…</p>}
         {error && <p className="oops">The data did not load ({error}).</p>}
@@ -32,88 +34,58 @@ function BoardBody({ data }: { data: Loaded }) {
   return tech ? <TechBoard data={data} /> : <ProductBoard data={data} />;
 }
 
+const byNewest = (a: { date: string }, b: { date: string }) => (a.date < b.date ? 1 : -1);
+
 function ProductBoard({ data }: { data: Loaded }) {
-  const features = rollUp(mission.worksToday, data.board);
-  const releases = data.releases.slice().sort((a, b) => (a.date < b.date ? 1 : -1));
+  const features = rollUp(mission.worksToday, data.board, mission.stillImproving);
+  const works = features.filter((feature) => feature.status === 'Works today').map((feature) => feature.title);
+  const releases = data.releases.slice().sort(byNewest);
   const { delivery } = boardChart(data.board);
-  const newest = releases[0];
   return (
     <>
       <section className="masthead">
-        <h1 className="masthead__title">The board, in plain words</h1>
-        <details className="about">
-          <summary>About this page</summary>
-          <p className="masthead__lede">
-            What works today, what shipped in each release, and what comes next — every number
-            computed from the board as it is on GitHub right now.
-          </p>
-        </details>
+        <h1 className="masthead__title">How the project is going</h1>
       </section>
 
-      <section className="meter meter--wide" aria-label={`Delivery: ${delivery.percent}% of the planned rows are done`}>
+      <section className="meter" aria-label={`Delivery: ${delivery.percent}% of the planned rows are done`}>
         <div className="meter__bar" aria-hidden="true">
           <span style={{ width: `${delivery.percent}%` }} />
         </div>
-        <p className="meter__text">
-          <strong>{delivery.percent}% delivered</strong> — the share of the work not marked Later that
-          is done. {delivery.later} marked Later, counted apart.
-        </p>
+        <p className="meter__text">{deliverySentence(data.board)}</p>
       </section>
 
-      <h2 className="sec">What works today</h2>
-      <div className="feats-grid">
-        {features.map((feature) => (
-          <article key={feature.title} className="panel">
-            <h3 className="feat__title">{feature.title}</h3>
-            <p className="panel__body">{feature.benefit}</p>
-            <p className="panel__date">{feature.complete ? 'Works today' : 'Almost done'}</p>
-          </article>
-        ))}
-      </div>
+      <p className="lede summary">
+        {works.length ? `Works today: ${works.map((title) => title.charAt(0).toLowerCase() + title.slice(1)).join('; ')}.` : 'Nothing is ready for use yet.'}{' '}
+        <a href={siteUrl('features/')}>See the feature map</a>
+      </p>
 
-      <h2 className="sec">What shipped in each release</h2>
+      <h2 className="sec">Versions so far</h2>
       <div className="releases">
         {releases.map((release) => (
           <article key={release.version} className="panel">
-            <p className="panel__eyebrow">Big milestone</p>
+            <p className="panel__eyebrow">{releaseKind(release.version)}</p>
             <h3 className="feat__title">Version {release.version}</h3>
-            {release.date && <p className="panel__date">{prettyDate(release.date)}</p>}
+            <p className="panel__date">{releaseLine(release)}</p>
             <p className="panel__body">{mission.releaseHighlights[release.version] ?? 'The release notes list what it brought.'}</p>
           </article>
         ))}
       </div>
 
       <h2 className="sec">What's next</h2>
-      <div className="releases">
-        {nextWaves(data).map((wave) => (
-          <article key={wave.wave} className="panel">
-            <p className="panel__eyebrow">{wave.wave}</p>
-            <h3 className="feat__title">{wave.goal}</h3>
-            {wave.total > 0 && wave.done === wave.total && <p className="panel__date">Done</p>}
-          </article>
-        ))}
-      </div>
-
-      <p className="note">
-        Newest release: {newest ? `Version ${newest.version}${newest.date ? `, ${prettyDate(newest.date)}` : ''}` : 'none yet'}.
-        The ticket-level board is one toggle away, in Tech view.
-      </p>
+      {upcoming(data.board, mission).length ? (
+        <div className="releases">
+          {upcoming(data.board, mission).map((wave) => (
+            <article key={wave.wave} className="panel panel--coming">
+              <h3 className="feat__title">{wave.goal}</h3>
+              {wave.detail && <p className="panel__body">{wave.detail}</p>}
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="sub">Nothing is planned yet.</p>
+      )}
     </>
   );
-}
-
-function nextWaves(data: Loaded) {
-  const waves: string[] = [];
-  for (const chunk of data.board.chunks) {
-    if (chunk.wave === 'Now' || chunk.wave === 'Every wave') continue;
-    if (!waves.includes(chunk.wave)) waves.push(chunk.wave);
-  }
-  return waves.map((wave) => ({
-    wave,
-    goal: mission.waveGoals[wave] ?? wave,
-    done: data.board.chunks.filter((chunk) => chunk.wave === wave).flatMap((chunk) => chunk.tickets).filter((id) => data.board.byId.get(id)?.done).length,
-    total: data.board.chunks.filter((chunk) => chunk.wave === wave).flatMap((chunk) => chunk.tickets).length,
-  }));
 }
 
 /* ---- Tech view: the working board. ---- */
@@ -138,20 +110,46 @@ function TechBoard({ data }: { data: Loaded }) {
   }, [data, filters]);
   const newest = data.releases.slice().sort((a, b) => (a.date < b.date ? 1 : -1))[0];
   const open = data.pulls.filter((pull) => pull.state === 'open');
+  const doneRows = data.board.rows.filter((row) => row.done).length;
+  const openRows = data.board.rows.length - doneRows;
+  const asOf = data.boardSource.asOf || data.pullSource?.asOf || '';
 
   return (
     <>
       <section className="masthead">
         <h1 className="masthead__title">Features, bugs and tech debt</h1>
-        <details className="about">
-          <summary>About this page</summary>
-          <p className="masthead__lede">
-            Read from the board on main
-            {data.boardSource.asOf ? ` as of ${data.boardSource.asOf}` : ''}. Newest release:{' '}
-            {newest ? `Version ${newest.version}` : 'none yet'}. {open.length} open pull requests.
-          </p>
-        </details>
       </section>
+      <p className="lede summary">{deliverySentence(data.board)}</p>
+
+      <div className="facts">
+        <div className="fact">
+          <h2 className="fact__title">Latest release</h2>
+          <p>
+            {newest ? `Version ${newest.version}${newest.date ? `, ${prettyDate(newest.date)}` : ''}` : 'The first release is on its way.'}{' '}
+            {newest ? mission.releaseHighlights[newest.version] ?? '' : ''}
+          </p>
+        </div>
+        <div className="fact">
+          <h2 className="fact__title">Open pull requests</h2>
+          {open.length ? (
+            <ul>
+              {open.map((pull) => (
+                <li key={pull.number}>
+                  <a href={pull.url}>PR {pull.number}</a> {pull.title}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No open pull requests.</p>
+          )}
+        </div>
+        <div className="fact">
+          <h2 className="fact__title">Board counts</h2>
+          <p>
+            {doneRows} done · {openRows} open rows on the board{asOf ? `, as of ${asOf}` : ''}.
+          </p>
+        </div>
+      </div>
 
       <nav className="tabs" aria-label="Views">
         {(['board', 'backlog', 'pulls'] as const).map((value) => (
@@ -254,18 +252,29 @@ function toggleSet(set: Set<string>, value: string): Set<string> {
   return next;
 }
 
+/** The highest PR a row names, or 0: the newest Done card is the one closed by the highest PR. */
+const newestPr = (row: Loaded['board']['rows'][number]) => Math.max(0, ...row.prs);
+const DONE_SHOWN = 10;
+
 function Columns({ rows }: { rows: Loaded['board']['rows'] }) {
+  const [showAll, setShowAll] = useState(false);
+  const doneRows = rows
+    .map((row, index) => ({ row, index }))
+    .filter(({ row }) => row.done)
+    .sort((a, b) => newestPr(b.row) - newestPr(a.row) || b.index - a.index)
+    .map(({ row }) => row);
   return (
-    <div className="board">
+    <div className="board" role="region" aria-label="Board columns" tabIndex={0}>
       {STATUSES.map((status) => {
-        const inColumn = rows.filter((row) => (status === 'Done' ? row.done : !row.done && row.status === status));
+        const inColumn = status === 'Done' ? doneRows : rows.filter((row) => !row.done && row.status === status);
+        const shown = status === 'Done' && !showAll ? inColumn.slice(0, DONE_SHOWN) : inColumn;
         return (
           <section key={status} className="col" aria-label={`${status}: ${inColumn.length}`}>
             <h3>
               <span>{status}</span>
               <span>{inColumn.length}</span>
             </h3>
-            {inColumn.map((row) => (
+            {shown.map((row) => (
               <article key={row.id} className={`card${row.done ? ' done' : ''}`}>
                 <span className="id">{row.id}</span>
                 <span className="kind">{KIND1[row.kind]}</span>
@@ -280,6 +289,11 @@ function Columns({ rows }: { rows: Loaded['board']['rows'] }) {
                 </div>
               </article>
             ))}
+            {status === 'Done' && !showAll && inColumn.length > DONE_SHOWN && (
+              <button type="button" className="show-all" onClick={() => setShowAll(true)}>
+                Show all {inColumn.length}
+              </button>
+            )}
             {!inColumn.length && <div className="empty">Nothing here.</div>}
           </section>
         );

@@ -44,29 +44,35 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): st
   return lines;
 }
 
-/** A signpost board: eyebrow, title, and a quiet rule under it. The title shrinks to fit whole. */
-export function signTexture(eyebrow: string, title: string) {
-  return surface(`sign:${eyebrow}:${title}`, 320, 260, (ctx, w, h) => {
+/**
+ * A signpost board: the eyebrow, the title and the stop's short sign line, all in sentence case. The
+ * title shrinks to fit, and the sign line sits under it in two lines at most.
+ */
+export function signTexture(eyebrow: string, title: string, line = '') {
+  return surface(`sign:${eyebrow}:${title}:${line}`, 320, 260, (ctx, w, h) => {
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = ink;
     ctx.lineWidth = 6;
     ctx.strokeRect(5, 5, w - 10, h - 10);
     ctx.fillStyle = done;
-    ctx.font = '700 13px "Geist Mono", ui-monospace, monospace';
-    ctx.letterSpacing = '2px';
-    ctx.fillText(eyebrow.toUpperCase(), 24, 46);
-    ctx.letterSpacing = '0px';
+    ctx.font = '700 16px Geist, system-ui, sans-serif';
+    ctx.fillText(eyebrow, 24, 46);
+    ctx.fillStyle = soft;
+    ctx.font = '400 16px Geist, system-ui, sans-serif';
+    const sub = line ? wrap(ctx, line, w - 48).slice(0, 2) : [];
+    const subTop = h - 56 - (sub.length - 1) * 21;
+    sub.forEach((text, i) => ctx.fillText(text, 24, subTop + i * 21));
     ctx.fillStyle = ink;
-    const room = h - 56 - 86;
+    const room = (sub.length ? subTop - 26 : h - 56) - 86;
     let size = 30;
     let lines: string[] = [];
     for (; size > 16; size -= 2) {
       ctx.font = `600 ${size}px Fraunces, Georgia, serif`;
       lines = wrap(ctx, title, w - 48);
-      if (lines.length * (size + 6) <= room) break;
+      if (lines.length * (size + 6) <= room + 6) break;
     }
-    lines.forEach((line, i) => ctx.fillText(line, 24, 86 + i * (size + 6)));
+    lines.forEach((text, i) => ctx.fillText(text, 24, 86 + i * (size + 6)));
     ctx.fillStyle = rule;
     ctx.fillRect(24, h - 40, w - 48, 3);
   });
@@ -81,7 +87,7 @@ export function boardTexture(eyebrow: string, title: string, count: string, rati
     ctx.lineWidth = 5;
     ctx.strokeRect(4, 4, w - 8, h - 8);
     ctx.fillStyle = soft;
-    ctx.font = '700 12px "Geist Mono", ui-monospace, monospace';
+    ctx.font = '700 12px Geist, system-ui, sans-serif';
     ctx.letterSpacing = '2px';
     ctx.fillText(eyebrow.toUpperCase(), 20, 36);
     ctx.letterSpacing = '0px';
@@ -89,7 +95,7 @@ export function boardTexture(eyebrow: string, title: string, count: string, rati
     ctx.font = '600 24px Fraunces, Georgia, serif';
     wrap(ctx, title, w - 130).slice(0, 3).forEach((line, i) => ctx.fillText(line, 20, 68 + i * 27));
     ctx.fillStyle = count === '—' ? soft : done;
-    ctx.font = '700 22px "Geist Mono", ui-monospace, monospace';
+    ctx.font = '700 22px Geist, system-ui, sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText(count, w - 20, 44);
     ctx.textAlign = 'left';
@@ -117,7 +123,7 @@ export function plateTexture(id: string, isDone: boolean) {
       ctx.setLineDash([]);
       ctx.fillStyle = ink;
     }
-    ctx.font = '700 25px "Geist Mono", ui-monospace, monospace';
+    ctx.font = '700 25px Geist, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(id, w / 2, h / 2 + 1);
@@ -126,19 +132,22 @@ export function plateTexture(id: string, isDone: boolean) {
   });
 }
 
-/** The finish arch banner: "TrueBalance delivered" in the site's serif on the dark ink ground. */
-export function archTexture() {
-  return surface('arch', 512, 128, (ctx, w, h) => {
+/** The finish banner: the destination's title, with its date line under it, on the dark ink ground. */
+export function archTexture(title: string, line: string) {
+  return surface(`arch:${title}:${line}`, 512, 128, (ctx, w, h) => {
     ctx.fillStyle = ink;
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = done;
     ctx.lineWidth = 4;
     ctx.strokeRect(6, 6, w - 12, h - 12);
     ctx.fillStyle = paper;
-    ctx.font = '600 44px Fraunces, Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('TrueBalance delivered', w / 2, h / 2 + 2);
+    ctx.font = '600 40px Fraunces, Georgia, serif';
+    ctx.fillText(title, w / 2, 50, w - 40);
+    ctx.font = '400 24px Geist, system-ui, sans-serif';
+    ctx.fillStyle = rule;
+    ctx.fillText(line, w / 2, 96, w - 40);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
   });

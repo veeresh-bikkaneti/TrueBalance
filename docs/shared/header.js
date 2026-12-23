@@ -1,6 +1,6 @@
-/* The shared header include for the screen demos: injects the same brand and nav the site
-   app (site/roadmap) shows. No build step, no network calls — the marks are read from the
-   page's own path. Demos link this file after shared/site.css:
+/* The shared header include for the screen demos: injects the same brand, nav and phone Menu the
+   site app (site/roadmap) shows. No build step, no network calls. The links are built from this
+   script's own URL, so they work from any folder. Demos link this file after shared/site.css:
    <link rel="stylesheet" href="../shared/site.css"><script src="../shared/header.js"></script> */
 (function () {
   // The site is a project page (/TrueBalance/), so every link is built from this script's own
@@ -18,11 +18,11 @@
   };
   function inject() {
     var links = [
-      [root + 'roadmap/', 'Home'],
-      [root + 'roadmap/board.html', 'Board'],
-      [root + 'roadmap/map.html', 'Feature map'],
-      [root + 'roadmap/demos.html', 'Screens'],
-      [root + 'roadmap/road.html', 'Roadmap'],
+      [root, 'Home'],
+      [root + 'screens/', 'Screens'],
+      [root + 'features/', 'Feature map'],
+      [root + 'board/', 'Board'],
+      [root + 'roadmap/', 'Roadmap'],
     ];
     var mark = function (href) {
       return norm(new URL(href, location.href).pathname) === norm(location.pathname);
@@ -30,9 +30,9 @@
     var bar = document.createElement('header');
     bar.className = 'tb-topbar';
     bar.innerHTML =
-      '<a class="tb-brand" href="' + root + 'roadmap/"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="3" width="22" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M2 10h22M2 16h22M10 3v20" stroke="currentColor" stroke-width="2"/></svg>TrueBalance</a>' +
-      '<span class="tb-note">free, offline bookkeeping</span>' +
-      '<nav class="tb-nav" aria-label="Site">' +
+      '<div class="tb-brandrow"><a class="tb-brand" href="' + root + '"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="3" width="22" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M2 10h22M2 16h22M10 3v20" stroke="currentColor" stroke-width="2"/></svg>TrueBalance</a>' +
+      '<button type="button" class="tb-menu" aria-expanded="false" aria-controls="tb-menu">Menu</button></div>' +
+      '<nav class="tb-nav" id="tb-menu" aria-label="Site" data-open="false">' +
       links
         .map(function (link) {
           return '<a href="' + link[0] + '"' + (mark(link[0]) ? ' aria-current="page"' : '') + '>' + link[1] + '</a>';
@@ -40,6 +40,22 @@
         .join('') +
       '</nav>';
     document.body.insertBefore(bar, document.body.firstChild);
+    var button = bar.querySelector('.tb-menu');
+    var nav = bar.querySelector('.tb-nav');
+    var setOpen = function (open) {
+      nav.setAttribute('data-open', open ? 'true' : 'false');
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    button.addEventListener('click', function () {
+      setOpen(nav.getAttribute('data-open') !== 'true');
+    });
+    // Escape closes the menu and puts focus back on its button.
+    bar.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && nav.getAttribute('data-open') === 'true') {
+        setOpen(false);
+        button.focus();
+      }
+    });
   }
   // The demos are headless HTML: the include runs before the body exists, so wait for it.
   if (document.body) inject();

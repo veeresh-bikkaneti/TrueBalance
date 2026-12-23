@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { archVisible } from '../src/scene/FinishArch';
+import { readFileSync } from 'node:fs';
+import mission from '../src/content/mission.json';
+import { parseBoard, parseReleases } from '../src/data/parseBacklog';
+import { buildStops, type Mission, type Stop } from '../src/data/stops';
+import { archVisible, celebrates } from '../src/scene/FinishArch';
 import { walk } from '../src/state/walk';
 
 // walk is plain module state; each test drives it through the public surface only,
@@ -36,5 +40,39 @@ describe('the finish arch stays hidden until the last two stops (R8 Phase C)', (
     expect(archVisible(0, 2)).toBe(true); // a two-stop road: both stops are the last two
     expect(archVisible(0, 3)).toBe(false);
     expect(archVisible(1, 3)).toBe(true);
+  });
+});
+
+describe('the destination celebrates only when the owner marks it reached (S11)', () => {
+  const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const stops = buildStops(
+    parseBoard(read('../../../docs/backlog/backlog.md')),
+    mission as Mission,
+    parseReleases(read('../../../CHANGELOG.md')),
+  );
+  const last = stops[stops.length - 1];
+
+  const withReached = (reached: boolean): Stop => ({
+    ...last,
+    destination: { ...last.destination!, reached },
+  });
+
+  it('does not celebrate while the destination is not reached', () => {
+    expect(celebrates(withReached(false))).toBe(false);
+  });
+
+  it('celebrates once the destination is reached', () => {
+    expect(celebrates(withReached(true))).toBe(true);
+  });
+
+  it('never celebrates at an ordinary stop, even when the destination is reached', () => {
+    const ordinary = stops.find((stop) => stop.kind === 'today')!;
+    expect(celebrates(ordinary)).toBe(false);
+  });
+
+  it('draws the destination banner from its title and date line, never the word "delivered"', () => {
+    expect(last.title).not.toMatch(/delivered/i);
+    expect(last.sign).toMatch(/^(Date to be set|Tentative: )/);
+    expect(last.sign).not.toMatch(/delivered/i);
   });
 });

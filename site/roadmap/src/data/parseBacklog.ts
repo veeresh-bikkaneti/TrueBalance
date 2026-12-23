@@ -141,8 +141,11 @@ export function parseBoard(md: string): Board {
   };
 }
 
-/** A released version, read from CHANGELOG.md headings like `## [1.0.1] - 2026-12-20`. */
-export type Release = { version: string; date: string };
+/**
+ * A released version, read from CHANGELOG.md headings like `## [1.0.1] - 2026-12-20`. The changelog
+ * alone never says a version is published; loadSite sets `published` from GitHub.
+ */
+export type Release = { version: string; date: string; published: boolean };
 
 const RELEASE = /^##\s+\[(\d+\.\d+\.\d+)\](?:\s*-\s*(\S+))?/;
 
@@ -151,7 +154,7 @@ export function parseReleases(changelog: string): Release[] {
   for (const line of changelog.split(/\r?\n/)) {
     const match = RELEASE.exec(line.trim());
     if (match && !found.some((release) => release.version === match[1])) {
-      found.push({ version: match[1], date: match[2] ?? '' });
+      found.push({ version: match[1], date: match[2] ?? '', published: false });
     }
   }
   return found;

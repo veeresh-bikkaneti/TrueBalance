@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-
+  RELEASES_PAGE,
   fetchText,
-  releasesFromGithub,
+  publicationOf,
+  releasesOf,
+  type GithubRelease,
   type Io,
 } from '../src/data/loadSite';
 import { evidencePrs } from '../src/data/parseBacklog';
@@ -122,29 +124,95 @@ describe('fetchText, the one cached read every page shares', () => {
   });
 });
 
-describe('the GitHub shapes', () => {
-  it('maps release tags to versions with dates, ignoring drafts without one', () => {
-    const { releases, fromGithub } = releasesFromGithub(
-      [
-        { tag_name: 'v1.0.1', published_at: '2026-12-21T12:00:00Z' },
-        { tag_name: 'v1.0.0', published_at: '2026-12-20T12:00:00Z' },
-        { tag_name: 'nightly', published_at: '2026-12-22T12:00:00Z' },
-      ],
-      [],
-    );
-    expect(fromGithub).toBe(true);
-    expect(releases).toEqual([
-      { version: '1.0.1', date: '2026-12-21' },
-      { version: '1.0.0', date: '2026-12-20' },
+const exe = [{ name: 'TrueBalance.exe' }];
+const release = (over: Partial<GithubRelease>): GithubRelease => ({
+  tag_name: 'v1.0.1',
+  published_at: '2026-12-21T12:00:00Z',
+  draft: false,
+  prerelease: false,
+  html_url: 'https://github.com/veeresh-bikkaneti/TrueBalance/releases/tag/v1.0.1',
+  assets: exe,
+  ...over,
+});
+
+describe('publicationOf, the one published release the pages link to', () => {
+  it('says none when GitHub lists no releases', () => {
+    expect(publicationOf([])).toEqual({ state: 'none' });
+  });
+
+  it('says none when every release is a draft', () => {
+    expect(publicationOf([release({ draft: true }), release({ tag_name: 'v1.0.0', draft: true })])).toEqual({
+      state: 'none',
+    });
+  });
+
+  it('says unknown when the request failed', () => {
+    expect(publicationOf(null)).toEqual({ state: 'unknown' });
+  });
+
+  it('names the newest non-draft release that has the exe', () => {
+    const list = [release({ tag_name: 'v1.0.2', draft: true, published_at: '2026-12-23T00:00:00Z' }), release({})];
+    expect(publicationOf(list)).toEqual({
+      state: 'published',
+      url: 'https://github.com/veeresh-bikkaneti/TrueBalance/releases/tag/v1.0.1',
+      version: '1.0.1',
+    });
+  });
+
+  it('says unknown when the newest published release has no exe', () => {
+    expect(publicationOf([release({ assets: [{ name: 'SHA256SUMS' }] })])).toEqual({ state: 'unknown' });
+  });
+
+  it('skips prereleases and tags that are not versions', () => {
+    expect(publicationOf([release({ prerelease: true }), release({ tag_name: 'nightly' })])).toEqual({ state: 'none' });
+  });
+
+  it('links only to this repo, and to the releases page otherwise', () => {
+    expect(publicationOf([release({ html_url: 'https://evil.example/x' })])).toEqual({
+      state: 'published',
+      url: RELEASES_PAGE,
+      version: '1.0.1',
+    });
+  });
+
+  it('treats missing optional fields safely', () => {
+    const bare = [{ tag_name: 'v1.0.1', published_at: null }] as GithubRelease[];
+    expect(publicationOf(bare)).toEqual({ state: 'unknown' });
+  });
+});
+
+describe('releasesOf, the changelog plus what GitHub publishes', () => {
+  const changelog = [
+    { version: '1.0.1', date: '2026-12-01', published: false },
+    { version: '1.0.0', date: '2026-12-20', published: false },
+  ];
+
+  it('marks a version published only when GitHub shows it non-draft, and takes GitHub date', () => {
+    expect(releasesOf([release({})], changelog)).toEqual([
+      { version: '1.0.1', date: '2026-12-21', published: true },
+      { version: '1.0.0', date: '2026-12-20', published: false },
     ]);
   });
 
-  it('falls back to the bundled changelog when the endpoint answers nothing usable', () => {
-    const { releases, fromGithub } = releasesFromGithub(null, [{ version: '1.0.0', date: '2026-12-20' }]);
-    expect(fromGithub).toBe(false);
-    expect(releases).toEqual([{ version: '1.0.0', date: '2026-12-20' }]);
+  it('never marks a changelog version published from a draft', () => {
+    expect(releasesOf([release({ draft: true })], changelog)[0]).toEqual({
+      version: '1.0.1',
+      date: '2026-12-01',
+      published: false,
+    });
   });
 
+  it('lists a published version the changelog lacks, and never a draft', () => {
+    const list = [release({ tag_name: 'v1.0.2' }), release({ tag_name: 'v1.0.3', draft: true })];
+    expect(releasesOf(list, [])).toEqual([{ version: '1.0.2', date: '2026-12-21', published: true }]);
+  });
+
+  it('keeps the changelog when GitHub gives nothing usable', () => {
+    expect(releasesOf(null, changelog)).toEqual(changelog);
+  });
+});
+
+describe('the GitHub shapes', () => {
   it('reads every PR number the evidence column names', () => {
     expect(evidencePrs('shipped on feat/x (PR 174); follow-up #171 and PR 174 again')).toEqual([174, 171]);
     expect(evidencePrs('no pull request here')).toEqual([]);

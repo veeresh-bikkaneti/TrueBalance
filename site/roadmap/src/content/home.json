@@ -1,0 +1,77 @@
+{
+  "title": "Books that balance, on your own PC",
+  "hero": {
+    "what": "TrueBalance is a free Windows bookkeeping app that reads your bank statements, keeps books that have to balance, and makes a yearly packet for your CPA.",
+    "figure": {
+      "src": "shots/reconcile-worksheet.webp",
+      "width": 1080,
+      "height": 608,
+      "alt": "The Reconcile screen: three bank lines ticked against a June statement, with a difference of $0.00.",
+      "caption": "The Reconcile screen in the current build, with example data."
+    },
+    "tie": [
+      { "label": "The statement says", "value": "$1,250.00" },
+      { "label": "Your books say", "value": "$1,250.00" },
+      { "label": "Difference", "value": "$0.00" }
+    ],
+    "close": "That is the whole idea. At $0.00, your books and the bank agree. When they do not, you see it when you reconcile, not in April.",
+    "fine": "Free, with its source on GitHub. For small businesses and households."
+  },
+  "download": {
+    "primary": "Download for Windows",
+    "screens": "See the screens",
+    "opensSoon": "Download opens soon",
+    "releasesPage": "Open the releases page"
+  },
+  "who": {
+    "title": "Who it is for",
+    "intro": "Pick the kind of books you keep, and TrueBalance starts you with the right list of accounts.",
+    "rows": [
+      { "term": "A household", "detail": "Accounts for pay, housing, groceries, health care and the rest of home life." },
+      { "term": "A sole proprietor or single-member LLC", "detail": "Income and expense accounts lined up with Schedule C." },
+      { "term": "An S corporation", "detail": "Accounts lined up with Form 1120-S, and a place to record payroll." }
+    ]
+  },
+  "how": {
+    "title": "How it works",
+    "steps": [
+      { "title": "Set up your books", "body": "Choose household or business, and lock the books with a passphrase only you know." },
+      { "title": "Add a statement", "body": "Drop in a CSV, OFX, QFX or PDF statement and skip the retyping. PDF reading is experimental, so check those lines." },
+      { "title": "Sort and post", "body": "Say what each line was for. An entry that does not balance cannot be posted." },
+      { "title": "Hand over the year", "body": "Download reports as CSV or Excel, or build one packet for your CPA." }
+    ],
+    "figure": {
+      "src": "shots/cash-flow.webp",
+      "width": 1080,
+      "height": 630,
+      "alt": "The Cash flow report: net income, working capital, investing and financing add up to a $3,350.00 change in cash, with a difference of $0.00.",
+      "caption": "The Cash flow report in the current build, with example data."
+    }
+  },
+  "promises": {
+    "title": "What we promise, and how it is checked",
+    "columns": ["The promise", "How it is checked"],
+    "readFull": "Read the full trust page"
+  },
+  "checks": {
+    "title": "Before you download",
+    "items": [
+      {
+        "title": "Windows will show a warning",
+        "body": "The app is not signed with a certificate Windows knows, so SmartScreen warns you the first time you run it. That is expected. Check the file first, then decide."
+      },
+      {
+        "title": "Check your download",
+        "body": "Open PowerShell in your download folder, run this, and compare the result with the SHA256SUMS file on the release page. Capital and small letters count as the same.",
+        "code": "Get-FileHash TrueBalance.exe -Algorithm SHA256"
+      },
+      {
+        "title": "Keep your recovery code",
+        "body": "If you lose both your passphrase and your recovery code, nobody can open the books for you."
+      }
+    ]
+  },
+  "footer": {
+    "scope": "TrueBalance helps you keep records. It is not tax or legal advice."
+  }
+}

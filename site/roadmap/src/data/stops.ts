@@ -1,36 +1,52 @@
 import type { Board, Release } from './parseBacklog';
+import { rollUp, type FeatureRoll } from './features';
+import { overall } from './boardChart';
+import { MONTHS, prettyDate, releaseKind, releaseLine, upcoming } from './wording';
 
-export type Block = { eyebrow: string; title: string; body: string };
+export { overall, prettyDate };
 
-/** One plain-words feature that works today: what it does, why it helps, which demo tile to draw, and which board rows build it. */
-export type Feature = { title: string; benefit: string; thumb: string; rows?: string[] };
+export type Block = { eyebrow: string; title: string; body: string; sign: string };
+
+/** One feature that works today, or is coming: what it does, why it helps, which demo tile to draw, its 3D sign line, and which board rows build it. */
+export type Feature = { title: string; benefit: string; sign: string; rows?: string[] };
+
+/** One promise on the home page, and the test that checks it, with the docs/trust.md lines that support it. */
+export type TrustRow = { promise: string; check: string; source: string };
 
 /**
  * The words on the road. One editable file: src/content/mission.json.
  * targetDate stays empty until the owner sets it; the road then shows "Date to be set" and
- * never invents a date.
+ * never invents a date. destinationReached is owner-only.
  */
 export type Mission = {
   mission: Block;
+  audience: Block;
   values: Block[];
   worksToday: Feature[];
   releaseHighlights: Record<string, string>;
+  releaseSigns: Record<string, string>;
   waveGoals: Record<string, string>;
+  waveDetails: Record<string, string>;
+  waveSigns: Record<string, string>;
+  stillImproving: Record<string, string>;
   vision: Block;
+  home: { trust: TrustRow[] };
   targetDate: string;
   targetLabel: string;
+  destinationReached: boolean;
   note: string;
 };
 
-/** The final destination: the owner's tentative date plus a forecast from the current pace. */
+/** The final destination: the owner's tentative date, a forecast from the current pace, and whether it is reached. */
 export type Destination = {
   label: string;
   dateLine: string;
   forecast: string | null;
+  reached: boolean;
 };
 
-/** The road, in order: values and mission, what works today, big milestones, what's next, vision, destination. */
-export type StopKind = 'mission' | 'value' | 'today' | 'milestone' | 'next' | 'vision' | 'destination';
+/** The road, in order: mission, values, audience, what works today, each release, what's next, vision, destination. */
+export type StopKind = 'mission' | 'audience' | 'value' | 'today' | 'milestone' | 'next' | 'vision' | 'destination';
 
 /**
  * One ticket plate on a board beside the road. Tech view only: the road in Product view
@@ -44,10 +60,12 @@ export type Stop = {
   eyebrow: string;
   title: string;
   body: string;
-  /** Today stops: which demo tile the card draws. */
-  thumb?: string;
-  /** Milestone stops: the release date, from the releases data, never typed by hand. */
-  date?: string;
+  /** One short line for the 3D sign, 60 characters at most. */
+  sign: string;
+  /** Today stops: the plain sentences for what is still being improved. */
+  improving?: string[];
+  /** Milestone stops: the release line, "Released December 20, 2026" or "Built, not yet published". */
+  releaseLine?: string;
   /** The destination stop: the tentative date and the pace forecast. */
   destination?: Destination;
   /** Tech view only: the wave's ticket plates, carried with the state the board gives. */
@@ -55,18 +73,6 @@ export type Stop = {
   done?: number;
   total?: number;
 };
-
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-
-/** "2026-12-20" reads "December 20, 2026". Anything else is shown as the owner wrote it. */
-export function prettyDate(iso: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!match) return iso;
-  return `${MONTHS[Number(match[2]) - 1]} ${Number(match[3])}, ${match[1]}`;
-}
 
 /**
  * The final destination, from one editable field. An empty targetDate reads "Date to be set";
@@ -91,29 +97,13 @@ export function destinationOf(mission: Mission, board: Board, releases: Release[
     forecast = `Forecast from current pace: around ${MONTHS[shown.getUTCMonth()]} ${shown.getUTCFullYear()}. A forecast, not a promise.`;
   }
 
-  return { label: mission.targetLabel, dateLine, forecast };
+  return { label: mission.targetLabel, dateLine, forecast, reached: mission.destinationReached === true };
 }
 
 /**
- * R8 Phase C: Product view never shows plan notes. Strips ticket IDs, chunk numbers,
- * and sequencing words ("mockup", "build", "owner's OK", "before/after the ...") so
- * every Product line reads as a user goal, not a plan note.
- */
-export function plain(title: string): string {
-  return title
-    .replace(/^Chunk \d+\s+/i, '')
-    .replace(/\b(?:FT|BG|TD)-\d+\b/g, '')
-    .replace(/\b(?:mockup|build|owner's OK|owner OK)\b/gi, '')
-    .replace(/\b(?:before|after)\s+the\s+[^,·]*/gi, '')
-    .replace(/\s+/g, ' ')
-    .replace(/^[,·\s-]+|[,·\s-]*$/, '')
-    .trim();
-}
-
-/**
- * The road, in order: mission, values, what works today, each release as a big milestone,
- * the upcoming waves worded as goals, the vision, and the final destination with the tentative date.
- * Counts, ticket IDs and PR links never appear here; the tech view reads them from the board.
+ * The road, in order: mission, values, audience, what works today, each release as a milestone,
+ * the waves still to do, the vision, and the final destination with the tentative date.
+ * Counts, ticket IDs and PR links never appear in the Product text; the Tech view reads them from the board.
  */
 export function buildStops(board: Board, mission: Mission, releases: Release[] = [], now: Date = new Date()): Stop[] {
   const plate = (id: string): Plate => {
@@ -126,74 +116,67 @@ export function buildStops(board: Board, mission: Mission, releases: Release[] =
     eyebrow: block.eyebrow,
     title: block.title,
     body: block.body,
+    sign: block.sign,
   });
 
   const stops: Stop[] = [stop('mission', 'mission', mission.mission)];
   mission.values.forEach((value, i) => stops.push(stop('value', `value-${i + 1}`, value)));
+  stops.push(stop('audience', 'audience', mission.audience));
 
-  mission.worksToday.forEach((feature, i) =>
+  const features: FeatureRoll[] = rollUp(mission.worksToday, board, mission.stillImproving);
+  features.forEach((feature, i) =>
     stops.push({
       id: `today-${i + 1}`,
       kind: 'today',
-      eyebrow: 'Works today',
+      eyebrow: feature.status,
       title: feature.title,
       body: feature.benefit,
-      thumb: feature.thumb,
+      sign: feature.sign,
+      improving: feature.improving,
     }),
   );
 
-  // The road walks time forward: the changelog is newest-first, so the milestones run oldest-first.
+  // The road walks time forward: the milestones run oldest-first.
   const ordered = releases
     .slice()
-    .sort((a, b) => (a.date && b.date ? (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) : 0));
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   ordered.forEach((release) =>
     stops.push({
       id: `release-${release.version}`,
       kind: 'milestone',
-      eyebrow: 'Big milestone',
+      eyebrow: releaseKind(release.version),
       title: `Version ${release.version}`,
-      body:
-        mission.releaseHighlights[release.version] ??
-        'The release notes list what this version brought.',
-      date: release.date ? prettyDate(release.date) : undefined,
+      body: mission.releaseHighlights[release.version] ?? 'The release notes list what this version brought.',
+      sign: mission.releaseSigns[release.version] ?? releaseLine(release),
+      releaseLine: releaseLine(release),
     }),
   );
 
-  const waves: string[] = [];
-  for (const chunk of board.chunks) {
-    if (chunk.wave === 'Now' || chunk.wave === 'Every wave') continue;
-    if (!waves.includes(chunk.wave)) waves.push(chunk.wave);
-  }
-  for (const wave of waves) {
-    const chunks = board.chunks.filter((chunk) => chunk.wave === wave);
-    const titles = chunks.map((chunk) => plain(chunk.title)).filter(Boolean);
-    const tickets = chunks.flatMap((chunk) => chunk.tickets);
+  upcoming(board, mission).forEach((wave, i) =>
     stops.push({
-      id: `next-${waves.indexOf(wave) + 1}`,
+      id: `next-${i + 1}`,
       kind: 'next',
       eyebrow: "What's next",
-      title: mission.waveGoals[wave] ?? titles[0] ?? wave,
-      body: titles.join(' · '),
+      title: wave.goal,
+      body: wave.detail,
+      sign: mission.waveSigns[wave.wave] ?? '',
       // Carried for Tech view only; Product view never renders a plate or a count.
-      plates: tickets.map(plate),
-      done: tickets.filter((id) => board.byId.get(id)?.done).length,
-      total: tickets.length,
-    });
-  }
+      plates: wave.tickets.map(plate),
+      done: wave.done,
+      total: wave.total,
+    }),
+  );
 
   stops.push(stop('vision', 'vision', mission.vision));
+  const destination = destinationOf(mission, board, releases, now);
   stops.push({
     id: 'destination',
     kind: 'destination',
     eyebrow: 'Final destination',
     title: mission.targetLabel,
     body: mission.vision.title,
-    destination: destinationOf(mission, board, releases, now),
+    sign: destination.dateLine,
+    destination,
   });
   return stops;
-}
-
-export function overall(board: Board): { done: number; total: number; percent: number } {
-  const percent = board.total ? Math.round((board.done / board.total) * 100) : 0;
-  return { done: board.done, total: board.total, percent };
 }

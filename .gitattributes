@@ -1,6 +1,19 @@
 # The roadmap page under docs/ is a committed build. Keep its bytes exactly as the build
 # wrote them, so the CI freshness job can fail when the published copy drifts.
+docs/assets/** -text
 docs/roadmap/** -text
-# Vite copies this file into the built page, so keep it LF: a CRLF checkout would make the
+docs/board/** -text
+docs/features/** -text
+docs/screens/** -text
+docs/shots/** -text
+docs/index.html -text
+docs/404.html -text
+docs/favicon.svg -text
+docs/share.png -text
+# Vite copies these files into the built page, so keep them LF: a CRLF checkout would make the
 # committed build differ from a fresh one on CI.
 site/roadmap/index.html text eol=lf
+site/roadmap/board/index.html text eol=lf
+site/roadmap/features/index.html text eol=lf
+site/roadmap/screens/index.html text eol=lf
+site/roadmap/roadmap/index.html text eol=lf

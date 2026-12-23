@@ -18,7 +18,7 @@ const shortAngle = (from: number, to: number) => {
 };
 
 /** A small walker drawn from simple shapes: coat, cap, satchel, two legs and two arms. */
-export function Mascot({ count }: { count: number }) {
+export function Mascot({ count, celebrates }: { count: number; celebrates: boolean }) {
   const body = useRef<THREE.Group>(null!);
   const torso = useRef<THREE.Mesh>(null!);
   const head = useRef<THREE.Mesh>(null!);
@@ -34,7 +34,7 @@ export function Mascot({ count }: { count: number }) {
     const speed = walk.tick(step);
     const { pos, tangent } = at(walk.progress);
     const board = boardAt(walk.index, count);
-    const celebrating = walk.settled && walk.index === count - 1;
+    const celebrating = celebrates && walk.settled && walk.index === count - 1;
 
     body.current.position.copy(pos);
     turn.current += (walk.reading - turn.current) * (1 - Math.exp(-3.2 * step));

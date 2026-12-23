@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup: TrueBalance home</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0a0f17);--paper:light-dark(#fbf8ef,#101a26);--bar:light-dark(#e3e8ef,#0f1622);--ink:light-dark(#0f1b2b,#e7edf6);--soft:light-dark(#41506a,#b4c0d3);--rule:light-dark(#c9d1dd,#2e3f5a);--done:light-dark(#1f6b4f,#3fcf9f);--serif:'Fraunces',Georgia,serif;--sans:'Geist',system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,monospace;--gutter:max(calc((100% - 1040px)/2),clamp(16px,4vw,40px))}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration-color:var(--done);text-underline-offset:3px}
+h1,h2,h3,p,ol,dl,dd,figure{margin:0}
+:focus-visible{outline:3px solid var(--done);outline-offset:3px}
+.topbar{display:flex;align-items:center;gap:16px;min-height:64px;padding:8px var(--gutter);border-bottom:1px solid var(--rule)}
+.brand{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700;font-size:19px;text-decoration:none}
+.brand svg{width:22px;height:22px}
+.nav{display:flex;gap:2px;margin-left:auto}
+.nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 11px;border-radius:5px;font-weight:700;font-size:15.5px;text-decoration:none}
+.nav a[aria-current]{background:var(--ink);color:var(--bg)}
+.menu{display:none;margin-left:auto;min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:6px;background:none;color:inherit;font:700 15.5px var(--sans)}
+.band{padding:64px var(--gutter)}
+.band+.band{border-top:1px solid var(--rule)}
+.band h2{font:600 clamp(26px,3vw,34px)/1.15 var(--serif);letter-spacing:-.015em;max-width:24ch}
+.band__intro{margin-top:10px;max-width:60ch;color:var(--soft)}
+/* The hero is the one place the ledger stripes appear. */
+.hero{padding:56px var(--gutter) 0;background:repeating-linear-gradient(180deg,var(--bar) 0 30px,transparent 30px 60px)}
+.hero__top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px;align-items:center}
+.hero h1{font:600 clamp(38px,4.6vw,56px)/1.04 var(--serif);letter-spacing:-.025em}
+.hero__what{margin-top:18px;font-size:18.5px;max-width:42ch}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:26px}
+.btn{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:6px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none}
+.soon{font-weight:700}
+.fine{margin-top:14px;font-size:15px;color:var(--soft)}
+.screen{border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--paper);box-shadow:0 22px 48px -34px rgb(15 27 43/60%)}
+.screen img{display:block;width:100%;height:auto}
+figcaption{margin-top:10px;font-size:14.5px;color:var(--soft)}
+/* The tie-out: three ledger lines that come to zero, closed by the accountant's double rule. */
+.tie{margin-top:52px;display:grid;grid-template-columns:1fr 1fr auto;gap:0 40px;align-items:end;padding:20px 0 14px;border-bottom:7px double var(--ink)}
+.tie div{display:flex;flex-direction:column;gap:2px}
+.tie dt{font-size:15.5px;color:var(--soft)}
+.tie dd{font:700 21px/1.3 var(--mono);font-variant-numeric:tabular-nums}
+.tie__zero{text-align:right}
+.tie__zero dt{color:var(--ink);font-weight:700}
+.tie__zero dd{font-size:clamp(48px,6.4vw,76px);line-height:1;letter-spacing:-.05em;color:var(--done)}
+.hero__close{padding:14px 0 40px;color:var(--soft);max-width:66ch}
+.who{margin-top:28px;border-top:1px solid var(--ink)}
+.who div{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:6px 48px;padding:18px 0;border-bottom:1px solid var(--rule)}
+.who dt{font:600 21px/1.25 var(--serif)}
+.how{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px;align-items:start;margin-top:28px}
+.steps{list-style:none;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;padding:0 0 22px}
+.steps li::before{content:counter(s);font:700 17px/1.6 var(--mono);color:var(--done)}
+.steps h3{font:700 18px/1.4 var(--sans)}
+.steps p{grid-column:2;color:var(--soft)}
+.trust{width:100%;margin-top:28px;border-collapse:collapse;text-align:left}
+.trust th,.trust td{padding:16px 0;vertical-align:top;border-bottom:1px solid var(--rule)}
+.trust thead th{padding:0 0 8px;font-size:15px;color:var(--soft);border-bottom:1px solid var(--ink)}
+.trust th{width:42%;padding-right:48px}
+.trust tbody th{font-weight:700}
+.trust td{color:var(--soft)}
+.after{margin-top:22px}
+.after a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:28px 48px;margin-top:28px}
+.checks h3{font:700 18px/1.4 var(--sans)}
+.checks p{margin-top:6px;color:var(--soft)}
+code{display:block;margin-top:12px;padding:12px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--paper);color:var(--ink);font:700 14px/1.5 var(--mono);overflow-wrap:anywhere}
+.foot{padding:28px var(--gutter) 40px;border-top:1px solid var(--rule);font-size:15px;color:var(--soft)}
+.foot nav{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:8px}
+.foot nav a{display:inline-flex;align-items:center;min-height:44px}
+@media (max-width:820px){
+ body{font-size:16px}
+ .topbar{min-height:60px;padding-block:7px}.nav{display:none}.menu{display:block}
+ .hero{padding-top:28px}
+ .hero__top,.how,.checks{grid-template-columns:minmax(0,1fr);gap:28px}
+ .hero h1{font-size:36px}.hero__what{font-size:17px;margin-top:14px}
+ .tie{grid-template-columns:1fr 1fr;margin-top:32px;gap:14px 20px}.tie__zero{grid-column:1/-1}
+ .tie dd{font-size:18px}.tie__zero dd{font-size:56px}
+ .band{padding-block:44px}
+ .who div{grid-template-columns:minmax(0,1fr)}
+ .trust,.trust tbody,.trust tr,.trust th,.trust td{display:block;width:auto}.trust thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .trust tbody{border-top:1px solid var(--ink)}
+ .trust th{border:0;padding:14px 0 2px}.trust td{padding:0 0 14px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+ <a class="brand" href="#"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="3" width="22" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M2 10h22M2 16h22M10 3v20" stroke="currentColor" stroke-width="2"/></svg>TrueBalance</a>
+ <nav class="nav" aria-label="Site"><a href="#" aria-current="page">Home</a><a href="#">Screens</a><a href="#">Feature map</a><a href="#">Board</a><a href="#">Roadmap</a></nav>
+ <button class="menu" type="button" aria-expanded="false">Menu</button>
+</header>
+<main>
+<section class="hero">
+ <div class="hero__top">
+  <div>
+   <h1>Books that balance, on your own PC</h1>
+   <p class="hero__what">TrueBalance is a free Windows bookkeeping app that reads your bank statements, keeps books that have to balance, and makes a yearly packet for your CPA.</p>
+   <!-- Shown: no published release. Published: "Download for Windows" button + "See the screens" link. Failed request: "Open the releases page". -->
+   <div class="actions"><a class="btn" href="#">See the screens</a><span class="soon">Download opens soon</span></div>
+   <p class="fine">Free, with its source on GitHub. For small businesses and households.</p>
+  </div>
+  <figure>
+   <div class="screen"><img src="../shots/reconcile-worksheet.webp" width="1080" height="608" alt="The Reconcile screen: three bank lines ticked against a June statement, with a difference of $0.00."></div>
+   <figcaption>The Reconcile screen in the current build, with example data.</figcaption>
+  </figure>
+ </div>
+ <dl class="tie">
+  <div><dt>The statement says</dt><dd>$1,250.00</dd></div>
+  <div><dt>Your books say</dt><dd>$1,250.00</dd></div>
+  <div class="tie__zero"><dt>Difference</dt><dd>$0.00</dd></div>
+ </dl>
+ <p class="hero__close">That is the whole idea. At $0.00, your books and the bank agree. When they do not, you see it when you reconcile, not in April.</p>
+</section>
+
+<section class="band">
+ <h2>Who it is for</h2>
+ <p class="band__intro">Pick the kind of books you keep, and TrueBalance starts you with the right list of accounts.</p>
+ <dl class="who">
+  <div><dt>A household</dt><dd>Accounts for pay, housing, groceries, health care and the rest of home life.</dd></div>
+  <div><dt>A sole proprietor or single-member LLC</dt><dd>Income and expense accounts lined up with Schedule C.</dd></div>
+  <div><dt>An S corporation</dt><dd>Accounts lined up with Form 1120-S, and a place to record payroll.</dd></div>
+ </dl>
+</section>
+
+<section class="band">
+ <h2>How it works</h2>
+ <div class="how">
+  <ol class="steps">
+   <li><h3>Set up your books</h3><p>Choose household or business, and lock the books with a passphrase only you know.</p></li>
+   <li><h3>Add a statement</h3><p>Drop in a CSV, OFX, QFX or PDF statement and skip the retyping. PDF reading is experimental, so check those lines.</p></li>
+   <li><h3>Sort and post</h3><p>Say what each line was for. An entry that does not balance cannot be posted.</p></li>
+   <li><h3>Hand over the year</h3><p>Download reports as CSV or Excel, or build one packet for your CPA.</p></li>
+  </ol>
+  <figure>
+   <div class="screen"><img src="../shots/cash-flow.webp" width="1080" height="630" loading="lazy" alt="The Cash flow report: net income, working capital, investing and financing add up to a $3,350.00 change in cash, with a difference of $0.00."></div>
+   <figcaption>The Cash flow report in the current build, with example data.</figcaption>
+  </figure>
+ </div>
+</section>
+
+<section class="band">
+ <h2>What we promise, and how it is checked</h2>
+ <table class="trust">
+  <thead><tr><th scope="col">The promise</th><th scope="col">How it is checked</th></tr></thead>
+  <tbody>
+   <tr><th scope="row">Your books stay in one folder on your PC.</th><td>A test checks that every place the app keeps your data is inside that folder.</td></tr>
+   <tr><th scope="row">The books file is encrypted.</th><td>A test tries to open it with a wrong key, and it must fail.</td></tr>
+   <tr><th scope="row">TrueBalance never sends your books anywhere.</th><td>A test runs the main tasks and fails if the app opens a connection to the outside. The Windows web component that draws the window may send Microsoft its own diagnostic data.</td></tr>
+   <tr><th scope="row">No AI reads your data.</th><td>A test fails if any AI assistant is registered in the app.</td></tr>
+  </tbody>
+ </table>
+ <p class="after"><a href="#">Read the full trust page</a></p>
+</section>
+
+<section class="band">
+ <h2>Before you download</h2>
+ <div class="checks">
+  <div><h3>Windows will show a warning</h3><p>The app is not signed with a certificate Windows knows, so SmartScreen warns you the first time you run it. That is expected. Check the file first, then decide.</p></div>
+  <div><h3>Check your download</h3><p>Open PowerShell in your download folder, run this, and compare the result with the SHA256SUMS file on the release page. Capital and small letters count as the same.</p><code>Get-FileHash TrueBalance.exe -Algorithm SHA256</code></div>
+  <div><h3>Keep your recovery code</h3><p>If you lose both your passphrase and your recovery code, nobody can open the books for you.</p></div>
+ </div>
+ <div class="actions"><a class="btn" href="#">See the screens</a><span class="soon">Download opens soon</span></div>
+</section>
+</main>
+<footer class="foot">
+ <p>TrueBalance helps you keep records. It is not tax or legal advice.</p>
+ <nav aria-label="More"><a href="#">Trust</a><a href="#">Feature map</a><a href="#">Board</a><a href="#">Roadmap</a><a href="#">Source on GitHub</a></nav>
+</footer>
+</body>
+</html>

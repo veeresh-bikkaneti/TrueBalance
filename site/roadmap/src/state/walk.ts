@@ -9,14 +9,14 @@ export type Snapshot = { index: number; settled: boolean };
 let stops: number[] = [];
 let progress = 0;
 let target = 0;
+let goal = 0;
 let idle = 1;
 let index = 0;
 let settled = true;
 let snap: Snapshot = { index: 0, settled: true };
 let celebrationPending = false;
+let hidden: ReadonlySet<number> = new Set();
 const listeners = new Set<() => void>();
-
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
 export function nearestStop(list: number[], value: number): number {
   let best = 0;
@@ -42,6 +42,10 @@ export const walk = {
   get index() {
     return index;
   },
+  /** The stop the walker is heading to (the one a Next press steps from). */
+  get goalIndex() {
+    return goal;
+  },
   get settled() {
     return settled;
   },
@@ -59,20 +63,25 @@ export const walk = {
   snapshot() {
     return snap;
   },
-  /** Move the goal by a fraction of the whole road. The mascot eases toward it. */
-  advance(amount: number) {
+  /** Walk to a stop by its index (clamped to the road). The mascot eases toward it. */
+  jumpTo(i: number) {
     if (!stops.length) return;
-    target = clamp01(target + amount);
+    goal = Math.min(stops.length - 1, Math.max(0, i));
+    target = stops[goal];
     idle = 0;
     settled = false;
     notify();
   },
-  jumpTo(i: number) {
-    if (!stops.length) return;
-    target = stops[Math.min(stops.length - 1, Math.max(0, i))];
-    idle = 0;
-    settled = false;
-    notify();
+  /** One stop forward or back from the stop being walked to, so quick presses add up. */
+  stepBy(delta: number) {
+    walk.jumpTo(goal + delta);
+  },
+  /** Signs to hide while the walker reads one: set by the scene each frame, empty while walking. */
+  get hidden() {
+    return hidden;
+  },
+  setHidden(next: ReadonlySet<number>) {
+    hidden = next;
   },
   /** Ask for a confetti burst at the destination (the replay button). Plays once. */
   celebrate() {
