@@ -30,6 +30,8 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ### Fixed
 
+- Ledger → Add account saves again: the screen posts the account type camelCase and the backend now reads the type name in any case, instead of refusing every save with "Pick an account type." (BG-235).
+- Reconciliation can be undone: the Reconcile screen shows an Undo reconciliation button while the statement period's newest marker is a finish, the undo writes its own audit row and hides the button, and reversing an entry dated in a reconciled period is now refused until the reconciliation is undone (BG-237).
 - The setup wizard numbers only the screens it really walks, so every step reads the same count (Step 1 of 2, then Step 2 of 2, matching the approved mockup); Settings, Templates and Choose a folder no longer claim a step, the footer's Continue names the real next screen, and the window is titled with the business name typed during setup, falling back to the business type only when the books have no name.
 - The setup wizard no longer has a Templates step: a template is made on the first paper, and Home's first-run card says so in one line.
 - The register shows an entry as soon as it is posted, without picking the account again; the reversal panel's "Reason required" clears as soon as a reason is typed, and the two buttons read "Reverse entry" and "Confirm reversal".

@@ -22,11 +22,13 @@ checked:
   OfflineCPA/frontend/src/setup-walkthrough.test.tsx: fbbeb84a7bed83c30ad1a367fc4fa1a805545785
   OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 5ac03e18da75d80cfe0843d6c6ccf0f362888860
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d989ea4fd6de3305b2d2338495ee798a98f7d419
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d80ca6bd0110c536374697246c6b80b7d611d08c
   OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: b77e424c7ad288d5632a4f53d9dafa96a3536174
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: ac535d012e06cfbc1c1b00a0ac616813a03bab71
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
+  OfflineCPA/frontend/src/features/reconcile/route.tsx: 9d1c413329a616807489766db81b86e140e1067e
+  OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: 6a779a11f17ca40e36a190502124b2574db70d54
   OfflineCPA/src/Application/Reports/BuildReport.cs: 5a3e0546cbbc3ec52e9be93b2479c308b490a711
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 6a87622e7a5c7a4e013ea858a5d8f6d422afc1ec
   OfflineCPA/frontend/src/shared/contrast.test.ts: 643b09b336b5d80a65fcce9802abb7478a4b0a16
@@ -70,7 +72,7 @@ The build never inlines a font: `assetsInlineLimit` refuses every font file, bec
 
 ## Reports
 
-Reports is one main-menu screen at `/reports`, order 70. The footer note is "Not tax advice." (repo: OfflineCPA/frontend/src/features/reports/route.tsx#L5-L12). Four tabs use the mockup names: Reports, Close the year, Accounting basis, and Audit log. The 1099 summary stays on Vendors. `GET /api/reports/{name}?format=json` returns the report columns, rows, period label, and warnings. csv and xlsx stay file downloads (repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L51-L70). Close the year reads periods already in the store. The audit log reads those rows and masks the detail text (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L107-L112). Accounting basis is a label on the screen. It is not saved yet. The CPA packet button answers a click: it shows Building… while the zip is built and names the saved file afterwards, so a click no longer looks like a no-op (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L302-L315). The report picker also lists Schedule C map: that kind renders `ScheduleCMapPanel` instead of the generic table — the BG-136 screen built to mockup `docs/mockups/schedule-c-map.html` rev 5 (the SC1b council fixes and the PR 161 review notes), with the draft/ready headline (muted while draft), the payroll warning row, the readiness pill, lock warning banner, to-do and kind-based excluded panels, the form-order worksheet with preparer notes, the tie-out sentence and step table with the SCHC-NONE listings, the records footer, a read-only keyboard-operable drill-down (a to-do opens the drill-down first, then the mapping flow) and its own Download CSV button (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L406-L406) (repo: OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx#L131-L185).
+Reports is one main-menu screen at `/reports`, order 70. The footer note is "Not tax advice." (repo: OfflineCPA/frontend/src/features/reports/route.tsx#L5-L12). Four tabs use the mockup names: Reports, Close the year, Accounting basis, and Audit log. The 1099 summary stays on Vendors. `GET /api/reports/{name}?format=json` returns the report columns, rows, period label, and warnings. csv and xlsx stay file downloads (repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L51-L70). Close the year reads periods already in the store. The audit log reads those rows and masks the detail text (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L94-L100). Accounting basis is a label on the screen. It is not saved yet. The CPA packet button answers a click: it shows Building… while the zip is built and names the saved file afterwards, so a click no longer looks like a no-op (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L302-L315). The report picker also lists Schedule C map: that kind renders `ScheduleCMapPanel` instead of the generic table — the BG-136 screen built to mockup `docs/mockups/schedule-c-map.html` rev 5 (the SC1b council fixes and the PR 161 review notes), with the draft/ready headline (muted while draft), the payroll warning row, the readiness pill, lock warning banner, to-do and kind-based excluded panels, the form-order worksheet with preparer notes, the tie-out sentence and step table with the SCHC-NONE listings, the records footer, a read-only keyboard-operable drill-down (a to-do opens the drill-down first, then the mapping flow) and its own Download CSV button (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L406-L406) (repo: OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx#L131-L185).
 
 ## Ledger
 
@@ -78,7 +80,7 @@ The Ledger screen is a main-menu route at `/ledger`, order 35, with its own char
 
 ## Planned, not built
 
-ADR 0003 (accepted) names the target screens: setup wizard, transactions, reconcile, reports, and settings / network log (repo: docs/adr/0003-clean-architecture-ports-adapters.md#L15). Reports now has a screen (repo: OfflineCPA/frontend/src/features/reports/route.tsx#L5-L12). Reconcile does not. The old one-screen dashboard is gone; its backend routes are untouched.
+ADR 0003 (accepted) names the target screens: setup wizard, transactions, reconcile, reports, and settings / network log (repo: docs/adr/0003-clean-architecture-ports-adapters.md#L15). Reports has a screen (repo: OfflineCPA/frontend/src/features/reports/route.tsx#L5-L12), and so does Reconcile: a main-menu route at `/reconcile`, order 36, that reconciles one account to a statement and, since BG-237, offers an Undo reconciliation button while the statement period's newest marker is a finish (repo: OfflineCPA/frontend/src/features/reconcile/route.tsx#L5-L13) (repo: OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx#L310-L314). Transactions and the settings / network log screen are still planned. The old one-screen dashboard is gone; its backend routes are untouched.
 
 ## Change it safely
 
