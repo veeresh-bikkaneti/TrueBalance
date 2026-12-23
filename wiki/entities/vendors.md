@@ -3,23 +3,23 @@ checked:
   OfflineCPA/src/Domain/Entities/Vendor.cs: 94007e0c84d3ff4f98720144c6c29cec8a25a406
   OfflineCPA/src/Application/Interfaces/ISecretCipher.cs: 556fe287dfe45e9eacdc1b9c5d89359d836cf339
   OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.SecretCipher.cs: 9d66d0f01776a392ebf0134bd3220aca81671d1f
-  OfflineCPA/src/Application/Vendors/VendorUseCases.cs: 89cd856f446dd8c43aad63f0ec709acea7b58c14
+  OfflineCPA/src/Application/Vendors/VendorUseCases.cs: 25f1ef5917774688753c56fe286aceb04226d349
   OfflineCPA/src/Infrastructure/Vendors/EfVendorStore.cs: 08808d4cf313b11b0c3acd9e64bab0b32155fa99
   OfflineCPA/src/Backend/Endpoints/VendorEndpoints.cs: a912fe28256eec4b12dcfa94daf1d49c7f6fa3aa
   OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs: c450984054e681bdd8bc27c348be7cd0d5ac91e8
   OfflineCPA/src/Domain/Entities/VendorPayment.cs: 89b23be59b4cb031df1d2d0156b08ce6b83ce458
-  OfflineCPA/src/Application/Vendors/VendorPayments.cs: 7504906d6fa4510af3c684400b09c918a30827ca
+  OfflineCPA/src/Application/Vendors/VendorPayments.cs: be58a7885374bed84ff88b8c1af3b63b1d3a5000
   OfflineCPA/src/Application/Ledger/PostStagedRow.cs: ec3f136fd8d136491911b2f58608bcceab85f01b
   OfflineCPA/src/Application/Expenses/Expenses.cs: 8d1cbe225115585dd142ddc41a36b1d3ff054a6a
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c61efb620e2001b465fc51ef21fa4160cd12dd22
   OfflineCPA/src/Infrastructure/Migrations/20261203175819_Release2.cs: 72d405f7f903a9cbd1bed424f3de7aabe4d26af8
   OfflineCPA/src/Application/Reports/BuildReport.cs: fd4dd8858bf145f3da7e178831ae7788937142f4
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 197180ca6729ad5c9ef8cb8b1cfe27fa853f957b
-  OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs: fae5f53e6e1616d7bfa9e9c77e67c528c086d626
+  OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs: bad45ef1eb461e07a0adef5e61dd7de8b59791ff
 ---
 # Vendors
 
-A vendor is a contractor who may need a 1099. The row keeps the name, the 1099 flag, the tax ID kind, the last four, a keyed fingerprint, and the sealed tax ID. A vendor may have no tax ID yet (repo: OfflineCPA/src/Domain/Entities/Vendor.cs#L7-L22). The name goes through the masker before it is stored, so a tax ID typed into the name is not kept as text. See [[pii-masking]].
+A vendor is a contractor who may need a 1099. The row keeps the name, the 1099 flag, the tax ID kind, the last four, a keyed fingerprint, and the sealed tax ID. A vendor may have no tax ID yet (repo: OfflineCPA/src/Domain/Entities/Vendor.cs#L7-L22). The name goes through the masker before it is stored, so a tax ID typed into the name is not kept as text. A person is stored and listed as `[NAME fp:...]`. A name already saved in the clear is masked on the way out, including the edit result and the 1099 summary. The business name stays readable (repo: OfflineCPA/src/Application/Vendors/VendorUseCases.cs#L155-L178) (repo: OfflineCPA/src/Application/Vendors/VendorPayments.cs#L284-L286). See [[pii-masking]].
 
 `ISecretCipher` seals and opens a small value with the vault data key. The vendor id is the associated data. AES-256-GCM uses a 12-byte nonce and a 16-byte tag (repo: OfflineCPA/src/Application/Interfaces/ISecretCipher.cs#L1-L9) (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.SecretCipher.cs#L1-L36). A locked vault refuses both directions. Opening the bytes with another vendor's id fails.
 

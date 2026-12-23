@@ -88,6 +88,30 @@ describe('VendorsScreen', () => {
   });
 });
 
+describe('VendorsScreen person names', () => {
+  it('shows a person as a name token and leaves the business name readable', async () => {
+    const person = '[NAME fp:0123456789abcdef]';
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (String(url).endsWith('/vault/status')) return json({ created: true, unlocked: true });
+      return json({
+        vendors: [
+          { id: '1', name: person, issue1099: false, taxIdType: null, taxIdLastFour: null },
+          { id: '2', name: 'Northwind Studio', issue1099: false, taxIdType: null, taxIdLastFour: null },
+        ],
+      });
+    }));
+
+    render(<VendorsScreen routes={[]} />);
+    expect(await screen.findByText(person)).toBeTruthy();
+    expect(screen.getByText('Northwind Studio')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Sam Rivera');
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]);
+    expect(screen.getByRole('heading', { name: `Edit ${person}` })).toBeTruthy();
+    expect((screen.getByLabelText('Name', { selector: '#vendor-edit-name' }) as HTMLInputElement).value).toBe(person);
+  });
+});
+
 describe('VendorsScreen 1099 summary tab', () => {
   const thisYear = new Date().getFullYear();
   const prevYear = thisYear - 1;

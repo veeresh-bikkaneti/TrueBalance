@@ -48,11 +48,13 @@ public sealed class VendorTests : IDisposable
         var saved = await useCases.AddAsync("Pat Example", true, "ssn", FakePii.SsnFormatted);
         Assert.Equal("6789", saved.TaxIdLastFour);
         Assert.Equal("ssn", saved.TaxIdType);
-        Assert.Equal("Pat Example", saved.Name);
+        Assert.Contains("[NAME", saved.Name, StringComparison.Ordinal);
+        Assert.DoesNotContain("Pat Example", saved.Name, StringComparison.Ordinal);
 
         var duplicate = await Assert.ThrowsAsync<VendorDuplicateException>(() =>
             useCases.AddAsync("Other Example", false, "ssn", FakePii.SsnBare));
-        Assert.Equal("Pat Example", duplicate.ExistingName);
+        Assert.Contains("[NAME", duplicate.ExistingName, StringComparison.Ordinal);
+        Assert.DoesNotContain("Pat Example", duplicate.ExistingName, StringComparison.Ordinal);
         Assert.Equal(1, await CountAsync(db));
 
         var named = await useCases.AddAsync(FakePii.SsnFormatted, false, "ein", OtherEin);
@@ -108,7 +110,9 @@ public sealed class VendorTests : IDisposable
 
         var again = await client.PostAsJsonAsync("/api/vendors", new { name = "Other Example", issue1099 = false, taxIdType = "ssn", taxId = FakePii.SsnFormatted });
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
-        Assert.Contains("Pat Example", await again.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        var conflictBody = await again.Content.ReadAsStringAsync();
+        Assert.Contains("[NAME", conflictBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("Pat Example", conflictBody, StringComparison.Ordinal);
 
         var list = await client.GetStringAsync("/api/vendors");
         Assert.DoesNotContain(FakePii.SsnBare, list, StringComparison.Ordinal);
