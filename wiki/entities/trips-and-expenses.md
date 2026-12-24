@@ -2,13 +2,13 @@
 checked:
   OfflineCPA/src/Infrastructure/Papers/Kinds/KindsModule.cs: 9141a9f124843da35deb33b263970372db0873c2
   OfflineCPA/src/Application/Papers/PaperUseCases.cs: 602a8ea554d11228cbc39a0b3e039c7488dc0af9
-  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 3e81dcb3a05bca236d160f6625ca47bce3b2f8ca
+  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 5dda6976aa1d06254e1c119e548cdca82a9ec182
   OfflineCPA/src/Domain/Entities/MileageLogEntry.cs: ef5b3917464842df6a386a9f94044c012e425f00
   OfflineCPA/src/Infrastructure/Papers/Kinds/Expense/ExpenseReportKind.cs: 04ed3025a4c9f23206f23dbaa104d38564b0bae6
   OfflineCPA/src/Application/Expenses/Expenses.cs: 8d1cbe225115585dd142ddc41a36b1d3ff054a6a
   OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 3b71661d9c8665bbb9b00966cbc60d4b48c20fb6
   OfflineCPA/src/Domain/Entities/ExpenseRecord.cs: 4e322c7852537eec3c895588f27217ac29acd55a
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: ed998b038802cad9161c0ce242b1913880a55bfc
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 8d60a8d8375597d2a316d02844ebe8f74c5bf8c3
   OfflineCPA/src/Application/Reports/BuildReport.cs: c2e95252b60b5772d26545c62eec031a06b67cc7
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 197180ca6729ad5c9ef8cb8b1cfe27fa853f957b
   OfflineCPA/src/Application/Mileage/MileageLog.cs: 3f6ec0d2e8db0a9b873269d2e6dab4c6c63a3d9c
