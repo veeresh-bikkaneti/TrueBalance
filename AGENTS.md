@@ -71,6 +71,17 @@ Based on [Karpathy's LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893
 4. **Facts & Evidence**: Check official docs, source code, or repo files first (`docs/research/verified-facts.md`). Follow the owner's source and evidence rules exactly as written in `docs/specs/prompts/02-security-hardening.md` (section Facts). Tags look like `[High 3/3]`, `[Moderate 1/1]`, `[Low 1/2]`; analysis is `[Inferred]`, direct checks are `[Tested]`.
 5. **Wiki stays current**: A PR that changes code updates the wiki page for each module it touched, and `wiki_lint.py` passes with no STALE entries.
 
+## Rules and what enforces them
+When Veeresh corrects you, fix the mistake and add the rule here. A rule with nothing enforcing it that gets broken again is fixed at a higher level in the same change.
+
+| Rule | Enforced by |
+|---|---|
+| Wiki `#L` anchors follow the code. Never move them by hand. | `wiki_lint.py` fails on stale hashes; `--refresh` moves the anchors. Test: `.agent/scripts/test_wiki_lint.py`. |
+| Every route that adds a paper's rows runs the same checks. | One owner, `OfflineCPA/src/Application/Papers/PaperAddChecks.cs`. A new route that skips it: judgment only. |
+| A new check must fail on the bug it guards, with real data on screen. | Judgment only. |
+| Do not report another agent's work as done from its own notes; run it. | Judgment only. |
+| No AI trailers. | `.agent/scripts/check_ai_trailer.py` in CI. |
+
 ## 7. Owner-Only Decisions
 - Merging any PR.
 - Library picks in prompts `06` (encryption), `11` (encrypted store, packaging), and `14` (OCR).

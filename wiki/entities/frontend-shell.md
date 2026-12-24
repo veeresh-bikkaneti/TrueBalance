@@ -4,7 +4,7 @@ checked:
   OfflineCPA/frontend/src/shell/ErrorBoundary.tsx: abe7776773a438be43c33f09a264e0d372fed7ec
   OfflineCPA/frontend/src/features/home/Home.tsx: 17c6c2eca557b377f5e1b0e628b46c11bcb3b2e5
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
-  AGENTS.md: 563d6ae8364a4c13f5b2eedc3540e00847dd4c25
+  AGENTS.md: ad9868f74e173d84e2e186643914166079645ea9
   OfflineCPA/frontend/src/shared/route.ts: 87723a8ce17fddb0e249c41fe9e7df24af493c8f
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
   OfflineCPA/frontend/src/features/setup/route.tsx: e1c9cebe250ad44d7e38250a6d435dce28e3ed32
