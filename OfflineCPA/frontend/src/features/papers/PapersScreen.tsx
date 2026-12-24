@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '../../shared/api';
+import { checkLook } from '../../shared/checkStatus';
 import { filterBankOrCardAccounts, type AccountOption } from '../../shared/accounts';
 import { isUnimportedPaper } from '../../shared/inboxRule';
 import { yearNotice } from '../../shared/postYear';
@@ -405,6 +406,7 @@ export function PapersScreen() {
   const tables = preview?.tables ?? [];
   const records = review?.records ?? [];
   const checks = review?.checks ?? [];
+  const notChecked = checks.filter((c) => c.status === 'notChecked').length;
   const rowNotes = review?.rowNotes ?? [];
   // F1/BG-202: a row whose date is outside the books' tax year says so before Add, in the same
   // words the journal form and Sort use. One confirm at Add names how many rows are affected.
@@ -838,14 +840,22 @@ export function PapersScreen() {
               </ul>
             </div>
           )}
+          {notChecked > 0 && (
+            <p className="muted">
+              {notChecked === 1 ? '1 check' : `${notChecked} checks`} did not run. Look at those yourself.
+            </p>
+          )}
           <div className="check-cards">
-            {checks.map((c) => (
-              <div key={c.title} className={c.status === 'passed' ? 'check-card' : 'check-card warn'}>
-                <strong>{c.title}</strong>
-                <span className={`status-pill ${c.status === 'passed' ? 'ok' : 'warn'}`}>{c.status === 'notChecked' ? 'not checked' : c.status}</span>
-                <p className="muted">{c.detail}</p>
-              </div>
-            ))}
+            {checks.map((c) => {
+              const look = checkLook(c.status);
+              return (
+                <div key={c.title} className={`check-card ${look.tone}`}>
+                  <strong>{c.title}</strong>
+                  <span className={`status-pill ${look.tone}`}>{look.label}</span>
+                  <p className="muted">{c.detail}</p>
+                </div>
+              );
+            })}
           </div>
           {(() => {
             // One column per field of the confirmed kind, in the kind's field order.

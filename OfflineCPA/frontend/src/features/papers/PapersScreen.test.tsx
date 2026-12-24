@@ -137,6 +137,22 @@ const review = {
 };
 
 describe('PapersScreen', () => {
+  it('shows a check that did not run as neutral "not checked" and says so in a summary (BG-272)', async () => {
+    install((call) => {
+      if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/review')
+        return json({ ...review, checks: [{ title: 'Balance adds up', status: 'notChecked', detail: 'No running balance on this paper.' }] });
+      return json([]);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+    const pill = await screen.findByText('not checked');
+    expect(pill.className).toBe('status-pill neutral');
+    expect(pill.parentElement?.className).toBe('check-card neutral');
+    expect(screen.getByText('1 check did not run. Look at those yourself.')).toBeTruthy();
+  });
+
   it('renders the inbox stages from the API and the batch counts', async () => {
     install((call) => {
       if (call.url === '/api/papers') return json([paperRow]);

@@ -83,6 +83,7 @@
 .check-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;margin-bottom:14px}
 .check-card{border:1px solid var(--line);border-top:3px solid var(--ok);border-radius:var(--r-btn);background:var(--surface);padding:10px 12px}
 .check-card.warn{border-top-color:var(--warn)}
+.check-card.neutral{border-top-color:var(--line)}
 .data-scroll{overflow-x:auto;max-width:100%;min-width:0}
 .data-grid{border-collapse:collapse;width:100%;font-size:.875rem;margin-bottom:14px}
 .papers .choice-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}

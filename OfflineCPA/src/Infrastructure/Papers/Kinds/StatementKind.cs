@@ -235,7 +235,9 @@ public sealed class StatementKind : IPaperKind
                 if (hasDate && hasAmount) lineCount++;
             }
         }
-        checks.Add(lineCount == records.Count
+        checks.Add(lineCount == 0 && records.Count == 0
+            ? new PaperCheck("Every line read", PaperCheckStatus.NotChecked, "No rows were read, so this was not checked.")
+            : lineCount == records.Count
             ? new PaperCheck("Every line read", PaperCheckStatus.Passed, $"{records.Count} lines became records.")
             : new PaperCheck("Every line read", PaperCheckStatus.Warning,
                 $"{lineCount} lines have a date and an amount, but {records.Count} became records. Nothing was dropped silently."));
@@ -243,7 +245,9 @@ public sealed class StatementKind : IPaperKind
         // Already in your books: the existing duplicate match.
         var existing = existingRows.Select(r => (r.Date, r.Amount, r.MatchKey)).ToHashSet();
         var duplicates = rows.Count(r => existing.Contains((r.Date, r.Amount, MatchKeyOf(r.Description))));
-        checks.Add(duplicates == 0
+        checks.Add(rows.Count == 0 || existingRows.Count == 0
+            ? new PaperCheck("Already in your books", PaperCheckStatus.NotChecked, "Nothing to compare with yet, so this was not checked.")
+            : duplicates == 0
             ? new PaperCheck("Already in your books", PaperCheckStatus.Passed, "No line matches one already staged.")
             : new PaperCheck("Already in your books", PaperCheckStatus.Warning,
                 $"{duplicates} of {rows.Count} lines match rows already in your books. They are flagged, not dropped."));

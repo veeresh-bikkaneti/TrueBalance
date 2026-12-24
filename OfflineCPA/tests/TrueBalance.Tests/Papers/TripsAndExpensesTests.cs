@@ -81,7 +81,8 @@ public class TripsAndExpensesTests
     {
         var lines = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
         var tableStart = lines.FindIndex(l => l.Contains(','));
-        var headerLines = lines.Take(tableStart).Select((l, i) => new PaperLine(l, 1, i + 1)).ToList();
+        var headerLines = lines.Take(tableStart).Concat(lines.Where(l => l.StartsWith("Total")))
+            .Select((l, i) => new PaperLine(l, 1, i + 1)).ToList();
         var headers = lines[tableStart].Split(',').ToList();
         var rows = lines.Skip(tableStart + 1)
             .Where(l => !l.StartsWith("Total") && !l.StartsWith("Statement") && !l.StartsWith("Closing"))
