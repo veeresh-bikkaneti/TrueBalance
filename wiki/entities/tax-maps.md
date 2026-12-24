@@ -15,7 +15,7 @@ checked:
   .github/workflows/ci.yml: e53c64207f6b8827f6c14bf62860530f7e93c1eb
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   OfflineCPA/src/Backend/Dockerfile: 4291a2bdceb5a78cc6b42bf0379ff01ab31da483
-  OfflineCPA/src/Application/Reports/BuildReport.cs: fd4dd8858bf145f3da7e178831ae7788937142f4
+  OfflineCPA/src/Application/Reports/BuildReport.cs: c2e95252b60b5772d26545c62eec031a06b67cc7
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 0cbd6386d062bca5dca8e1a8098f22a0d0d4f254
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
   OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: f8edda083e4f00cc7d488c01674bddb5aceaa819

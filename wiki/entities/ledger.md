@@ -15,7 +15,7 @@ checked:
   OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
   OfflineCPA/src/Backend/LedgerRequests.cs: 10a690f583dfac1930f1f2cc155e834e1bb847eb
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LockGuardWalkTests.cs: e508a36a9ecddb4dc150b351715827af417242df
-  OfflineCPA/src/Application/Reports/BuildReport.cs: fd4dd8858bf145f3da7e178831ae7788937142f4
+  OfflineCPA/src/Application/Reports/BuildReport.cs: c2e95252b60b5772d26545c62eec031a06b67cc7
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 9f3d23a7dea6c71c79fdcd551652671196a92b33
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
   OfflineCPA/src/Backend/Endpoints/ApiErrors.cs: 2257f5efff66214484515836d3483944c34c4a9c
@@ -30,7 +30,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Sqlite/PostingOnNewBooksHttpTests.cs: 32a088e21acc74e719dc0002968bf404b4d8d1c5
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs: afc1cdc58770ccf3c05ad0aa6ba2b61f35fbd665
   OfflineCPA/tests/TrueBalance.Tests/Ledger/OpeningBalanceTests.cs: e5cdaf34b870944a3a6693d5527eb95bb0dcd398
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs: 5ca61a71761eb34592a419e9985fbae020b92db0
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs: d342492fbf15baa152c3e5d4a4a911daa7b9508a
   OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs: c7518a074f1eb22009f8cfbb9c3ad0db6f5ba9f1
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 56ded103bc0ef0405f3b52da6a5636253344281e
   OfflineCPA/src/Application/Ledger/PostStagedRow.cs: ec3f136fd8d136491911b2f58608bcceab85f01b

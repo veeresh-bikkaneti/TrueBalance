@@ -10,7 +10,7 @@ checked:
   OfflineCPA/src/Application/Papers/PaperUseCases.cs: fa2778caf2ca178215d01b7e426011bfdf376c05
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs: b6e72d730e95f2437678026eb85975a9a14e95c4
   OfflineCPA/src/Application/Papers/PaperTemplateMap.cs: d8ea1d1bd8ca163e93576f925a7ff29167110bb2
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 8c4152b2bd46d7e53a01c21022305a531c1acedc
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 461b3957154cb372d951dd4a30e39a68e5a8411b
   OfflineCPA/src/Domain/Entities/PaperTemplate.cs: 660357cff25bf64cf3d6e8b109774ef97706c0a0
   OfflineCPA/src/Application/Papers/PapersFingerprint.cs: b7781345db7e4966ed330adb5797424db9d0b2eb
   OfflineCPA/src/Application/Papers/MapGuesser.cs: 07b57a26913ef0c380ace60d9dc421b7bb2211d2
@@ -19,7 +19,7 @@ checked:
   OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: a1f95420a53d18f3955b92c4f5f8df6ac29fd4ca
   OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: 40f93de2a54e7e150d4854ef8aa12c9576c73242
-  OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs: 3ecb8ed4d93d750bebdc824a2a6daf5193e3837b
+  OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs: 258794c4ec5cf802c1853d031480f4f62de52a46
   OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs: b847c0384f2991f584c2238573d167798a8bf10d
   OfflineCPA/frontend/src/features/papers/api.ts: 4dd10be7cbcfc633dfbfdaeabb4cbe85449c4793
   OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 466f4173bf3c2fe7f6255e1308834b83431a5b1f
@@ -31,7 +31,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Papers/AddChecksAtReviewRouteTests.cs: 0d8f7fd775e232992811ad01496fe7c31678feb8
   OfflineCPA/src/Application/Papers/Headers/HeaderVocabulary.cs: e1e974a8fcd0b12d64407eb2e57a748bbae15ed7
   OfflineCPA/src/Application/Papers/Headers/HeaderDetector.cs: 2126f4f35b460cba98cfff0af125469ba388b77f
-  OfflineCPA/src/Infrastructure/Papers/Readers/CsvPaperReader.cs: 29c9e977c084ddc0abd0fa58cd2f8d129a31b416
+  OfflineCPA/src/Infrastructure/Papers/Readers/CsvPaperReader.cs: f41e2d4d73e7e5a5c9536cfb70473b2094e3a53a
   OfflineCPA/src/Application/Papers/TemplateFix.cs: c69f687ffe26bc1211e9fda20a92ac5e25884c1e
   OfflineCPA/src/Application/Papers/TemplateFieldMap.cs: 7d8a1316ca4acb4b8d5aea2ed7520a9bb99f397b
   OfflineCPA/frontend/src/shared/inboxRule.ts: 9993c3799888b577d0b6caa8c3aa0188d796f1bc
