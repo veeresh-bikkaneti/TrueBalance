@@ -11,11 +11,11 @@ const screens = [
   { id: 'ledger', hash: '#/ledger' },
   { id: 'ledger-register', hash: '#/ledger', click: 'Register' },
   { id: 'ledger-journal', hash: '#/ledger', click: 'Journal entry' },
-  { id: 'reconcile', hash: '#/reconcile' },
-  { id: 'expenses', hash: '#/expenses' },
+  { id: 'reconcile', hash: '#/reconcile', date: '2026-03-31', shows: 'Sample vendor lunch' },
+  { id: 'expenses', hash: '#/expenses', shows: 'office supply' },
   { id: 'mileage', hash: '#/mileage' },
-  { id: 'papers', hash: '#/papers' },
-  { id: 'sort', hash: '#/imports' },
+  { id: 'papers', hash: '#/papers', shows: 'still-waiting' },
+  { id: 'sort', hash: '#/imports', click: 'Open CSV batch', shows: 'statement line' },
   { id: 'reports', hash: '#/reports' },
   { id: 'reports-cash-flow', hash: '#/reports', click: 'Cash flow' },
   { id: 'reports-schedule-c', hash: '#/reports', click: 'Schedule C map' },
@@ -25,7 +25,7 @@ const screens = [
   { id: 'settings-purge', hash: '#/settings', click: 'Purge' },
   { id: 'vault', hash: '#/vault' },
   { id: 'vendors', hash: '#/vendors' },
-  { id: 'templates', hash: '#/templates' },
+  { id: 'templates', hash: '#/templates', shows: 'Sample statement layout' },
 ];
 
 // Node 20, which CI uses, only exposes WebSocket behind this flag. Node 22 and newer have it already.
@@ -204,6 +204,14 @@ for (const screen of screens) {
       });
       if (!hit.result?.value) failures.push(`${screen.id} ${width}: no "${screen.click}" button`);
     }
+    if (screen.date) {
+      await new Promise((r) => setTimeout(r, 600));
+      await send('Runtime.evaluate', {
+        expression: `(() => { const el = document.querySelector('main input[type="date"]'); if (!el) return;
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, ${JSON.stringify(screen.date)});
+          el.dispatchEvent(new Event('input', { bubbles: true })); })()`,
+      });
+    }
     await new Promise((r) => setTimeout(r, 900)); // hash moves keep the old heading, so give the data time
     const evaled = await send('Runtime.evaluate', { expression: expr, returnByValue: true });
     const value = evaled.result?.value;
@@ -219,6 +227,10 @@ for (const screen of screens) {
       process.exit(1);
     }
     if (!value.h1) bits.push('no heading');
+    if (screen.shows) {
+      const seen = await send('Runtime.evaluate', { expression: `document.querySelector('main')?.innerText ?? ''`, returnByValue: true });
+      if (!(seen.result?.value ?? '').toLowerCase().includes(screen.shows.toLowerCase())) bits.push(`no seeded row "${screen.shows}"`);
+    }
     if (value.failedLoad) bits.push('data did not load');
     if (value.clipped.length) bits.push(`clipped ${value.clipped[0]}`);
     if (width < 768 && value.header > 120) bits.push(`header ${Math.round(value.header)}px tall`);

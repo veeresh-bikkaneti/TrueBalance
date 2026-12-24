@@ -28,4 +28,32 @@ await api('POST', '/api/mileage', {
   destination: 'Sample destination with a long name', startingPoint: 'Sample starting point', vehicle: 'Sample vehicle',
 });
 await api('POST', '/api/vendors', { name: 'Sample Vendor', issue1099: true, taxIdType: null, taxId: null });
+// Imported papers, so Expenses, Sort and post, Reconcile, Templates and the inbox have rows to lay out.
+async function upload(name, csv) {
+  const form = new FormData();
+  form.append('files', new Blob([csv], { type: 'text/csv' }), name);
+  const res = await fetch(base + '/api/papers', { method: 'POST', headers: { origin: 'http://localhost:5173' }, body: form });
+  if (!res.ok) throw new Error(`upload ${name} ${res.status} ${(await res.text()).slice(0, 200)}`);
+  return (await res.json()).ids[0];
+}
+
+async function importPaper(name, csv, kindId, layout, columns, add) {
+  const id = await upload(name, csv);
+  await api('POST', `/api/papers/${id}/kind`, { kindId });
+  const fieldMap = Object.fromEntries(columns.map((field, column) => [field, { column }]));
+  await api('POST', `/api/papers/${id}/template`, { templateId: null, name: layout, fieldMap, options: null });
+  await api('POST', `/api/papers/${id}/add`, add);
+}
+
+await importPaper(
+  'sample-expense-report-with-a-long-file-name.csv',
+  'Date,Paid To,Amount,Purpose,Paid With\n03/09/2026,Sample office supply shop with a long name,12345.67,Sample office supplies for the back room,Business Card\n',
+  'expense-report', 'Sample expense layout with a long name', ['date', 'paidTo', 'amount', 'purpose', 'paidWith'], {},
+);
+await importPaper(
+  'sample-bank-statement.csv',
+  'Date,Description,Amount\n03/10/2026,Sample statement line with a fairly long description,-1234.56\n03/11/2026,Sample deposit,2500.00\n',
+  'statement', 'Sample statement layout with a long name', ['date', 'description', 'amount'], { bankAccountId: cash.accountId },
+);
+await upload('sample-paper-still-waiting-with-a-long-file-name.csv', 'Alpha,Beta,Gamma\n1,2,3\n');
 console.log('seeded');

@@ -126,6 +126,8 @@ button,input,select,textarea,summary{font:inherit}
 summary{display:flex;align-items:center;min-height:44px}
 input:not([type="checkbox"]):not([type="radio"]),select,textarea{min-height:44px}
 label:has(input[type="checkbox"]),label:has(input[type="radio"]){display:inline-flex;align-items:center;gap:8px;min-height:44px}
+/* A checkbox alone in a table cell still needs a full-size target. */
+.tick{min-width:44px;justify-content:center}
 /* Wide tables scroll in this box. The page does not. */
 .table-scroll{display:block;overflow-x:auto;max-width:100%;min-width:0}
 .canvas,.panel,.panel>*,.canvas>*{min-width:0;max-width:100%}

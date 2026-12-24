@@ -291,3 +291,6 @@
 @media (max-width: 720px) {
   .scm-stats { grid-template-columns: 1fr; }
 }
+
+/* The link inside the unimported-papers warning is a tap target too. */
+.reports-warn a { display: inline-flex; align-items: center; min-height: 44px; }
