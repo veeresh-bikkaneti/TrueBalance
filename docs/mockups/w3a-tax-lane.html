@@ -80,11 +80,11 @@ th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertic
  <p class="note bad" role="alert">3 rows need a fix before you can add this log.</p>
  <div class="wrap"><table class="stack"><thead><tr><th>Date</th><th>Purpose</th><th>Miles</th><th>What to fix</th></tr></thead><tbody>
   <tr><td data-l="Date">2026-04-02</td><td data-l="Purpose">Client visit</td><td data-l="Miles"><input value="12.5" style="max-width:110px" aria-label="Miles row 1"></td><td data-l="Status"><span class="pill good">Ready</span></td></tr>
-  <tr><td data-l="Date">2026-04-03</td><td data-l="Purpose">Bank run</td><td data-l="Miles"><input value="0" style="max-width:110px" aria-label="Miles row 2"></td><td data-l="Fix">Miles must be more than 0.</td></tr>
-  <tr><td data-l="Date">2026-04-04</td><td data-l="Purpose">Delivery</td><td data-l="Miles"><input value="-5.0" style="max-width:110px" aria-label="Miles row 3"></td><td data-l="Fix">Miles cannot be negative.</td></tr>
-  <tr><td data-l="Date">2026-04-05</td><td data-l="Purpose">Supplies</td><td data-l="Miles"><input value="12.345" style="max-width:110px" aria-label="Miles row 4"></td><td data-l="Fix">Use at most 2 decimal places, like 12.35.</td></tr>
+  <tr><td data-l="Date">2026-04-03</td><td data-l="Purpose">Bank run</td><td data-l="Miles"><input value="0" style="max-width:110px" aria-label="Miles row 2"></td><td data-l="Fix"><span>Miles must be more than 0. <button class="btn">Leave this trip out</button></span></td></tr>
+  <tr><td data-l="Date">2026-04-04</td><td data-l="Purpose">Delivery</td><td data-l="Miles"><input value="-5.0" style="max-width:110px" aria-label="Miles row 3"></td><td data-l="Fix"><span>Miles cannot be negative. <button class="btn">Leave this trip out</button></span></td></tr>
+  <tr><td data-l="Date">2026-04-05</td><td data-l="Purpose">Supplies</td><td data-l="Miles"><input value="12.345" style="max-width:110px" aria-label="Miles row 4"></td><td data-l="Fix"><span>Use at most 2 decimal places, like 12.35. <button class="btn">Leave this trip out</button></span></td></tr>
  </tbody></table></div>
- <p>Ready: <b>12.5 business miles in 1 trip</b>. Rows with a problem are not counted.</p>
+ <p>Ready: <b>12.5 business miles in 1 trip</b>. Rows with a problem are not counted. Fix the miles, or leave the trip out, to turn Add on. The Miles box is new: today only Purpose can be edited here.</p>
  <div class="row end"><button class="btn">Cancel</button><button class="btn primary" disabled>Add trips</button></div>
 </section>
 
@@ -105,6 +105,7 @@ th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertic
  <p><span class="src">check in P2: Part IV question wording and line numbers</span></p>
  <p class="note good"><b>Line 9, car and truck expenses: $1,478.00</b> from the mileage log at the standard rate.</p>
  <p class="note warn">Your books also hold $240.00 in fuel and repair accounts. Line 9 shows the mileage amount only, so those are listed for your CPA, not added twice. <span class="src">check in P2</span></p>
+ <p class="note"><b>How this ties to your books:</b> the mileage log gives $1,478.00 and the books hold $240.00. The $1,238.00 difference is not posted and is shown in the line 29 tie-out.</p>
 </section>
 
 <p class="eyebrow">4 · Schedule C: Part III cost of goods sold</p>
@@ -119,6 +120,7 @@ th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertic
   <label>Inventory at end of year (line 41)<input value="3,000.00"></label>
  </div>
  <p class="note">Line 40 (35 through 39): <b>$15,000.00</b> · Line 42 (40 minus 41): <b>$12,000.00</b> · <b>Line 4: $12,000.00</b> <span class="src">check in P2: line numbers</span></p>
+ <p class="note"><b>How this ties to your books:</b> posted purchases $9,500.00 + inventory change $1,000.00 + typed labor $1,200.00 + typed materials $300.00 = line 4 $12,000.00. The typed amounts are not posted.</p>
  <p class="note">Typed amounts are saved for this tax year. Read-only amounts come from your posted books.</p>
  <div class="row end"><button class="btn primary">Save Part III</button></div>
 </section>
