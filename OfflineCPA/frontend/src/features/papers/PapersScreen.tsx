@@ -842,7 +842,7 @@ export function PapersScreen() {
             {checks.map((c) => (
               <div key={c.title} className={c.status === 'passed' ? 'check-card' : 'check-card warn'}>
                 <strong>{c.title}</strong>
-                <span className={`status-pill ${c.status === 'passed' ? 'ok' : 'warn'}`}>{c.status}</span>
+                <span className={`status-pill ${c.status === 'passed' ? 'ok' : 'warn'}`}>{c.status === 'notChecked' ? 'not checked' : c.status}</span>
                 <p className="muted">{c.detail}</p>
               </div>
             ))}

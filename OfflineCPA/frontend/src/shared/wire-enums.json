@@ -14,5 +14,5 @@
   "JournalEntryStatus": ["draft", "posted", "reversed"],
   "AccountType": ["asset", "liability", "equity", "revenue", "expense"],
   "AccountKind": ["bank", "receivable", "inventory", "fixedAsset", "accumulatedDepreciation", "creditCard", "payable", "payrollLiability", "loan", "ownerDraws", "ownerContributions", "notSure", "startingBalances"],
-  "PaperCheckStatus": ["passed", "warning"]
+  "PaperCheckStatus": ["passed", "warning", "notChecked"]
 }
