@@ -37,7 +37,7 @@ checked:
   OfflineCPA/src/Application/Ledger/PostSplitEntry.cs: 71ce4dcedebf06f4205110dde552fa65f74f824c
   OfflineCPA/src/Application/Ledger/PostSimpleEntry.cs: 932365ac0b3f7be3708295b7dd76c3b3bdaba212
   OfflineCPA/tests/TrueBalance.Tests/Ledger/AuditLogGapTests.cs: e7125ba852e3d4dce0aef03c3f042366d3cae283
-  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: ac535d012e06cfbc1c1b00a0ac616813a03bab71
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: ffa4e2b9fc71ba2e485c93e76dfe3974e9ffe3b7
   OfflineCPA/src/Backend/Endpoints/ReconcileEndpoints.cs: 00fe4f2268479763ff4be0f87c7fd4ef8aade6a3
   OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs: e34ede6a6b7091243140bf64c6ebce8b5636551d
   OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: aecf7bdb1b0b3167266d02a2ef2d9ee675d59809

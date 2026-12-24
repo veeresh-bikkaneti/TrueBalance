@@ -5,12 +5,12 @@ checked:
   OfflineCPA/src/Application/Papers/Model/PaperModel.cs: 038c444e817909bb16754b815d32bcbc9b215411
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
   OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: cf8fd2fc12869792a28aeb38119cfd627285bf03
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 8d60a8d8375597d2a316d02844ebe8f74c5bf8c3
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: fc095340bc339464e0824998cb3dc7b4fb73e57c
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: d33d3924d80437be33b70df5c3b89a97f94d536e
   OfflineCPA/src/Application/Papers/PaperUseCases.cs: 602a8ea554d11228cbc39a0b3e039c7488dc0af9
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs: b6e72d730e95f2437678026eb85975a9a14e95c4
   OfflineCPA/src/Application/Papers/PaperTemplateMap.cs: d8ea1d1bd8ca163e93576f925a7ff29167110bb2
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: a79696da23570c54f23a30f8e7ff6dbf78425a67
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: dd12512b4a548bb2f39c8c4f9b73c09fa91c3a0d
   OfflineCPA/src/Domain/Entities/PaperTemplate.cs: 660357cff25bf64cf3d6e8b109774ef97706c0a0
   OfflineCPA/src/Application/Papers/PapersFingerprint.cs: b7781345db7e4966ed330adb5797424db9d0b2eb
   OfflineCPA/src/Application/Papers/MapGuesser.cs: 12dc09dd0b09b22103a4bc7267a78e2f195b2694
@@ -22,8 +22,9 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs: 258794c4ec5cf802c1853d031480f4f62de52a46
   OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs: b847c0384f2991f584c2238573d167798a8bf10d
   OfflineCPA/frontend/src/features/papers/api.ts: 84d70271fa0a83c28878ef27c1804a9644a709d1
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 188a3256c74e6b8299ef860489d50e94a37399e6
-  OfflineCPA/frontend/src/features/papers/papers.css: 93a6bd27dfe6477606333b272845a537c3350832
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: b1368ddf7cf9a43eb9ee52670917a6f0dd929154
+  OfflineCPA/frontend/src/features/papers/papers.css: 35aba47bc5649f08965d3853ac2673ca557d9834
+  OfflineCPA/frontend/src/shared/checkStatus.ts: 61f6f946ee026ba1f0304008e5ce28c279fcb54c
   OfflineCPA/frontend/src/shared/postYear.ts: 9608fc35e94451b6b14e049706ed4c819af95711
   OfflineCPA/src/Domain/Entities/PaperRecord.cs: 7361e796809e7cf1b1d8d8230aa683ce523c578f
   OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
@@ -129,3 +130,7 @@ One drop is one paper (BG-220): the drop handler and the hidden file input could
 ## Round 13 (R9b): the Amount layout pick travels as its code name (BG-245)
 
 The map screen's Amount layout select now carries the stored code name as each option's `value`, so picking "One signed amount, signs swapped" saves `SignedReversed` and "Separate debit and credit columns" saves `DebitCredit`. Before, the options had no value attribute, the label text was stored as `options.amountLayout`, and the backend's enum parse silently read Signed, so both picks had no effect (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L791-L806). The backend never silently falls back now: `PaperOptions.Layout` resolves a code name case-insensitively, heals a layout stored as its map-screen label (templates saved before the fix carry label text), and refuses anything else with a plain sentence (repo: OfflineCPA/src/Application/Papers/PaperTemplateMap.cs#L61-L105), and both save paths run that gate before storing options (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L361-L363) (repo: OfflineCPA/src/Application/Papers/TemplateFix.cs#L98-L104). `PaperOptionsLayoutTests` holds the resolution rules, `AmountLayoutRouteTests` holds them on the real host from fresh books (a label-saved layout stages negated amounts; an unknown layout is refused at the save with the plain sentence), and `PapersScreen.test.tsx` holds the request body the screen sends (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/PaperOptionsLayoutTests.cs#L1-L40) (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/AmountLayoutRouteTests.cs#L1-L40).
+
+## Checks that did not run
+
+A check with nothing to look at reports `NotChecked`, never `Passed`; the screen shows it as a neutral "not checked" pill. (repo: OfflineCPA/frontend/src/shared/checkStatus.ts#L1-L6)
