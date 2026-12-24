@@ -16,7 +16,7 @@ checked:
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
-  OfflineCPA/frontend/package.json: 832bdae35ae6cec8a1c056d6703c16223d5baa23
+  OfflineCPA/frontend/package.json: b3948f1ff9656cedda584e60252503f9a938dc8e
 ---
 # Knowledge Base Overview
 
