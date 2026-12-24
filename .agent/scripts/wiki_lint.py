@@ -7,9 +7,10 @@ end, missing checked hashes, stale blob hashes, and forbidden paths.
 
     python3 .agent/scripts/wiki_lint.py
     python3 .agent/scripts/wiki_lint.py <fixture-root>
-    python3 .agent/scripts/wiki_lint.py --refresh          # stale hashes only, all pages
+    python3 .agent/scripts/wiki_lint.py --refresh          # stale hashes and their line anchors, all pages
     python3 .agent/scripts/wiki_lint.py --refresh <page>   # rebuild one page's checked: block
 """
+import difflib
 import re
 import subprocess
 import sys
@@ -233,6 +234,71 @@ def replace_checked(text: str, block: str) -> str:
     return f"---\n{front}\n---\n{text[end + 5:]}"
 
 
+def cited(text: str, path: str) -> list[str]:
+    """Every (repo:) pointer to one file, as written, in page order."""
+    return [m.group(0) for m in REPO_RE.finditer(text) if m.group(1) == path]
+
+
+def line_map(old: list[str], new: list[str]):
+    """Returns (new line for an old line, True when the old line itself is unchanged)."""
+    ops = difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes()
+
+    def move(number: int, is_end: bool) -> tuple[int, bool]:
+        for tag, i1, i2, j1, j2 in ops:
+            if i1 < number <= i2:
+                if tag == "equal":
+                    return j1 + number - i1, True
+                # Rewritten or removed: take the whole replacement, or the line beside the cut.
+                edge = j2 if is_end else j1 + 1
+                return max(1, min(edge if j2 > j1 else (j1 if is_end else j1 + 1), len(new))), False
+        return number, False
+
+    return move
+
+
+def move_anchors(page: Path, text: str, path: str, recorded: str) -> str:
+    """Moves this page's #L anchors for one changed file from the recorded blob to the current one."""
+    name = page.relative_to(ROOT).as_posix()
+    if not any("#L" in c for c in cited(text, path)):
+        return text
+    committed = git_run(["show", f"HEAD:{name}"])
+    if (committed.returncode == 0
+            and parse_checked(committed.stdout.replace("\r\n", "\n")).get(path) == recorded
+            and cited(committed.stdout, path) != cited(text, path)):
+        print(f"RE-READ {name}: anchors for {path} were edited by hand, so they stay as written")
+        return text
+    before = git_run(["cat-file", "blob", recorded])
+    if before.returncode != 0:
+        print(f"RE-READ {name}: the old copy of {path} is not in git, so its anchors did not move")
+        return text
+    old = before.stdout.splitlines()
+    new = (ROOT / path).read_text(encoding="utf-8", errors="replace").splitlines()
+    move = line_map(old, new)
+
+    def rewrite(match: re.Match) -> str:
+        if match.group(1) != path or not match.group(2):
+            return match.group(0)
+        start = int(match.group(2))
+        end = int(match.group(3) or start)
+        new_start, _ = move(start, False)
+        new_end, _ = move(end, True)
+        new_end = max(new_start, new_end)
+        anchor = f"#L{new_start}" + (f"-L{new_end}" if match.group(3) else "")
+        result = f"(repo: {path}{anchor})"
+        if old[start - 1:end] != new[new_start - 1:new_end]:
+            print(f"RE-READ {name}: the cited text changed, check {result} still says what the page says")
+        elif result != match.group(0):
+            print(f"moved {name}: {match.group(0)} -> {result}")
+        return result
+
+    return REPO_RE.sub(rewrite, text)
+
+
+def store_blob(path: Path) -> None:
+    """Keeps the copy just hashed, so the next refresh can diff from it before any commit."""
+    git_run(["hash-object", "-w", "--", str(path)])
+
+
 def refresh_page(page_arg: str) -> int:
     global ROOT
     ROOT = ROOT.resolve()
@@ -244,13 +310,18 @@ def refresh_page(page_arg: str) -> int:
         return 1
     page = page.resolve()
     text = page.read_text(encoding="utf-8")
+    recorded = parse_checked(text)
     pairs: list[tuple[str, str]] = []
     for path in unique_paths(repo_pointers(text)):
         target = ROOT / path
         if not target.is_file():
             print(f"FAIL: cannot hash missing file {path}")
             return 1
-        pairs.append((path, blob_sha(target)))
+        current = blob_sha(target)
+        if path in recorded and recorded[path] != current:
+            text = move_anchors(page, text, path, recorded[path])
+        store_blob(target)
+        pairs.append((path, current))
     if not pairs:
         print(f"no repo pointers in {page.relative_to(ROOT).as_posix()}; left unchanged")
         return 0
@@ -261,7 +332,7 @@ def refresh_page(page_arg: str) -> int:
 
 
 def refresh_stale() -> int:
-    """Rewrites stale checked: hashes and nothing else: no anchors, no prose."""
+    """Rewrites stale checked: hashes and moves their line anchors. Prose stays as written."""
     if not WIKI_DIR.exists():
         print("FAIL: wiki/ directory not found.")
         return 1
@@ -273,6 +344,7 @@ def refresh_stale() -> int:
         if front is None:
             continue
         block = front.group(0)
+        body = text[front.end():]
         for path, recorded in parse_checked(text.replace("\r\n", "\n")).items():
             target = ROOT / path
             if forbidden_reason(path) is not None or not target.is_file():
@@ -280,13 +352,15 @@ def refresh_stale() -> int:
             current = blob_sha(target)
             if recorded == current:
                 continue
+            body = move_anchors(page.resolve(), body, path, recorded)
+            store_blob(target)
             line = rf"(?m)^([ \t]+{re.escape(path)}:[ \t]*){re.escape(recorded)}(?=[ \t]*\r?$)"
             block, count = re.subn(line, rf"\g<1>{current}", block)
             if count:
                 changed += 1
                 print(f"refreshed {page.relative_to(ROOT).as_posix()}: {path} {recorded} -> {current}")
-        if block != front.group(0):
-            page.write_bytes((block + text[front.end():]).encode("utf-8"))
+        if block + body != text:
+            page.write_bytes((block + body).encode("utf-8"))
     print(f"{changed} hash(es) refreshed" if changed else "nothing to refresh")
     return 0
 

@@ -91,6 +91,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: python3 .agent/scripts/test_wiki_lint.py
+      - run: python3 .agent/scripts/fixtures/refresh/test_refresh.py
       - run: python3 .agent/scripts/wiki_lint.py
       - run: python3 .agent/scripts/check_release_workflow.py
       - run: python3 .agent/scripts/check_trust_claims.py
