@@ -1,26 +1,21 @@
 ---
 checked:
-  .github/workflows/ci.yml: 382b75bf9fef152d59ec7bf0934c81d60fc28b9e
-  site/roadmap/generated.ts: ff6bf50e98280ebadfd02146f2a57a245ad108f8
-  site/roadmap/src/data/boardChart.ts: f8af3828bbb9e3e2649daee3be3106e22aa9f9f9
-  site/roadmap/src/data/features.ts: 41dceb7b6beb148f6c227696b01572c4f6108728
-  site/roadmap/src/data/loadSite.ts: a0a6d0612227c2559e081272e3e5c89f0641ab88
-  site/roadmap/src/data/root.ts: 02ed502b1038927ac090665712dd101dbb551509
-  site/roadmap/src/data/stops.ts: 7a0723b5cb73cc8a0b1f45b911197ce614df0db6
-  site/roadmap/src/data/wording.ts: ec0a558f85b854e452da518768e4cc948732e32f
-  site/roadmap/src/scene/FinishArch.tsx: edea77be3a5e183e67a4146bdb74e42f7d3ab2b0
-  site/roadmap/src/scene/billboard.ts: 070ef6c2e244f71a2e9f966f70b6579093bc15ef
-  site/roadmap/src/scene/camera.ts: 00d2c5cf20e58db9650668d792b20565089475a8
-  site/roadmap/src/scene/occlusion.ts: d95d6efbafed19794f50c3f7f7db039dcf924b71
-  site/roadmap/src/shell/shell.tsx: 7dde445e0ab4cea0c135384d855a36833df290a6
-  site/roadmap/src/shell/site.ts: 2a8c80cee47b4e6a4e5ee4ede9ee24090020acb5
-  site/roadmap/src/state/controls.ts: f1aea42e9444775d66100b9ac560837f17c12b70
-  site/roadmap/src/ui/DownloadAction.tsx: 1b882d21e538f7cdb533f0502c97f01a71ed77a1
-  site/roadmap/src/ui/RoadFallback.tsx: 32429435c48871c556b1899f1b027d8c1731c003
-  site/roadmap/tests/boardChart.test.ts: c0769fbe8220363a09085fc4b687270ce2516d90
-  site/roadmap/tests/framing.test.ts: 7bb1b6ea00acbc8179fbca897596859807ddbec1
   site/roadmap/tests/routes.test.ts: a2949d9dfd4ab515aa2559e9d3375ff7ec897f09
-  site/roadmap/vite.config.ts: 6f03b638c1dcf0b4b5d7aae7a320250c553d38fc
+  site/roadmap/src/shell/shell.tsx: 7dde445e0ab4cea0c135384d855a36833df290a6
+  site/roadmap/src/data/loadSite.ts: a0a6d0612227c2559e081272e3e5c89f0641ab88
+  site/roadmap/src/ui/DownloadAction.tsx: 1b882d21e538f7cdb533f0502c97f01a71ed77a1
+  site/roadmap/src/data/wording.ts: ec0a558f85b854e452da518768e4cc948732e32f
+  site/roadmap/src/data/features.ts: 41dceb7b6beb148f6c227696b01572c4f6108728
+  site/roadmap/src/data/boardChart.ts: f8af3828bbb9e3e2649daee3be3106e22aa9f9f9
+  site/roadmap/tests/boardChart.test.ts: c0769fbe8220363a09085fc4b687270ce2516d90
+  .github/workflows/ci.yml: 4834801a7a51a159752677e801c4606037f1022d
+  site/roadmap/src/data/stops.ts: 7a0723b5cb73cc8a0b1f45b911197ce614df0db6
+  site/roadmap/src/scene/FinishArch.tsx: edea77be3a5e183e67a4146bdb74e42f7d3ab2b0
+  site/roadmap/src/state/controls.ts: f1aea42e9444775d66100b9ac560837f17c12b70
+  site/roadmap/src/scene/billboard.ts: 070ef6c2e244f71a2e9f966f70b6579093bc15ef
+  site/roadmap/src/scene/occlusion.ts: d95d6efbafed19794f50c3f7f7db039dcf924b71
+  site/roadmap/tests/framing.test.ts: 7bb1b6ea00acbc8179fbca897596859807ddbec1
+  site/roadmap/src/ui/RoadFallback.tsx: 32429435c48871c556b1899f1b027d8c1731c003
 ---
 # Roadmap site
 
@@ -44,7 +39,7 @@ Pages never call GitHub directly. `loadSite.ts` reads the board file, the releas
 
 ## The board's numbers
 
-`boardChart.ts` counts the rows, and `overall` is the one progress number every page shows (repo: site/roadmap/src/data/boardChart.ts#L40-L43). The test compares the counts with `.agent/scripts/roadmap_counts.py` (repo: site/roadmap/tests/boardChart.test.ts#L1-L20). Checking a row off on main moves the site with no rebuild. The build is committed, and CI rebuilds it and fails on drift (repo: .github/workflows/ci.yml#L57-L66).
+`boardChart.ts` counts the rows, and `overall` is the one progress number every page shows (repo: site/roadmap/src/data/boardChart.ts#L40-L43). The test compares the counts with `.agent/scripts/roadmap_counts.py` (repo: site/roadmap/tests/boardChart.test.ts#L1-L20). Checking a row off on main moves the site with no rebuild. The build is committed, and CI rebuilds it and fails on drift (repo: .github/workflows/ci.yml#L79-L88).
 
 ## The road
 
