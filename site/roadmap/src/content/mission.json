@@ -73,13 +73,15 @@
     "0.1.0": "The first release that runs on Windows: a double-entry ledger that locks posted entries, statement import with a review step, encrypted books and backups, and a reports screen that builds the CPA packet.",
     "1.0.0": "The first 1.0 for Windows: statements read and mapped, books and registers that balance, a Schedule C map in form order, payroll records, an encrypted store, and masked logs.",
     "1.0.1": "Papers left out on purpose, a check screen that shows Add's own refusals, setup and register polish, and the Schedule C left-out list in plain words.",
-    "1.1.0": "Privacy and vault upgrades, bank reconciliation and a cash-flow report, a layout that fits small screens, and security fixes."
+    "1.1.0": "Privacy and vault upgrades, bank reconciliation and a cash-flow report, a layout that fits small screens, and security fixes.",
+    "1.1.1": "A fix for DR/CR files read as money in, and a balance check that says when it was not checked."
   },
   "releaseSigns": {
     "0.1.0": "The first release for Windows, with locked entries",
     "1.0.0": "The first 1.0 for Windows, with statements and reports",
     "1.0.1": "Small fixes, clearer checks and Schedule C notes",
-    "1.1.0": "Privacy, reconciling, cash flow and small screens"
+    "1.1.0": "Privacy, reconciling, cash flow and small screens",
+    "1.1.1": "Fixes for DR/CR files and the balance check"
   },
   "waveGoals": {
     "Wave 1 (parallel)": "The next small update is tidy, and every screen reads right.",
