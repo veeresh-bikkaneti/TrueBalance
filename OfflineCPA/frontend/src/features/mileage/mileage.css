@@ -5,11 +5,16 @@
 .mileage .mileage-table-wrap {
   overflow-x: auto;
   max-width: 100%;
+  min-width: 0;
 }
 
 .mileage .mileage-table {
   width: 100%;
-  table-layout: fixed;
+  min-width: 42rem;
+}
+
+.mileage button {
+  min-height: 44px;
 }
 
 .mileage .mileage-purpose,
@@ -82,7 +87,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--ink2);
 }
 
@@ -96,3 +101,10 @@
   gap: 8px;
 }
 .mileage .mileage-box p { margin: 0; font-size: 0.9rem; }
+
+/* A long vehicle name wraps inside its label instead of running off the card. */
+.mileage .vehicle-totals .status-pill {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

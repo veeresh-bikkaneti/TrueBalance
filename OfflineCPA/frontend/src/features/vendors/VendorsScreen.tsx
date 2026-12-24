@@ -64,7 +64,7 @@ function Locked({ routes }: { routes: readonly Route[] }) {
       <StepEyebrow routes={routes} path="/vendors" />
       <h2>Open your books to save a tax ID</h2>
       <p>Tax IDs are locked with your passphrase, so they can only be saved while the books are open. Nothing was saved.</p>
-      <p><a href={href}>Open my books</a></p>
+      <p><a className="vendor-open-books" href={href}>Open my books</a></p>
     </section>
   );
 }

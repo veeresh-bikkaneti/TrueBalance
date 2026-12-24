@@ -5,8 +5,9 @@
 .ledger-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .ledger-tab {
   font: inherit;
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   font-weight: 500;
+  min-height: 44px;
   padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-pill);
@@ -22,10 +23,10 @@
 }
 .ledger h2 { font-size: 1.45rem; }
 .ledger-lede { color: var(--ink2); max-width: 68ch; }
-.ledger-note { color: var(--muted); font-size: 0.85rem; }
+.ledger-note { color: var(--muted); font-size: 0.875rem; }
 .ledger-tick { display: flex; align-items: center; gap: 8px; width: max-content; font-weight: 500; }
 .ledger-tick input { width: 16px; height: 16px; accent-color: var(--accent); }
-.ledger-table-wrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--line); border-radius: var(--r-panel); }
+.ledger-table-wrap { overflow-x: auto; max-width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: var(--r-panel); }
 .ledger-table { width: 100%; border-collapse: collapse; }
 .ledger-table th, .ledger-table td {
   text-align: left;
@@ -35,7 +36,7 @@
 }
 .ledger-table th {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
@@ -62,7 +63,7 @@
   display: inline-flex;
   align-items: center;
   margin-left: 6px;
-  font-size: 0.74rem;
+  font-size: 0.875rem;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: var(--r-pill);
@@ -87,7 +88,8 @@
 .ledger-field textarea { min-height: 4.5rem; font-weight: 400; }
 .ledger-table select { width: 100%; }
 .ledger-table input { width: 100%; min-width: 4.25rem; }
-.ledger-switch { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.ledger-switch { display: inline-flex; flex-wrap: wrap; gap: 6px; max-width: 100%; min-width: 0; }
+.ledger-switch button { min-height: 44px; }
 .ledger-switch button[aria-current="page"] { border-color: var(--accent); color: var(--accent); }
 .ledger-callout {
   padding: 10px 12px;
@@ -109,7 +111,7 @@
 .ledger-flag.warn { background: var(--warnSoft); color: var(--warn); }
 .ledger-flag.bad { background: var(--badSoft); color: var(--bad); }
 .ledger [role="alert"] { color: var(--bad); }
-.btn-sm { padding: 6px 11px; font-size: 0.82rem; }
+.btn-sm { padding: 6px 11px; font-size: 0.875rem; min-height: 44px; }
 /* Opening balances: the two tables stack, each full width, so every column stays visible. */
 .ledger-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .ledger-stack .ledger-table { width: 100%; }

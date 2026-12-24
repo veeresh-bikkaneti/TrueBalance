@@ -150,6 +150,10 @@ export function Shell({ routes }: { routes: readonly Route[] }) {
       </header>
 
       <nav aria-label="Menu" className={menuOpen ? 'menu open' : 'menu'} onClick={() => setMenuOpen(false)}>
+        {/* The open menu covers the Menu button on small windows. Any click in here closes it. */}
+        <button type="button" className="btn btn-quiet menu-close">
+          Close
+        </button>
         <ol>
           {main.map((route) => (
             <MenuItem key={route.path} route={route} current={route.path === path} />

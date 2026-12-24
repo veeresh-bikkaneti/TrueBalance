@@ -19,9 +19,9 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 436e14b08f956a2cd28ccf290afcc334e0ab297b
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 25835bf1f6cd30fb27929f00fa426aaf4adb47fb
   OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 2666aeb57303ded0493f83a9d10d72f16588311e
-  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 0288eba155b42f2b8155c0288b369fdd4f895a4f
+  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 1b590e0b2b01c2c28e4ddd3718134b8d6cb26ce2
   OfflineCPA/src/Application/Imports/TransferGuard.cs: e45db209b1235101c57b7cbe7e15018aee324430
-  OfflineCPA/frontend/src/features/imports/imports.css: eb7df1ae15919667c2ee399876e4c2755eb47a65
+  OfflineCPA/frontend/src/features/imports/imports.css: e547f817fedbe72980ae9cc42240b2b41d5f7ed2
   OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: 5aa2ec9a88898545053614d200fd946655e62ef8
   OfflineCPA/src/Application/Reports/BuildReport.cs: fd4dd8858bf145f3da7e178831ae7788937142f4
   OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
@@ -101,7 +101,7 @@ The preview shows the direction as money in or money out, while the stored layou
 
 ## Round 5 screen fixes (BG-196, BG-202)
 
-The sort table wraps every text cell, including the description and the vendor name on a posted row, so a long memo or name cannot stretch the row (repo: OfflineCPA/frontend/src/features/imports/imports.css#L36-L40). A row dated in another year says so before Post: "This posts to 2025", the same notice the journal form gives (BG-183), driven by the books' tax year rather than the computer clock (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L132-L141) (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L644-L653). `SortScreen.test.tsx` covers both (repo: OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx#L757-L795).
+The sort table wraps every text cell, including the description and the vendor name on a posted row, so a long memo or name cannot stretch the row (repo: OfflineCPA/frontend/src/features/imports/imports.css#L42-L45). A row dated in another year says so before Post: "This posts to 2025", the same notice the journal form gives (BG-183), driven by the books' tax year rather than the computer clock (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L132-L141) (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L644-L653). `SortScreen.test.tsx` covers both (repo: OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx#L757-L795).
 
 ## Round 6: a duplicate row is not waiting once its twin posts (BG-205 / F2)
 

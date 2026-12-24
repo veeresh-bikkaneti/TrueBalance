@@ -1,3 +1,8 @@
+.expenses {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .expenses .filters {
   display: flex;
   flex-wrap: wrap;
@@ -15,4 +20,13 @@
 .expenses td input {
   width: 100%;
   min-width: 140px;
+}
+
+/* Floor so the 11 columns stay side by side inside .table-scroll. */
+.expenses .data-grid {
+  min-width: 42rem;
+}
+
+.expenses button {
+  min-height: 44px;
 }

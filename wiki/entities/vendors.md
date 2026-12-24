@@ -1,20 +1,22 @@
 ---
 checked:
   OfflineCPA/src/Domain/Entities/Vendor.cs: 94007e0c84d3ff4f98720144c6c29cec8a25a406
+  OfflineCPA/src/Application/Vendors/VendorUseCases.cs: 25f1ef5917774688753c56fe286aceb04226d349
+  OfflineCPA/src/Application/Vendors/VendorPayments.cs: be58a7885374bed84ff88b8c1af3b63b1d3a5000
   OfflineCPA/src/Application/Interfaces/ISecretCipher.cs: 556fe287dfe45e9eacdc1b9c5d89359d836cf339
   OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.SecretCipher.cs: 9d66d0f01776a392ebf0134bd3220aca81671d1f
-  OfflineCPA/src/Application/Vendors/VendorUseCases.cs: 25f1ef5917774688753c56fe286aceb04226d349
   OfflineCPA/src/Infrastructure/Vendors/EfVendorStore.cs: 08808d4cf313b11b0c3acd9e64bab0b32155fa99
   OfflineCPA/src/Backend/Endpoints/VendorEndpoints.cs: a912fe28256eec4b12dcfa94daf1d49c7f6fa3aa
   OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs: c450984054e681bdd8bc27c348be7cd0d5ac91e8
   OfflineCPA/src/Domain/Entities/VendorPayment.cs: 89b23be59b4cb031df1d2d0156b08ce6b83ce458
-  OfflineCPA/src/Application/Vendors/VendorPayments.cs: be58a7885374bed84ff88b8c1af3b63b1d3a5000
   OfflineCPA/src/Application/Ledger/PostStagedRow.cs: ec3f136fd8d136491911b2f58608bcceab85f01b
   OfflineCPA/src/Application/Expenses/Expenses.cs: 8d1cbe225115585dd142ddc41a36b1d3ff054a6a
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c61efb620e2001b465fc51ef21fa4160cd12dd22
   OfflineCPA/src/Infrastructure/Migrations/20261203175819_Release2.cs: 72d405f7f903a9cbd1bed424f3de7aabe4d26af8
   OfflineCPA/src/Application/Reports/BuildReport.cs: fd4dd8858bf145f3da7e178831ae7788937142f4
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 197180ca6729ad5c9ef8cb8b1cfe27fa853f957b
+  OfflineCPA/frontend/src/features/vendors/VendorsScreen.tsx: d5ef8886d5480394f3573690c9c872632c69bc8c
+  OfflineCPA/frontend/src/features/vendors/vendors.css: ce2a8d210bb9cefa965e673441040427d89cd8d4
   OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs: bad45ef1eb461e07a0adef5e61dd7de8b59791ff
 ---
 # Vendors
@@ -35,7 +37,7 @@ Routes: `GET /api/vendors/1099?year=` returns, per vendor with a linked payment 
 
 The "1099 vendor summary" report (by year, tax IDs as last four only) is in the report list, the CSV/XLSX exports (formula-safe cells), and the CPA packet (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L461-L513) (repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L25-L25). Recordkeeping support only, not tax advice; the full tax ID is never shown and `EncryptedTaxId` is never opened for display.
 
-The screen is step 6, `#/vendors`. While the books are locked it saves nothing and links to step 2. See [[uploads]] for the passphrase that holds the key. `VendorTests` reads the raw table and the route log and asserts the full number is absent (repo: OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs#L35-L117).
+The screen is step 6, `#/vendors`. While the books are locked it saves nothing and links to step 2. That link stays at least 44px tall so a small window can still hit it (repo: OfflineCPA/frontend/src/features/vendors/VendorsScreen.tsx#L59-L69) (repo: OfflineCPA/frontend/src/features/vendors/vendors.css#L25). See [[uploads]] for the passphrase that holds the key. See [[layout-breakpoints]]. `VendorTests` reads the raw table and the route log and asserts the full number is absent (repo: OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs#L35-L117).
 
 ## A filed year and the 1099 status (Release 2)
 
