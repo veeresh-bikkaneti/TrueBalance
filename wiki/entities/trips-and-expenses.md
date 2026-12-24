@@ -78,4 +78,4 @@ Each trip row carries a Delete control; it opens a confirm step under the log th
 
 The paper port gained two members for the statement kind and left these kinds alone: `NotRead` returns nothing, so a trip log or an expense report still reads every row it maps or refuses the whole paper, and `MissingNeeded` keeps the "every needed field must resolve" rule these kinds already relied on (repo: OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs#L60-L102). Nothing in `TripLogKind` or `ExpenseReportKind` changed; their layout-pack tests and route tests pass unchanged (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs#L215-L250).
 
-A saved trip can be changed: `PUT /api/mileage/{id}` checks the year lock on the old and new dates and writes a TripChanged audit row (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs).
+A saved trip can be changed: `PUT /api/mileage/{id}` checks the year lock on the old and new dates and writes a TripChanged audit row (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L70-L86).
