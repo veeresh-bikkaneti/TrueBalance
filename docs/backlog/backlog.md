@@ -25,11 +25,11 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
 | Now | Shipped before these waves | every Done row on this board | 231 / 271 |
-| Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | in progress |
+| Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | Done (PR 171) |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 9 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 3 / 3 |
 | Wave 2 (parallel) | Chunk 5 privacy and vault | TD-067, TD-068, TD-089, TD-023 | 4 / 4 |
-| Wave 2 (parallel) | A clear picture of every screen before it is built | TD-088 | 0 / 1 |
+| Wave 2 (parallel) | A clear picture of every screen before it is built: TD-088 mockup OKed Dec 23 with two changes: kinds that fit the account type; plain-words helper lines | mockup | Done |
 | Wave 2 (parallel) | Paper cards that read at a glance | BG-131 | 1 / 1 |
 | Wave 1 (parallel) | Small windows before v1.1.0 | BG-256, BG-257, BG-258, BG-259, BG-260, BG-261, BG-262 | 7 / 7 |
 | Wave 3 (in order) | Chunk 2 Schedule C complete (BG-125 checked against IRS sources by the CPA seat) | TD-046, TD-083, TD-084, TD-086, TD-088, BG-125 | 0 / 6 |
@@ -40,7 +40,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 
 TD-088 appears twice on purpose: its screen preview is approved in wave 2, and the screen itself is built inside chunk 2 in wave 3.
 BG-172, BG-174, TD-052 and TD-079 are closed with their evidence kept: the Audit 2026-12 pass (PR 171) disproved the first two and found the last two already fixed or gone.
-BG-010's backend half shipped in v1.0.2; the Settings dialog that offers it is in wave 2, so the row stays open until that screen exists.
+BG-010's backend half shipped in v1.0.2 and its purge screen shipped in R8 (PR 184), so the row is done.
 
 ## Delivery plan (Dec 12)
 
