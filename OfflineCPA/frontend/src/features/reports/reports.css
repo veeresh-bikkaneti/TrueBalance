@@ -21,7 +21,7 @@
   min-width: 0;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--r-pill);
+  border-radius: 26px; /* a pill on one row, a rounded box once the buttons wrap */
   padding: 3px;
   gap: 2px;
 }

@@ -16,7 +16,7 @@ checked:
   OfflineCPA/src/Application/Reports/BuildReport.cs: fd4dd8858bf145f3da7e178831ae7788937142f4
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 197180ca6729ad5c9ef8cb8b1cfe27fa853f957b
   OfflineCPA/frontend/src/features/vendors/VendorsScreen.tsx: d5ef8886d5480394f3573690c9c872632c69bc8c
-  OfflineCPA/frontend/src/features/vendors/vendors.css: 0f84a6b6dddaa883f51742cc76c0b2e30f485e66
+  OfflineCPA/frontend/src/features/vendors/vendors.css: ce2a8d210bb9cefa965e673441040427d89cd8d4
   OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs: bad45ef1eb461e07a0adef5e61dd7de8b59791ff
 ---
 # Vendors

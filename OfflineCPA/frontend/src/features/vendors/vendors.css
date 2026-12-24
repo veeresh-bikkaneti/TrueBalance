@@ -84,4 +84,6 @@
 .vendor-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 860px) {
   .vendor-1099-wrap { grid-template-columns: minmax(0, 1fr); }
+  .vendor-list, .vendor-summary, .vendor-open, .vendor-form, .vendor-edit { grid-template-columns: minmax(0, 1fr); }
+  .vendor-table { display: block; overflow-x: auto; max-width: 100%; }
 }

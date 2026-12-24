@@ -88,6 +88,7 @@ a{color:var(--accent)}
 .dot-ok{background:var(--ok)}
 .dot-locked{background:var(--warn)}
 .menu-btn{display:none}
+.menu .menu-close{display:none}
 
 .menu{position:sticky;top:58px;display:grid;gap:2px;align-content:start;padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel)}
 .menu ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
@@ -134,9 +135,17 @@ label:has(input[type="checkbox"]),label:has(input[type="radio"]){display:inline-
   .menu-btn{display:inline-flex;align-items:center;min-height:44px;gap:8px;font:inherit;font-weight:600;font-size:.875rem;padding:10px 14px;border-radius:var(--r-btn);border:1px solid var(--lineStrong);background:var(--surface);color:var(--ink);cursor:pointer}
   .menu{display:none;position:fixed;left:12px;top:58px;z-index:30;width:min(280px,calc(100vw - 24px));max-height:calc(100vh - 70px);overflow:auto;box-shadow:0 16px 40px color-mix(in srgb, var(--ink) 18%, transparent)}
   .menu.open{display:grid}
+  .menu .menu-close{display:inline-flex;justify-content:center;justify-self:end;position:sticky;top:0;z-index:1}
 }
 @media (max-width:767px){
   .menu{left:0;top:0;width:100vw;max-height:100vh;border-radius:0}
+  /* Small header: name and Menu share a row, the two status labels sit under it. */
+  .titlebar{gap:6px 10px;padding:6px 2px}
+  .brand{flex:1 1 0;flex-wrap:wrap;gap:0 8px}
+  .menu-btn{order:1}
+  .chips{order:2;width:100%;gap:2px 14px}
+  /* Status text, not buttons: no box, so both fit on one line. */
+  .chip{min-height:0;padding:0;border:0;background:none;font-family:var(--font-ui)}
 }
 @media (min-width:861px){
   .menu-btn{display:none}

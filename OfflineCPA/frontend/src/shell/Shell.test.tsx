@@ -140,6 +140,17 @@ describe('Shell menu', () => {
       .forEach((link) => expect(link.getAttribute('tabindex')).toBeNull());
   });
 
+  it('closes the open menu with its own Close button, since the menu covers the Menu button', () => {
+    render(<Shell routes={routes} />);
+    const toggle = screen.getByRole('button', { name: 'Menu' });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Menu' })).getByRole('button', { name: 'Close' }));
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('folds the menu behind the menu button, which toggles it open', () => {
     render(<Shell routes={routes} />);
 

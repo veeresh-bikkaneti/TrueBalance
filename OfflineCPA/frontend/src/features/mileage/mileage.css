@@ -101,3 +101,10 @@
   gap: 8px;
 }
 .mileage .mileage-box p { margin: 0; font-size: 0.9rem; }
+
+/* A long vehicle name wraps inside its label instead of running off the card. */
+.mileage .vehicle-totals .status-pill {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

@@ -1,4 +1,5 @@
 // Loads every screen at five widths and fails on page overflow, overlapping controls, targets under 44px, or text under 14px.
+// Needs the app running with the books from layout-seed.mjs: a screen that cannot load its data fails.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -159,7 +160,23 @@ const expr = `(() => {
     const size = parseFloat(getComputedStyle(el).fontSize);
     if (size < 14) tiny.push((el.innerText || '').trim().slice(0, 30) + ' ' + size.toFixed(1) + 'px');
   });
+  const clipped = [];
+  const main = document.querySelector('main');
+  if (main) {
+    const edge = main.getBoundingClientRect().right + 1;
+    for (const el of main.querySelectorAll('*')) {
+      if (clipped.length >= 3) break;
+      if (!visible(el) || el.closest('.vh, .vendor-sr') || el.getBoundingClientRect().right <= edge) continue;
+      let box = el.parentElement;
+      while (box && box !== main && !['auto', 'scroll', 'hidden'].includes(getComputedStyle(box).overflowX)) box = box.parentElement;
+      if (box === main) clipped.push((el.textContent || el.tagName).trim().slice(0, 40));
+    }
+  }
+  const header = document.querySelector('header')?.getBoundingClientRect().height ?? 0;
   return {
+    clipped,
+    header,
+    failedLoad: document.body.innerText.includes('Request failed'),
     h1: document.querySelector('h1')?.textContent?.trim() ?? '',
     pageOverflow: root.scrollWidth > root.clientWidth + 1,
     scrollWidth: root.scrollWidth,
@@ -181,11 +198,13 @@ for (const screen of screens) {
       if (ready.result?.value) break;
     }
     if (screen.click) {
-      await send('Runtime.evaluate', {
+      const hit = await send('Runtime.evaluate', {
         expression: `(() => { const b = [...document.querySelectorAll('button')].find((el) => el.textContent.trim() === ${JSON.stringify(screen.click)}); if (b) b.click(); return !!b; })()`,
+        returnByValue: true,
       });
-      await new Promise((r) => setTimeout(r, 300));
+      if (!hit.result?.value) failures.push(`${screen.id} ${width}: no "${screen.click}" button`);
     }
+    await new Promise((r) => setTimeout(r, 900)); // hash moves keep the old heading, so give the data time
     const evaled = await send('Runtime.evaluate', { expression: expr, returnByValue: true });
     const value = evaled.result?.value;
     if (!value) {
@@ -200,12 +219,38 @@ for (const screen of screens) {
       process.exit(1);
     }
     if (!value.h1) bits.push('no heading');
+    if (value.failedLoad) bits.push('data did not load');
+    if (value.clipped.length) bits.push(`clipped ${value.clipped[0]}`);
+    if (width < 768 && value.header > 120) bits.push(`header ${Math.round(value.header)}px tall`);
     if (value.pageOverflow) bits.push(`overflow ${value.scrollWidth}>${value.clientWidth}`);
     if (value.overlaps.length) bits.push(`overlap ${value.overlaps[0]}`);
     if (value.small.length) bits.push(`small ${value.small[0]}`);
     if (value.tiny.length) bits.push(`text ${value.tiny[0]}`);
     if (bits.length) failures.push(`${screen.id} ${width}: ${bits.join('; ')}`);
   }
+}
+
+// The open menu must offer a way out that is on screen and tappable.
+for (const width of widths.filter((w) => w <= 860)) {
+  await send('Emulation.setDeviceMetricsOverride', { width, height: 600, deviceScaleFactor: 1, mobile: width < 768 });
+  await send('Page.navigate', { url: `${base}/#/` });
+  await new Promise((r) => setTimeout(r, 900));
+  const out = await send('Runtime.evaluate', {
+    awaitPromise: true,
+    returnByValue: true,
+    expression: `(async () => {
+      const wait = () => new Promise((r) => setTimeout(r, 200));
+      document.querySelector('.menu-btn').click(); await wait();
+      const close = document.querySelector('.menu-close');
+      if (!close) return 'no close button';
+      const b = close.getBoundingClientRect();
+      if (b.height < 44 || b.width < 44) return 'close button under 44px';
+      if (!close.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))) return 'close button is covered';
+      close.click(); await wait();
+      return document.querySelector('.menu.open') ? 'menu stayed open' : 'ok';
+    })()`,
+  });
+  if (out.result?.value !== 'ok') failures.push(`menu ${width}: ${out.result?.value}`);
 }
 
 ws.close();

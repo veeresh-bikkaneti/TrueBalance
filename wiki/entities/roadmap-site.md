@@ -8,7 +8,7 @@ checked:
   site/roadmap/src/data/features.ts: 41dceb7b6beb148f6c227696b01572c4f6108728
   site/roadmap/src/data/boardChart.ts: f8af3828bbb9e3e2649daee3be3106e22aa9f9f9
   site/roadmap/tests/boardChart.test.ts: c0769fbe8220363a09085fc4b687270ce2516d90
-  .github/workflows/ci.yml: 34dec860ca0ccf9c4ae2dfc17ed1a19a0064361d
+  .github/workflows/ci.yml: dba7456c5993f1c94b5a341ff721871f920059b5
   site/roadmap/src/data/stops.ts: 7a0723b5cb73cc8a0b1f45b911197ce614df0db6
   site/roadmap/src/scene/FinishArch.tsx: edea77be3a5e183e67a4146bdb74e42f7d3ab2b0
   site/roadmap/src/state/controls.ts: f1aea42e9444775d66100b9ac560837f17c12b70
@@ -39,7 +39,7 @@ Pages never call GitHub directly. `loadSite.ts` reads the board file, the releas
 
 ## The board's numbers
 
-`boardChart.ts` counts the rows, and `overall` is the one progress number every page shows (repo: site/roadmap/src/data/boardChart.ts#L40-L43). The test compares the counts with `.agent/scripts/roadmap_counts.py` (repo: site/roadmap/tests/boardChart.test.ts#L1-L20). Checking a row off on main moves the site with no rebuild. The build is committed, and CI rebuilds it and fails on drift (repo: .github/workflows/ci.yml#L69-L78).
+`boardChart.ts` counts the rows, and `overall` is the one progress number every page shows (repo: site/roadmap/src/data/boardChart.ts#L40-L43). The test compares the counts with `.agent/scripts/roadmap_counts.py` (repo: site/roadmap/tests/boardChart.test.ts#L1-L20). Checking a row off on main moves the site with no rebuild. The build is committed, and CI rebuilds it and fails on drift (repo: .github/workflows/ci.yml#L78-L87).
 
 ## The road
 
