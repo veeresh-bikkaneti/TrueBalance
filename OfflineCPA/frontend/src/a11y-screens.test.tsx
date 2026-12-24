@@ -204,6 +204,7 @@ function answer(url: string): Response | null {
   if (url === '/api/ledger/balances') return json(balances);
   if (url === '/api/books/settings') return json(books);
   if (url === '/api/ledger/opening-balances') return json({ lines: [] });
+  if (url === '/api/books/settings') return json({ current: { accountCount: 3 }, kinds: [] });
   if (url === '/api/vendors') return json({ vendors: [] });
   if (url.includes('/register')) return json(register);
   if (url.includes('/api/reports/schedule-c-map')) return json(scheduleCMap);
