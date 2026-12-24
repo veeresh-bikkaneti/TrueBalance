@@ -51,4 +51,21 @@ public sealed class W3bSweepRouteTests : IDisposable
         Assert.Contains("-40", review);
         Assert.Contains("-60", review);
     }
+
+    [Fact]
+    public async Task A_corrected_template_keeps_its_date_style_and_layout_when_read_back()
+    {
+        await using var again = await TestHost.OpenAsync(_root);
+        var paper = await again.UploadAsync(Marked, "marked.csv");
+        var templateId = (await SaveTemplateAsync(again, paper, "dd/MM/yyyy")).GetProperty("id").GetGuid();
+        await again.PutAsync($"/api/templates/{templateId}", new
+        {
+            fieldMap = Map(),
+            options = new { dateStyle = "dd/MM/yyyy", amountLayout = "Indicator", debitsCarryMinus = false, balanceMeaning = "FromAccountType" }
+        });
+        var options = (await again.GetAsync($"/api/templates/{templateId}")).GetProperty("options").GetRawText();
+
+        Assert.Contains("dd/MM/yyyy", options);
+        Assert.Contains("Indicator", options);
+    }
 }
