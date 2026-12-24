@@ -4,6 +4,8 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
 ### Added
 
 - Person names the books already know are masked wherever the masker runs, and masking the same text twice does not nest a token inside a token (TD-067). A name corpus scored precision 100 and recall 100 (15 true hits, 0 false hits, 0 misses, 16 true clears).
@@ -22,15 +24,12 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 - The website has short addresses (`/roadmap/`, `/board/`, `/features/`, `/screens/`), and the old ones redirect.
 - On the roadmap every sign is fully visible, the wheel and Page Down scroll the page again, and the road ends at "Ready for small businesses" with no celebration until the goal is reached.
 - The roadmap road panel never covers the stage: two columns at ≥1024px (stage ~2/3, panel ~1/3 with its own scroll), stacked below on smaller screens. Tech-view tickets collapse under a "Tickets (n)" disclosure. The finish arch stays hidden until the last two stops. Sign boards sit wider from the road so no two overlap in depth. Product-view wave lines read as user goals, not plan notes.
-
 - The Pages site is one React app on one header and one theme: Home, the Board, the Feature map, the Screens page and the roadmap road. A single shared data module reads the board file on main, the releases endpoint and the pulls endpoint — unauthenticated, no token anywhere, 60 requests per hour per IP, cached in sessionStorage with a 15-minute TTL plus ETag revalidation, falling back to the copies bundled at build time, with an "as of" stamp from whichever source answered. Product view speaks plain words on every page; Tech view is the only place ticket IDs, counts and PR links (each linked, with its merge commit) render. The old board page is a redirect, and the screen demos wear the same header through a small shared CSS file and header include.
 - The Board charts its own numbers from the live rows. Product view shows one Delivery bar — done over the rows not marked Later — with the Later count beside it. Tech view stacks done against open per kind and per wave, each bar carrying its done/total and percent as text, with the open bugs split by severity. A response with no requests left closes the gate until GitHub's reset, so a spent budget reads the cached or bundled copy instead of asking again.
-
-### Changed
-
 - The roadmap page tells one story in the owner's order: Values and Mission, what works today (plain-words features with a benefit line and a screen thumbnail), big milestones — one per release with its real release date and a plain-words summary — what's next as waves worded as goals, the Vision, and the final destination: the tentative date read from `targetDate` and `targetLabel` in the roadmap's mission file, shown as "Tentative: <date>" or "Date to be set" when empty and never invented, beside a forecast from the current pace labelled as a forecast. The destination panel reveals the vision line and the date word by word, the camera pulls back there, and a warm lamp rises when the walker arrives.
 - The roadmap page now has Product view and Tech view: Product shows plain words only (no ticket IDs, FT- numbers or row counts); Tech brings back the board meter and the ticket plates.
 - The roadmap build bundles the repo's CHANGELOG.md next to the published page, so release dates no longer 404 on the Pages site.
+- Wiki pages that point into the code now follow it when lines move (`wiki_lint.py --refresh`).
 
 ### Fixed
 
@@ -61,6 +60,16 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 - A double-submitted statement Add can no longer strand a paper's rows (BG-219): the marked-added flag and the staged rows now save together, a second Add on a paper whose rows are on file is a no-op that answers the existing batch instead of refusing, and a paper marked added whose rows are nowhere stages them again, so Add always comes back instead of dead-ending.
 - One file drop makes one inbox paper (BG-220): a second drop or change call while one upload is in flight is dropped, and a second copy of the same statement bytes always gets the duplicate badge, including a `.qfx` statement stored under its own extension.
 - The window title reads "TrueBalance - <business name>" once books are open and "TrueBalance" alone before setup (BG-222); the app bar shows the name it already kept.
+- The vendor list shows a person's name as a name token and keeps a business name readable (BG-254).
+- A mask call no longer re-enters itself while loading known names, which crashed with a stack overflow.
+- Every app screen fits a phone-width window: at 390px the header is under 120px, tap targets are at least 24px and controls do not overlap (BG-256 to BG-262).
+- Security: vite 6.4.6 in the app and website build tools, and minimatch 11.0.10 or later in the app build tools.
+
+### Known limits
+
+- The Windows exe is not code-signed, so SmartScreen warns. Check the SHA-256 before running it.
+- Scanned PDFs are refused: there is no OCR.
+- Still open: BG-239, BG-241, BG-247, BG-248, BG-250, BG-252.
 
 ## [1.0.1] - 2026-12-21
 
