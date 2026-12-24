@@ -20,7 +20,7 @@ checked:
   OfflineCPA/src/Domain/Entities/Account.cs: 84f47caca3b2f73d24467ce1023cd3f96e367e13
   OfflineCPA/frontend/src/features/ledger/format.ts: c399063c789748ad786f79e136ece259ecd685a1
   OfflineCPA/src/Infrastructure/Seed/s-corporation.json: 6913ae7c5284a7d347d1de2397378c05c7f684a8
-  OfflineCPA/src/Application/Reports/BuildReport.cs: fd4dd8858bf145f3da7e178831ae7788937142f4
+  OfflineCPA/src/Application/Reports/BuildReport.cs: c2e95252b60b5772d26545c62eec031a06b67cc7
 ---
 # Charts of accounts
 

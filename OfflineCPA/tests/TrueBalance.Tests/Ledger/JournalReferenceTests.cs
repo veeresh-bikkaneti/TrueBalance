@@ -110,6 +110,24 @@ public sealed class JournalReferenceTests : SqliteStoreTestBase
     }
 
     [Fact]
+    public async Task A_reversal_never_shows_the_reference_of_the_entry_it_reverses()
+    {
+        // BG-162: the typed reference "JE-1" showed twice. Read back from the stored rows, so old books are covered.
+        using var provider = Provider();
+        using var scope = new Scope(provider);
+        var (period, expense, checking) = await SeedAsync(scope.Db);
+        var (create, post, reverse, _, _) = Uses(scope.Db);
+        var id = await create.HandleAsync(Balanced(period, expense, checking, "JE-1"));
+        await post.HandleAsync(new PostEntryCommand(id, "local"));
+        var reversalId = await reverse.HandleAsync(new ReverseEntryCommand(id, LedgerTestData.Day, "Fake reversal", "local"));
+
+        var lines = await new EfLedgerStore(scope.Db).GetLedgerLinesAsync(DateOnly.MinValue, DateOnly.MaxValue);
+
+        Assert.All(lines.Where(l => l.EntryId == id), l => Assert.Equal("JE-1", l.Reference));
+        Assert.All(lines.Where(l => l.EntryId == reversalId), l => Assert.Equal("JE-1-R", l.Reference));
+    }
+
+    [Fact]
     public async Task Reversal_in_a_locked_period_is_refused()
     {
         using var provider = Provider();
@@ -153,11 +171,11 @@ public sealed class JournalReferenceTests : SqliteStoreTestBase
         var entryColumn = report.Report.Rows.Select(r => r[2]).ToList();
 
         Assert.Equal(4, entryColumn.Count);
-        Assert.Equal(2, entryColumn.Count(id => id == withReference.ToString()));
-        Assert.Equal(2, entryColumn.Count(id => id == bare.ToString()));
+        Assert.Equal(new[] { "JE-1", "JE-2" }, entryColumn.Distinct().Order().ToArray());
         var referenceAt = report.Report.Columns.ToList().IndexOf("Reference");
         Assert.True(referenceAt >= 0);
-        Assert.All(report.Report.Rows, r => Assert.Equal(r[2] == bare.ToString() ? "" : "CHK-1042", r[referenceAt]));
+        Assert.Equal(2, report.Report.Rows.Count(r => r[referenceAt] == "CHK-1042"));
+        Assert.Equal(2, report.Report.Rows.Count(r => r[referenceAt] == ""));
     }
 
     [Fact]

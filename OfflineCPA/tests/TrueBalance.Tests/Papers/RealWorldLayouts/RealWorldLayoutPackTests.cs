@@ -361,6 +361,18 @@ public sealed class RealWorldLayoutPackTests
     }
 
     [Fact]
+    public async Task A_title_line_above_the_header_is_listed_as_not_read()
+    {
+        // BG-239: the review screen lists what was skipped, and that includes lines above the header.
+        var document = await ReadAsync("bank-with-preamble.csv");
+        var options = new PaperOptions("MM/dd/yyyy", "Signed", false, null, null, "FromAccountType");
+        var map = Columns(MapByHeader("date", "description", "amount"), ("date", 0), ("description", 1), ("amount", 2));
+        var notRead = Statements.NotRead(document, Confirmed(StatementKind.KindId, FieldMapEntry.ToJson(map), options));
+
+        Assert.Contains(notRead, line => line.Text.Contains("STATEMENT OF ACCOUNT"));
+    }
+
+    [Fact]
     public async Task A_statement_with_a_trailing_totals_row_reads_only_its_lines()
     {
         var document = await ReadAsync("bank-trailing-totals.csv");

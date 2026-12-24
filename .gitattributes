@@ -12,10 +12,8 @@ docs/index.html -text
 docs/404.html text eol=lf
 docs/favicon.svg text eol=lf
 docs/share.png -text
-# Vite copies these files into the built page, so keep them LF: a CRLF checkout would make the
-# committed build differ from a fresh one on CI.
-site/roadmap/index.html text eol=lf
-site/roadmap/board/index.html text eol=lf
-site/roadmap/features/index.html text eol=lf
-site/roadmap/screens/index.html text eol=lf
-site/roadmap/roadmap/index.html text eol=lf
+# Vite copies these files into the built page (public/ byte for byte), so keep them LF: a CRLF
+# checkout would make a Windows rebuild differ from the committed build and from CI.
+site/roadmap/** text=auto eol=lf
+CHANGELOG.md text eol=lf
+docs/CHANGELOG.md text eol=lf

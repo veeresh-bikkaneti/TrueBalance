@@ -74,7 +74,8 @@ public sealed class EfLedgerStore : ILedgerStore
 
         // Reference is the JournalEntries.Reference column, not the memo and not the entry id.
         // BG-188: CreatedAtUtc gives same-date entries a stable posting order.
-        return rows.Select(r => new LedgerLine(r.Date, r.Id, r.Memo, r.AccountId, r.Amount, r.Reference, r.ReversesEntryId, r.Status, r.PostedAtUtc, r.CreatedAtUtc)).ToList();
+        return rows.Select(r => new LedgerLine(r.Date, r.Id, r.Memo, r.AccountId, r.Amount,
+            JournalEntry.ShownReference(r.Reference, r.ReversesEntryId), r.ReversesEntryId, r.Status, r.PostedAtUtc, r.CreatedAtUtc)).ToList();
     }
 
     public async Task AppendAuditAsync(LedgerAuditRecord record, CancellationToken ct = default)

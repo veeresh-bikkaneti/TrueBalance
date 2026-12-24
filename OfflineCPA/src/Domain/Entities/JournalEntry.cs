@@ -105,6 +105,13 @@ public class JournalEntry
     /// The original keeps its postings and becomes Reversed.
     /// </summary>
     /// <exception cref="LedgerRuleException">Invariant violated.</exception>
+    /// <summary>
+    /// BG-162: a reversal is shown with its own reference, so one reference never names two entries. The stored
+    /// column keeps the copied value, which covers books written before this rule without rewriting them.
+    /// </summary>
+    public static string? ShownReference(string? reference, Guid? reversesEntryId)
+        => reversesEntryId is null || string.IsNullOrWhiteSpace(reference) ? reference : $"{reference}-R";
+
     public JournalEntry Reverse(Period reversalPeriod, DateOnly reversalDate, string memo, DateTime nowUtc)
     {
         ArgumentNullException.ThrowIfNull(reversalPeriod);

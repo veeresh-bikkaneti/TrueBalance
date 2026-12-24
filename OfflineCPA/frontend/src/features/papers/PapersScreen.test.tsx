@@ -726,6 +726,7 @@ describe('PapersScreen', () => {
 
     // Open the bank paper — it goes to the review step and loads its review.
     fireEvent.click(await screen.findByText('bank.csv'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use this template' }));
     await screen.findByText(/Add \d+ entries/);
 
     // Back to the inbox, then open the trip log — it goes to the layout step.
@@ -931,6 +932,26 @@ describe('BG-245 the Amount layout pick saves its code name', () => {
     expect((saved?.body as { options: { amountLayout: string } }).options.amountLayout).toBe('SignedReversed');
   });
 
+  it('does not carry a template name over to the next layout', async () => {
+    install((call) => {
+      if (call.url === '/api/papers') return json([paperRow]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/kind') {
+        return json({ id: 'p1', kindId: 'statement', layoutStage: 'needsYou', readyStage: 'notReached', templateId: null });
+      }
+      if (call.url === '/api/ledger/accounts') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    await reachLayoutStep();
+    fireEvent.change(screen.getByLabelText('Template name'), { target: { value: 'Old bank' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Back to inbox' }));
+    fireEvent.click(await screen.findByText('statement.csv'));
+    fireEvent.click(await screen.findByRole('button', { name: /Confirm: Bank or card statement/ }));
+    await screen.findByLabelText('Amount layout');
+    expect((screen.getByLabelText('Template name') as HTMLInputElement).value).toBe('');
+  });
+
   it('sends DebitCredit when separate debit and credit columns are picked', async () => {
     const calls = install((call) => {
       if (call.url === '/api/papers') return json([paperRow]);
@@ -1015,5 +1036,68 @@ describe('BG-131 paper card', () => {
     expect(putBack.contains(openParked)).toBe(false);
     expect(open.contains(bar)).toBe(false);
     expect(bar.contains(pill)).toBe(false);
+  });
+});
+
+describe('a saved-template match (BG-241)', () => {
+  it('asks before reading with the template, shows the map, and posts nothing until confirmed', async () => {
+    const calls = install((call) => {
+      if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/review')
+        return json({ ...review, matchedTemplate: true, templateName: 'Checking Jan', templateId: 't1', mappedColumns: ['date: Posted Date'] });
+      if (call.url === '/api/ledger/accounts') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+
+    expect(await screen.findByText('Read with template Checking Jan?')).toBeTruthy();
+    expect(screen.getByText('date: Posted Date')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Change the map' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add 3 entries to the ledger' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use this template' }));
+    expect(await screen.findByRole('button', { name: 'Add 3 entries to the ledger' })).toBeTruthy();
+    expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/add'))).toBe(false);
+  });
+});
+
+describe('BG-241 "Change the map" keeps the options the template was saved with', () => {
+  it('sends every stored option back when only the map screen is saved', async () => {
+    const stored = {
+      dateStyle: 'dd/MM/yyyy',
+      amountLayout: 'Indicator',
+      debitsCarryMinus: true,
+      moneyInMarker: 'CR',
+      moneyOutMarker: 'DR',
+      balanceMeaning: 'AmountOwed',
+    };
+    const calls = install((call) => {
+      if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/review')
+        return json({ ...review, matchedTemplate: true, templateName: 'Checking Jan', templateId: 't1', mappedColumns: [] });
+      if (call.url === '/api/templates/t1')
+        return json({
+          id: 't1',
+          name: 'Checking Jan',
+          kindId: 'statement',
+          format: 'csv',
+          fieldMap: { date: { column: 0 }, description: { column: 1 }, amount: { column: 2 } },
+          options: stored,
+          papers: [],
+        });
+      if (call.url === '/api/ledger/accounts') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Change the map' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save and re-read' }));
+
+    await vi.waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+    const sent = calls.find((c) => c.method === 'PUT')!.body;
+    expect((typeof sent === 'string' ? JSON.parse(sent) : sent).options).toEqual(stored);
   });
 });

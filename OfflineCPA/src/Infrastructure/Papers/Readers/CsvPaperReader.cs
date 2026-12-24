@@ -124,6 +124,9 @@ public sealed class CsvPaperReader : IPaperReader
         {
             if (index < firstBody)
             {
+                // BG-239: the header is not a skipped line; counting it warned on every ordinary CSV.
+                if (index == detection.SourceRow) continue;
+
                 var text = string.Join(' ', cells.Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()));
                 lines.Add(new PaperLine(text, 1, index + 1));
                 continue;

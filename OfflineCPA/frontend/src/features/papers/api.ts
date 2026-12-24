@@ -110,6 +110,8 @@ export interface Preview {
 export interface ReviewDto {
   templateName?: string;
   matchedTemplate?: boolean;
+  templateId?: string | null;
+  mappedColumns?: string[] | null;
   records?: { values?: Record<string, string> }[];
   checks?: { title: string; status: string; detail: string }[];
   addCount?: number;
@@ -126,6 +128,8 @@ export interface ReviewDto {
 export interface Review {
   templateName: string;
   matchedTemplate: boolean;
+  templateId: string | null;
+  mappedColumns: string[];
   records: { values: Record<string, string> }[];
   checks: { title: string; status: string; detail: string }[];
   addCount: number;
@@ -154,7 +158,8 @@ export interface TemplateFix {
   kindId: string;
   format: string;
   fieldMap: Record<string, FieldMapEntryDto | null>;
-  options: { dateStyle: string | null; amountLayout: string | null } | null;
+  /** Every stored option, so a correction can send back the ones this screen does not show. */
+  options: { dateStyle: string | null; amountLayout: string | null; [other: string]: unknown } | null;
   papers: { id: string; fileName: string; status: string; layout: string; ready: string }[];
   paperId: string | null;
 }
@@ -198,6 +203,8 @@ export function normaliseReview(dto: ReviewDto | null | undefined): Review {
   return {
     templateName: dto?.templateName ?? '',
     matchedTemplate: dto?.matchedTemplate === true,
+    templateId: dto?.templateId ?? null,
+    mappedColumns: Array.isArray(dto?.mappedColumns) ? dto.mappedColumns : [],
     records: list(dto?.records).map((r) => ({ values: r?.values ?? {} })),
     checks: list(dto?.checks),
     addCount: dto?.addCount ?? 0,
@@ -222,6 +229,7 @@ export function normaliseTemplateFix(dto: TemplateFixDto | null | undefined): Te
     format: dto?.format ?? '',
     fieldMap: dto?.fieldMap ?? {},
     options: {
+      ...dto?.options,
       dateStyle: dto?.options?.dateStyle ?? null,
       amountLayout: dto?.options?.amountLayout ?? null,
     },
