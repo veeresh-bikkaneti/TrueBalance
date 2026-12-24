@@ -277,6 +277,21 @@ public class ReportTests
         Assert.Equal(2, refs.Count(r => r.Length == 0));
     }
 
+    [Fact]
+    public async Task The_ledger_shows_journal_numbers_and_the_balance_sheet_says_as_of()
+    {
+        // BG-162: a short number instead of a 36-character id, and a reversal gets one of its own.
+        var (store, _) = FixedDataset("Cash sale");
+        var use = UseCase(store);
+
+        var gl = (await use.HandleAsync(new ReportQuery(ReportKind.GeneralLedger, Year))).Report;
+        var sheet = (await use.HandleAsync(new ReportQuery(ReportKind.BalanceSheet, Year))).Report;
+
+        Assert.All(gl.Rows, r => Assert.Matches("^JE-[0-9]+$", r[2]));
+        Assert.All(gl.Rows.Where(r => r[10].Length > 0), r => Assert.NotEqual(r[2], r[10]));
+        Assert.StartsWith($"As of {Year}-12-31", sheet.PeriodLabel);
+    }
+
     private static readonly string PiiMemo =
         $"Fake Vendor invoice, SSN {FakePii.SsnFormatted}, account {FakePii.AccountNumberA}";
 

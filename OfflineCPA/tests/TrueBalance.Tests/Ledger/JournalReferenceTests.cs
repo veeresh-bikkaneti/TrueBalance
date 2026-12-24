@@ -153,11 +153,11 @@ public sealed class JournalReferenceTests : SqliteStoreTestBase
         var entryColumn = report.Report.Rows.Select(r => r[2]).ToList();
 
         Assert.Equal(4, entryColumn.Count);
-        Assert.Equal(2, entryColumn.Count(id => id == withReference.ToString()));
-        Assert.Equal(2, entryColumn.Count(id => id == bare.ToString()));
+        Assert.Equal(new[] { "JE-1", "JE-2" }, entryColumn.Distinct().Order().ToArray());
         var referenceAt = report.Report.Columns.ToList().IndexOf("Reference");
         Assert.True(referenceAt >= 0);
-        Assert.All(report.Report.Rows, r => Assert.Equal(r[2] == bare.ToString() ? "" : "CHK-1042", r[referenceAt]));
+        Assert.Equal(2, report.Report.Rows.Count(r => r[referenceAt] == "CHK-1042"));
+        Assert.Equal(2, report.Report.Rows.Count(r => r[referenceAt] == ""));
     }
 
     [Fact]
