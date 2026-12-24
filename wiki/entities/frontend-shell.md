@@ -42,7 +42,7 @@ checked:
   OfflineCPA/frontend/src/shared/steps.ts: 570b046090af0c94c7faa29000ce8c164089aed5
   docs/mockups/setup-wizard.html: 97b889fb461b41ec564b15647ac8a3be7264f1ad
   OfflineCPA/frontend/src/shell/Shell.test.tsx: f292ed0939adcfbd2b5303186cc232967928cb44
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 290c82c36fb56a1c62b92cb25a4ce75684d2edd2
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 188a3256c74e6b8299ef860489d50e94a37399e6
   OfflineCPA/frontend/src/features/reports/CloseTabLeaveOut.test.tsx: 0deef4e225dbda3ddac596b353fea57da187b420
 ---
 # Frontend shell
@@ -124,7 +124,7 @@ BG-130's other half: the app bar's meta line already read the name, but `documen
 
 ## Paper card buttons (BG-131)
 
-The inbox card is the list item. Open, each stage, and Leave out or Put back are separate buttons, and the stage words are visible. The Needs you pill is not the hit target for a stage. `PapersScreen.test.tsx` holds it (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx#L965-L965). Round 13b saw Read, Mask, Identify, Layout and Ready on the exe.
+The inbox card is the list item. Open, each stage, and Leave out or Put back are separate buttons, and the stage words are visible. The Needs you pill is not the hit target for a stage. `PapersScreen.test.tsx` holds it (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx#L985-L985). Round 13b saw Read, Mask, Identify, Layout and Ready on the exe.
 
 ## Close the year leave-out (BG-253)
 
