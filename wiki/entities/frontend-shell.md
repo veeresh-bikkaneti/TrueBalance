@@ -4,13 +4,13 @@ checked:
   OfflineCPA/frontend/src/shell/ErrorBoundary.tsx: abe7776773a438be43c33f09a264e0d372fed7ec
   OfflineCPA/frontend/src/features/home/Home.tsx: 17c6c2eca557b377f5e1b0e628b46c11bcb3b2e5
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
-  AGENTS.md: 563d6ae8364a4c13f5b2eedc3540e00847dd4c25
+  AGENTS.md: ad9868f74e173d84e2e186643914166079645ea9
   OfflineCPA/frontend/src/shared/route.ts: 87723a8ce17fddb0e249c41fe9e7df24af493c8f
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
   OfflineCPA/frontend/src/features/setup/route.tsx: e1c9cebe250ad44d7e38250a6d435dce28e3ed32
   OfflineCPA/frontend/src/shared/theme.css: cf9883d539d3b3d21c0b17dcbdc2d0c468f99ec4
   OfflineCPA/frontend/scripts/layout-check.mjs: 44d49cc02189f50db556299f23419a624150d58e
-  OfflineCPA/frontend/package.json: b3948f1ff9656cedda584e60252503f9a938dc8e
+  OfflineCPA/frontend/package.json: 832bdae35ae6cec8a1c056d6703c16223d5baa23
   OfflineCPA/frontend/src/shell/Shell.tsx: 96f14fa938aecb4f5814bf3ea1e475007cdd958f
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
   OfflineCPA/frontend/src/features/vault/route.tsx: d2d4a626710aa9d7eb1e7109f710e5004465a948
