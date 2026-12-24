@@ -50,9 +50,10 @@ jobs:
           export LAYOUT_BROWSER="$(node --input-type=module -e "import { chromium } from 'playwright'; console.log(chromium.executablePath())")"
           # The check needs real data on screen, so it runs against a throwaway backend with synthetic books.
           # The Development guard only accepts localhost:5173, so the preview server uses that port.
-          dotnet build ../src/Backend/Backend.csproj --configuration Release
+          dotnet restore ../src/Backend/Backend.csproj --locked-mode -p:Configuration=Release
+          dotnet build ../src/Backend/Backend.csproj --configuration Release --no-restore
           mkdir -p "$RUNNER_TEMP/layout-host"
-          ASPNETCORE_ENVIRONMENT=Development LocalServer__Port=8080 LocalServer__DevServerOrigin=http://localhost:5173 \
+          ASPNETCORE_ENVIRONMENT=Development LocalServer__Port=8080 LocalServer__DevServerOrigin=http://localhost:5173 Bookkeeping__InputDirectory="$RUNNER_TEMP/layout-host/input" \
             dotnet ../src/Backend/bin/Release/net8.0/Backend.dll --contentRoot "$RUNNER_TEMP/layout-host" > backend.log 2>&1 &
           npm run preview -- --port 5173 --strictPort > preview.log 2>&1 &
           for i in $(seq 1 80); do
