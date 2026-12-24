@@ -1,12 +1,12 @@
 ---
 checked:
-  OfflineCPA/src/Domain/Entities/JournalEntry.cs: 55d1f65aa1043ef8739653d958fa3cd0a875c299
+  OfflineCPA/src/Domain/Entities/JournalEntry.cs: 83629e75cb778954866069bc386908cfd85c7604
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d80ca6bd0110c536374697246c6b80b7d611d08c
   OfflineCPA/src/Domain/Entities/Posting.cs: a3ccfafecd9474d5b4f0d7e8f60e1271078a1521
   OfflineCPA/src/Domain/Entities/Period.cs: b1f38f82f6668a4eba80b9e8d8f9487d3eb3c4d5
   OfflineCPA/src/Domain/Enums/JournalEntryStatus.cs: 8eb3b37ef9b17fad255980f39c475a6dfcde9fd3
   OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: e2537a31b0e2eebe97c4b5dedbca2213df6fc3fd
-  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: c37317a40de1707cc1a467ba4a57d7767208d0cb
+  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 57463a2304c40268de4c83d6d8e95954f1284b2c
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 11ea4fe9e99ef9979a7ba929782c120691da370a
   OfflineCPA/src/Application/Ledger/PostEntry.cs: fe7d10caab0365c906656f218304235e94c10ec5
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: d144ea41fb106ee69dcfe1796cd3bbdaa8474643
@@ -30,8 +30,8 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Sqlite/PostingOnNewBooksHttpTests.cs: 32a088e21acc74e719dc0002968bf404b4d8d1c5
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs: afc1cdc58770ccf3c05ad0aa6ba2b61f35fbd665
   OfflineCPA/tests/TrueBalance.Tests/Ledger/OpeningBalanceTests.cs: e5cdaf34b870944a3a6693d5527eb95bb0dcd398
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs: d342492fbf15baa152c3e5d4a4a911daa7b9508a
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs: c7518a074f1eb22009f8cfbb9c3ad0db6f5ba9f1
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs: a9f022879ca0c2f8d77574be628c353a57a5e3a6
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs: 60cdad016b4568983400031eeb097fdd6887abd1
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 56ded103bc0ef0405f3b52da6a5636253344281e
   OfflineCPA/src/Application/Ledger/PostStagedRow.cs: ec3f136fd8d136491911b2f58608bcceab85f01b
   OfflineCPA/src/Application/Ledger/PostSplitEntry.cs: 71ce4dcedebf06f4205110dde552fa65f74f824c
@@ -45,13 +45,13 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Reconciliation/ReconcileRouteTests.cs: 42e2ef104e021c91e7aeb9683d504f9f61836c76
   OfflineCPA/tests/TrueBalance.Tests/Reconciliation/ReconcileAccountTests.cs: 9f65822eb5184e2881649dd11afb09ed94baf9c7
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
-  OfflineCPA/src/Application/Ledger/LedgerReads.cs: 7aed4ffe57f157b7d7288dc88bff5684c4c032fe
+  OfflineCPA/src/Application/Ledger/LedgerReads.cs: bbf49b94985701f4708dc6ca9f103e7d1d74fad1
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx: 1c6111c64a111a87f2f7ef8c03aa0d2b9cf414f8
   OfflineCPA/src/Application/Reports/ReportModels.cs: 2f0ec7a76ead0a8c75ff76e57e0cb07ede4778b2
 ---
 # Ledger
 
-The ledger is the double-entry book: draft an entry, post it, reverse it, lock a period, close a calendar year, reopen one period or a whole year, read account balances, and read one account's register or search posted entries (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L50-L138) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L132).
+The ledger is the double-entry book: draft an entry, post it, reverse it, lock a period, close a calendar year, reopen one period or a whole year, read account balances, and read one account's register or search posted entries (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L50-L145) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L132).
 
 ## Types and files
 
@@ -65,7 +65,7 @@ Use cases are `CreateDraftEntry`, `PostEntry`, `ReverseEntry`, `LockPeriod`, `Cl
 
 `CreateDraftEntry` masks the entry memo, each line memo, and the reference, and `ReverseEntry` masks its reason, so no caller can store them raw; `PostStagedRow` skips a second pass because the importer already masked the description (repo: OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs#L33-L41) (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L35-L36).
 
-A reference is optional and at most 100 characters. Blank stores nothing. A reversal copies the original reference and links both ways (`ReversesEntryId` and `ReversedByEntryId`). The general ledger Entry column is always the entry id, and the reference has its own last column, blank when unset (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L121-L130) (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L57-L63) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L230-L252). `POST /api/ledger/entries` accepts the same optional reference (repo: OfflineCPA/src/Backend/LedgerRequests.cs#L5-L5) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L20-L20).
+A reference is optional and at most 100 characters. Blank stores nothing. A reversal copies the original reference and links both ways (`ReversesEntryId` and `ReversedByEntryId`). The general ledger Entry column is always the entry id, and the reference has its own last column, blank when unset (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L128-L137) (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L57-L63) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L230-L252). `POST /api/ledger/entries` accepts the same optional reference (repo: OfflineCPA/src/Backend/LedgerRequests.cs#L5-L5) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L20-L20).
 
 Release 2 made three cleanups: `LedgerAction` is the one event list and `ToEventName()` next to it derives every stored or shown string (`LedgerEventType` is deleted; stored audit strings are unchanged, and `VendorPaymentLinked=6`/`VendorPaymentUnlinked=7` cover payment links, see [[vendors]]) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L1-L50). The dispatcher is injected as `IDomainEventDispatcher` instead of `new` inside the four use cases (repo: OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs#L1-L8). `Period.LockedAtUtc` records when locking happened, set from `IClock` at lock time, never `DateTime.UtcNow`; periods locked before Release 2 keep null and read as "Lock time not recorded" (repo: OfflineCPA/src/Domain/Entities/Period.cs#L17-L51). Reopen clears that timestamp and does not change posted entries (repo: OfflineCPA/src/Domain/Entities/Period.cs#L55-L63). The audit table and its append-only trigger are untouched.
 
@@ -102,7 +102,7 @@ Nothing sets periods up ahead of time. `BookPeriods.ForDateAsync` returns the st
 
 Balance and lock rules are on [[double-entry-invariants]]. The audit row for each event is on [[event-log]].
 
-Behavior tests live in `LedgerTests` (reject unbalanced posts, reversals, locked periods, audit rows) (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs#L11-L15). `OpeningBalanceTests` posts an opening entry, refuses an unbalanced set, and checks the second run's reversal and audit row on the encrypted SQLite store (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/OpeningBalanceTests.cs#L28-L100), and that three runs leave one live entry with its signs kept (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/OpeningBalanceTests.cs#L144-L172). `JournalReferenceTests` repeats the unbalanced post, the linked reversal plus its audit row, and the locked-period refusal on the encrypted SQLite store, and checks that the general ledger keeps the entry id and adds the reference as its own column (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs#L22-L159). `RegisterSearchTests` reads the register and the search from that same encrypted store, including a reversal link and a reference that is not the memo (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs#L27-L152). Posting into a locked period is still the domain test `Posting_into_a_locked_period_fails_on_post` (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs#L136-L144). A reversal with a blank reason is refused before any row is written (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L26-L27). Post still refuses an unbalanced decimal total and an entry with fewer than two lines (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L87-L91). Namespace rules live in `LedgerArchitectureTests` (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs#L22-L108).
+Behavior tests live in `LedgerTests` (reject unbalanced posts, reversals, locked periods, audit rows) (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs#L11-L15). `OpeningBalanceTests` posts an opening entry, refuses an unbalanced set, and checks the second run's reversal and audit row on the encrypted SQLite store (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/OpeningBalanceTests.cs#L28-L100), and that three runs leave one live entry with its signs kept (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/OpeningBalanceTests.cs#L144-L172). `JournalReferenceTests` repeats the unbalanced post, the linked reversal plus its audit row, and the locked-period refusal on the encrypted SQLite store, and checks that the general ledger keeps the entry id and adds the reference as its own column (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs#L22-L177). `RegisterSearchTests` reads the register and the search from that same encrypted store, including a reversal link and a reference that is not the memo (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs#L27-L152). Posting into a locked period is still the domain test `Posting_into_a_locked_period_fails_on_post` (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs#L136-L144). A reversal with a blank reason is refused before any row is written (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L26-L27). Post still refuses an unbalanced decimal total and an entry with fewer than two lines (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L87-L91). Namespace rules live in `LedgerArchitectureTests` (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs#L22-L108).
 
 ## Refused posts leave a row (BG-141)
 
@@ -135,7 +135,7 @@ Reversing an entry releases every statement row posted to it back to waiting, in
 
 ## Reads that reports and packets use (Release 2)
 
-Reports and the CPA packet read the ledger through `LedgerReads`, the `AuditRowsAsync`, `EventLogRowsAsync` and `PeriodViewsAsync` extensions over `ILedgerStore`, so the reports layer never touches the journal, the period or the event log directly and the architecture test holds (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L9-L52). `EventLogRowsAsync` keeps the journal-entry and period ids on each row and resolves the entry's own date and the period name, which is how the event-log report gained its Entry date and Period columns (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L22-L45) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L707-L728).
+Reports and the CPA packet read the ledger through `LedgerReads`, the `AuditRowsAsync`, `EventLogRowsAsync` and `PeriodViewsAsync` extensions over `ILedgerStore`, so the reports layer never touches the journal, the period or the event log directly and the architecture test holds (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L9-L53). `EventLogRowsAsync` keeps the journal-entry and period ids on each row and resolves the entry's own date and the period name, which is how the event-log report gained its Entry date and Period columns (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L22-L46) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L707-L728).
 
 BG-238/BG-243: the reports layer also reads reconciliation state, through `ReconciliationSummary` over the audit markers (see [[event-log]]). `ReportKind.Reconciliation` builds the CPA packet's twelfth report — one row per account whose newest marker is a finish (code, masked name, reconciled-through date, cleared line count, statement ending balance, difference) and one row per asset or liability account still carrying a balance in the range without a finish marker (repo: OfflineCPA/src/Application/Reports/ReportModels.cs#L3-L18) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L1055-L1090). The reports note is data-driven since BG-243: it counts only balance-carrying asset and liability accounts whose newest marker is not a finish, and once none remain it says every balance-carrying account is reconciled to its statement, instead of the old static roadmap sentence (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L113-L132).
 
