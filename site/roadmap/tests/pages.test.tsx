@@ -143,7 +143,7 @@ describe('the pages, in Tech view', () => {
     const { container, unmount } = renderPage(<BoardPage />);
     toTech(container);
     const text = container.textContent ?? '';
-    expect(text).toContain('Version 1.0.1');
+    expect(text).toContain(`Version ${releases[0].version}`);
     expect(text).toContain('PR 183');
     expect(text).toContain('An open change');
     expect(text).toMatch(/\d+ done · \d+ open rows on the board, as of 2026-12-22/);
