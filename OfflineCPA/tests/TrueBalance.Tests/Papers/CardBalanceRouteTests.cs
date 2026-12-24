@@ -58,4 +58,31 @@ public sealed class CardBalanceRouteTests : IDisposable
             c.GetProperty("title").GetString() == "Balance adds up"
             && c.GetProperty("status").GetString() == "warning");
     }
+
+    [Fact]
+    public async Task No_confirmed_balance_column_is_not_checked_never_passed()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+
+        var paper = await host.UploadAsync("Date,Memo,Value,Total\n01/02/2026,Charge,-50.00,450.00\n", "total.csv");
+        await host.PostAsync($"/api/papers/{paper}/kind", new { kindId = "statement" });
+        await host.PostAsync($"/api/papers/{paper}/template", new
+        {
+            templateId = (Guid?)null,
+            name = "Total layout",
+            fieldMap = new Dictionary<string, object?>
+            {
+                ["date"] = new { column = 0 },
+                ["description"] = new { column = 1 },
+                ["amount"] = new { column = 2 },
+            },
+            options = (object?)null,
+        });
+
+        var review = await host.GetAsync($"/api/papers/{paper}/review");
+        var balance = review.GetProperty("checks").EnumerateArray()
+            .Single(c => c.GetProperty("title").GetString() == "Balance adds up");
+
+        Assert.Equal("notChecked", balance.GetProperty("status").GetString());
+    }
 }

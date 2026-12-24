@@ -24,7 +24,8 @@ public sealed record KindRecord(IReadOnlyDictionary<string, string> Values);
 public enum PaperCheckStatus
 {
     Passed,
-    Warning
+    Warning,
+    NotChecked
 }
 
 /// <summary>One check result. A warning never silently drops a row.</summary>

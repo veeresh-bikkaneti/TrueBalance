@@ -213,8 +213,8 @@ public sealed class StatementKind : IPaperKind
                 "The running balance matches the amounts."),
             BalanceCheck.Failed => new PaperCheck("Balance adds up", PaperCheckStatus.Warning,
                 "The running balance does not match these amounts. Review each row before adding."),
-            _ => new PaperCheck("Balance adds up", PaperCheckStatus.Passed,
-                "No running balance on this paper, so nothing to add up.")
+            _ => new PaperCheck("Balance adds up", PaperCheckStatus.NotChecked,
+                "No running balance on this paper, so this was not checked.")
         });
 
         // Every line read: rows with a date and an amount against rows turned into records.
