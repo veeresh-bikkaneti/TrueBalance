@@ -297,6 +297,10 @@ Something that is broken today: the app does the wrong thing, or a screen says o
 - [x] BG-265 | Should | E5 Papers and daily flow | F5.4 Paper intake | Done | Known | Headings Date, Memo, Value, Total took the running total as the amount. | Test: `A_value_column_is_the_amount_and_a_value_date_is_not`.
 - [x] BG-266 | Could | E5 Papers and daily flow | F5.4 Paper intake | Done | Known | A new layout opened with the last template name filled in. | Test: `does not carry a template name over to the next layout`.
 - [ ] BG-267 | Could | E5 Papers and daily flow | F5.4 Paper intake | Open | Known | A batch from the watched folder shows no file name on Sort and post. | Needs a stored name on the batch, which is a migration. Inbox batches already show theirs.
+- [x] BG-268 | Should | E5 Papers and daily flow | F5.4 Paper intake | Done | Known | With no balance column confirmed, the review said "Balance adds up: passed". | Now "not checked". Test: `No_confirmed_balance_column_is_not_checked_never_passed`.
+- [ ] BG-269 | Should | E5 Papers and daily flow | F5.4 Paper intake | Open | Known | Home ticks "Set up your books" when no accounts exist. | Not fixed in v1.1.1.
+- [ ] BG-270 | Could | E5 Papers and daily flow | F5.4 Paper intake | Open | Known | Column mapping is cramped at 390 wide. | Not fixed in v1.1.1.
+- [ ] BG-271 | Should | E5 Papers and daily flow | F5.4 Paper intake | Open | Known | At 390 wide, dates and balances break mid-number and "Not chosen" shows as "Not". | Not fixed in v1.1.1.
 <!-- Round 4 (W1h) note for round 5: the round 4 QA run (50625206630) re-checked every round 2/3 R line against the real window. The R lines that were proved only by mocked or route-level tests in PR 163 and still need a real-window screen proof in round 5: R-151 (paper preview masking), R-152/157 (mileage/amount validation messages), R-155..161 (layout at 1008x681, audit log no-GUID), R-165..167 (Post all ready, transfer post), R-173 (Home inbox count), R-182 (duplicate flag), R-183 (prior-year warning), R-186/190 (preview Add checks, no second Add). Backend halves of BG-179, BG-186, BG-190 stay on the board for v1.0.x. -->
 
 ## Tech debt
