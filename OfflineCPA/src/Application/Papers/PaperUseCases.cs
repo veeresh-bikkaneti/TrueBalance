@@ -400,7 +400,19 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
         var existing = await AllStagedRowsAsync(imports, ct);
         var existingExpenses = await expenses.ListAsync(ct);
         var existingTrips = await mileage.ListAsync(ct);
-        var checks = kind.Check(Papers.DeserializeModel(paper.MaskedModelJson)!, template, records, existing,
+        // With an account picked, the balance is judged the way Add will judge it: a bank balance
+        // must move with the signs, not "either way round".
+        var judged = template;
+        var saved = PaperOptions.Parse(template.OptionsJson);
+        if (bankAccountId is { } accountId && saved.Meaning == BalanceMeaning.FromAccountType
+            && await imports.FindAccountTypeAsync(accountId, ct) is { } accountType)
+            judged = new PaperTemplate
+            {
+                Name = template.Name, KindId = template.KindId, Format = template.Format,
+                LayoutFingerprint = template.LayoutFingerprint, FieldMapJson = template.FieldMapJson,
+                OptionsJson = (saved with { BalanceMeaning = RunningBalance.Resolve(saved.Meaning, accountType).ToString() }).ToJson()
+            };
+        var checks = kind.Check(Papers.DeserializeModel(paper.MaskedModelJson)!, judged, records, existing,
             existingExpenses, existingTrips);
         // Rows already on file are marked per row and excluded from the Add count; Add skips them.
         var notes = kind.DuplicateNotes(template, records, existingExpenses, existingTrips);

@@ -1,3 +1,4 @@
+using Application.Papers.Model;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -13,6 +14,21 @@ internal static class PaperValues
 {
     // Commas are accepted only as thousands separators, so "1,5" never becomes 15.
     private static readonly Regex Number = new(@"^[+-]?(\d{1,3}(,\d{3})+|\d+)?(\.\d+)?$", RegexOptions.Compiled);
+    /// <summary>
+    /// The column that says which way each line's money went: every filled cell is DR or CR.
+    /// Found by what is in it, not its heading ("Description" has "cr" in it). -1 when there is none.
+    /// </summary>
+    public static int MarkerColumn(PaperTable table)
+    {
+        for (var i = 0; i < table.Headers.Count; i++)
+        {
+            var cells = table.Rows.Select(r => i < r.Count ? r[i].Text.Trim().ToUpperInvariant() : string.Empty)
+                .Where(c => c.Length > 0).ToList();
+            if (cells.Count > 0 && cells.All(c => c is "DR" or "CR")) return i;
+        }
+        return -1;
+    }
+
     private static readonly string[] DefaultDateFormats = { "yyyy-MM-dd", "M/d/yyyy" };
 
     public static bool IsAmount(string raw)

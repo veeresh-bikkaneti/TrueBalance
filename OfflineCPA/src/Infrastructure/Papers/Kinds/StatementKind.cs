@@ -123,6 +123,7 @@ public sealed class StatementKind : IPaperKind
         }
 
         var records = new List<KindRecord>();
+        var marker = Readers.PaperValues.MarkerColumn(table);
         // BG-239: a CSV's only document lines are the ones above its header, so they are listed too.
         var notRead = document.Format == PaperFormat.Csv
             ? document.Lines.Select(l => new NotReadLine(l.Line, l.Text, "Above the column header.")).ToList()
@@ -152,6 +153,16 @@ public sealed class StatementKind : IPaperKind
                 undated++;
                 notRead.Add(new NotReadLine(row.Count > 0 ? row[0].Row : 0, RowText(row), "No readable date on this line."));
                 continue;
+            }
+
+            // A DR/CR column decides the sign, whatever sign the amount was printed with.
+            var way = Cell(marker < 0 ? null : marker)?.Trim().ToUpperInvariant();
+            if (way is "DR" or "CR" && AmountTryParse(values["amount"], options, out var signedAmount))
+            {
+                // Parse() flips a SignedReversed amount again, so write it pre-flipped.
+                var negative = (way == "DR") != (options.Layout == AmountLayout.SignedReversed);
+                values["amount"] = (negative ? "-" : string.Empty)
+                    + Math.Abs(signedAmount).ToString(CultureInfo.InvariantCulture);
             }
 
             records.Add(new KindRecord(values));
