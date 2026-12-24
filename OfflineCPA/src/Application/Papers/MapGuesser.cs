@@ -23,7 +23,9 @@ public static class MapGuesser
             var index = -1;
             foreach (var word in words)
             {
-                index = trimmed.FindIndex(h => HeaderVocabulary.Matches(h, word));
+                // "Value Date" is a day, not a sum: the amount never takes a date heading.
+                index = trimmed.FindIndex(h => HeaderVocabulary.Matches(h, word)
+                    && !(field.Name == "amount" && HeaderVocabulary.Matches(h, "date")));
                 if (index >= 0) break;
             }
             map[field.Name] = index >= 0 ? new FieldMapEntry(index) : null;

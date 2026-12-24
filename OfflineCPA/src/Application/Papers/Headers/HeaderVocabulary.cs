@@ -18,7 +18,7 @@ public static class HeaderVocabulary
         ("date", new[] { "date", "posted" }),
         ("description", new[] { "description", "payee", "details", "memo", "narrative" }),
         ("paidTo", new[] { "paid to", "payee", "vendor", "paid" }),
-        ("amount", new[] { "amount", "amt", "total" }),
+        ("amount", new[] { "amount", "amt", "value", "total" }),
         ("debit", new[] { "debit", "withdrawal", "money out", "charge" }),
         ("credit", new[] { "credit", "deposit", "money in", "payment" }),
         ("balance", new[] { "balance" }),
