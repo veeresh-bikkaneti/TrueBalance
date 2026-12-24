@@ -24,6 +24,7 @@ Catalog of all wiki pages. Updated on every ingest and analysis.
 
 ## Concepts
 - [[double-entry-invariants]] — Signed amounts, balance, post, reverse, and period lock.
+- [[layout-breakpoints]] — The 768px and 860px cuts, and the check that loads every screen at five widths.
 - [[event-log]] — In-memory events, the dispatcher, and the append-only audit table.
 - [[pii-boundary]] — What is masked today, and what 06 still has to do.
 

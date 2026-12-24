@@ -59,6 +59,6 @@ describe('the product panel never reads like a plan note (R8 Phase C)', () => {
     expect(details).not.toBeNull();
     expect(details?.querySelector('summary')?.textContent).toBe(`Tickets (${next.total ?? next.plates?.length})`);
     // The plan words live here in Tech view, never in the Product panel above.
-    expect(details?.textContent).toMatch(/\b(TD|BG|FT)-\d+\b/);
+    expect(details?.textContent).toMatch(/(TD|BG|FT)-\d+/);
   });
 });

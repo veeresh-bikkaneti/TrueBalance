@@ -8,10 +8,11 @@ checked:
   OfflineCPA/frontend/src/shared/route.ts: 87723a8ce17fddb0e249c41fe9e7df24af493c8f
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
   OfflineCPA/frontend/src/features/setup/route.tsx: e1c9cebe250ad44d7e38250a6d435dce28e3ed32
-  OfflineCPA/frontend/src/shell/Shell.tsx: b12553475e91301eefe3601b8f73bb07dc750e23
+  OfflineCPA/frontend/src/shared/theme.css: cf9883d539d3b3d21c0b17dcbdc2d0c468f99ec4
+  OfflineCPA/frontend/scripts/layout-check.mjs: 44d49cc02189f50db556299f23419a624150d58e
+  OfflineCPA/frontend/package.json: 832bdae35ae6cec8a1c056d6703c16223d5baa23
+  OfflineCPA/frontend/src/shell/Shell.tsx: 96f14fa938aecb4f5814bf3ea1e475007cdd958f
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 466f4173bf3c2fe7f6255e1308834b83431a5b1f
-  OfflineCPA/frontend/src/features/reports/CloseTabLeaveOut.test.tsx: 0deef4e225dbda3ddac596b353fea57da187b420
   OfflineCPA/frontend/src/features/vault/route.tsx: d2d4a626710aa9d7eb1e7109f710e5004465a948
   OfflineCPA/frontend/src/features/setup/SetupScreen.tsx: d4886bcba53c31fba42696221d518d3726901e95
   OfflineCPA/frontend/src/shell/useHashPath.ts: 56a9265f64c90237b0a5b6503a506e97bab348e0
@@ -20,17 +21,17 @@ checked:
   OfflineCPA/frontend/.eslintrc.cjs: ce2ca463a55b5470104563a55db8ef1b3e1fa13e
   OfflineCPA/frontend/src/shared/assets.ts: a94a45eac44167b3219c71a1fad38229085c51ea
   OfflineCPA/src/Backend/Security/SecurityHeadersMiddleware.cs: ecb0ca04ab03af661475d5a3deda00575c6fef45
-  OfflineCPA/frontend/package.json: fbf0aac92fc860b168c9c4cc0c99df0f7e904b01
   OfflineCPA/frontend/src/setup-walkthrough.test.tsx: fbbeb84a7bed83c30ad1a367fc4fa1a805545785
   OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 0cbd6386d062bca5dca8e1a8098f22a0d0d4f254
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d80ca6bd0110c536374697246c6b80b7d611d08c
   OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: f8edda083e4f00cc7d488c01674bddb5aceaa819
+  OfflineCPA/frontend/src/features/reports/CashFlowPanel.tsx: cc2cb54b2a3f404b0999076c5c5c9dc77ce4b03d
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: ac535d012e06cfbc1c1b00a0ac616813a03bab71
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/frontend/src/features/reconcile/route.tsx: 9d1c413329a616807489766db81b86e140e1067e
-  OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: 6a779a11f17ca40e36a190502124b2574db70d54
+  OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: aecf7bdb1b0b3167266d02a2ef2d9ee675d59809
   OfflineCPA/src/Application/Reports/BuildReport.cs: fd4dd8858bf145f3da7e178831ae7788937142f4
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 6a87622e7a5c7a4e013ea858a5d8f6d422afc1ec
   OfflineCPA/frontend/src/shared/contrast.test.ts: 643b09b336b5d80a65fcce9802abb7478a4b0a16
@@ -40,9 +41,9 @@ checked:
   OfflineCPA/frontend/src/features/reports/ReportsScreen.test.tsx: 0598bfcaf5b19ff8f93648995ae3e86d4e0b1561
   OfflineCPA/frontend/src/shared/steps.ts: 570b046090af0c94c7faa29000ce8c164089aed5
   docs/mockups/setup-wizard.html: 97b889fb461b41ec564b15647ac8a3be7264f1ad
-  OfflineCPA/frontend/src/shell/Shell.test.tsx: 3f0d20535d2b6e6a83e623c82db577210552ec23
-  OfflineCPA/frontend/src/features/reports/CashFlowPanel.tsx: cc2cb54b2a3f404b0999076c5c5c9dc77ce4b03d
-
+  OfflineCPA/frontend/src/shell/Shell.test.tsx: f292ed0939adcfbd2b5303186cc232967928cb44
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 466f4173bf3c2fe7f6255e1308834b83431a5b1f
+  OfflineCPA/frontend/src/features/reports/CloseTabLeaveOut.test.tsx: 0deef4e225dbda3ddac596b353fea57da187b420
 ---
 # Frontend shell
 
@@ -60,7 +61,9 @@ Make a folder. Shared files and the shell stay as they are. A folder with one sc
 
 ## Shell
 
-`Shell` draws the modern app window: a title bar with the app mark, the business name and year, an offline chip and the Books lock chip, then a 212px left menu built from the routes (`section` main or setup, `icon`, optional `badge`) and the work canvas with step pills, a Fraunces page heading and a sticky action bar (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L58-L188). The Settings network tab states only what is measured: TrueBalance never sends your books anywhere, and the Windows web component that draws this window may send Microsoft its own diagnostic data (repo: OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx#L72-L72); the full wording is on [[windows-app]]. First-run order holds: the lowest-order setup route (Books) until the books are created, and the lock route while they are locked. The lock route also stays reachable while no vault exists yet, because setup is one path that ends on the passphrase and recovery-code step, and that step now sits right after Books in the flow (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L76-L88) (repo: OfflineCPA/frontend/src/features/vault/route.tsx#L6-L14). The Books step asks for an optional business name, as the approved setup mockup draws it, and the summary reads it back (repo: OfflineCPA/frontend/src/features/setup/SetupScreen.tsx#L140-L170). The look is in `shared/theme.css` per `docs/design/app-theme.md`; motion runs only when reduced motion is not requested. The Paper inbox screen and the pipeline behind it are in [[paper-inbox]]. Addresses look like `#/accounts`, read by `useHashPath`, so there is no router library and no server fallback to set up (repo: OfflineCPA/frontend/src/shell/useHashPath.ts#L1-L9).
+Narrow windows follow [[layout-breakpoints]]: 768px for tables that scroll inside their own box, and 860px for the Menu drawer (repo: OfflineCPA/frontend/src/shared/theme.css#L27-L29) (repo: OfflineCPA/frontend/src/shared/theme.css#L135-L154). `npm run test:layout` loads every screen at five widths and fails on overflow, overlap, a target under 44px, or text under 14px (repo: OfflineCPA/frontend/scripts/layout-check.mjs#L1-L7) (repo: OfflineCPA/frontend/package.json#L11).
+
+`Shell` draws the modern app window: a title bar with the app mark, the business name and year, an offline chip and the Books lock chip, then a 212px left menu built from the routes (`section` main or setup, `icon`, optional `badge`) and the work canvas with step pills, a Fraunces page heading and a sticky action bar (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L58-L192). The Settings network tab states only what is measured: TrueBalance never sends your books anywhere, and the Windows web component that draws this window may send Microsoft its own diagnostic data (repo: OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx#L72-L72); the full wording is on [[windows-app]]. First-run order holds: the lowest-order setup route (Books) until the books are created, and the lock route while they are locked. The lock route also stays reachable while no vault exists yet, because setup is one path that ends on the passphrase and recovery-code step, and that step now sits right after Books in the flow (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L76-L88) (repo: OfflineCPA/frontend/src/features/vault/route.tsx#L6-L14). The Books step asks for an optional business name, as the approved setup mockup draws it, and the summary reads it back (repo: OfflineCPA/frontend/src/features/setup/SetupScreen.tsx#L140-L170). The look is in `shared/theme.css` per `docs/design/app-theme.md`; motion runs only when reduced motion is not requested. The Paper inbox screen and the pipeline behind it are in [[paper-inbox]]. Addresses look like `#/accounts`, read by `useHashPath`, so there is no router library and no server fallback to set up (repo: OfflineCPA/frontend/src/shell/useHashPath.ts#L1-L9).
 
 ## Talking to the backend
 
@@ -84,7 +87,7 @@ The Ledger screen is a main-menu route at `/ledger`, order 35, with its own char
 
 ## Planned, not built
 
-ADR 0003 (accepted) names the target screens: setup wizard, transactions, reconcile, reports, and settings / network log (repo: docs/adr/0003-clean-architecture-ports-adapters.md#L15). Reports has a screen (repo: OfflineCPA/frontend/src/features/reports/route.tsx#L5-L12), and so does Reconcile: a main-menu route at `/reconcile`, order 36, that reconciles one account to a statement and, since BG-237, offers an Undo reconciliation button while the statement period's newest marker is a finish (repo: OfflineCPA/frontend/src/features/reconcile/route.tsx#L5-L13) (repo: OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx#L310-L314). Transactions and the settings / network log screen are still planned. The old one-screen dashboard is gone; its backend routes are untouched.
+ADR 0003 (accepted) names the target screens: setup wizard, transactions, reconcile, reports, and settings / network log (repo: docs/adr/0003-clean-architecture-ports-adapters.md#L15). Reports has a screen (repo: OfflineCPA/frontend/src/features/reports/route.tsx#L5-L12), and so does Reconcile: a main-menu route at `/reconcile`, order 36, that reconciles one account to a statement and, since BG-237, offers an Undo reconciliation button while the statement period's newest marker is a finish (repo: OfflineCPA/frontend/src/features/reconcile/route.tsx#L5-L13) (repo: OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx#L312-L316). Transactions and the settings / network log screen are still planned. The old one-screen dashboard is gone; its backend routes are untouched.
 
 ## Change it safely
 
@@ -109,7 +112,7 @@ After a full-year lock Home names the year — "You locked 2026" — and a singl
 The reopen picker opens on the last locked month through one named helper, `lastLocked`, and the select is keyed on the period it opens on, so the control and the phrase it asks for always name the same month (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L192-L195) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L705-L715). `ReportsScreen.test.tsx` renders the twelve-locked-month shape the route returns and asserts the picker opens on December while the hint says `UNLOCK December 2026` (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.test.tsx#L257-L292).
 
 ## Setup Continue is a button (BG-210)
-The action bar's Continue control is a real `<button type="button">` that sets the hash, not an anchor, so role-based and keyboard navigation reach the last setup step (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L176-L190).
+The action bar's Continue control is a real `<button type="button">` that sets the hash, not an anchor, so role-based and keyboard navigation reach the last setup step (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L180-L194).
 
 ## Only the wizard is numbered (BG-129, BG-130)
 
@@ -117,7 +120,7 @@ The step chrome used to count menu sections: the setup group held four screens (
 
 ## Round 11: the business name in the window title (BG-222)
 
-BG-130's other half: the app bar's meta line already read the name, but `document.title` — the native window title — was never set, so the real window stayed "TrueBalance" whatever the books said. `Shell`'s books meta read now names the window too: `TrueBalance - <business name>` once books are open, `TrueBalance` alone before the books exist or when the read fails (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L16-L50). `Shell.test.tsx` holds both directions: the title reads `TrueBalance - Example Studio` and the app bar shows `Example Studio · 2026` when the books are open, and the window stays `TrueBalance` alone with no books (repo: OfflineCPA/frontend/src/shell/Shell.test.tsx#L316-L377).
+BG-130's other half: the app bar's meta line already read the name, but `document.title` — the native window title — was never set, so the real window stayed "TrueBalance" whatever the books said. `Shell`'s books meta read now names the window too: `TrueBalance - <business name>` once books are open, `TrueBalance` alone before the books exist or when the read fails (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L16-L50). `Shell.test.tsx` holds both directions: the title reads `TrueBalance - Example Studio` and the app bar shows `Example Studio · 2026` when the books are open, and the window stays `TrueBalance` alone with no books (repo: OfflineCPA/frontend/src/shell/Shell.test.tsx#L327-L388).
 
 ## Paper card buttons (BG-131)
 

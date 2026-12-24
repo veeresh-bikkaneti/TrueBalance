@@ -24,6 +24,9 @@
   --font-ui:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-mono:"Geist Mono",ui-monospace,"SF Mono",Consolas,monospace;
   --font-display:"Fraunces",Georgia,"Times New Roman",serif;
+  /* Breakpoints live only here. 768 is the tablet cut (pages overflow under it). 860 is the nav cut (drawer below, rail from 861). Media queries cannot read these variables, so the @media blocks below are the one copy. */
+  --bp-tablet:768px;
+  --bp-nav:860px;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
@@ -68,7 +71,7 @@ h3{font-weight:600;margin:0;font-size:1.02rem}
 p,ul,ol{margin:0}
 a{color:var(--accent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.eyebrow{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0}
+.eyebrow{font-family:var(--font-mono);font-size:.875rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
 .mono,.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 
 /* ---- app shell: title bar, left menu, work canvas, action bar ---- */
@@ -78,52 +81,73 @@ a{color:var(--accent)}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .appmark{width:26px;height:26px;color:var(--accent);flex:none}
 .brand-name{font-family:var(--font-display);font-weight:600;font-size:1.15rem}
-.brand-meta{color:var(--muted);font-size:.78rem}
+.brand-meta{color:var(--muted);font-size:.875rem}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface);color:var(--ink2);font-family:var(--font-mono);font-size:.74rem}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface);color:var(--ink2);font-family:var(--font-mono);font-size:.875rem}
 .dot{width:8px;height:8px;border-radius:50%;flex:none}
 .dot-ok{background:var(--ok)}
 .dot-locked{background:var(--warn)}
 .menu-btn{display:none}
+.menu .menu-close{display:none}
 
 .menu{position:sticky;top:58px;display:grid;gap:2px;align-content:start;padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel)}
 .menu ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.menu-group{font-family:var(--font-mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:12px 10px 4px}
-.menu-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r-btn);color:var(--ink2);text-decoration:none;font-size:.92rem}
+.menu-group{font-family:var(--font-mono);font-size:.875rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:12px 10px 4px}
+.menu-item{display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 12px;border-radius:var(--r-btn);color:var(--ink2);text-decoration:none;font-size:.92rem}
 .menu-item svg{width:18px;height:18px;flex:none}
 .menu-item:hover{background:var(--surface2);color:var(--ink)}
 .menu-item[aria-current="page"]{background:var(--accentSoft);color:var(--accent);font-weight:600}
 .menu-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:var(--r-pill);background:var(--accent);color:var(--accentInk);font-family:var(--font-mono);font-size:.72rem;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.badge{margin-left:auto;min-width:20px;min-height:20px;padding:0 6px;border-radius:var(--r-pill);background:var(--accent);color:var(--accentInk);font-family:var(--font-mono);font-size:.875rem;display:inline-flex;align-items:center;justify-content:center;flex:none}
 
 .canvas{display:grid;gap:16px;min-width:0}
 .steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.steps a{display:inline-block;padding:5px 13px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface);color:var(--ink2);font-size:.82rem;text-decoration:none}
+.steps a{display:inline-flex;align-items:center;min-height:46px;padding:8px 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface);color:var(--ink2);font-size:.875rem;text-decoration:none}
 .steps a:hover{border-color:var(--lineStrong);color:var(--ink)}
 .steps a[aria-current="step"]{background:var(--accentSoft);border-color:var(--accent);color:var(--accent);font-weight:600}
 .page-head{display:grid;gap:4px}
 .page-lede{margin:0;color:var(--muted);max-width:44rem}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel);padding:18px;display:grid;gap:14px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel);padding:18px;display:grid;gap:14px;min-width:0;overflow-x:auto}
 .panel main{min-width:0;max-width:100%}
-.panel-foot{display:flex;flex-wrap:wrap;gap:14px;font-family:var(--font-mono);font-size:.74rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.panel-foot{display:flex;flex-wrap:wrap;gap:14px;font-family:var(--font-mono);font-size:.875rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 .actionbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
   padding:10px 14px;background:var(--surface);border:1px solid var(--lineStrong);border-radius:var(--r-panel);
   box-shadow:0 4px 12px color-mix(in srgb, var(--ink) 6%, transparent)}
 .action-right{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.kbd-hints{color:var(--muted);font-size:.74rem}
+.kbd-hints{color:var(--muted);font-size:.875rem}
 
-.btn{font:inherit;font-weight:600;font-size:.9rem;padding:8px 16px;border-radius:var(--r-btn);border:1px solid transparent;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;line-height:1.2}
+.btn{font:inherit;font-weight:600;font-size:.9rem;min-height:44px;padding:10px 16px;border-radius:var(--r-btn);border:1px solid transparent;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;line-height:1.2}
 .btn-primary{background:var(--accent);color:var(--accentInk)}
 .btn-primary:hover{background:color-mix(in srgb, var(--accent) 88%, var(--ink))}
 .btn-quiet{background:var(--surface);color:var(--ink);border-color:var(--lineStrong)}
 .btn-quiet:hover{background:var(--surface2)}
 .btn:disabled{opacity:.55;cursor:not-allowed}
+button,input,select,textarea,summary{font:inherit}
+summary{display:flex;align-items:center;min-height:44px}
+input:not([type="checkbox"]):not([type="radio"]),select,textarea{min-height:44px}
+label:has(input[type="checkbox"]),label:has(input[type="radio"]){display:inline-flex;align-items:center;gap:8px;min-height:44px}
+/* A checkbox alone in a table cell still needs a full-size target. */
+.tick{min-width:44px;justify-content:center}
+/* Wide tables scroll in this box. The page does not. */
+.table-scroll{display:block;overflow-x:auto;max-width:100%;min-width:0}
+.canvas,.panel,.panel>*,.canvas>*{min-width:0;max-width:100%}
 
 @media (max-width:860px){
   .app{grid-template-columns:minmax(0,1fr)}
-  .menu-btn{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:600;font-size:.85rem;padding:7px 12px;border-radius:var(--r-btn);border:1px solid var(--lineStrong);background:var(--surface);color:var(--ink);cursor:pointer}
-  .menu{display:none;position:fixed;left:12px;top:58px;z-index:30;width:min(280px,calc(100vw - 24px));box-shadow:0 16px 40px color-mix(in srgb, var(--ink) 18%, transparent)}
+  .menu-btn{display:inline-flex;align-items:center;min-height:44px;gap:8px;font:inherit;font-weight:600;font-size:.875rem;padding:10px 14px;border-radius:var(--r-btn);border:1px solid var(--lineStrong);background:var(--surface);color:var(--ink);cursor:pointer}
+  .menu{display:none;position:fixed;left:12px;top:58px;z-index:30;width:min(280px,calc(100vw - 24px));max-height:calc(100vh - 70px);overflow:auto;box-shadow:0 16px 40px color-mix(in srgb, var(--ink) 18%, transparent)}
   .menu.open{display:grid}
+  .menu .menu-close{display:inline-flex;justify-content:center;justify-self:end;position:sticky;top:0;z-index:1}
+}
+@media (max-width:767px){
+  .menu{left:0;top:0;width:100vw;max-height:100vh;border-radius:0}
+  /* Small header: name and Menu share a row, the two status labels sit under it. */
+  .titlebar{gap:6px 10px;padding:6px 2px}
+  .brand{flex:1 1 0;flex-wrap:wrap;gap:0 8px}
+  .menu-btn{order:1}
+  .chips{order:2;width:100%;gap:2px 14px}
+  /* Status text, not buttons: no box, so both fit on one line. */
+  .chip{min-height:0;padding:0;border:0;background:none;font-family:var(--font-ui)}
 }
 @media (min-width:861px){
   .menu-btn{display:none}

@@ -281,12 +281,14 @@ export function ReconcileScreen() {
               {lines.map((line) => (
                 <tr key={line.entryId}>
                   <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`Cleared ${line.date} ${line.memo}`}
-                      checked={cleared.has(line.entryId)}
-                      onChange={() => toggle(line.entryId)}
-                    />
+                    <label className="tick">
+                      <input
+                        type="checkbox"
+                        aria-label={`Cleared ${line.date} ${line.memo}`}
+                        checked={cleared.has(line.entryId)}
+                        onChange={() => toggle(line.entryId)}
+                      />
+                    </label>
                   </td>
                   <td className="mono">{line.date}</td>
                   <td>{line.memo}</td>

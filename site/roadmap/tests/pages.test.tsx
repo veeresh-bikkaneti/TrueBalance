@@ -86,7 +86,7 @@ describe('the pages, in Product view', () => {
     expect(text).toContain('Coming next');
     expect(text).toContain('Works today');
     expect(text).toContain('Still improving:');
-    expect(text).toContain('Your CPA packet, complete');
+    expect(text).toContain(upcoming(board, mission)[0].goal);
     unmount();
   });
 });

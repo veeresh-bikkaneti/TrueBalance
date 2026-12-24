@@ -39,6 +39,9 @@ raw/private/
 # QA round secrets: the harness keeps its throwaway test passphrase here, never in a commit.
 .secret/
 
+# Headless Edge profile for the layout check. Vite crashes if this sits inside the frontend folder.
+.layout-edge/
+
 # Financial / Bank Statements & Data
 *.csv
 *.tsv

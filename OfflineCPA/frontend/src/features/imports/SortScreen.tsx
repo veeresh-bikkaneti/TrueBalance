@@ -724,6 +724,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
       {postAllNote && <p role="status">{postAllNote}</p>}
 
       {rows && (
+        <div className="imports-scroll">
         <table className="imports-table">
           <caption className="imports-note">Statement lines</caption>
           <thead>
@@ -926,6 +927,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
             </tr>
           </tfoot>
         </table>
+        </div>
       )}
 
       {staged && rows && !anyPosted && !discarded && (

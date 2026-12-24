@@ -24,13 +24,14 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
-| Now | Shipped before these waves | every Done row on this board | 224 / 264 |
-| Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | in progress |
+| Now | Shipped before these waves | every Done row on this board | 231 / 271 |
+| Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | Done (PR 171) |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 9 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 3 / 3 |
 | Wave 2 (parallel) | Chunk 5 privacy and vault | TD-067, TD-068, TD-089, TD-023 | 4 / 4 |
-| Wave 2 (parallel) | A clear picture of every screen before it is built | TD-088 | 0 / 1 |
+| Wave 2 (parallel) | A clear picture of every screen before it is built: TD-088 mockup OKed Dec 23 with two changes: kinds that fit the account type; plain-words helper lines | mockup | Done |
 | Wave 2 (parallel) | Paper cards that read at a glance | BG-131 | 1 / 1 |
+| Wave 1 (parallel) | Small windows before v1.1.0 | BG-256, BG-257, BG-258, BG-259, BG-260, BG-261, BG-262 | 7 / 7 |
 | Wave 3 (in order) | Chunk 2 Schedule C complete (BG-125 checked against IRS sources by the CPA seat) | TD-046, TD-083, TD-084, TD-086, TD-088, BG-125 | 0 / 6 |
 | Wave 3 (in order) | Chunk 3 1099 and vendors | TD-044, TD-045, TD-085 | 0 / 3 |
 | Owner decisions | Code signing and the license pick | TD-077 | 0 / 1 |
@@ -39,7 +40,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 
 TD-088 appears twice on purpose: its screen preview is approved in wave 2, and the screen itself is built inside chunk 2 in wave 3.
 BG-172, BG-174, TD-052 and TD-079 are closed with their evidence kept: the Audit 2026-12 pass (PR 171) disproved the first two and found the last two already fixed or gone.
-BG-010's backend half shipped in v1.0.2; the Settings dialog that offers it is in wave 2, so the row stays open until that screen exists.
+BG-010's backend half shipped in v1.0.2 and its purge screen shipped in R8 (PR 184), so the row is done.
 
 ## Delivery plan (Dec 12)
 
@@ -282,6 +283,13 @@ Something that is broken today: the app does the wrong thing, or a screen says o
 - [x] BG-253 | Should | E3 Year end, CPA ready | F3.1 Close the year | Done | CPA | P2, R9b Step 3 verification on exe 2bbbff9: the Close the year screen's 'Leave out on purpose' tickboxes do NOT leave papers out — no reason prompt on a real click, no 'Left out' pill, no PaperLeftOut audit row — yet they enable the Lock button and the lock proceeds, so a year can lock while its unimported papers were never actually left out (the inbox Leave out button with a reason is the path that works, BG-228) | R9b verification seat (round13/cmd.out/ver-92, ver-94..97; evidence round13/evidence/ver-111..119) · Fixed in `feat/r9b-qa13-fixes` (PR 187). Tests: `keeps Lock disabled while any paper is unticked or has no reason` and `posts { leftOut, reason } and enables Lock only after every paper is left out on the server`. Fails on 5fa33d5: yes for those screen tests. The route test `Leave_out_audit_row_exists_before_the_year_lock_is_allowed` does not fail on 5fa33d5. Round 13b: empty tick kept Lock off, a reason wrote Left out, then Lock said "Locked 12 periods. 2 rows are still waiting. They stay unposted."
 - [x] BG-254 | Must | E8 Privacy and vault | F8.2 Masking and vault hygiene | Done | Known | P1, QA round 13b: the vendor list showed the clear person name "Sam Rivera". A vendor name is a name field, so a person who is not already a known name was stored and listed in the clear. The business name must stay readable. | Round 13b vendor list. Fails on 9e71b8f: yes (`Vendor_list_shows_a_person_token_and_keeps_the_business_name` returned "Sam Rivera"). Fixed in `feat/r9b-qa13-fixes` (PR 187). Tests: `Vendor_list_shows_a_person_token_and_keeps_the_business_name`, `shows a person as a name token and leaves the business name readable`. The 1099 summary uses the same mask.
 - [x] BG-255 | Must | E6 Quality and docs | F6.1 Tests that match the product | Done | Architect | P1, CI run 51409719184: backend and windows exited 1 after a test host stack overflow. Masking a SQL log line loaded known names, that query logged again, and the same thread masked again until the stack died. Windows then saw no Passed! summary. | Log: `The active test run was aborted. Reason: Test host process crashed : Stack overflow.` Vote A, 3/3. Fails on 9e71b8f: yes (`Mask_during_name_load_calls_current_once` threw re-entered). Fixed in `feat/r9b-qa13-fixes` (PR 187). Test: `Mask_during_name_load_calls_current_once`. A finished run also pins the two new audit actions (`The_enum_has_exactly_these_twenty_five_values`) and allows `VaultEndpoints` to append those audit rows.
+- [x] BG-256 | Must | E5 Papers and daily flow | F5.1 Navigation and labels | Done | Known | On a small window the shell controls stayed under 44px and some text sat under 14px, so Menu, Back and the step chips were hard to hit. | Fixed in `fix/app-responsive-layout`. Test: `npm run test:layout` (`scripts/layout-check.mjs`). Fails on 8bde6d7: yes (P0 measure, every listed screen).
+- [x] BG-257 | Must | E2 Books and ledger | F2.3 Accounts and registers | Done | Known | The ledger register stretched the page sideways below 768px (551px of content in a 390px window). | Fixed in `fix/app-responsive-layout`. Test: `npm run test:layout` (`scripts/layout-check.mjs`, screen ledger-register). Fails on 8bde6d7: yes.
+- [x] BG-258 | Must | E2 Books and ledger | F2.1 Reports screen | Done | Known | Reports, cash flow and the Schedule C map stretched the page sideways below 768px (666px of content in a 390px window). | Fixed in `fix/app-responsive-layout`. Test: `npm run test:layout` (`scripts/layout-check.mjs`, screens reports, reports-cash-flow, reports-schedule-c, close-year). Fails on 8bde6d7: yes.
+- [x] BG-259 | Must | E5 Papers and daily flow | F5.1 Navigation and labels | Done | Known | The expenses grid stretched the page sideways below 768px (613px of content in a 390px window). | Fixed in `fix/app-responsive-layout`. Test: `npm run test:layout` (`scripts/layout-check.mjs`, screen expenses). Fails on 8bde6d7: yes.
+- [x] BG-260 | Must | E5 Papers and daily flow | F5.1 Navigation and labels | Done | Known | Mileage column headings painted on top of each other at 390px, and Add a trip was shorter than 44px. | Fixed in `fix/app-responsive-layout`. Test: `npm run test:layout` (`scripts/layout-check.mjs`, screen mileage). Fails on 8bde6d7: yes.
+- [x] BG-261 | Must | E5 Papers and daily flow | F5.4 Paper intake | Done | Known | The paper inbox preview and the sort table could force the page wider than the window. | Fixed in `fix/app-responsive-layout`. Test: `npm run test:layout` (`scripts/layout-check.mjs`, screens papers and sort). Fails on 8bde6d7: yes.
+- [x] BG-262 | Must | E2 Books and ledger | F2.7 Setup and lock | Done | Known | Setup, Settings, the vault and vendors kept controls under 44px, including Try again, Remove plain copies and Next: choose a folder. | Fixed in `fix/app-responsive-layout`. Test: `npm run test:layout` (`scripts/layout-check.mjs`, screens setup, settings, settings-purge, vault, vendors, templates). Fails on 8bde6d7: yes.
 <!-- Round 4 (W1h) note for round 5: the round 4 QA run (50625206630) re-checked every round 2/3 R line against the real window. The R lines that were proved only by mocked or route-level tests in PR 163 and still need a real-window screen proof in round 5: R-151 (paper preview masking), R-152/157 (mileage/amount validation messages), R-155..161 (layout at 1008x681, audit log no-GUID), R-165..167 (Post all ready, transfer post), R-173 (Home inbox count), R-182 (duplicate flag), R-183 (prior-year warning), R-186/190 (preview Add checks, no second Add). Backend halves of BG-179, BG-186, BG-190 stay on the board for v1.0.x. -->
 
 ## Tech debt
