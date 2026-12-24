@@ -123,7 +123,10 @@ public sealed class StatementKind : IPaperKind
         }
 
         var records = new List<KindRecord>();
-        var notRead = new List<NotReadLine>();
+        // BG-239: a CSV's only document lines are the ones above its header, so they are listed too.
+        var notRead = document.Format == PaperFormat.Csv
+            ? document.Lines.Select(l => new NotReadLine(l.Line, l.Text, "Above the column header.")).ToList()
+            : new List<NotReadLine>();
         var undated = 0;
         foreach (var row in table.Rows)
         {
