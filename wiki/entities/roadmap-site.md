@@ -8,7 +8,7 @@ checked:
   site/roadmap/src/data/features.ts: 41dceb7b6beb148f6c227696b01572c4f6108728
   site/roadmap/src/data/boardChart.ts: f8af3828bbb9e3e2649daee3be3106e22aa9f9f9
   site/roadmap/tests/boardChart.test.ts: c0769fbe8220363a09085fc4b687270ce2516d90
-  .github/workflows/ci.yml: 4834801a7a51a159752677e801c4606037f1022d
+  .github/workflows/ci.yml: e53c64207f6b8827f6c14bf62860530f7e93c1eb
   site/roadmap/src/data/stops.ts: 7a0723b5cb73cc8a0b1f45b911197ce614df0db6
   site/roadmap/src/scene/FinishArch.tsx: edea77be3a5e183e67a4146bdb74e42f7d3ab2b0
   site/roadmap/src/state/controls.ts: f1aea42e9444775d66100b9ac560837f17c12b70
