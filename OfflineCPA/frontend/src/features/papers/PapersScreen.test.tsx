@@ -932,6 +932,26 @@ describe('BG-245 the Amount layout pick saves its code name', () => {
     expect((saved?.body as { options: { amountLayout: string } }).options.amountLayout).toBe('SignedReversed');
   });
 
+  it('does not carry a template name over to the next layout', async () => {
+    install((call) => {
+      if (call.url === '/api/papers') return json([paperRow]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/kind') {
+        return json({ id: 'p1', kindId: 'statement', layoutStage: 'needsYou', readyStage: 'notReached', templateId: null });
+      }
+      if (call.url === '/api/ledger/accounts') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    await reachLayoutStep();
+    fireEvent.change(screen.getByLabelText('Template name'), { target: { value: 'Old bank' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Back to inbox' }));
+    fireEvent.click(await screen.findByText('statement.csv'));
+    fireEvent.click(await screen.findByRole('button', { name: /Confirm: Bank or card statement/ }));
+    await screen.findByLabelText('Amount layout');
+    expect((screen.getByLabelText('Template name') as HTMLInputElement).value).toBe('');
+  });
+
   it('sends DebitCredit when separate debit and credit columns are picked', async () => {
     const calls = install((call) => {
       if (call.url === '/api/papers') return json([paperRow]);

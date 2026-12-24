@@ -208,6 +208,7 @@ export function PapersScreen() {
     setFixing(null);
     // One paper's template options must not carry over to the next one.
     setOptions(DEFAULT_OPTIONS);
+    setTemplateName('');
     // BG-190: a paper whose ready stage is done was already added; opening it again
     // draws the review read-only instead of offering Add a second time.
     setAddedAlready(row.ready === 'done');
