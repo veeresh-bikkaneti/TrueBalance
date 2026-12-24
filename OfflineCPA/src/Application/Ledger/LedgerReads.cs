@@ -27,7 +27,8 @@ public static class LedgerReads
             {
                 if (!entryRefs.TryGetValue(entryId, out var reference))
                 {
-                    reference = (await store.FindEntryAsync(entryId, ct))?.Reference;
+                    var entry = await store.FindEntryAsync(entryId, ct);
+                    reference = JournalEntry.ShownReference(entry?.Reference, entry?.ReversesEntryId);
                     entryRefs[entryId] = reference;
                 }
                 entryRef = reference;
