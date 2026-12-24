@@ -28,6 +28,9 @@ import {
 import { TemplateConfirm } from './TemplateConfirm';
 import './papers.css';
 
+/** A date or an amount: digits and their punctuation only. */
+const isFigure = (text = '') => /^[\s()$-]*\d[\d\s.,/()$-]*$/.test(text);
+
 type Step = 'inbox' | 'kind' | 'layout' | 'review';
 
 const DEFAULT_OPTIONS = { dateStyle: 'Auto', amountLayout: 'Signed' };
@@ -715,7 +718,7 @@ export function PapersScreen() {
                         {row.map((c) => (
                           <td
                             key={c.column}
-                            className={`preview-cell${activeField && map[activeField]?.column === c.column ? ' lit' : ''}`}
+                            className={`preview-cell${isFigure(c.text) ? ' figure' : ''}${activeField && map[activeField]?.column === c.column ? ' lit' : ''}`}
                             style={
                               (activeField && map[activeField]?.column === c.column
                                 ? { '--fcol': `var(--f${(c.column % 7) + 1})` }
@@ -875,7 +878,7 @@ export function PapersScreen() {
                   {records.map((r, i) => (
                     <tr key={i}>
                       {columns.map((c, ci) => (
-                        <td key={c} className="mono preview-cell">
+                        <td key={c} className={`mono preview-cell${isFigure(r.values[c]) ? ' figure' : ''}`}>
                           {ci === 0 && rowNotes[i] && (
                             <span className="status-pill warn">{rowNotes[i]}</span>
                           )}

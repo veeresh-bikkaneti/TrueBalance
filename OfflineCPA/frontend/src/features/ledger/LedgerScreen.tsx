@@ -721,7 +721,7 @@ function RegisterTab({
                 const target = rows.find((item) => item.entryId === row.reversesEntryId);
                 return (
                   <tr key={`${row.entryId}-${row.balance}`}>
-                    <td>{formatBookDate(row.date, bookYear)}</td>
+                    <td className="date">{formatBookDate(row.date, bookYear)}</td>
                     <td className="mono ledger-note">{row.postedAtUtc ? new Date(row.postedAtUtc).toLocaleString() : 'before tracking'}</td>
                     <td>{row.reference ?? ''}</td>
                     <td>{row.memo}</td>
@@ -794,7 +794,7 @@ function RegisterTab({
             <tbody>
               {hits.map((hit) => (
                 <tr key={hit.entryId}>
-                  <td>{formatBookDate(hit.date, bookYear)}</td>
+                  <td className="date">{formatBookDate(hit.date, bookYear)}</td>
                   <td>{hit.reference ?? ''}</td>
                   <td>{hit.memo}</td>
                 </tr>

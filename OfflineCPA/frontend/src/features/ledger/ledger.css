@@ -86,7 +86,9 @@
   min-width: 0;
 }
 .ledger-field textarea { min-height: 4.5rem; font-weight: 400; }
-.ledger-table select { width: 100%; }
+/* BG-271: "Not chosen" stays whole, and dates and balances never break mid-number. */
+.ledger-table select { width: 100%; min-width: 9.5rem; }
+.ledger-table td.num, .ledger-table td.date { white-space: nowrap; }
 .ledger-table input { width: 100%; min-width: 4.25rem; }
 .ledger-switch { display: inline-flex; flex-wrap: wrap; gap: 6px; max-width: 100%; min-width: 0; }
 .ledger-switch button { min-height: 44px; }

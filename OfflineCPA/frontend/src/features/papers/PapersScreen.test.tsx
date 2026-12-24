@@ -137,6 +137,22 @@ const review = {
 };
 
 describe('PapersScreen', () => {
+  it('keeps dates and amounts on one line on the check screen (BG-271)', async () => {
+    install((call) => {
+      if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/review') return json(review);
+      return json([]);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+    await screen.findByRole('button', { name: 'Add 3 entries to the ledger' });
+    const cell = (text: string) => screen.getAllByText(text).map((e) => e.closest('td')).find((td) => td?.closest('.data-grid'));
+    expect(cell('1195.50')?.className).toContain('figure');
+    expect(cell('01/05/2026')?.className).toContain('figure');
+    expect(cell('Client payment')?.className).not.toContain('figure');
+  });
+
   it('shows a check that did not run as neutral "not checked" and says so in a summary (BG-272)', async () => {
     install((call) => {
       if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' }]);
