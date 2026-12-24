@@ -60,6 +60,25 @@ public sealed class NoFalseGreenRouteTests : IDisposable
     }
 
     [Fact]
+    public async Task A_skipped_row_means_not_every_line_was_read()
+    {
+        var checks = await ChecksAsync("statement",
+            "Date,Description,Amount\n01/09/2026,Taxi,-23.00\nnot a date,Lunch,-12.00\n", "date", "description", "amount");
+
+        Assert.Equal("warning", checks["Every line read"]);
+    }
+
+    [Fact]
+    public async Task A_total_line_that_matches_still_passes_through_the_real_reader()
+    {
+        var checks = await ChecksAsync("expense-report",
+            "Total 45.20\nDate,Paid To,Amount,Purpose\n01/04/2026,Supply store,45.20,Paper\n",
+            "date", "paidTo", "amount", "purpose");
+
+        Assert.Equal("passed", checks["Total adds up"]);
+    }
+
+    [Fact]
     public async Task First_statement_has_no_rows_to_compare_with()
     {
         var checks = await ChecksAsync("statement",

@@ -235,7 +235,11 @@ public sealed class StatementKind : IPaperKind
                 if (hasDate && hasAmount) lineCount++;
             }
         }
-        checks.Add(lineCount == 0 && records.Count == 0
+        // A row the reader skipped is missing from both counts, so matching counts alone prove nothing.
+        var skipped = NotRead(document, template).Count;
+        checks.Add(skipped > 0
+            ? new PaperCheck("Every line read", PaperCheckStatus.Warning, $"{skipped} line(s) were not read. See the lines not read below.")
+            : lineCount == 0 && records.Count == 0
             ? new PaperCheck("Every line read", PaperCheckStatus.NotChecked, "No rows were read, so this was not checked.")
             : lineCount == records.Count
             ? new PaperCheck("Every line read", PaperCheckStatus.Passed, $"{records.Count} lines became records.")
