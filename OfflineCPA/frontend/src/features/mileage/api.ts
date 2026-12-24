@@ -34,6 +34,10 @@ export const getMileage = (year?: number) =>
 // BG-197: the route shipped in BG-187. This is the call the log screen makes from a row.
 export const deleteTrip = (id: string) => api<{ deleted: string }>(`/mileage/${id}`, { method: 'DELETE' });
 
+// BG-146: change one trip, same fields as Add.
+export const updateTrip = (id: string, trip: Parameters<typeof addTrip>[0]) =>
+  api<{ updated: string }>(`/mileage/${id}`, { method: 'PUT', body: trip });
+
 export const addTrip = (trip: {
   date: string;
   purpose: string;

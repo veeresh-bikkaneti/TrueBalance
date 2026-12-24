@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useState } from 'react';
 
 import { ApiError } from '../../shared/api';
 
-import { addTrip, deleteTrip, getMileage, type MileageTrip, type MileageYear } from './api';
+import { addTrip, deleteTrip, getMileage, updateTrip, type MileageTrip, type MileageYear } from './api';
 
 import { useBookTaxYear } from '../../shared/useBookTaxYear';
 
@@ -49,6 +49,25 @@ export function MileageScreen() {
   const [formError, setFormError] = useState('');
   /** BG-197: the trip waiting on a delete confirmation, or null. */
   const [deleting, setDeleting] = useState<MileageTrip | null>(null);
+
+  /** BG-146: the trip the form is changing, or null while it adds a new one. */
+  const [editing, setEditing] = useState<MileageTrip | null>(null);
+
+  const startEdit = (t: MileageTrip) => {
+    setEditing(t);
+    setFormError('');
+    setDone('');
+    setForm({
+      date: t.date, purpose: t.purpose, miles: String(t.miles),
+      startOdometer: t.startOdometer ? String(t.startOdometer) : '', endOdometer: t.endOdometer ? String(t.endOdometer) : '',
+      destination: t.destination, startingPoint: t.startingPoint, vehicle: t.vehicle,
+    });
+  };
+  const stopEdit = () => {
+    setEditing(null);
+    setForm(emptyForm);
+    setFormError('');
+  };
 
   const load = useCallback(async (y: number) => {
     try {
@@ -120,7 +139,7 @@ export function MileageScreen() {
     }
 
     try {
-      await addTrip({
+      const trip = {
         date: form.date,
         purpose: form.purpose,
         miles: parsedMiles.value,
@@ -128,9 +147,11 @@ export function MileageScreen() {
         destination: form.destination,
         startingPoint: form.startingPoint,
         vehicle: form.vehicle,
-      });
-      setDone('Trip added to the log.');
-      setForm(emptyForm);
+      };
+      if (editing) await updateTrip(editing.id, trip);
+      else await addTrip(trip);
+      setDone(editing ? 'Trip changed.' : 'Trip added to the log.');
+      stopEdit();
       await load(year);
     } catch (err) {
       setFormError(errorText(err));
@@ -208,6 +229,9 @@ export function MileageScreen() {
                       <td>{t.vehicle}</td>
                       <td className="muted">{t.sourcePaperId ? 'paper inbox' : 'typed'}</td>
                       <td>
+                        <button type="button" className="btn btn-quiet btn-sm" aria-label={`Edit trip on ${t.date}`} onClick={() => startEdit(t)}>
+                          Edit
+                        </button>
                         <button
                           type="button"
                           className="btn btn-quiet btn-sm"
@@ -258,8 +282,8 @@ export function MileageScreen() {
         </div>
       )}
 
-      <details className="add-trip">
-        <summary>Add a trip</summary>
+      <details className="add-trip" open={editing ? true : undefined}>
+        <summary>{editing ? `Edit trip on ${editing.date}` : 'Add a trip'}</summary>
         {formError && <p role="alert" className="error-line">{formError}</p>}
         <div className="form-grid">
           <label>Date<input aria-label="Date" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></label>
@@ -271,7 +295,8 @@ export function MileageScreen() {
           <label>Starting point<input aria-label="Starting point" value={form.startingPoint} onChange={(e) => setForm({ ...form, startingPoint: e.target.value })} /></label>
           <label>Vehicle<input aria-label="Vehicle" value={form.vehicle} onChange={(e) => setForm({ ...form, vehicle: e.target.value })} /></label>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => void onAdd()}>Add trip</button>
+        <button type="button" className="btn btn-primary" onClick={() => void onAdd()}>{editing ? 'Save changes' : 'Add trip'}</button>
+        {editing && <button type="button" className="btn btn-quiet" onClick={stopEdit}>Cancel</button>}
       </details>
     </div>
   );

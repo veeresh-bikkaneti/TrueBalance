@@ -21,6 +21,7 @@ public sealed class MileageEndpoints : IEndpointModule
         services.TryAddScoped<GetMileageLog>();
         services.TryAddScoped<AddTrip>();
         services.TryAddScoped<DeleteTrip>();
+        services.TryAddScoped<UpdateTrip>();
     }
 
     public void Map(IEndpointRouteBuilder app)
@@ -38,6 +39,16 @@ public sealed class MileageEndpoints : IEndpointModule
                     request.Vehicle), ct);
                 return new { id };
             })).WithName("AddTrip");
+
+        app.MapPut("/api/mileage/{id:guid}", async (Guid id, AddTripRequest request, UpdateTrip useCase, IPiiMasker masker, CancellationToken ct)
+            => await RunAsync(masker, async () =>
+            {
+                var date = AppDateParser.Parse(request.Date, "trip date");
+                await useCase.HandleAsync(id, new AddTripCommand(date, request.Purpose, request.Miles,
+                    request.StartOdometer, request.EndOdometer, request.Destination, request.StartingPoint,
+                    request.Vehicle), ct);
+                return Results.Ok(new { updated = id });
+            })).WithName("UpdateTrip");
 
         // BG-187: delete one trip, only in an unlocked year, audit-logged.
         app.MapDelete("/api/mileage/{id:guid}", async (Guid id, DeleteTrip useCase, IPiiMasker masker, CancellationToken ct)

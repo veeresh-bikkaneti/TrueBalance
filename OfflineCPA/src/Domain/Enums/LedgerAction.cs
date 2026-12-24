@@ -26,7 +26,8 @@ public enum LedgerAction
     Reconciled = 21,
     ReconciliationUndone = 22,
     ProcessedOriginalsSwept = 23,
-    DataKeyRotated = 24
+    DataKeyRotated = 24,
+    TripChanged = 25
 }
 
 /// <summary>One event list: the enum value and its stored string name are the same list.</summary>
@@ -51,6 +52,7 @@ public static class LedgerActionNames
         LedgerAction.ExpenseChanged => "ExpenseChanged",
         LedgerAction.ExpensePosted => "ExpensePosted",
         LedgerAction.TripCreated => "TripCreated",
+        LedgerAction.TripChanged => "TripChanged",
         LedgerAction.PostRefused => "PostRefused",
         LedgerAction.ReportExported => "ReportExported",
         LedgerAction.PaperLeftOut => "PaperLeftOut",
