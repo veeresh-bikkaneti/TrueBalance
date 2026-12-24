@@ -24,6 +24,7 @@ import {
   type Suggestion,
   type TemplateFix,
 } from './api';
+import { TemplateConfirm } from './TemplateConfirm';
 import './papers.css';
 
 type Step = 'inbox' | 'kind' | 'layout' | 'review';
@@ -89,6 +90,8 @@ export function PapersScreen() {
   /** BG-216: the saved template being corrected, or null when this paper is mapping a new layout. */
   const [fixing, setFixing] = useState<TemplateFix | null>(null);
   const [review, setReview] = useState<Review | null>(null);
+  // BG-241: papers whose template the person has accepted this session. A reload asks again.
+  const [accepted, setAccepted] = useState<ReadonlySet<string>>(new Set());
   const [accounts, setAccounts] = useState<AccountOption[]>([]);
   const [accountId, setAccountId] = useState('');
   const [activeField, setActiveField] = useState<string | null>(null);
@@ -200,6 +203,7 @@ export function PapersScreen() {
     // BG-168: clear the previous paper's review so the layout banner never shows a
     // stale template name from a paper opened earlier.
     setReview(null);
+    setFixing(null);
     // BG-190: a paper whose ready stage is done was already added; opening it again
     // draws the review read-only instead of offering Add a second time.
     setAddedAlready(row.ready === 'done');
@@ -249,9 +253,9 @@ export function PapersScreen() {
           setError('That paper is no longer in the inbox.');
           return;
         }
-        setFixing(template);
         setTemplateName(template.name);
         await openPaper(row);
+        setFixing(template);
         setKindState(template.kindId);
         setMap(template.fieldMap);
         setStep('layout');
@@ -283,6 +287,24 @@ export function PapersScreen() {
       setError(errorText(err));
     } finally {
       uploading.current = false;
+    }
+  };
+
+  const acceptTemplate = () => {
+    if (selected) setAccepted((done) => new Set(done).add(selected));
+  };
+
+  /** BG-241: "Change the map" opens the column screen on the matched template, the BG-216 fix flow. */
+  const changeMap = async (templateId: string) => {
+    try {
+      const template = await getTemplateFix(templateId);
+      setFixing(template);
+      setTemplateName(template.name);
+      setKindState(template.kindId);
+      setMap(template.fieldMap);
+      setStep('layout');
+    } catch (err) {
+      setError(errorText(err));
     }
   };
 
@@ -318,6 +340,7 @@ export function PapersScreen() {
           },
         });
         setReview(await reviewPaper(selected, accountId || undefined));
+        acceptTemplate();
         setStep('review');
         void loadAccounts();
         return;
@@ -780,7 +803,16 @@ export function PapersScreen() {
         </div>
       )}
 
-      {step === 'review' && review && (
+      {step === 'review' && review && review.matchedTemplate && !addedAlready && !accepted.has(selected ?? '') && (
+        <TemplateConfirm
+          name={review.templateName}
+          columns={review.mappedColumns}
+          onUse={acceptTemplate}
+          onChange={() => void changeMap(review.templateId ?? '')}
+        />
+      )}
+
+      {step === 'review' && review && (!review.matchedTemplate || addedAlready || accepted.has(selected ?? '')) && (
         <div className="review-step">
           {review.notRead.length > 0 && (
             <div className="not-read panel-card">

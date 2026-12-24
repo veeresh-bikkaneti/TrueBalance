@@ -110,6 +110,8 @@ export interface Preview {
 export interface ReviewDto {
   templateName?: string;
   matchedTemplate?: boolean;
+  templateId?: string | null;
+  mappedColumns?: string[] | null;
   records?: { values?: Record<string, string> }[];
   checks?: { title: string; status: string; detail: string }[];
   addCount?: number;
@@ -126,6 +128,8 @@ export interface ReviewDto {
 export interface Review {
   templateName: string;
   matchedTemplate: boolean;
+  templateId: string | null;
+  mappedColumns: string[];
   records: { values: Record<string, string> }[];
   checks: { title: string; status: string; detail: string }[];
   addCount: number;
@@ -198,6 +202,8 @@ export function normaliseReview(dto: ReviewDto | null | undefined): Review {
   return {
     templateName: dto?.templateName ?? '',
     matchedTemplate: dto?.matchedTemplate === true,
+    templateId: dto?.templateId ?? null,
+    mappedColumns: Array.isArray(dto?.mappedColumns) ? dto.mappedColumns : [],
     records: list(dto?.records).map((r) => ({ values: r?.values ?? {} })),
     checks: list(dto?.checks),
     addCount: dto?.addCount ?? 0,

@@ -726,6 +726,7 @@ describe('PapersScreen', () => {
 
     // Open the bank paper — it goes to the review step and loads its review.
     fireEvent.click(await screen.findByText('bank.csv'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use this template' }));
     await screen.findByText(/Add \d+ entries/);
 
     // Back to the inbox, then open the trip log — it goes to the layout step.
@@ -1015,5 +1016,29 @@ describe('BG-131 paper card', () => {
     expect(putBack.contains(openParked)).toBe(false);
     expect(open.contains(bar)).toBe(false);
     expect(bar.contains(pill)).toBe(false);
+  });
+});
+
+describe('a saved-template match (BG-241)', () => {
+  it('asks before reading with the template, shows the map, and posts nothing until confirmed', async () => {
+    const calls = install((call) => {
+      if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/review')
+        return json({ ...review, matchedTemplate: true, templateName: 'Checking Jan', templateId: 't1', mappedColumns: ['date: Posted Date'] });
+      if (call.url === '/api/ledger/accounts') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+
+    expect(await screen.findByText('Read with template Checking Jan?')).toBeTruthy();
+    expect(screen.getByText('date: Posted Date')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Change the map' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add 3 entries to the ledger' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use this template' }));
+    expect(await screen.findByRole('button', { name: 'Add 3 entries to the ledger' })).toBeTruthy();
+    expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/add'))).toBe(false);
   });
 });

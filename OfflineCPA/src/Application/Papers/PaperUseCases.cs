@@ -41,7 +41,8 @@ public sealed record PaperTableDto(IReadOnlyList<string> Headers, IReadOnlyList<
 public sealed record PaperReviewDto(
     string TemplateName, bool MatchedTemplate, IReadOnlyList<KindRecord> Records,
     IReadOnlyList<PaperCheck> Checks, int AddCount, string DestinationLabel, string PrimaryLabel,
-    IReadOnlyList<string?> RowNotes, string? Refusal = null, IReadOnlyList<NotReadLine>? NotRead = null);
+    IReadOnlyList<string?> RowNotes, string? Refusal = null, IReadOnlyList<NotReadLine>? NotRead = null,
+    Guid? TemplateId = null, IReadOnlyList<string>? MappedColumns = null);
 
 /// <summary>
 /// Stores each dropped file in the vault through the existing upload path, then runs
@@ -431,7 +432,7 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
             kind.AddLabel(addCount),
             notes,
             refusal,
-            notRead);
+            notRead, TemplateId: template.Id, MappedColumns: MappedColumns(paper, template));
     }
 
     internal async Task<(PaperRecord Paper, IPaperKind Kind, PaperTemplate Template, IReadOnlyList<KindRecord> Records,
@@ -446,6 +447,21 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
         var model = Papers.DeserializeModel(paper.MaskedModelJson)
             ?? throw new LedgerRuleException("That paper could not be read.");
         return (paper, kind, template, kind.BuildRecords(model, template), kind.NotRead(model, template));
+    }
+
+    /// <summary>BG-241: "field: file heading" for each mapped field, so a template match can be checked by eye.</summary>
+    private static IReadOnlyList<string> MappedColumns(PaperRecord paper, PaperTemplate template)
+    {
+        var headers = Papers.DeserializeModel(paper.MaskedModelJson)?.Tables
+            .OrderByDescending(t => t.Rows.Count).FirstOrDefault()?.Headers;
+        var columns = new List<string>();
+        foreach (var (field, entry) in FieldMapEntry.ParseFieldMap(template.FieldMapJson))
+        {
+            if (entry is null) continue;
+            var column = headers is null ? null : entry.ResolveColumn(headers);
+            columns.Add($"{field}: {(column is { } c ? headers![c] : entry.Header ?? "fixed position")}");
+        }
+        return columns;
     }
 
     internal static async Task<IReadOnlyList<StagedRow>> AllStagedRowsAsync(IImportStore imports, CancellationToken ct)
