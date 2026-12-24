@@ -158,7 +158,8 @@ export interface TemplateFix {
   kindId: string;
   format: string;
   fieldMap: Record<string, FieldMapEntryDto | null>;
-  options: { dateStyle: string | null; amountLayout: string | null } | null;
+  /** Every stored option, so a correction can send back the ones this screen does not show. */
+  options: { dateStyle: string | null; amountLayout: string | null; [other: string]: unknown } | null;
   papers: { id: string; fileName: string; status: string; layout: string; ready: string }[];
   paperId: string | null;
 }
@@ -228,6 +229,7 @@ export function normaliseTemplateFix(dto: TemplateFixDto | null | undefined): Te
     format: dto?.format ?? '',
     fieldMap: dto?.fieldMap ?? {},
     options: {
+      ...dto?.options,
       dateStyle: dto?.options?.dateStyle ?? null,
       amountLayout: dto?.options?.amountLayout ?? null,
     },

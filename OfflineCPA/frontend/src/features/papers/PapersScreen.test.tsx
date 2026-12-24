@@ -1042,3 +1042,42 @@ describe('a saved-template match (BG-241)', () => {
     expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/add'))).toBe(false);
   });
 });
+
+describe('BG-241 "Change the map" keeps the options the template was saved with', () => {
+  it('sends every stored option back when only the map screen is saved', async () => {
+    const stored = {
+      dateStyle: 'dd/MM/yyyy',
+      amountLayout: 'Indicator',
+      debitsCarryMinus: true,
+      moneyInMarker: 'CR',
+      moneyOutMarker: 'DR',
+      balanceMeaning: 'AmountOwed',
+    };
+    const calls = install((call) => {
+      if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/review')
+        return json({ ...review, matchedTemplate: true, templateName: 'Checking Jan', templateId: 't1', mappedColumns: [] });
+      if (call.url === '/api/templates/t1')
+        return json({
+          id: 't1',
+          name: 'Checking Jan',
+          kindId: 'statement',
+          format: 'csv',
+          fieldMap: { date: { column: 0 }, description: { column: 1 }, amount: { column: 2 } },
+          options: stored,
+          papers: [],
+        });
+      if (call.url === '/api/ledger/accounts') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Change the map' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save and re-read' }));
+
+    await vi.waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+    const sent = calls.find((c) => c.method === 'PUT')!.body;
+    expect((typeof sent === 'string' ? JSON.parse(sent) : sent).options).toEqual(stored);
+  });
+});

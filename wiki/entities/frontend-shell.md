@@ -42,7 +42,7 @@ checked:
   OfflineCPA/frontend/src/shared/steps.ts: 570b046090af0c94c7faa29000ce8c164089aed5
   docs/mockups/setup-wizard.html: 97b889fb461b41ec564b15647ac8a3be7264f1ad
   OfflineCPA/frontend/src/shell/Shell.test.tsx: f292ed0939adcfbd2b5303186cc232967928cb44
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: f692e007a18ba977e5e71ad839124e019b885f03
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 290c82c36fb56a1c62b92cb25a4ce75684d2edd2
   OfflineCPA/frontend/src/features/reports/CloseTabLeaveOut.test.tsx: 0deef4e225dbda3ddac596b353fea57da187b420
 ---
 # Frontend shell

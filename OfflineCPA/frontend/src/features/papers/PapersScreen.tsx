@@ -28,6 +28,8 @@ import { TemplateConfirm } from './TemplateConfirm';
 import './papers.css';
 
 type Step = 'inbox' | 'kind' | 'layout' | 'review';
+
+const DEFAULT_OPTIONS = { dateStyle: 'Auto', amountLayout: 'Signed' };
 type Filter = 'all' | 'Needs you' | 'Ready' | "Can't read";
 
 const FILTERS: Filter[] = ['all', 'Needs you', 'Ready', "Can't read"];
@@ -84,7 +86,7 @@ export function PapersScreen() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [kind, setKindState] = useState<string>('');
   const [map, setMap] = useState<Record<string, FieldMapEntryDto | null>>({});
-  const [options, setOptions] = useState({ dateStyle: 'Auto', amountLayout: 'Signed' });
+  const [options, setOptions] = useState(DEFAULT_OPTIONS);
   const bookYear = useBookTaxYear();
   const [templateName, setTemplateName] = useState('');
   /** BG-216: the saved template being corrected, or null when this paper is mapping a new layout. */
@@ -204,6 +206,8 @@ export function PapersScreen() {
     // stale template name from a paper opened earlier.
     setReview(null);
     setFixing(null);
+    // One paper's template options must not carry over to the next one.
+    setOptions(DEFAULT_OPTIONS);
     // BG-190: a paper whose ready stage is done was already added; opening it again
     // draws the review read-only instead of offering Add a second time.
     setAddedAlready(row.ready === 'done');
@@ -234,6 +238,19 @@ export function PapersScreen() {
     }
   };
 
+  /** Opens the column screen on a saved template, with the options it was saved with. */
+  const showTemplate = (template: TemplateFix) => {
+    setFixing(template);
+    setTemplateName(template.name);
+    setKindState(template.kindId);
+    setMap(template.fieldMap);
+    setOptions({
+      dateStyle: template.options?.dateStyle ?? DEFAULT_OPTIONS.dateStyle,
+      amountLayout: template.options?.amountLayout ?? DEFAULT_OPTIONS.amountLayout,
+    });
+    setStep('layout');
+  };
+
   /**
    * BG-216: "Fix columns" on a saved template opens this screen with that template loaded. The
    * template has no paper of its own, so the newest paper in the same layout is the one re-read.
@@ -255,10 +272,7 @@ export function PapersScreen() {
         }
         setTemplateName(template.name);
         await openPaper(row);
-        setFixing(template);
-        setKindState(template.kindId);
-        setMap(template.fieldMap);
-        setStep('layout');
+        showTemplate(template);
       } catch (err) {
         setError(errorText(err));
       }
@@ -297,12 +311,7 @@ export function PapersScreen() {
   /** BG-241: "Change the map" opens the column screen on the matched template, the BG-216 fix flow. */
   const changeMap = async (templateId: string) => {
     try {
-      const template = await getTemplateFix(templateId);
-      setFixing(template);
-      setTemplateName(template.name);
-      setKindState(template.kindId);
-      setMap(template.fieldMap);
-      setStep('layout');
+      showTemplate(await getTemplateFix(templateId));
     } catch (err) {
       setError(errorText(err));
     }
@@ -333,10 +342,11 @@ export function PapersScreen() {
         await correctTemplate(fixing.id, {
           fieldMap: map,
           options: {
-            dateStyle: options.dateStyle === 'Auto' ? null : options.dateStyle,
-            amountLayout: options.amountLayout,
             debitsCarryMinus: false,
             balanceMeaning: 'FromAccountType',
+            ...fixing.options,
+            dateStyle: options.dateStyle === 'Auto' ? null : options.dateStyle,
+            amountLayout: options.amountLayout,
           },
         });
         setReview(await reviewPaper(selected, accountId || undefined));
