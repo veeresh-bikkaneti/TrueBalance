@@ -73,6 +73,13 @@ public sealed class TripLogKind : IPaperKind
             columns[field.Name] = entry?.ResolveColumn(table.Headers);
         }
 
+        // A trip type column left unmapped would count every trip as business, so read it by its header.
+        if (columns["personal"] is null)
+        {
+            var found = table.Headers.ToList().FindIndex(h => h.Trim().ToLowerInvariant() is "trip type" or "type");
+            if (found >= 0) columns["personal"] = found;
+        }
+
         var records = new List<KindRecord>();
         foreach (var row in table.Rows)
         {
@@ -130,20 +137,26 @@ public sealed class TripLogKind : IPaperKind
         }
 
         // Personal trips stay in the log (so the year's total miles exist) but out of business miles.
-        var personal = trips.Count(t => t.IsPersonal);
-        checks.Add(personal == 0
+        var personal = trips.Count(t => t.IsPersonal && !t.UnknownType);
+        var commuting = trips.Count(t => t.IsCommuting);
+        var unknown = trips.Count(t => t.UnknownType);
+        checks.Add(commuting + unknown > 0
+            ? new PaperCheck("Personal trips", PaperCheckStatus.Warning,
+                $"{personal} personal and {commuting} commuting trip(s) are kept in the log for total miles, never counted as business miles."
+                + (unknown > 0 ? $" {unknown} trip(s) have a trip type that is not business or commuting or personal; they are added as personal. Fix the file if that is wrong." : ""))
+            : personal == 0
             ? new PaperCheck("Personal trips", PaperCheckStatus.Passed, "No trips are marked personal.")
             : new PaperCheck("Personal trips", PaperCheckStatus.Warning,
                 $"{personal} trip(s) are marked personal: kept in the log for total miles, never counted as business miles."));
 
         // Business miles are only summed once every row has miles the log will accept.
         var badMiles = trips.Count(t => t.Miles <= 0 || decimal.Round(t.Miles, 2) != t.Miles);
-        var businessMiles = Math.Round(trips.Where(t => !t.IsPersonal).Sum(t => t.Miles), 1);
+        var businessMiles = Math.Round(trips.Where(t => t.IsBusiness).Sum(t => t.Miles), 1);
         checks.Add(badMiles > 0
             ? new PaperCheck("Business miles", PaperCheckStatus.NotChecked,
                 $"Not checked: {badMiles} row(s) have miles that are zero, negative or have more than 2 decimals. Leave them out or fix the file.")
             : new PaperCheck("Business miles", PaperCheckStatus.Passed,
-                $"{businessMiles:0.0} business miles across {trips.Count(t => !t.IsPersonal)} trips. They reach Schedule C line 9 at the IRS standard rate."));
+                $"{businessMiles:0.0} business miles across {trips.Count(t => t.IsBusiness)} trips. They reach Schedule C line 9 at the IRS standard rate."));
 
         return checks;
     }
@@ -166,17 +179,29 @@ public sealed class TripLogKind : IPaperKind
         if (!hasStart) start = 0m;
         if (!hasEnd) end = hasStart ? start + miles : 0m;
         var purpose = values.GetValueOrDefault("purpose") ?? string.Empty;
+        // The flag column holds yes/no or a trip type. Anything else is never counted as business.
+        var flag = (values.GetValueOrDefault("personal") ?? string.Empty).Trim().ToLowerInvariant();
+        var commuting = flag == "commuting";
+        var unknown = flag is not ("" or "business" or "no" or "n" or "false" or "0" or "commuting" or "personal")
+            && !KindParsing.IsPersonal(null, flag);
+        var personal = !commuting && (flag == "personal" || unknown || KindParsing.IsPersonal(purpose, flag));
         return new Trip(date, purpose, miles, start, end,
             values.GetValueOrDefault("destination") ?? string.Empty,
             values.GetValueOrDefault("startingPoint") ?? string.Empty,
             values.GetValueOrDefault("vehicle") ?? string.Empty,
-            KindParsing.IsPersonal(purpose, values.GetValueOrDefault("personal")),
-            hasStart && hasEnd);
+            personal,
+            hasStart && hasEnd,
+            commuting,
+            unknown);
     }
 
     public sealed record Trip(
         DateOnly Date, string Purpose, decimal Miles, decimal Start, decimal End,
-        string Destination, string StartingPoint, string Vehicle, bool IsPersonal, bool HasOdometer);
+        string Destination, string StartingPoint, string Vehicle, bool IsPersonal, bool HasOdometer,
+        bool IsCommuting, bool UnknownType)
+    {
+        public bool IsBusiness => !IsPersonal && !IsCommuting;
+    }
 
     /// <summary>Marks each row that is already in the mileage log (same date, destination and miles, any trip).</summary>
     public IReadOnlyList<string?> DuplicateNotes(PaperTemplate template, IReadOnlyList<KindRecord> records,

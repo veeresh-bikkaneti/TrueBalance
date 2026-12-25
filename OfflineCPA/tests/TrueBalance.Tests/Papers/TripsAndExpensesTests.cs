@@ -893,6 +893,37 @@ public class TripsAndExpensesTests
         Assert.All(audit, r => Assert.DoesNotContain("Client", r.Details, StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("trip type")]
+    [InlineData("type")]
+    public async Task A_trip_type_column_left_unmapped_still_keeps_personal_and_commuting_out_of_business(string header)
+    {
+        var table = new PaperTable(new[] { header, "date", "destination", "purpose", "miles" }, new[]
+        {
+            Row("Business", "2026-01-03", "Client", "Meeting", "10"),
+            Row("Personal", "2026-01-04", "Shop", "Errand", "9"),
+            Row("COMMUTING", "2026-01-05", "Office", "Drive to work", "8"),
+            Row("Errand", "2026-01-06", "Town", "Other", "7")
+        }, 1);
+        var document = new PaperDocument(PaperFormat.Csv, new List<PaperLine>(), new List<PaperTable> { table }, new List<string>());
+        var kind = new TripLogKind();
+        var template = Template(TripLogKind.KindId, CsvMap(("date", 1), ("destination", 2), ("purpose", 3), ("miles", 4)));
+        var records = kind.BuildRecords(document, template);
+        var trips = new FakeMileageLogStore();
+        var destination = new TripDestination(trips, LedgerTestData.StoreWith(LedgerTestData.YearPeriod()), new FakeClock(), new FakeBookSettingsStore());
+
+        var checks = kind.Check(document, template, records, new List<StagedRow>());
+        await destination.DeliverAsync(kind, new PaperRecord { Id = Guid.NewGuid(), KindId = TripLogKind.KindId }, template, records, null);
+
+        Assert.StartsWith("10.0 business miles across 1 ", checks.Single(c => c.Title == "Business miles").Detail);
+        var stored = (await trips.ListAsync()).OrderBy(t => t.Date).ToList();
+        Assert.Equal(new[] { true, false, false, false }, stored.Select(t => t.IsBusiness).ToArray());
+        Assert.True(stored[2].IsCommuting);
+        Assert.Contains("not business or commuting or personal", checks.Single(c => c.Title == "Personal trips").Detail);
+    }
+
+    private static IReadOnlyList<PaperCell> Row(params string[] cells) => cells.Select((c, i) => new PaperCell(c, 1, 1, i)).ToList();
+
     [Fact]
     public async Task Delivering_an_expense_paper_writes_one_ExpenseCreated_row_per_expense_with_human_words()
     {

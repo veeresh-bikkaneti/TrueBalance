@@ -37,7 +37,7 @@ public sealed class TripDestination(IMileageLogStore mileage, ILedgerStore ledge
                     $"Trip {index + 1} has no business purpose. Type one on the check screen or leave that trip out.");
             await TripYearGuard.EnsureInTaxYearAsync(settings, trip.Date, ct);
             var entry = MileageLogEntry.Record(trip.Date, trip.Purpose, trip.Miles, trip.Start, trip.End,
-                trip.Destination, trip.StartingPoint, trip.Vehicle, paper.Id, trip.IsPersonal);
+                trip.Destination, trip.StartingPoint, trip.Vehicle, paper.Id, trip.IsPersonal, trip.IsCommuting);
             // The audit row joins the store's one save, so the trip and its row land together.
             await ExpenseTripAudit.TripCreatedAsync(ledger, clock, entry, ct);
             await mileage.AddAsync(entry, ct);

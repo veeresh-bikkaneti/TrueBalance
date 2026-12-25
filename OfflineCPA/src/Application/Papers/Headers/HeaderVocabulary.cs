@@ -29,7 +29,7 @@ public static class HeaderVocabulary
         ("odometerEnd", new[] { "odometer end", "end", "ending odometer", "to odometer" }),
         ("startingPoint", new[] { "starting point", "from", "origin" }),
         ("vehicle", new[] { "vehicle", "car" }),
-        ("personal", new[] { "personal", "personal flag" }),
+        ("personal", new[] { "personal", "personal flag", "trip type" }),
         ("category", new[] { "category" }),
         ("receipt", new[] { "receipt", "receipt kept" }),
         ("paidWith", new[] { "paid with", "payment method", "method" }),
