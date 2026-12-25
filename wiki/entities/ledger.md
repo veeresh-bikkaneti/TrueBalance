@@ -18,7 +18,7 @@ checked:
   OfflineCPA/src/Application/Reports/BuildReport.cs: c2e95252b60b5772d26545c62eec031a06b67cc7
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 9f3d23a7dea6c71c79fdcd551652671196a92b33
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
-  OfflineCPA/src/Backend/Endpoints/ApiErrors.cs: 2257f5efff66214484515836d3483944c34c4a9c
+  OfflineCPA/src/Backend/Endpoints/ApiErrors.cs: 1d51e9cbb6a3f8d738e194b95739536167072ee8
   OfflineCPA/tests/TrueBalance.Tests/ApiErrorMapperTests.cs: be4eeb717461471818913d5c7a688eb25bebe60a
   OfflineCPA/src/Backend/Endpoints/AccountEndpoints.cs: 1e65025bd99b77f01b346f274da64c9e17f0675a
   OfflineCPA/src/Application/Ledger/AddAccount.cs: b8db26e56c9fdd41bc563aa58971b9cc0d5ed0ee
