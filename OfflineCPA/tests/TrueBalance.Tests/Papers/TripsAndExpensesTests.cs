@@ -168,6 +168,34 @@ public class TripsAndExpensesTests
         Assert.Equal(PaperCheckStatus.Passed, check.Status);
     }
 
+    [Theory]
+    [InlineData(".pdf")]
+    [InlineData(".docx")]
+    public async Task An_end_of_statement_footer_in_a_pdf_or_docx_is_not_a_line_that_was_missed(string extension)
+    {
+        var bytes = extension == ".pdf"
+            ? Readers.FakePdf.WithWords(
+                (40, 600, "Date"), (200, 600, "Description"), (350, 600, "Amount"),
+                (40, 586, "2026-01-02"), (200, 586, "CORNER COFFEE SHOP"), (350, 586, "-10.00"),
+                (40, 572, "End of statement"))
+            : Readers.FakeDocx.WithBody(Readers.FakeDocx.Table(
+                new[] { "Date", "Description", "Amount" },
+                new[] { "2026-01-02", "Fake Shop", "-10.00" },
+                new[] { "End of statement", "", "" }));
+        IPaperReader reader = extension == ".pdf" ? new Infrastructure.Papers.Readers.PdfPaperReader() : new Infrastructure.Papers.Readers.DocxPaperReader();
+        var doc = await Readers.ReaderTestHost.ReadAsync(reader, bytes, extension);
+        var kind = new StatementKind();
+        var template = Template("statement", CsvMap(("date", 0), ("description", 1), ("amount", 2)));
+        var records = kind.BuildRecords(doc, template);
+
+        var check = kind.Check(doc, template, records, Array.Empty<StagedRow>())
+            .Single(c => c.Title == "Every line read");
+
+        Assert.Single(records);
+        if (extension == ".pdf") Assert.Equal("CORNER COFFEE SHOP", records[0].Values["description"]);
+        Assert.Equal(PaperCheckStatus.Passed, check.Status);
+    }
+
     // --- Detectors: rules, never AI; evidence holds no value from the paper. ---
 
     [Fact]

@@ -17,6 +17,9 @@ public sealed class PdfPaperReader : IPaperReader
     private const int MaxPages = 50;
     private const double ColumnGapPoints = 12;
 
+    // A space in body text is about 3pt. Words this close are one cell, not two columns.
+    private const double WordGapPoints = 6;
+
     public bool SupportsExtension(string extension)
         => extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase);
 
@@ -57,6 +60,7 @@ public sealed class PdfPaperReader : IPaperReader
                 .Select(group => group.OrderBy(word => word.BoundingBox.Left).ToList())
                 .ToList();
             wordCount += visualLines.SelectMany(line => line).Count();
+            var phraseLines = visualLines.Select(Phrases).ToList();
             var lineNumber = 0;
             foreach (var visualLine in visualLines)
             {
@@ -64,7 +68,7 @@ public sealed class PdfPaperReader : IPaperReader
                 lines.Add(new PaperLine(string.Join(' ', visualLine.Select(word => word.Text)), pageNumber, lineNumber));
             }
 
-            var table = BuildTable(visualLines, pageNumber);
+            var table = BuildTable(phraseLines, pageNumber);
             if (table is not null)
             {
                 tables.Add(table);
@@ -89,7 +93,7 @@ public sealed class PdfPaperReader : IPaperReader
         return new PaperDocument(PaperFormat.Pdf, lines, tables, warnings) { PageCount = document.NumberOfPages };
     }
 
-    private static PaperTable? BuildTable(List<List<Word>> visualLines, int pageNumber)
+    private static PaperTable? BuildTable(List<List<Phrase>> visualLines, int pageNumber)
     {
         if (visualLines.Count < 3)
         {
@@ -131,14 +135,35 @@ public sealed class PdfPaperReader : IPaperReader
         return new PaperTable(headers, rows, pageNumber) { HeadersDetected = detection.Found };
     }
 
+    private sealed record Phrase(double Left, double Right, string Text);
+
+    private static List<Phrase> Phrases(List<Word> line)
+    {
+        var phrases = new List<Phrase>();
+        foreach (var word in line)
+        {
+            var box = word.BoundingBox;
+            if (phrases.Count > 0 && box.Left - phrases[^1].Right <= WordGapPoints)
+            {
+                phrases[^1] = phrases[^1] with { Right = box.Right, Text = phrases[^1].Text + " " + word.Text };
+            }
+            else
+            {
+                phrases.Add(new Phrase(box.Left, box.Right, word.Text));
+            }
+        }
+
+        return phrases;
+    }
+
     private static bool HoldsDateAndAmount(IReadOnlyList<PaperCell> row)
         => row.Any(c => PaperValues.IsDate(c.Text)) && row.Any(c => PaperValues.IsAmount(c.Text));
 
     /// <summary>Cells by x-position, or null when the lines make fewer than two columns.</summary>
-    private static List<IReadOnlyList<PaperCell>>? Split(List<List<Word>> visualLines, int pageNumber, int firstLine)
+    private static List<IReadOnlyList<PaperCell>>? Split(List<List<Phrase>> visualLines, int pageNumber, int firstLine)
     {
         var starts = visualLines.SelectMany(line => line)
-            .Select(word => word.BoundingBox.Left)
+            .Select(word => word.Left)
             .Distinct()
             .OrderBy(x => x)
             .ToList();
@@ -159,8 +184,8 @@ public sealed class PdfPaperReader : IPaperReader
         return visualLines.Select((visualLine, index) => (IReadOnlyList<PaperCell>)Enumerable.Range(0, columns.Count)
             .Select(column => new PaperCell(
                 string.Join(' ', visualLine
-                    .Where(word => ColumnOf(word.BoundingBox.Left, columns) == column)
-                    .OrderBy(word => word.BoundingBox.Left)
+                    .Where(word => ColumnOf(word.Left, columns) == column)
+                    .OrderBy(word => word.Left)
                     .Select(word => word.Text)),
                 pageNumber, firstLine + index, column))
             .ToList()).ToList();

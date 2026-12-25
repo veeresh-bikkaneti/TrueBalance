@@ -20,7 +20,7 @@ checked:
   OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: 40f93de2a54e7e150d4854ef8aa12c9576c73242
   OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs: 258794c4ec5cf802c1853d031480f4f62de52a46
-  OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs: 23a247c714c701370edda9ba4790603aec31e228
+  OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs: 42304932c55f4306883944cc4c8435bfe96d8b93
   OfflineCPA/frontend/src/features/papers/api.ts: 84d70271fa0a83c28878ef27c1804a9644a709d1
   OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 5a9691689366b235b0e4ba8079c009b9efc1aa43
   OfflineCPA/frontend/src/features/papers/papers.css: 35aba47bc5649f08965d3853ac2673ca557d9834
@@ -83,6 +83,8 @@ The modern app window (left menu, title bar with offline and lock chips) is in [
 ### Real-world layout pack (A3)
 
 `Papers/RealWorldLayouts` runs the real readers, the real `MapGuesser` and the real value parsers over seventeen made-up layouts, so "does intake read a layout it has never seen" is answered by a run: eight statement CSVs with different header words, date orders, amount layouts, a preamble, a trailing totals row and quoted commas, one OFX and one QFX, two text-layer PDFs, one scanned PDF, two trip logs and two expense reports (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs#L1-L40). Eight read with no field fixed by a person; a card export needs the amount sign rule and a plural header needs both amount columns picked; five fail, and each failure keeps its gap id in a skipped test (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs#L300-L340). The failures, reported in `docs/audit/roadmap-audit-2026-12.md` and not fixed there: a preamble above the header leaves the CSV with no headers (BG-213), a PDF position table carries no header row so no column resolves (BG-214), a trailing totals row becomes a record with no readable date (BG-215), a saved template can be renamed or deleted but not corrected (BG-216), the guesser's word lists are singular so "Withdrawals" and "Deposits" never match (BG-217), and a Debit/Credit statement cannot save a template because the kind marks `amount` as needed (BG-218) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L329-L332) (repo: OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs#L130).
+
+The PDF reader joins words up to 6pt apart into one cell before it measures columns, so `CORNER COFFEE SHOP` stays one description (repo: OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs#L140-L159). Before BG-284, every word could open its own column, like a receipt cut into confetti.
 
 
 ## Change it safely

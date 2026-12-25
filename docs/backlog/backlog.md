@@ -24,7 +24,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
-| Now | Shipped before these waves | every Done row on this board | 251 / 291 |
+| Now | Shipped before these waves | every Done row on this board | 252 / 293 |
 | Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | Done (PR 171) |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 9 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 3 / 3 |
@@ -310,8 +310,10 @@ Something that is broken today: the app does the wrong thing, or a screen says o
 - [x] BG-278 | Should | E5 Papers and daily flow | F5.4 Paper intake | Done | Known | A receipt CSV with a Total row was blocked. | PR 194; A_total_row_on_a_receipt_csv_is_not_a_second_receipt
 - [x] BG-279 | Should | E5 Papers and daily flow | F5.4 Paper intake | Done | Known | One bad date or amount blocked a whole expense report without naming the line. | PR 194; A_bad_expense_row_is_named_and_the_good_rows_stay
 - [ ] BG-280 | Should | E5 Papers and daily flow | F5.4 Paper intake | Open | Known | A plain-text receipt PDF cannot be mapped. | Not reproduced in a test yet
-- [x] BG-281 | Could | E5 Papers and daily flow | F5.4 Paper intake | Done | Known | An "End of statement" footer line warned. | PR 194; An_end_of_statement_footer_is_not_a_line_that_was_missed (CSV; not tried on a PDF)
+- [x] BG-281 | Could | E5 Papers and daily flow | F5.4 Paper intake | Done | Known | An "End of statement" footer line warned. | PR 194 and 195; An_end_of_statement_footer_is_not_a_line_that_was_missed (CSV), An_end_of_statement_footer_in_a_pdf_or_docx_is_not_a_line_that_was_missed
 - [x] BG-282 | Could | E5 Papers and daily flow | F5.4 Paper intake | Done | Known | A second drop of the same file showed the UTC date as the day it was added. | PR 194; The_first_drop_date_is_shown_as_the_local_day_not_the_utc_day
+- [ ] BG-283 | Should | E5 Papers and daily flow | F5.4 Paper intake | Open | Known | When no header row is found, nobody can pick one. | A "Header row" picker: a new screen element, so it needs a mockup first.
+- [x] BG-284 | Must | E5 Papers and daily flow | F5.4 Paper intake | Done | Known | A PDF cell with several words was split into several columns, so a description was cut to its first word. | PR 195; An_end_of_statement_footer_in_a_pdf_or_docx_is_not_a_line_that_was_missed
 <!-- Round 4 (W1h) note for round 5: the round 4 QA run (50625206630) re-checked every round 2/3 R line against the real window. The R lines that were proved only by mocked or route-level tests in PR 163 and still need a real-window screen proof in round 5: R-151 (paper preview masking), R-152/157 (mileage/amount validation messages), R-155..161 (layout at 1008x681, audit log no-GUID), R-165..167 (Post all ready, transfer post), R-173 (Home inbox count), R-182 (duplicate flag), R-183 (prior-year warning), R-186/190 (preview Add checks, no second Add). Backend halves of BG-179, BG-186, BG-190 stay on the board for v1.0.x. -->
 
 ## Tech debt
