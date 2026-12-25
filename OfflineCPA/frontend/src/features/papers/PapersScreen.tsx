@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '../../shared/api';
+import { checkLook } from '../../shared/checkStatus';
 import { filterBankOrCardAccounts, type AccountOption } from '../../shared/accounts';
 import { isUnimportedPaper } from '../../shared/inboxRule';
 import { yearNotice } from '../../shared/postYear';
@@ -26,6 +27,9 @@ import {
 } from './api';
 import { TemplateConfirm } from './TemplateConfirm';
 import './papers.css';
+
+/** A date or an amount: digits and their punctuation only. */
+const isFigure = (text = '') => /^[\s()$-]*\d[\d\s.,/()$-]*$/.test(text);
 
 type Step = 'inbox' | 'kind' | 'layout' | 'review';
 
@@ -405,6 +409,7 @@ export function PapersScreen() {
   const tables = preview?.tables ?? [];
   const records = review?.records ?? [];
   const checks = review?.checks ?? [];
+  const notChecked = checks.filter((c) => c.status === 'notChecked').length;
   const rowNotes = review?.rowNotes ?? [];
   // F1/BG-202: a row whose date is outside the books' tax year says so before Add, in the same
   // words the journal form and Sort use. One confirm at Add names how many rows are affected.
@@ -713,7 +718,7 @@ export function PapersScreen() {
                         {row.map((c) => (
                           <td
                             key={c.column}
-                            className={`preview-cell${activeField && map[activeField]?.column === c.column ? ' lit' : ''}`}
+                            className={`preview-cell${isFigure(c.text) ? ' figure' : ''}${activeField && map[activeField]?.column === c.column ? ' lit' : ''}`}
                             style={
                               (activeField && map[activeField]?.column === c.column
                                 ? { '--fcol': `var(--f${(c.column % 7) + 1})` }
@@ -838,14 +843,22 @@ export function PapersScreen() {
               </ul>
             </div>
           )}
+          {notChecked > 0 && (
+            <p className="muted">
+              {notChecked === 1 ? '1 check' : `${notChecked} checks`} did not run. Look at those yourself.
+            </p>
+          )}
           <div className="check-cards">
-            {checks.map((c) => (
-              <div key={c.title} className={c.status === 'passed' ? 'check-card' : 'check-card warn'}>
-                <strong>{c.title}</strong>
-                <span className={`status-pill ${c.status === 'passed' ? 'ok' : 'warn'}`}>{c.status === 'notChecked' ? 'not checked' : c.status}</span>
-                <p className="muted">{c.detail}</p>
-              </div>
-            ))}
+            {checks.map((c) => {
+              const look = checkLook(c.status);
+              return (
+                <div key={c.title} className={`check-card ${look.tone}`}>
+                  <strong>{c.title}</strong>
+                  <span className={`status-pill ${look.tone}`}>{look.label}</span>
+                  <p className="muted">{c.detail}</p>
+                </div>
+              );
+            })}
           </div>
           {(() => {
             // One column per field of the confirmed kind, in the kind's field order.
@@ -865,7 +878,7 @@ export function PapersScreen() {
                   {records.map((r, i) => (
                     <tr key={i}>
                       {columns.map((c, ci) => (
-                        <td key={c} className="mono preview-cell">
+                        <td key={c} className={`mono preview-cell${isFigure(r.values[c]) ? ' figure' : ''}`}>
                           {ci === 0 && rowNotes[i] && (
                             <span className="status-pill warn">{rowNotes[i]}</span>
                           )}

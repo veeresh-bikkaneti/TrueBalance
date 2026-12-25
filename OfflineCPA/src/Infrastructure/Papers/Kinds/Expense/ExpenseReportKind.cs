@@ -105,7 +105,7 @@ public sealed class ExpenseReportKind : IPaperKind
         }
         if (totalLine is null)
         {
-            checks.Add(new PaperCheck("Total adds up", PaperCheckStatus.Passed, "No total line on this paper, so nothing to add up."));
+            checks.Add(new PaperCheck("Total adds up", PaperCheckStatus.NotChecked, "No total line on this paper, so nothing to add up."));
         }
         else
         {
@@ -118,7 +118,9 @@ public sealed class ExpenseReportKind : IPaperKind
 
         // Paid with: a row that does not say how it was paid is a question, not a business-card row.
         var unknownPaidWith = expenses.Count(e => e.PaidWith == PaidWith.NotKnown);
-        checks.Add(unknownPaidWith == 0
+        checks.Add(expenses.Count == 0
+            ? new PaperCheck("Paid with", PaperCheckStatus.NotChecked, "No rows were read, so this was not checked.")
+            : unknownPaidWith == 0
             ? new PaperCheck("Paid with", PaperCheckStatus.Passed, "Every row says how it was paid.")
             : new PaperCheck("Paid with", PaperCheckStatus.Warning,
                 $"{unknownPaidWith} row(s) don't say how they were paid; you'll pick on the Expenses screen."));
@@ -128,7 +130,9 @@ public sealed class ExpenseReportKind : IPaperKind
         {
             var duplicates = DuplicateNotes(template, records, existingExpenses, null)
                 .Count(n => n is not null);
-            checks.Add(duplicates == 0
+            checks.Add(expenses.Count == 0 || existingExpenses.Count == 0
+                ? new PaperCheck("Already in Expenses", PaperCheckStatus.NotChecked, "Nothing to compare with yet, so this was not checked.")
+                : duplicates == 0
                 ? new PaperCheck("Already in Expenses", PaperCheckStatus.Passed, "No row is already in Expenses.")
                 : new PaperCheck("Already in Expenses", PaperCheckStatus.Warning,
                     $"{duplicates} row(s) are already in Expenses and Add will skip them."));
@@ -136,15 +140,22 @@ public sealed class ExpenseReportKind : IPaperKind
 
         // Receipts: each row that says no warns; nothing is dropped.
         var noReceipt = expenses.Count(e => !e.ReceiptKept && e.ReceiptKnown);
+        var unknownReceipt = expenses.Count(e => !e.ReceiptKnown);
         checks.Add(noReceipt == 0
-            ? new PaperCheck("Receipts", PaperCheckStatus.Passed, "Every row has a receipt, or the paper does not say.")
+            ? expenses.Count == 0 || unknownReceipt > 0
+                ? new PaperCheck("Receipts", PaperCheckStatus.NotChecked,
+                    $"{unknownReceipt} row(s) don't say whether a receipt was kept, so this was not fully checked.")
+                : new PaperCheck("Receipts", PaperCheckStatus.Passed, "Every row has a receipt.")
             : new PaperCheck("Receipts", PaperCheckStatus.Warning,
                 $"{noReceipt} row(s) say no receipt kept. You can add it now and attach one later."));
 
         // Paid with a personal card: marked for the person to decide how to record it on the Expenses screen.
         var personalCard = expenses.Count(e => e.PaidWith == PaidWith.PersonalCard);
         checks.Add(personalCard == 0
-            ? new PaperCheck("Paid with a personal card", PaperCheckStatus.Passed, "No row was paid with a personal card.")
+            ? expenses.Count == 0 || unknownPaidWith > 0
+                ? new PaperCheck("Paid with a personal card", PaperCheckStatus.NotChecked,
+                    $"{unknownPaidWith} row(s) don't say how they were paid, so this was not fully checked.")
+                : new PaperCheck("Paid with a personal card", PaperCheckStatus.Passed, "No row was paid with a personal card.")
             : new PaperCheck("Paid with a personal card", PaperCheckStatus.Warning,
                 $"{personalCard} row(s) were paid with a personal card. Pick \"Pay me back later\" or \"Count it as money I put in\" for each on the Expenses screen."));
 
@@ -164,7 +175,9 @@ public sealed class ExpenseReportKind : IPaperKind
                     lineCount++;
             }
         }
-        checks.Add(lineCount == records.Count
+        checks.Add(lineCount == 0 && records.Count == 0
+            ? new PaperCheck("Every line read", PaperCheckStatus.NotChecked, "No rows were read, so this was not checked.")
+            : lineCount == records.Count
             ? new PaperCheck("Every line read", PaperCheckStatus.Passed, $"{records.Count} lines became records.")
             : new PaperCheck("Every line read", PaperCheckStatus.Warning,
                 $"{lineCount} lines have a date and an amount, but {records.Count} became records. Nothing was dropped silently."));

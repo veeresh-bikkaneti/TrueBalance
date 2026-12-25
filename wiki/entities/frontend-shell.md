@@ -2,7 +2,7 @@
 checked:
   OfflineCPA/frontend/src/main.tsx: 22500dd20253d76885167fa8fed46b45e2db7770
   OfflineCPA/frontend/src/shell/ErrorBoundary.tsx: abe7776773a438be43c33f09a264e0d372fed7ec
-  OfflineCPA/frontend/src/features/home/Home.tsx: 17c6c2eca557b377f5e1b0e628b46c11bcb3b2e5
+  OfflineCPA/frontend/src/features/home/Home.tsx: abcf7095d9f11acb3e0c748afc5345f8f935ac7d
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
   AGENTS.md: ad9868f74e173d84e2e186643914166079645ea9
   OfflineCPA/frontend/src/shared/route.ts: 87723a8ce17fddb0e249c41fe9e7df24af493c8f
@@ -28,21 +28,21 @@ checked:
   OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: f8edda083e4f00cc7d488c01674bddb5aceaa819
   OfflineCPA/frontend/src/features/reports/CashFlowPanel.tsx: cc2cb54b2a3f404b0999076c5c5c9dc77ce4b03d
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
-  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: ac535d012e06cfbc1c1b00a0ac616813a03bab71
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: ffa4e2b9fc71ba2e485c93e76dfe3974e9ffe3b7
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/frontend/src/features/reconcile/route.tsx: 9d1c413329a616807489766db81b86e140e1067e
   OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: aecf7bdb1b0b3167266d02a2ef2d9ee675d59809
   OfflineCPA/src/Application/Reports/BuildReport.cs: c2e95252b60b5772d26545c62eec031a06b67cc7
-  OfflineCPA/frontend/src/a11y-screens.test.tsx: 6a87622e7a5c7a4e013ea858a5d8f6d422afc1ec
+  OfflineCPA/frontend/src/a11y-screens.test.tsx: 9c9fa0c900f80780fc026e4b5198520365a349d0
   OfflineCPA/frontend/src/shared/contrast.test.ts: 643b09b336b5d80a65fcce9802abb7478a4b0a16
-  OfflineCPA/frontend/src/features/home/Home.test.tsx: ff8f71575e035a93cb519047f8db260cc104bfd0
+  OfflineCPA/frontend/src/features/home/Home.test.tsx: a5a11daf12b35e60cded04efd4f0620b577cdffb
   OfflineCPA/src/Application/Backups/BackupStatus.cs: 7025f55e0c38dab54895b3ed883ea4ec3fdadd2c
   OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs: 31ea03beda28e8bd982559225a1c8bfc76aacd4f
   OfflineCPA/frontend/src/features/reports/ReportsScreen.test.tsx: 0598bfcaf5b19ff8f93648995ae3e86d4e0b1561
   OfflineCPA/frontend/src/shared/steps.ts: 570b046090af0c94c7faa29000ce8c164089aed5
   docs/mockups/setup-wizard.html: 97b889fb461b41ec564b15647ac8a3be7264f1ad
   OfflineCPA/frontend/src/shell/Shell.test.tsx: f292ed0939adcfbd2b5303186cc232967928cb44
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 188a3256c74e6b8299ef860489d50e94a37399e6
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: b1368ddf7cf9a43eb9ee52670917a6f0dd929154
   OfflineCPA/frontend/src/features/reports/CloseTabLeaveOut.test.tsx: 0deef4e225dbda3ddac596b353fea57da187b420
 ---
 # Frontend shell

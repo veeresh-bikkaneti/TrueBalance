@@ -111,11 +111,11 @@ export function Home({ routes }: { routes: readonly Route[] }) {
   );
 }
 
-/** The first-run list. Home only shows once books exist and are unlocked, so steps 1 and 2 are done. */
+/** The first-run list. Home only shows once books are unlocked, so step 2 is done. */
 function StartHere({ waiting }: { waiting: Waiting }) {
-  if (waiting.hasOpeningBalances && waiting.hasStatement) return null;
+  if (waiting.booksSetUp && waiting.hasOpeningBalances && waiting.hasStatement) return null;
   const steps = [
-    { done: true, text: 'Set up your books (business type and tax year)' },
+    { done: waiting.booksSetUp, text: 'Set up your books (business type and tax year)', href: '#/setup', go: 'Set up books' },
     { done: true, text: 'Set a passphrase so the books are locked when you are away' },
     { done: waiting.hasOpeningBalances, text: 'Enter what each account held when your books start', href: '#/ledger', go: 'Opening balances' },
     { done: waiting.hasStatement, text: 'Bring in your first bank statement', href: '#/papers', go: 'Add a statement' },
