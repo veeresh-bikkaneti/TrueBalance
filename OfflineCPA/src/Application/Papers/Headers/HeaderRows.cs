@@ -61,18 +61,23 @@ public static class HeaderRows
             .Take(1);
 
     /// <summary>
-    /// Lists the balance lines found outside the tables, such as a paragraph above one. They go on the
-    /// largest table, which is the one the paper's kind reads.
+    /// Lists the lines outside the tables: balance lines wherever they sit, and every other line among the
+    /// first <paramref name="above"/>, which come before the first table. They go on the largest table,
+    /// which is the one the paper's kind reads.
     /// </summary>
-    public static List<PaperTable> WithBalanceLines(List<PaperTable> tables, IEnumerable<PaperLine> outside)
+    public static List<PaperTable> WithOutsideLines(List<PaperTable> tables, IReadOnlyList<PaperLine> outside, int above)
     {
-        var found = outside.Where(line => IsBalanceLine(line.Text))
-            .Select(line => (IReadOnlyList<PaperCell>)new[] { new PaperCell(line.Text, line.Page, line.Line, 0) })
-            .ToList();
-        if (found.Count == 0 || tables.Count == 0) return tables;
+        if (tables.Count == 0) return tables;
 
+        static IReadOnlyList<PaperCell> Cell(PaperLine line) => new[] { new PaperCell(line.Text, line.Page, line.Line, 0) };
+        var balances = outside.Where(line => IsBalanceLine(line.Text)).Select(Cell).ToList();
+        var skipped = outside.Take(above).Where(line => !IsBalanceLine(line.Text)).Select(Cell).ToList();
         var largest = tables.OrderByDescending(t => t.Rows.Count).First();
-        tables[tables.IndexOf(largest)] = largest with { BalanceLines = found.Concat(largest.BalanceLines).ToList() };
+        tables[tables.IndexOf(largest)] = largest with
+        {
+            SkippedAbove = skipped.Concat(largest.SkippedAbove).ToList(),
+            BalanceLines = balances.Concat(largest.BalanceLines).ToList(),
+        };
         return tables;
     }
 

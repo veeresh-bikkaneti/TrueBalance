@@ -176,6 +176,29 @@ public class SharedHeaderRuleTests
         Assert.Equal(2, NotRead(document).Count(n => n.Reason == "Balance line"));
     }
 
+    [Theory]
+    [InlineData(".docx")]
+    [InlineData(".html")]
+    public async Task Every_paragraph_above_the_table_is_listed(string extension)
+    {
+        string[][] rows =
+        {
+            new[] { "Date", "Description", "Amount" },
+            new[] { "2026-01-02", "Fake Shop", "-10.00" },
+        };
+        string[] above = { "Pretend Bank", "03/01/2026 Carried in deposit 250.00" };
+        const string below = "Thank you for banking";
+        var bytes = extension == ".docx"
+            ? FakeDocx.WithBody(string.Concat(above.Select(FakeDocx.Paragraph)) + FakeDocx.Table(rows) + FakeDocx.Paragraph(below))
+            : Encoding.UTF8.GetBytes(string.Concat(above.Select(a => $"<p>{a}</p>")) + "<table>" + string.Concat(rows.Select(r =>
+                "<tr>" + string.Concat(r.Select(c => $"<td>{c}</td>")) + "</tr>")) + $"</table><p>{below}</p>");
+        IPaperReader reader = extension == ".docx" ? new DocxPaperReader() : new HtmlPaperReader();
+        var document = await ReaderTestHost.ReadAsync(reader, bytes, extension);
+
+        Assert.Equal(above, NotRead(document).Select(n => n.Text));
+        Assert.Contains("2 lines above the header were skipped.", document.Warnings);
+    }
+
     private static IReadOnlyList<NotReadLine> NotRead(PaperDocument document)
     {
         var map = new Dictionary<string, FieldMapEntry?>

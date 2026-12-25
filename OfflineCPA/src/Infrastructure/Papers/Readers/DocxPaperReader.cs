@@ -154,6 +154,7 @@ public sealed class DocxPaperReader : IPaperReader
         var lines = new List<PaperLine>();
         var tables = new List<PaperTable>();
         var lineNumber = 0;
+        int? linesAboveTable = null;
         foreach (var element in body.ChildElements)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -169,12 +170,13 @@ public sealed class DocxPaperReader : IPaperReader
 
                     break;
                 case Table table:
+                    linesAboveTable ??= lines.Count;
                     tables.Add(ReadTable(table, cancellationToken));
                     break;
             }
         }
 
-        tables = HeaderRows.WithBalanceLines(HeaderRows.JoinTables(tables), lines);
+        tables = HeaderRows.WithOutsideLines(HeaderRows.JoinTables(tables), lines, linesAboveTable ?? 0);
         var warnings = HeaderRows.Warnings(tables).Concat(HeaderRows.UnreadWarnings(tables, PaperValues.Checks)).ToList();
         return new PaperDocument(PaperFormat.Word, lines, tables, warnings) { PageCount = 1 };
     }

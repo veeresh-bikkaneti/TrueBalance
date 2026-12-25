@@ -68,6 +68,8 @@ public sealed class HtmlPaperReader : IPaperReader
         if (body is not null)
         {
             var lineNumber = 0;
+            var firstTable = document.QuerySelector("table");
+            var linesAboveTable = 0;
             foreach (var element in body.QuerySelectorAll("h1,h2,h3,h4,h5,h6,p,li,pre,blockquote"))
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -85,10 +87,14 @@ public sealed class HtmlPaperReader : IPaperReader
 
                 lineNumber++;
                 lines.Add(new PaperLine(text, 1, lineNumber));
+                if (firstTable?.CompareDocumentPosition(element).HasFlag(DocumentPositions.Preceding) == true)
+                {
+                    linesAboveTable++;
+                }
             }
 
             // Only the paragraphs: the fallback below reads the table text again.
-            tables = HeaderRows.WithBalanceLines(HeaderRows.JoinTables(tables), lines);
+            tables = HeaderRows.WithOutsideLines(HeaderRows.JoinTables(tables), lines, linesAboveTable);
             if (lines.Count == 0)
             {
                 foreach (var raw in body.TextContent.Split('\n'))
