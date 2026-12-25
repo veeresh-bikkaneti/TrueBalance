@@ -91,7 +91,7 @@ public static class LedgerReads
     /// <summary>Stored periods, earliest first.</summary>
     public static async Task<IReadOnlyList<PeriodView>> PeriodViewsAsync(this ILedgerStore store, CancellationToken ct = default)
         => (await store.ListPeriodsAsync(ct))
-            .Select(p => new PeriodView(p.Id, p.Name, p.StartDate, p.EndDate, p.IsLocked))
+            .Select(p => new PeriodView(p.Id, p.Name, p.StartDate, p.EndDate, p.IsLocked, p.LockedAtUtc))
             .ToArray();
 }
 

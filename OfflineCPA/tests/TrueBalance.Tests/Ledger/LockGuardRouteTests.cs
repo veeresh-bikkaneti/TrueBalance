@@ -26,6 +26,19 @@ public sealed class LockGuardRouteTests : IDisposable
     }
 
     [Fact]
+    public async Task A_locked_year_reports_when_each_period_was_locked()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var close = await host.PostResponseAsync("/api/ledger/years/2026/close", new { });
+        Assert.Equal(HttpStatusCode.OK, close.StatusCode);
+
+        var periods = (await host.GetAsync("/api/ledger/periods")).EnumerateArray().ToList();
+
+        Assert.Equal(12, periods.Count);
+        Assert.All(periods, p => Assert.Equal(System.Text.Json.JsonValueKind.String, p.GetProperty("lockedAtUtc").ValueKind));
+    }
+
+    [Fact]
     public async Task Paper_add_refused_after_year_locked()
     {
         await using var host = await TestHost.OpenAsync(_root);
