@@ -8,6 +8,7 @@ namespace Infrastructure.Papers.Readers;
 /// <summary>
 /// Plain text papers: every line becomes a line. When at least five lines share
 /// the same gaps of two or more spaces, one fixed-width table is guessed too.
+/// Tabs say where the columns are, so two tabbed lines of one width are enough.
 /// </summary>
 public sealed class TxtPaperReader : IPaperReader
 {
@@ -49,13 +50,24 @@ public sealed class TxtPaperReader : IPaperReader
         }
 
         var tables = new List<PaperTable>();
-        var guess = GuessFixedWidthTable(numbered);
+        var guess = TabTable(numbered) ?? GuessFixedWidthTable(numbered);
         if (guess is not null)
         {
             tables.Add(guess);
         }
 
         return new PaperDocument(PaperFormat.Text, lines, tables, HeaderRows.Warnings(tables)) { PageCount = 1 };
+    }
+
+    private static PaperTable? TabTable(List<(int Number, string Text)> numbered)
+    {
+        var members = numbered.Where(line => line.Text.Contains('\t'))
+            .GroupBy(line => line.Text.Split('\t').Length)
+            .OrderByDescending(group => group.Count())
+            .FirstOrDefault()?.ToList();
+        return members is { Count: >= 2 }
+            ? BuildTable(numbered, members, text => text.Split('\t').Select(cell => cell.Trim()))
+            : null;
     }
 
     private static PaperTable? GuessFixedWidthTable(List<(int Number, string Text)> numbered)
@@ -71,9 +83,7 @@ public sealed class TxtPaperReader : IPaperReader
                 continue;
             }
 
-            var loose = numbered.Except(members)
-                .Select(line => new PaperCell(line.Text.Trim(), 1, line.Number, 0)).ToList();
-            best = BuildTable(members, boundaries, loose);
+            best = BuildTable(numbered, members, text => Cut(text, boundaries));
             bestCount = members.Count;
         }
 
@@ -81,12 +91,15 @@ public sealed class TxtPaperReader : IPaperReader
     }
 
     private static PaperTable BuildTable(
-        List<(int Number, string Text)> members, int[] boundaries, List<PaperCell> loose)
+        List<(int Number, string Text)> numbered, List<(int Number, string Text)> members,
+        Func<string, IEnumerable<string>> cut)
     {
+        var loose = numbered.Except(members)
+            .Select(line => new PaperCell(line.Text.Trim(), 1, line.Number, 0)).ToList();
         var rows = new List<IReadOnlyList<PaperCell>>();
         for (var i = 0; i < members.Count; i++)
         {
-            var cells = Cut(members[i].Text, boundaries)
+            var cells = cut(members[i].Text)
                 .Select((text, column) => new PaperCell(text, 1, members[i].Number, column))
                 .ToList();
             rows.Add(cells);

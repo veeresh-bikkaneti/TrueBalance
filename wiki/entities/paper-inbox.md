@@ -5,7 +5,7 @@ checked:
   OfflineCPA/src/Application/Papers/Model/PaperModel.cs: dde5558f5bb03fac58f63f5b87fdb6c22bfb340d
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
   OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: cf8fd2fc12869792a28aeb38119cfd627285bf03
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: f16827a8c784d0b52330fdfc7a3ab2e63d759cd5
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: ef0051e95d20b7b56ed865fda5e944afa99eb428
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: d33d3924d80437be33b70df5c3b89a97f94d536e
   OfflineCPA/src/Application/Papers/PaperUseCases.cs: e1f7715dd59be4c926f4b4e4b55d73d09cf3e884
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs: b6e72d730e95f2437678026eb85975a9a14e95c4
@@ -23,7 +23,7 @@ checked:
   OfflineCPA/src/Application/Papers/Headers/HeaderRows.cs: b1a291248a0a09b6a616deaf6577ef1857f148ae
   OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs: 2e7dbad2a39899f222a5e8203520cae14123233c
   OfflineCPA/frontend/src/features/papers/api.ts: 84d70271fa0a83c28878ef27c1804a9644a709d1
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 5a9691689366b235b0e4ba8079c009b9efc1aa43
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 5f3dd56edcbf7c4dd2e8dad5e4d8cac17c2e4f50
   OfflineCPA/frontend/src/features/papers/papers.css: 35aba47bc5649f08965d3853ac2673ca557d9834
   OfflineCPA/frontend/src/shared/checkStatus.ts: 61f6f946ee026ba1f0304008e5ce28c279fcb54c
   OfflineCPA/frontend/src/shared/postYear.ts: 9608fc35e94451b6b14e049706ed4c819af95711
@@ -140,3 +140,6 @@ The map screen's Amount layout select now carries the stored code name as each o
 ## Checks that did not run
 
 A check with nothing to look at reports `NotChecked`, never `Passed`; the screen shows it as a neutral "not checked" pill. (repo: OfflineCPA/frontend/src/shared/checkStatus.ts#L1-L6)
+
+Tab-separated text needs only two tabbed lines of one width; space-aligned text still needs five (repo: OfflineCPA/src/Infrastructure/Papers/Readers/TxtPaperReader.cs#L13-L90). The Papers screen shows each reader warning on the kind step and the check step (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L590-L600).
+
