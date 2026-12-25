@@ -314,6 +314,22 @@ function renderPanel(query = 'year=2026') {
 }
 
 describe('ScheduleCMapPanel', () => {
+  it('shows the check-before-your-CPA reading list with IRS links', async () => {
+    installMap(mapRows());
+    renderPanel();
+    const list = within(await screen.findByRole('group', { name: 'Check before your CPA' }));
+    expect(list.getAllByRole('checkbox').length).toBe(4);
+    const links = list.getAllByRole('link').map((link) => link.getAttribute('href'));
+    expect(links).toEqual([
+      'https://www.irs.gov/instructions/i1040sc',
+      'https://www.irs.gov/instructions/i1040sc',
+      'https://www.irs.gov/publications/p463',
+      'https://www.irs.gov/instructions/i1040sc',
+    ]);
+    expect(list.getByText('Ticks are not saved and change no totals.', { exact: false })).toBeTruthy();
+    expect(list.queryByText(/Personal charges/)).toBeNull();
+  });
+
   it('renders the sections from the API rows', async () => {
     installMap(mapRows());
     renderPanel();
