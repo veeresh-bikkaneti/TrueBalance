@@ -6,6 +6,7 @@ import { humanizeMaskTokens } from '../../shared/maskTokens';
 import { ExportResult, openContainingFolder } from '../../shared/exportResult';
 
 import './reports.css';
+import { ContractLabor } from './ContractLabor';
 import { VehiclePartFour } from './VehiclePartFour';
 
 /** The payload every /api/reports/* JSON answer shares. */
@@ -932,6 +933,7 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
         </>
       )}
 
+      <ContractLabor year={Number(new URLSearchParams(query).get('taxYear') ?? new Date().getFullYear())} />
       <VehiclePartFour year={Number(new URLSearchParams(query).get('taxYear') ?? new Date().getFullYear())} />
 
       <div role="group" aria-labelledby="scm-check-heading">
