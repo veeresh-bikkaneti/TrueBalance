@@ -24,7 +24,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
-| Now | Shipped before these waves | every Done row on this board | 260 / 298 |
+| Now | Shipped before these waves | every Done row on this board | 261 / 300 |
 | Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | Done (PR 171) |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 9 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 3 / 3 |
@@ -35,7 +35,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 | Wave 3 (in order) | Chunk 2 Schedule C complete (BG-125 checked against IRS sources by the CPA seat) | TD-046, TD-083, TD-084, TD-086, TD-088, BG-125 | 3 / 6 |
 | Wave 3 (in order) | Chunk 3 1099 and vendors | TD-044, TD-045, TD-085 | 2 / 3 |
 | Owner decisions | Code signing and the license pick | TD-077 | 0 / 1 |
-| Later | Every row marked Later, counted not listed | Plan: Later | 3 / 27 |
+| Later | Every row marked Later, counted not listed | Plan: Later | 3 / 28 |
 | Every wave | A QA round on the Windows exe after the wave closes | — | — |
 
 TD-088 appears twice on purpose: its screen preview is approved in wave 2, and the screen itself is built inside chunk 2 in wave 3.
@@ -319,6 +319,8 @@ Something that is broken today: the app does the wrong thing, or a screen says o
 - [ ] BG-287 | Should | E5 Papers and daily flow | F5.1 Navigation and labels | Open | Known | Input borders fail the WCAG 3:1 non-text contrast rule across the app | Found while drawing the tax lane mockup [Inferred] · Plan: Later
 - [ ] BG-288 | Could | E4 Tax detail | F4.4 Mileage and receipts | Open | CPA | P2: the trip-log "Business miles" check still says "not checked" after every bad row is left out | Blind QA on 87e3a7b [Tested] · Plan: Later
 - [ ] BG-289 | Could | E4 Tax detail | F4.4 Mileage and receipts | Open | CPA | P3: the trip-log message reads "1 trips" | Blind QA on 87e3a7b [Tested] · Plan: Later
+- [x] BG-290 | Must | E5 Papers and daily flow | F5.1 Navigation and labels | Done | Bookkeeper | P1: every vendor name showed as a [NAME fp:...] code, companies included | Blind QA on e6a626c [Tested]; on main since PR 187 [Inferred: vendor use case unchanged on this branch]. Names ending in Inc, Corp, LLC, LLP, Ltd, Limited or Company now stay readable; other names stay masked. Vendors saved before keep their code until renamed. Test failed 3 of 3 before the fix. Not re-tested in the exe
+- [ ] BG-291 | Could | E4 Tax detail | F4.2 Charts and tax lines | Open | CPA | P3: the Schedule C map shows no mileage row under line 9; the amount appears only in the tie-out | Blind QA on e6a626c [Tested] · Plan: Later
 <!-- Round 4 (W1h) note for round 5: the round 4 QA run (50625206630) re-checked every round 2/3 R line against the real window. The R lines that were proved only by mocked or route-level tests in PR 163 and still need a real-window screen proof in round 5: R-151 (paper preview masking), R-152/157 (mileage/amount validation messages), R-155..161 (layout at 1008x681, audit log no-GUID), R-165..167 (Post all ready, transfer post), R-173 (Home inbox count), R-182 (duplicate flag), R-183 (prior-year warning), R-186/190 (preview Add checks, no second Add). Backend halves of BG-179, BG-186, BG-190 stay on the board for v1.0.x. -->
 
 ## Tech debt

@@ -1,7 +1,7 @@
 ---
 checked:
   OfflineCPA/src/Domain/Entities/Vendor.cs: 8bf59902876b4739cd69388014e4312076637028
-  OfflineCPA/src/Application/Vendors/VendorUseCases.cs: 8986e6dff123193f821dfadccb82c7593e87e235
+  OfflineCPA/src/Application/Vendors/VendorUseCases.cs: 91d53db6607e85912da192bbbf67640953e63d69
   OfflineCPA/src/Application/Vendors/VendorPayments.cs: 68dcbf95ec96b84db640e7da04c52db24bac3b88
   OfflineCPA/src/Application/Interfaces/ISecretCipher.cs: 556fe287dfe45e9eacdc1b9c5d89359d836cf339
   OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.SecretCipher.cs: 9d66d0f01776a392ebf0134bd3220aca81671d1f
@@ -28,6 +28,8 @@ A vendor is a contractor who may need a 1099. The row keeps the name, the 1099 f
 `VendorUseCases` lists, adds, edits the name and flag, and replaces the tax ID. A second vendor with the same fingerprint is refused, and the message names the vendor already stored (repo: OfflineCPA/src/Application/Vendors/VendorUseCases.cs#L36-L118). The store is EF Core (repo: OfflineCPA/src/Infrastructure/Vendors/EfVendorStore.cs#L1-L24).
 
 `GET /api/vendors` returns the last four only. `POST /api/vendors` adds a row. `PUT /api/vendors/{id}` edits the name and flag. `PUT /api/vendors/{id}/tax-id` replaces the tax ID. No route returns the full number (repo: OfflineCPA/src/Backend/Endpoints/VendorEndpoints.cs#L19-L31). The table is the `Vendors` migration (repo: OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs#L14-L35).
+
+A vendor name with a legal company ending (Inc, Corp, LLC, LLP, Ltd, Limited, Company) stays readable; it is still scanned for other private values (repo: OfflineCPA/src/Application/Vendors/VendorUseCases.cs#L185-L187).
 
 ## Payment links and the 1099 summary (Release 2)
 

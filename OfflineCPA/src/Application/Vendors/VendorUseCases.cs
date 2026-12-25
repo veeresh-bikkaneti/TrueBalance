@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using Application.Interfaces;
 using Domain.Entities;
 using Domain.Enums;
@@ -181,6 +182,10 @@ public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecre
 /// </summary>
 internal static class VendorNamePrivacy
 {
+    private static readonly Regex CompanyEnding = new(
+        @"\S[\s,]+(inc|incorporated|corp|corporation|llc|l\.l\.c|llp|ltd|limited|company)\.?$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     public static string Show(IPiiMasker masker, string? name, string? business)
     {
         var trimmed = (name ?? string.Empty).Trim();
@@ -193,6 +198,13 @@ internal static class VendorNamePrivacy
             && trimmed.Equals(business.Trim(), StringComparison.OrdinalIgnoreCase))
         {
             return trimmed;
+        }
+
+        // A legal company ending marks a business, not a person. It is still scanned for
+        // other private values, just not read as a name field.
+        if (CompanyEnding.IsMatch(trimmed))
+        {
+            return masker.Mask(trimmed);
         }
 
         var marked = masker.Mask("Name: " + trimmed);
