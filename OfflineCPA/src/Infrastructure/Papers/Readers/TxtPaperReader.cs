@@ -71,11 +71,16 @@ public sealed class TxtPaperReader : IPaperReader
             }
 
             var table = BuildTable(members, boundaries);
+            // Every line above the header that is not part of the table is listed too, wherever it sits.
+            var used = table.Rows.Concat(table.SkippedAbove).Select(row => row[0].Row).ToHashSet();
+            var header = table.HeadersDetected
+                ? members.First(line => !used.Contains(line.Number)).Number
+                : members[0].Number;
             best = table with
             {
-                SkippedAbove = numbered.TakeWhile(line => line.Number < members[0].Number)
+                SkippedAbove = numbered.Where(line => line.Number < header && !members.Contains(line))
                     .Select(line => (IReadOnlyList<PaperCell>)new[] { new PaperCell(line.Text.Trim(), 1, line.Number, 0) })
-                    .Concat(table.SkippedAbove).ToList()
+                    .Concat(table.SkippedAbove).OrderBy(row => row[0].Row).ToList()
             };
             bestCount = members.Count;
         }

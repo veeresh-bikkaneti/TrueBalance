@@ -21,20 +21,31 @@ internal static class HeaderRows
             return new PaperTable(HeaderDetector.ColumnLabels(width), rows, page) { HeadersDetected = false };
         }
 
-        var above = rows.Take(detection.SourceRow).ToList();
-        // A line with a date and an amount may be money, so then only the header itself comes out.
-        if (above.Any(row => row.Any(c => PaperValues.IsDate(c.Text)) && row.Any(c => PaperValues.IsAmount(c.Text))))
-        {
-            rows.RemoveAt(detection.SourceRow);
-            return new PaperTable(detection.Labels, rows, page);
-        }
-
-        rows.RemoveRange(0, detection.SourceRow + 1);
-        return new PaperTable(detection.Labels, rows, page)
-        {
-            SkippedAbove = above.Where(row => row.Any(c => !string.IsNullOrWhiteSpace(c.Text))).ToList()
-        };
+        return Cut(rows, detection.SourceRow, detection.Labels, page);
     }
+
+    /// <summary>
+    /// The one rule for the lines above a found header. A line with a date and an amount may be money:
+    /// then every line above that holds a date or an amount stays data. All other text is listed as skipped.
+    /// </summary>
+    public static PaperTable Cut(
+        List<IReadOnlyList<PaperCell>> rows, int headerRow, IReadOnlyList<string> labels, int page)
+    {
+        var above = rows.Take(headerRow).ToList();
+        var kept = above.Any(HoldsMoneyLine) ? above.Where(row => !IsPlain(row)).ToList() : new();
+        var skipped = above.Except(kept).Where(row => row.Any(c => !string.IsNullOrWhiteSpace(c.Text))).ToList();
+
+        rows.RemoveRange(0, headerRow + 1);
+        rows.InsertRange(0, kept);
+        return new PaperTable(labels, rows, page) { SkippedAbove = skipped };
+    }
+
+    public static bool HoldsMoneyLine(IReadOnlyList<PaperCell> row)
+        => row.Any(c => PaperValues.IsDate(c.Text)) && row.Any(c => PaperValues.IsAmount(c.Text));
+
+    /// <summary>A line with no date and no amount in it: a title, an address, a heading.</summary>
+    public static bool IsPlain(IReadOnlyList<PaperCell> row)
+        => !row.Any(c => PaperValues.IsDate(c.Text) || PaperValues.IsAmount(c.Text));
 
     /// <summary>Says out loud how many lines were left out, in the CSV reader's words.</summary>
     public static IReadOnlyList<string> Warnings(IEnumerable<PaperTable> tables)

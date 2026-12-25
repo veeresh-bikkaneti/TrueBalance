@@ -90,6 +90,8 @@ public sealed class PdfPaperReader : IPaperReader
             warnings.Add("No header line was found on this page, so the columns are numbered.");
         }
 
+        warnings.AddRange(HeaderRows.Warnings(tables));
+
         return new PaperDocument(PaperFormat.Pdf, lines, tables, warnings) { PageCount = document.NumberOfPages };
     }
 
@@ -114,25 +116,34 @@ public sealed class PdfPaperReader : IPaperReader
             cell => PaperValues.IsAmount(cell) || PaperValues.IsDate(cell),
             HeaderDetectionLimits.Pdf);
 
+        if (!detection.Found)
+        {
+            return new PaperTable(HeaderDetector.ColumnLabels(rows[0].Count), rows, pageNumber) { HeadersDetected = false };
+        }
+
+        var headerRow = detection.SourceRow;
+        var labels = detection.Labels;
+
         // Title and address lines would add columns of their own, so the columns are measured again
         // from the header row down. A line with a date and an amount is never dropped this way.
-        if (detection.Found && detection.SourceRow > 0 && !rows.Take(detection.SourceRow).Any(HoldsDateAndAmount)
-            && Split(visualLines.Skip(detection.SourceRow).ToList(), pageNumber, detection.SourceRow + 1) is { } below)
+        if (headerRow > 0 && !rows.Take(headerRow).Any(HeaderRows.HoldsMoneyLine)
+            && Split(visualLines.Skip(headerRow).ToList(), pageNumber, headerRow + 1) is { } below)
         {
-            var labels = below[0].Select(c => c.Text.Trim()).ToList();
-            below.RemoveAt(0);
-            return new PaperTable(labels, below, pageNumber) { HeadersDetected = true };
+            labels = below[0].Select(c => c.Text.Trim()).ToList();
+            rows = rows.Take(headerRow).Concat(below).ToList();
         }
 
-        IReadOnlyList<string> headers = detection.Found
-            ? detection.Labels
-            : HeaderDetector.ColumnLabels(rows[0].Count);
-        if (detection.Found)
+        // A skipped line is listed whole: cut into columns, a number could slip past the masking.
+        for (var i = 0; i < headerRow; i++)
         {
-            rows.RemoveAt(detection.SourceRow);
+            if (HeaderRows.IsPlain(rows[i]))
+            {
+                var text = string.Join(' ', visualLines[i].Select(phrase => phrase.Text));
+                rows[i] = new[] { new PaperCell(text, pageNumber, i + 1, 0) };
+            }
         }
 
-        return new PaperTable(headers, rows, pageNumber) { HeadersDetected = detection.Found };
+        return HeaderRows.Cut(rows, headerRow, labels, pageNumber);
     }
 
     private sealed record Phrase(double Left, double Right, string Text);
@@ -155,9 +166,6 @@ public sealed class PdfPaperReader : IPaperReader
 
         return phrases;
     }
-
-    private static bool HoldsDateAndAmount(IReadOnlyList<PaperCell> row)
-        => row.Any(c => PaperValues.IsDate(c.Text)) && row.Any(c => PaperValues.IsAmount(c.Text));
 
     /// <summary>Cells by x-position, or null when the lines make fewer than two columns.</summary>
     private static List<IReadOnlyList<PaperCell>>? Split(List<List<Phrase>> visualLines, int pageNumber, int firstLine)
