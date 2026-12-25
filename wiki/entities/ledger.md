@@ -11,7 +11,7 @@ checked:
   OfflineCPA/src/Application/Ledger/PostEntry.cs: fe7d10caab0365c906656f218304235e94c10ec5
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: d144ea41fb106ee69dcfe1796cd3bbdaa8474643
   OfflineCPA/src/Application/Ledger/LockPeriod.cs: 833e569f4f81c885c9e12ac0fba0a33822b74f06
-  OfflineCPA/src/Application/Ledger/YearClose.cs: aaf0ee9b2db3387c173695acda586e96a9d8fd83
+  OfflineCPA/src/Application/Ledger/YearClose.cs: c0329869d0f1fd3ca0604b12995c67b9ec2a457a
   OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
   OfflineCPA/src/Backend/LedgerRequests.cs: 10a690f583dfac1930f1f2cc155e834e1bb847eb
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LockGuardWalkTests.cs: e508a36a9ecddb4dc150b351715827af417242df
@@ -45,7 +45,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Reconciliation/ReconcileRouteTests.cs: 42e2ef104e021c91e7aeb9683d504f9f61836c76
   OfflineCPA/tests/TrueBalance.Tests/Reconciliation/ReconcileAccountTests.cs: 9f65822eb5184e2881649dd11afb09ed94baf9c7
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
-  OfflineCPA/src/Application/Ledger/LedgerReads.cs: bbf49b94985701f4708dc6ca9f103e7d1d74fad1
+  OfflineCPA/src/Application/Ledger/LedgerReads.cs: dcddedfadaf6a5e6384fa32b2ace9c4fb5304004
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx: 1c6111c64a111a87f2f7ef8c03aa0d2b9cf414f8
   OfflineCPA/src/Application/Reports/ReportModels.cs: 2f0ec7a76ead0a8c75ff76e57e0cb07ede4778b2
 ---

@@ -22,7 +22,7 @@ public class RestoreFix2Tests
     {
         var journalPath = Path.Combine(paths.StagingRoot, "swap.json");
         return File.Exists(journalPath)
-            ? JsonSerializer.Deserialize<SwapJournal>(File.ReadAllText(journalPath))
+            ? DataFolderSwap.ReadJournalFile(journalPath)
             : null;
     }
 
@@ -292,6 +292,43 @@ public class RestoreFix2Tests
 
         h.Reopen(); // the confirm closed the database connections
         Assert.Equal(2, (await h.Summaries.ReadLiveSummaryAsync()).Entries);
+    }
+
+    [Fact]
+    public async Task A_scanner_holding_the_swap_journal_open_does_not_stop_a_restore()
+    {
+        // BG-285: a virus scanner or indexer opens the journal; Windows then refuses to rename over it.
+        using var h = new BackupHarness();
+        await h.SeedEntryAsync(150m);
+        await h.SetBackupFolderAsync();
+        var made = await h.MakeBackup().HandleAsync(null);
+        var opened = await h.OpenRestore().HandleAsync(made.FileName, BackupHarness.Passphrase, recovery: false);
+
+        FileStream? scanner = null;
+        DataFolderSwap.AfterMoveHook = _ => scanner ??= new FileStream(Path.Combine(h.Paths.StagingRoot, "swap.json"),
+            FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        try
+        {
+            var done = await h.ConfirmRestore().HandleAsync(opened.RestoreId, "RESTORE", null, null);
+            Assert.Equal(150m, done.RestoredTotalDebits);
+            Assert.NotNull(scanner);
+        }
+        finally
+        {
+            DataFolderSwap.AfterMoveHook = null;
+            scanner?.Dispose();
+        }
+    }
+
+    [Fact]
+    public void A_journal_line_torn_by_a_crash_falls_back_to_the_line_before_it()
+    {
+        using var h = new BackupHarness();
+        Directory.CreateDirectory(h.Paths.StagingRoot);
+        File.WriteAllText(Path.Combine(h.Paths.StagingRoot, "swap.json"),
+            "\n{\"StagingDir\":\"a\",\"OldDir\":\"b\",\"Phase\":\"rollback-incomplete\",\"Moved\":[]}\n{\"StagingDir\":\"a");
+
+        Assert.True(RestoreJournalRecovery.HasIncompleteRollback(h.Paths));
     }
 
     [Fact]

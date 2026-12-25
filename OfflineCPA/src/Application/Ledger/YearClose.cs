@@ -201,7 +201,7 @@ public sealed class ReopenYear
     }
 }
 
-public sealed record PeriodView(Guid Id, string Name, DateOnly StartDate, DateOnly EndDate, bool IsLocked);
+public sealed record PeriodView(Guid Id, string Name, DateOnly StartDate, DateOnly EndDate, bool IsLocked, DateTime? LockedAtUtc = null);
 
 /// <summary>
 /// BG-161: one audit row as the screen shows it. Human words only: the action label,
