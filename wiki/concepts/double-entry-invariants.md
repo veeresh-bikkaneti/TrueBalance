@@ -2,7 +2,7 @@
 checked:
   OfflineCPA/src/Domain/Entities/Posting.cs: a3ccfafecd9474d5b4f0d7e8f60e1271078a1521
   OfflineCPA/src/Domain/Ledger/Money.cs: b08e63d30eb0d492f57ca86d3da055ebd9653059
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: c61efb620e2001b465fc51ef21fa4160cd12dd22
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 2eb7fb23ed48b273243ff54cc55f9a476cc4da50
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 83629e75cb778954866069bc386908cfd85c7604
   OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 57463a2304c40268de4c83d6d8e95954f1284b2c
   OfflineCPA/src/Domain/Entities/Period.cs: b1f38f82f6668a4eba80b9e8d8f9487d3eb3c4d5
@@ -15,7 +15,7 @@ checked:
 ---
 # Double-entry invariants
 
-A posting amount is a signed `decimal`. Positive is a debit and negative is a credit. There is no side column (repo: OfflineCPA/src/Domain/Entities/Posting.cs#L5-L11). Zero amounts are rejected, and amounts with more than two decimal places are rejected without rounding, with one plain sentence that names no parameter (BG-157) (repo: OfflineCPA/src/Domain/Entities/Posting.cs#L22-L31) (repo: OfflineCPA/src/Domain/Ledger/Money.cs#L8-L21). The column type is `numeric(18,2)` (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L93-L96).
+A posting amount is a signed `decimal`. Positive is a debit and negative is a credit. There is no side column (repo: OfflineCPA/src/Domain/Entities/Posting.cs#L5-L11). Zero amounts are rejected, and amounts with more than two decimal places are rejected without rounding, with one plain sentence that names no parameter (BG-157) (repo: OfflineCPA/src/Domain/Entities/Posting.cs#L22-L31) (repo: OfflineCPA/src/Domain/Ledger/Money.cs#L8-L21). The column type is `numeric(18,2)` (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L100-L103).
 
 ## Draft, post, reverse
 
