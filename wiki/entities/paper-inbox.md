@@ -1,16 +1,16 @@
 ---
 checked:
   OfflineCPA/src/Application/Papers/Ports/IPaperReader.cs: 61e3897ab9d8cbe88939906ba30fb0e17d4e9668
-  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 5dda6976aa1d06254e1c119e548cdca82a9ec182
+  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 7316c42bbc91c4d6862b2885c5e18880f1e75457
   OfflineCPA/src/Application/Papers/Model/PaperModel.cs: 038c444e817909bb16754b815d32bcbc9b215411
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
   OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: cf8fd2fc12869792a28aeb38119cfd627285bf03
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: fc095340bc339464e0824998cb3dc7b4fb73e57c
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: f16827a8c784d0b52330fdfc7a3ab2e63d759cd5
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: d33d3924d80437be33b70df5c3b89a97f94d536e
   OfflineCPA/src/Application/Papers/PaperUseCases.cs: 602a8ea554d11228cbc39a0b3e039c7488dc0af9
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs: b6e72d730e95f2437678026eb85975a9a14e95c4
   OfflineCPA/src/Application/Papers/PaperTemplateMap.cs: d8ea1d1bd8ca163e93576f925a7ff29167110bb2
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 7d08b61c58f55903e3f37005f5879f45c9b76ae5
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 6e580fc3bf5faef2ea9f4eb1b7fa9fe0b95bf258
   OfflineCPA/src/Domain/Entities/PaperTemplate.cs: 660357cff25bf64cf3d6e8b109774ef97706c0a0
   OfflineCPA/src/Application/Papers/PapersFingerprint.cs: b7781345db7e4966ed330adb5797424db9d0b2eb
   OfflineCPA/src/Application/Papers/MapGuesser.cs: 12dc09dd0b09b22103a4bc7267a78e2f195b2694
@@ -20,18 +20,19 @@ checked:
   OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: 40f93de2a54e7e150d4854ef8aa12c9576c73242
   OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs: 258794c4ec5cf802c1853d031480f4f62de52a46
-  OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs: b847c0384f2991f584c2238573d167798a8bf10d
+  OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs: 23a247c714c701370edda9ba4790603aec31e228
   OfflineCPA/frontend/src/features/papers/api.ts: 84d70271fa0a83c28878ef27c1804a9644a709d1
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: b1368ddf7cf9a43eb9ee52670917a6f0dd929154
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 5a9691689366b235b0e4ba8079c009b9efc1aa43
   OfflineCPA/frontend/src/features/papers/papers.css: 35aba47bc5649f08965d3853ac2673ca557d9834
   OfflineCPA/frontend/src/shared/checkStatus.ts: 61f6f946ee026ba1f0304008e5ce28c279fcb54c
   OfflineCPA/frontend/src/shared/postYear.ts: 9608fc35e94451b6b14e049706ed4c819af95711
   OfflineCPA/src/Domain/Entities/PaperRecord.cs: 7361e796809e7cf1b1d8d8230aa683ce523c578f
   OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
-  OfflineCPA/src/Application/Papers/PaperAddChecks.cs: 55658d209dc853d7374072129a62a9213fb5c98f
+  OfflineCPA/src/Application/Papers/PaperAddChecks.cs: 7d61c9535cc68e22abdfa6095d9b0155db5c1880
   OfflineCPA/tests/TrueBalance.Tests/Papers/AddChecksAtReviewRouteTests.cs: 0d8f7fd775e232992811ad01496fe7c31678feb8
   OfflineCPA/src/Application/Papers/Headers/HeaderVocabulary.cs: b6195cfa436ce029f91f84fc723c019f204213e8
-  OfflineCPA/src/Application/Papers/Headers/HeaderDetector.cs: 2126f4f35b460cba98cfff0af125469ba388b77f
+  OfflineCPA/src/Infrastructure/Papers/Kinds/Expense/ExpenseReportKind.cs: 06412f7a1bfeed73459a11e8874aeb4a1b5b167f
+  OfflineCPA/src/Application/Papers/Headers/HeaderDetector.cs: 4f513b89b00af5e2a22cfad87450218dbfda217c
   OfflineCPA/src/Infrastructure/Papers/Readers/CsvPaperReader.cs: f41e2d4d73e7e5a5c9536cfb70473b2094e3a53a
   OfflineCPA/src/Application/Papers/TemplateFix.cs: c69f687ffe26bc1211e9fda20a92ac5e25884c1e
   OfflineCPA/src/Application/Papers/TemplateFieldMap.cs: 7d8a1316ca4acb4b8d5aea2ed7520a9bb99f397b
@@ -111,11 +112,11 @@ BG-186 (decision 11) closes the last gap on the check screen: every check Add ru
 
 ## v1.0.2: a paper reads the layouts it has never seen (BG-213 to BG-218)
 
-One header detector and one vocabulary replace the per-reader guessing. `HeaderVocabulary` holds the field words the guesser used plus the few words that only help recognise a header row, and folds case, punctuation and one trailing plural "s" on both sides, so "Withdrawals" resolves to debit and "Deposits" to credit for the guesser, the detector and the statement kind's scorer alike (repo: OfflineCPA/src/Application/Papers/Headers/HeaderVocabulary.cs#L1-L60) (repo: OfflineCPA/src/Application/Papers/MapGuesser.cs#L1-L35). `HeaderDetector.Detect` takes the candidate rows a reader offers plus a value test the reader passes in, so Application never depends on a format: row 0 keeps the reader's old rule, a row below it must also name a field, and the row naming the most fields wins (repo: OfflineCPA/src/Application/Papers/Headers/HeaderDetector.cs#L1-L80).
+One header detector and one vocabulary replace the per-reader guessing. `HeaderVocabulary` holds the field words the guesser used plus the few words that only help recognise a header row, and folds case, punctuation and one trailing plural "s" on both sides, so "Withdrawals" resolves to debit and "Deposits" to credit for the guesser, the detector and the statement kind's scorer alike (repo: OfflineCPA/src/Application/Papers/Headers/HeaderVocabulary.cs#L1-L60) (repo: OfflineCPA/src/Application/Papers/MapGuesser.cs#L1-L35). `HeaderDetector.Detect` takes the candidate rows a reader offers plus a value test the reader passes in, so Application never depends on a format: row 0 keeps the reader's old rule, a row below it must also name a field, and the row naming the most fields wins (repo: OfflineCPA/src/Application/Papers/Headers/HeaderDetector.cs#L1-L77).
 
 A `Value` heading is guessed as the amount, ahead of `Total`, and a heading with the word date in it is never the amount (repo: OfflineCPA/src/Application/Papers/MapGuesser.cs#L18-L35).
 
-The CSV reader now offers every non-blank record in the first 20, keeps the ones above the match as `PaperLine`s and adds "N lines above the header were skipped.", so a preamble no longer leaves the paper with no columns (repo: OfflineCPA/src/Infrastructure/Papers/Readers/CsvPaperReader.cs#L100-L150). The PDF reader offers the first 10 lines of the position table, drops the header line it finds, and when it finds none names the columns `Column 1..N` with `HeadersDetected = false`, so a person maps by the sample value instead of being blocked (repo: OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs#L99-L150). The fingerprint keeps reading the labels when a header was found, byte for byte as before, and hashes `format|noheader:<count>` when it was not, so a made-up label never becomes a saved layout's identity and two headerless papers of the same width still match (repo: OfflineCPA/src/Application/Papers/PapersFingerprint.cs#L1-L50) (repo: OfflineCPA/src/Application/Papers/Model/PaperModel.cs#L22-L34).
+The CSV reader now offers every non-blank record in the first 20, keeps the ones above the match as `PaperLine`s and adds "N lines above the header were skipped.", so a preamble no longer leaves the paper with no columns (repo: OfflineCPA/src/Infrastructure/Papers/Readers/CsvPaperReader.cs#L100-L150). The PDF reader offers the first 20 lines of the position table and, when the header sits below the first line, measures the columns again from the header down, so title and address lines add neither headers nor columns; a line holding a date and an amount is never dropped this way (repo: OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs#L98-L150). Row 0 stays the header unless a later row names two or more known fields and more than row 0 does (repo: OfflineCPA/src/Application/Papers/Headers/HeaderDetector.cs#L38-L63). Expense and receipt kinds leave out total lines, and the expense check names each line with an unreadable date or amount while the good rows stay (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/Expense/ExpenseReportKind.cs#L55-L100). When no header is found, the reader names the columns `Column 1..N` with `HeadersDetected = false`, so a person maps by the sample value instead of being blocked (repo: OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs#L99-L150). The fingerprint keeps reading the labels when a header was found, byte for byte as before, and hashes `format|noheader:<count>` when it was not, so a made-up label never becomes a saved layout's identity and two headerless papers of the same width still match (repo: OfflineCPA/src/Application/Papers/PapersFingerprint.cs#L1-L50) (repo: OfflineCPA/src/Application/Papers/Model/PaperModel.cs#L22-L34).
 
 Rows a kind read but could not use are now reported instead of failing the paper: `IPaperKind.NotRead` returns them, the review sends `notRead` with each row's masked text, and the check screen lists them under "Lines not read"; more than half the rows undated still refuses with the sentence it always gave (repo: OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs#L60-L90) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L75-L176) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L35-L46). The needed-field rule belongs to the kind: `IPaperKind.MissingNeeded` defaults to "every needed field must resolve", and the statement kind answers "amount, or debit and credit", so a Debit/Credit paper saves a template at all (repo: OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs#L88-L102) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L80-L110).
 
