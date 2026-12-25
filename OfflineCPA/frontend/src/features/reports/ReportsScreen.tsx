@@ -54,7 +54,6 @@ const ACTION_LABEL: Record<string, string> = {
   ExpenseChanged: 'Expense changed',
   ExpensePosted: 'Expense posted',
   TripCreated: 'Trip added',
-  TripChanged: 'Trip changed',
   PostRefused: 'Post refused',
   ReportExported: 'Export',
 };
@@ -84,6 +83,7 @@ interface PeriodRow {
   startDate: string;
   endDate: string;
   isLocked: boolean;
+  lockedAtUtc?: string | null;
 }
 
 interface CloseResult {
@@ -194,6 +194,12 @@ function inYear(period: PeriodRow, year: number): boolean {
  */
 function lastLocked(locked: PeriodRow[]): PeriodRow | null {
   return locked[locked.length - 1] ?? null;
+}
+
+/** The latest lock date among the periods, written like "Mar 15, 2026". Empty when none is recorded. */
+function lastLockDate(locked: PeriodRow[]): string {
+  const latest = locked.map((period) => period.lockedAtUtc ?? '').sort().pop();
+  return latest ? new Date(latest).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 }
 
 /** Every locked period inside the displayed year, oldest first; any of them can be reopened. */
@@ -554,6 +560,9 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
   const phrase = reopenTarget ? `UNLOCK ${reopenTarget.name}` : '';
   // The typed phrase is a safety rule: it must equal the expected phrase exactly, not contain it.
   const reopenReady = reopenTarget !== null && typed === phrase;
+  // BG-163: with all 12 months locked there is nothing left to lock.
+  const yearLocked = MONTHS.every((_, index) => monthStatus(periods, selectedYear, index + 1) === 'Locked');
+  const lockedOn = lastLockDate(locked);
   const yearPhrase = `UNLOCK ${selectedYear}`;
   const yearReopenReady = yearTyped === yearPhrase;
 
@@ -732,11 +741,12 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
           <button
             type="button"
             className="btn btn-primary"
-            disabled={busy || unimportedPapers.length > 0}
+            disabled={busy || yearLocked || unimportedPapers.length > 0}
             onClick={() => setConfirmClose(true)}
           >
-            Lock calendar year {selectedYear}
+            {yearLocked ? `${selectedYear} is locked` : `Lock calendar year ${selectedYear}`}
           </button>
+          {yearLocked && lockedOn && <span className="reports-note"> Locked on {lockedOn}.</span>}
         </p>
       )}
       {reopenTarget && (
