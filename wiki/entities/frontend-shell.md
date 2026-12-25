@@ -25,7 +25,7 @@ checked:
   OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 0cbd6386d062bca5dca8e1a8098f22a0d0d4f254
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d80ca6bd0110c536374697246c6b80b7d611d08c
-  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: f8edda083e4f00cc7d488c01674bddb5aceaa819
+  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: b2cf08409174615304d3bbe1d5c2f92dc50adf0e
   OfflineCPA/frontend/src/features/reports/CashFlowPanel.tsx: cc2cb54b2a3f404b0999076c5c5c9dc77ce4b03d
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: ffa4e2b9fc71ba2e485c93e76dfe3974e9ffe3b7
