@@ -934,12 +934,19 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
       <div role="group" aria-labelledby="scm-check-heading">
         <h3 id="scm-check-heading">Check before your CPA</h3>
         {CPA_CHECKS.map((check) => (
-          <label key={check.text} className="reports-note" style={{ display: 'block' }}>
-            <input type="checkbox" /> {check.text}{' '}
-            <a href={check.href} target="_blank" rel="noreferrer">
+          <div key={check.text} className="reports-note">
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}>
+              <input type="checkbox" /> {check.text}
+            </label>
+            <a
+              href={check.href}
+              target="_blank"
+              rel="noreferrer"
+              style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, minWidth: 44 }}
+            >
               {check.source}
             </a>
-          </label>
+          </div>
         ))}
         <p className="reports-note">A reading list. Ticks are not saved and change no totals.</p>
       </div>
