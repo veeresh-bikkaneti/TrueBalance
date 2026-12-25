@@ -1,182 +1,318 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TrueBalance mockup: tax lane (Schedule C, 1099, mileage)</title>
+<meta name="claude:search" content="Mockup screens for the TrueBalance bookkeeping app tax lane: mileage log with trip types and 2026 rate windows, trip-log import checks, Schedule C line 9 and Part IV vehicle questions, Part III cost of goods sold, a check-before-your-CPA list, vendor 1099 fields and summary, line 11 contract labor cross-check, and an account kind picker. Static wireframe-style page in the app theme with sample data.">
 <style>
-/* Picture only. Tokens copied from frontend/src/shared/theme.css. No web fonts, no network. */
-:root{--bg:#eef1f5;--surface:#fff;--surface2:#f6f8fb;--line:#dfe4ec;--strong:#c9d1dd;--ink:#0f1b2b;--ink2:#41506a;--muted:#5b687a;--accent:#1858ff;--soft:#e6edff;--ok:#0a7a5e;--okSoft:#e1f4ee;--warn:#9f5d00;--warnSoft:#fdf0db;--bad:#c13529;--badSoft:#fbe6e3;--masked:#b4235a;--maskedSoft:#fbe4ee}
+/* Picture only. Tokens and dark mode copied from OfflineCPA/frontend/src/shared/theme.css (main d04da9c). No web fonts, no network. */
+:root{
+  --bg:#eef1f5;--bg2:#e3e8ef;--surface:#ffffff;--surface2:#f6f8fb;
+  --line:#dfe4ec;--lineStrong:#c9d1dd;
+  --ink:#0f1b2b;--ink2:#41506a;--muted:#5b687a;
+  --accent:#1858ff;--accentInk:#ffffff;--accentSoft:#e6edff;
+  --ok:#0a7a5e;--okSoft:#e1f4ee;--warn:#9f5d00;--warnSoft:#fdf0db;
+  --bad:#c13529;--badInk:#ffffff;--badSoft:#fbe6e3;
+  --masked:#b4235a;--maskedSoft:#fbe4ee;
+  --r-panel:12px;--r-btn:9px;--r-pill:999px;
+  --font-ui:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"Geist Mono",ui-monospace,"SF Mono",Consolas,monospace;
+  --font-display:"Fraunces",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0a0f17;--bg2:#0f1622;--surface:#121a26;--surface2:#172131;
+  --line:#223047;--lineStrong:#2e3f5a;
+  --ink:#e7edf6;--ink2:#b4c0d3;--muted:#8392a9;
+  --accent:#6f97ff;--accentInk:#06122e;--accentSoft:#18264a;
+  --ok:#3fcf9f;--okSoft:#0f2b23;--warn:#f0b04a;--warnSoft:#2f2410;
+  --bad:#ff7d6e;--badInk:#2b0b08;--badSoft:#331816;
+  --masked:#ff7fab;--maskedSoft:#33162a;
+}}
+:root[data-theme=dark]{
+  --bg:#0a0f17;--bg2:#0f1622;--surface:#121a26;--surface2:#172131;
+  --line:#223047;--lineStrong:#2e3f5a;
+  --ink:#e7edf6;--ink2:#b4c0d3;--muted:#8392a9;
+  --accent:#6f97ff;--accentInk:#06122e;--accentSoft:#18264a;
+  --ok:#3fcf9f;--okSoft:#0f2b23;--warn:#f0b04a;--warnSoft:#2f2410;
+  --bad:#ff7d6e;--badInk:#2b0b08;--badSoft:#331816;
+  --masked:#ff7fab;--maskedSoft:#33162a;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Geist,system-ui,"Segoe UI",sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:15px;line-height:1.55}
 main{max-width:960px;margin:0 auto;padding:16px}
-h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.2;margin:0}
-h2{font-size:1.3rem}h3{margin:0;font-size:1rem}p{margin:0}
-.eyebrow{font:.8rem "Geist Mono",Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:28px 0 6px}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+h1,h2{font-family:var(--font-display);font-weight:600;line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:1.6rem}h2{font-size:1.35rem}h3{margin:0;font-size:1rem}p{margin:0}
+.eyebrow{font-family:var(--font-mono);font-size:.875rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:28px 0 6px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel);padding:16px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 label{display:grid;gap:3px;font-size:.875rem;color:var(--ink2)}
-input,select{font:inherit;padding:8px 10px;border:1px solid var(--strong);border-radius:9px;width:100%;min-width:0;background:var(--surface);color:var(--ink)}
-.check{display:flex;gap:8px;align-items:flex-start}.check input{width:auto;margin-top:5px}
-.btn{font:600 .9rem inherit;padding:8px 14px;border-radius:9px;border:1px solid var(--strong);background:var(--surface);color:var(--ink)}
-.primary{background:var(--accent);border-color:var(--accent);color:#fff}.danger{background:var(--bad);border-color:var(--bad);color:#fff}
-.btn:disabled{opacity:.45}
+label small,.hint{color:var(--muted);font-size:.8rem}
+input,select{font:inherit;min-height:44px;padding:8px 10px;border:1px solid var(--lineStrong);border-radius:var(--r-btn);width:100%;min-width:0;background:var(--surface);color:var(--ink)}
+output{display:block;min-height:44px;padding:9px 10px;border-radius:var(--r-btn);background:var(--surface2);color:var(--ink)}
+fieldset{border:1px solid var(--line);border-radius:var(--r-btn);padding:8px 12px;margin:0;min-width:0}
+legend{font-size:.875rem;color:var(--ink2);padding:0 4px}
+.radios{display:flex;flex-wrap:wrap;gap:4px 16px}
+.check{display:flex;gap:8px;align-items:center;min-height:44px}.check input{width:auto;min-height:0}
+.btn{font:600 .9rem var(--font-ui);min-height:44px;padding:10px 16px;border-radius:var(--r-btn);border:1px solid var(--lineStrong);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accentInk)}
+.btn-quiet{background:transparent}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.link{color:var(--accent);font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.end{justify-content:flex-end}
-.note{padding:10px 12px;border-radius:9px;background:var(--surface2);color:var(--ink2);font-size:.875rem}
+.note{padding:10px 12px;border-radius:var(--r-btn);background:var(--surface2);color:var(--ink2);font-size:.875rem}
 .warn{background:var(--warnSoft);color:var(--warn)}.bad{background:var(--badSoft);color:var(--bad)}.good{background:var(--okSoft);color:var(--ok)}
-.pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.8rem;border:1px solid currentColor;color:var(--muted)}
-.pill.warn{color:var(--warn)}.pill.good{color:var(--ok)}
-.src{font:.75rem "Geist Mono",Consolas,monospace;color:var(--warn);background:var(--warnSoft);border-radius:4px;padding:0 5px;display:inline-block}
-.masked{font-family:Consolas,monospace;color:var(--masked);background:var(--maskedSoft);border-radius:4px;padding:0 4px}
+.pill{display:inline-block;border-radius:var(--r-pill);padding:1px 9px;font-size:.8rem;border:1px solid currentColor;color:var(--muted)}
+.pill.warn{color:var(--warn);background:transparent}.pill.good{color:var(--ok);background:transparent}
+.src{font-family:var(--font-mono);font-size:.75rem;border-radius:4px;padding:0 5px;display:inline-block;color:var(--ok);background:var(--okSoft);text-decoration:none}
+.src.low{color:var(--warn);background:var(--warnSoft)}
+.masked{font-family:var(--font-mono);color:var(--masked);background:var(--maskedSoft);border-radius:4px;padding:0 4px}
 .wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:.9rem}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-.n{text-align:right;font-family:Consolas,monospace;white-space:nowrap}
-.kind{border:1px solid var(--line);border-radius:9px;padding:8px 12px}.kind.on{border-color:var(--accent);background:var(--soft)}
-.kind small{display:block;color:var(--ink2)}
+.n,.num{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.checks li{margin:4px 0}
+ul{margin:0;padding-left:20px}
+label.kind{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:var(--r-btn);padding:8px 12px;min-height:44px}
+label.kind input{width:auto;min-height:0;margin-top:5px}
+label.kind:has(input:checked){border-color:var(--accent);background:var(--accentSoft)}
+label.kind small{display:block}
+.changes li{margin:3px 0}
 @media (max-width:640px){
  table.stack thead{display:none}
- table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%}
- table.stack tr{border-bottom:1px solid var(--strong);padding:6px 0}
+ table.stack,table.stack tbody,table.stack tfoot,table.stack tr,table.stack td{display:block;width:100%}
+ table.stack tr{border-bottom:1px solid var(--lineStrong);padding:6px 0}
  table.stack td{border:0;display:flex;justify-content:space-between;gap:12px;padding:2px 0;text-align:right}
- table.stack td::before{content:attr(data-l);color:var(--muted);text-align:left;font-family:system-ui,sans-serif}
+ table.stack td::before{content:attr(data-l);color:var(--muted);text-align:left;font-family:var(--font-ui)}
 }
 </style>
+</head>
+<body>
 <main>
 <h1>Tax lane: new and changed screens</h1>
-<p class="note">Picture only. Nothing here saves. Sample names and numbers. A yellow <span class="src">check in P2</span> tag marks a tax fact not yet checked against an IRS source. Recordkeeping help, not tax advice.</p>
+<p class="note" style="margin-top:8px">Picture only. Nothing here saves. Sample names and numbers. A green tag links the IRS source for a tax fact; a yellow tag marks an item whose IRS source is still to be added in P2. Recordkeeping support only, not tax advice.</p>
 
-<p class="eyebrow">1 · Mileage: log with edit, delete, trip type, rate windows</p>
-<section class="panel">
- <h2>Mileage, 2026</h2>
- <div class="wrap"><table class="stack"><thead><tr><th>Date</th><th>Destination</th><th>Trip type</th><th class="n">Miles</th><th>Actions</th></tr></thead><tbody>
-  <tr><td data-l="Date">2026-03-04</td><td data-l="Destination">Sample supplier</td><td data-l="Trip type">Business</td><td data-l="Miles" class="n">18.4</td><td data-l="Actions"><span class="row"><button class="btn">Edit</button><button class="btn">Delete</button></span></td></tr>
-  <tr><td data-l="Date">2026-08-11</td><td data-l="Destination">Home to shop</td><td data-l="Trip type">Commuting</td><td data-l="Miles" class="n">9.0</td><td data-l="Actions"><span class="row"><button class="btn">Edit</button><button class="btn">Delete</button></span></td></tr>
- </tbody></table></div>
- <p class="note">Trip type: Business, Commuting, or Personal. Only Business miles count toward line 9.</p>
+<!-- 1 -->
+<p class="eyebrow">1 · Mileage: log with edit, delete, trip type, rate windows · BG-146, TD-046</p>
+<section class="panel" aria-labelledby="m-h">
+ <h2 id="m-h">Mileage, 2026</h2>
+ <p class="hint">2,000.0 business miles · 2,320.0 total miles in 2026 · Van 1: 2,000.0 business / 2,320.0 total mi</p>
+ <div class="wrap"><table class="stack">
+  <thead><tr><th>Date</th><th>Destination</th><th>Purpose</th><th>Trip type</th><th class="n">Miles</th><th>Vehicle</th><th>Source</th><th>Actions</th></tr></thead>
+  <tbody>
+   <tr><td data-l="Date">2026-03-04</td><td data-l="Destination">Sample supplier</td><td data-l="Purpose">Pick up stock</td><td data-l="Trip type">Business</td><td data-l="Miles" class="n">18.4</td><td data-l="Vehicle">Van 1</td><td data-l="Source">Typed</td>
+    <td data-l="Actions"><span class="row"><button class="btn" type="button" aria-label="Edit trip on 2026-03-04">Edit</button><button class="btn" type="button" aria-label="Delete trip on 2026-03-04">Delete</button></span></td></tr>
+   <tr><td data-l="Date">2026-08-11</td><td data-l="Destination">Shop</td><td data-l="Purpose">Drive to work</td><td data-l="Trip type"><span class="pill warn">Commuting</span></td><td data-l="Miles" class="n">—</td><td data-l="Vehicle">Van 1</td><td data-l="Source">Trip log</td>
+    <td data-l="Actions"><span class="row"><button class="btn" type="button" aria-label="Edit trip on 2026-08-11">Edit</button><button class="btn" type="button" aria-label="Delete trip on 2026-08-11">Delete</button></span></td></tr>
+  </tbody>
+  <tfoot>
+   <tr><td colspan="4" data-l="">Total business miles</td><td class="n" data-l="Total business miles">2,000.0</td><td colspan="3"></td></tr>
+   <tr><td colspan="4" data-l="">Total miles for the year</td><td class="n" data-l="Total miles for the year">2,320.0</td><td colspan="3"></td></tr>
+  </tfoot>
+ </table></div>
+ <p class="note">Trip type: Business, Commuting or Personal. Commuting and Personal trips show — in Miles, as Personal trips do today: they count toward total miles only.</p>
+
  <h3>Edit trip on 2026-03-04</h3>
  <div class="fields">
-  <label>Date<input value="2026-03-04"></label>
-  <label>Trip type<select><option>Business</option><option>Commuting</option><option>Personal</option></select></label>
-  <label>Miles<input value="0" aria-invalid="true"></label>
+  <label>Date<input type="date" value="2026-03-04"></label>
+  <fieldset><legend>Trip type</legend><div class="radios">
+   <label class="check"><input type="radio" name="tt" checked>Business</label>
+   <label class="check"><input type="radio" name="tt">Commuting</label>
+   <label class="check"><input type="radio" name="tt">Personal</label></div></fieldset>
+  <label>Starting point<input value="Shop"></label>
   <label>Destination<input value="Sample supplier"></label>
-  <label>Purpose<input value="Pick up stock"></label>
+  <label>Business purpose<input value="Pick up stock"></label>
+  <label>Miles<input value="0" inputmode="decimal" aria-invalid="true" aria-describedby="miles-err"></label>
+  <label>Odometer start<input value="" placeholder="Optional"></label>
+  <label>Odometer end<input value="" placeholder="Optional"></label>
   <label>Vehicle<select><option>Van 1</option></select></label>
  </div>
- <p class="note bad" role="alert">Miles must be more than 0.</p>
- <div class="row end"><button class="btn">Cancel</button><button class="btn primary">Save changes</button></div>
- <div class="note warn"><b>Delete the trip on 2026-08-11 (9.0 miles)?</b> This cannot be undone. <span class="row end"><button class="btn">Keep it</button><button class="btn danger">Delete trip</button></span></div>
+ <p class="note bad" id="miles-err">Miles must be more than 0.</p>
+ <div class="row end"><button class="btn btn-quiet" type="button">Cancel</button><button class="btn btn-primary" type="button">Save changes</button></div>
+
+ <div class="note" role="group" aria-label="Confirm delete">
+  <p>Delete this trip? 2026-08-11 · Shop · 9.0 miles in the Van 1. The trip leaves the log and an audit row records the delete.</p>
+  <div class="row end" style="margin-top:8px"><button class="btn btn-quiet" type="button">Keep it</button><button class="btn btn-primary" type="button">Delete trip</button></div>
+ </div>
+
  <h3>Business miles by rate window</h3>
- <div class="wrap"><table><thead><tr><th>Window</th><th class="n">Miles</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>
-  <tr><td>Jan 1 to Jun 30</td><td class="n">1,200.0</td><td class="n">$0.725</td><td class="n">$870.00</td></tr>
-  <tr><td>Jul 1 to Dec 31</td><td class="n">800.0</td><td class="n">$0.76</td><td class="n">$608.00</td></tr>
-  <tr><td><b>Total</b></td><td class="n">2,000.0</td><td></td><td class="n"><b>$1,478.00</b></td></tr>
- </tbody></table></div>
- <p><span class="src">check in P2: both 2026 rates and the July 1 split</span></p>
+ <div class="wrap"><table class="stack">
+  <thead><tr><th>Window</th><th class="n">Miles</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead>
+  <tbody>
+   <tr><td data-l="Window">Jan 1 to Jun 30</td><td class="n" data-l="Miles">1,200.0</td><td class="n" data-l="Rate">$0.725</td><td class="n" data-l="Amount">$870.00</td></tr>
+   <tr><td data-l="Window">Jul 1 to Dec 31</td><td class="n" data-l="Miles">800.0</td><td class="n" data-l="Rate">$0.76</td><td class="n" data-l="Amount">$608.00</td></tr>
+   <tr><td data-l="Window"><strong>Total</strong></td><td class="n" data-l="Miles">2,000.0</td><td class="n" data-l="Rate"></td><td class="n" data-l="Amount"><strong>$1,478.00</strong></td></tr>
+  </tbody>
+ </table></div>
+ <p class="note">2026 business rate: 72.5 cents a mile to Jun 30, 76 cents from Jul 1 (rates as of Dec 25, 2026). Business parking and tolls are added on top. <a class="src" href="https://www.irs.gov/tax-professionals/standard-mileage-rates">IRS rates · Sch C instr. line 9 [Moderate 2/2]</a></p>
 </section>
 
-<p class="eyebrow">2 · Trip-log import review: bad miles stopped before Add</p>
-<section class="panel">
- <h2>Check these trips</h2>
- <p class="note bad" role="alert">3 rows need a fix before you can add this log.</p>
- <div class="wrap"><table class="stack"><thead><tr><th>Date</th><th>Purpose</th><th>Miles</th><th>What to fix</th></tr></thead><tbody>
-  <tr><td data-l="Date">2026-04-02</td><td data-l="Purpose">Client visit</td><td data-l="Miles"><input value="12.5" style="max-width:110px" aria-label="Miles row 1"></td><td data-l="Status"><span class="pill good">Ready</span></td></tr>
-  <tr><td data-l="Date">2026-04-03</td><td data-l="Purpose">Bank run</td><td data-l="Miles"><input value="0" style="max-width:110px" aria-label="Miles row 2"></td><td data-l="Fix"><span>Miles must be more than 0. <button class="btn">Leave this trip out</button></span></td></tr>
-  <tr><td data-l="Date">2026-04-04</td><td data-l="Purpose">Delivery</td><td data-l="Miles"><input value="-5.0" style="max-width:110px" aria-label="Miles row 3"></td><td data-l="Fix"><span>Miles cannot be negative. <button class="btn">Leave this trip out</button></span></td></tr>
-  <tr><td data-l="Date">2026-04-05</td><td data-l="Purpose">Supplies</td><td data-l="Miles"><input value="12.345" style="max-width:110px" aria-label="Miles row 4"></td><td data-l="Fix"><span>Use at most 2 decimal places, like 12.35. <button class="btn">Leave this trip out</button></span></td></tr>
- </tbody></table></div>
- <p>Ready: <b>12.5 business miles in 1 trip</b>. Rows with a problem are not counted. Fix the miles, or leave the trip out, to turn Add on. The Miles box is new: today only Purpose can be edited here.</p>
- <div class="row end"><button class="btn">Cancel</button><button class="btn primary" disabled>Add trips</button></div>
+<!-- 2 -->
+<p class="eyebrow">2 · Trip-log import review: honest checks, bad miles stopped before Add · BG-274, BG-146</p>
+<section class="panel" aria-labelledby="t-h">
+ <h2 id="t-h">Check these trips</h2>
+ <ul class="checks">
+  <li><span class="pill good">passed</span> Already in the mileage log: No trip is already in the mileage log.</li>
+  <li><span class="pill warn">warning</span> Personal trips: 1 trip is marked personal: kept in the log for total miles, never counted as business miles.</li>
+  <li><span class="pill">not checked</span> Business miles: checked once the 3 rows below are left out or fixed in the file.</li>
+ </ul>
+ <p class="note warn">3 rows need a fix before you can add this log.</p>
+ <div class="wrap"><table class="stack">
+  <thead><tr><th>Date</th><th>Purpose</th><th class="n">Miles</th><th>What to fix</th></tr></thead>
+  <tbody>
+   <tr><td data-l="Date">2026-04-02</td><td data-l="Purpose">Client visit</td><td class="n" data-l="Miles">12.5</td><td data-l="What to fix"><span class="pill good">Ready</span></td></tr>
+   <tr><td data-l="Date" id="r2">2026-04-03</td><td data-l="Purpose">Bank run</td><td class="n" data-l="Miles">0</td><td data-l="What to fix">Miles must be more than 0. <button class="btn" type="button" aria-describedby="r2">Leave this trip out</button></td></tr>
+   <tr><td data-l="Date" id="r3">2026-04-04</td><td data-l="Purpose">Delivery</td><td class="n" data-l="Miles">-4.0</td><td data-l="What to fix">Miles cannot be negative. <button class="btn" type="button" aria-describedby="r3">Leave this trip out</button></td></tr>
+   <tr><td data-l="Date" id="r4">2026-04-05</td><td data-l="Purpose">Supplies</td><td class="n" data-l="Miles">7.125</td><td data-l="What to fix">Use at most 2 decimal places, like 12.35. <button class="btn" type="button" aria-describedby="r4">Leave this trip out</button></td></tr>
+  </tbody>
+ </table></div>
+ <p class="note">Rows with a problem are not counted. Leave each one out, or fix the miles in the file and drop it in again, to turn Add on. Once Business miles is checked it reads: "12.5 business miles across 1 trip. They reach Schedule C line 9 at the IRS standard rate."</p>
+ <div class="row end"><button class="btn btn-quiet" type="button">Cancel</button><button class="btn btn-primary" type="button" disabled>Add 1 trip to the mileage log</button></div>
 </section>
 
-<p class="eyebrow">3 · Schedule C: line 9 and Part IV vehicle questions</p>
-<section class="panel">
- <h2>Part IV · Your vehicle: Van 1</h2>
+<!-- 3 -->
+<p class="eyebrow">3 · Reports · Schedule C map: line 9 and Part IV · TD-083</p>
+<section class="panel" aria-labelledby="p4-h">
+ <h2 id="p4-h">Line 9 · Car and truck expenses</h2>
+ <div class="wrap"><table class="stack">
+  <tbody>
+   <tr><td data-l="">Mileage at the standard rate (from the log)</td><td class="n" data-l="Amount">$1,478.00</td></tr>
+   <tr><td data-l="">Business parking and tolls (from your books)</td><td class="n" data-l="Amount">$36.00</td></tr>
+   <tr><td data-l=""><strong>Line 9</strong></td><td class="n" data-l="Line 9"><strong>$1,514.00</strong></td></tr>
+  </tbody>
+ </table></div>
+ <p class="note">Fuel and repairs ($240.00 in your books) are left off line 9 because you use the standard rate. They are listed for your CPA so nothing is counted twice. <a class="src" href="https://www.irs.gov/instructions/i1040sc">Sch C instr. line 9 [Moderate 1/1]</a></p>
+
+ <h3>Part IV · Information on your vehicle: Van 1</h3>
+ <p class="note">Fill this in only if you claim car or truck expenses on line 9 and don't have to file Form 4562. <a class="src" href="https://www.irs.gov/pub/irs-pdf/f1040sc.pdf">Schedule C 2026 [Moderate 1/1]</a></p>
  <div class="fields">
-  <label>Date first used for business<input value="2025-02-01"></label>
-  <label>Business miles (from your log)<input value="2,000" readonly></label>
-  <label>Commuting miles (from your log)<input value="310" readonly></label>
-  <label>Other miles<input value="1,450"></label>
-  <label>Total miles for the year<input value="3,760" readonly></label>
-  <label>Free for personal use off-hours?<select><option>Yes</option><option>No</option></select></label>
-  <label>Another vehicle for personal use?<select><option>Yes</option><option>No</option></select></label>
-  <label>Evidence to support your miles?<select><option>Yes</option><option>No</option></select></label>
-  <label>Is that evidence written?<select><option>Yes</option><option>No</option></select></label>
+  <label>Line 43 · Date placed in service for business<input type="date" value="2024-05-01"></label>
+  <label>Line 44a · Business miles <small>from your log</small><output class="num">2,000.0</output></label>
+  <label>Line 44b · Commuting miles <small>from your log</small><output class="num">120.0</output></label>
+  <label>Line 44c · Other miles <small>Personal trips in your log</small><output class="num">200.0</output></label>
  </div>
- <p><span class="src">check in P2: Part IV question wording and line numbers</span></p>
- <p class="note good"><b>Line 9, car and truck expenses: $1,478.00</b> from the mileage log at the standard rate.</p>
- <p class="note warn">Your books also hold $240.00 in fuel and repair accounts. Line 9 shows the mileage amount only, so those are listed for your CPA, not added twice. <span class="src">check in P2</span></p>
- <p class="note"><b>How this ties to your books:</b> the mileage log gives $1,478.00 and the books hold $240.00. The $1,238.00 difference is not posted and is shown in the line 29 tie-out.</p>
+ <p class="hint">Total miles from the log: 2,320.0 (not a form line).</p>
+ <fieldset><legend>Line 45 · Was the vehicle available for personal use during off-duty hours?</legend><div class="radios"><label class="check"><input type="radio" name="q45">Yes</label><label class="check"><input type="radio" name="q45">No</label></div></fieldset>
+ <fieldset><legend>Line 46 · Do you (or your spouse) have another vehicle available for personal use?</legend><div class="radios"><label class="check"><input type="radio" name="q46">Yes</label><label class="check"><input type="radio" name="q46">No</label></div></fieldset>
+ <fieldset><legend>Line 47a · Do you have evidence to support your deduction?</legend><div class="radios"><label class="check"><input type="radio" name="q47a" checked>Yes</label><label class="check"><input type="radio" name="q47a">No</label></div></fieldset>
+ <fieldset><legend>Line 47b · If yes, is the evidence written?</legend><div class="radios"><label class="check"><input type="radio" name="q47b" checked>Yes</label><label class="check"><input type="radio" name="q47b">No</label></div></fieldset>
+ <p class="note">How this ties to your books: line 9 is $1,514.00 and the books hold $276.00 in car accounts ($240.00 fuel and repairs, $36.00 parking and tolls). The $1,238.00 difference is the mileage amount, which is not posted; the line 29 tie-out shows it.</p>
+ <div class="row end"><button class="btn btn-primary" type="button">Save Part IV</button></div>
 </section>
 
-<p class="eyebrow">4 · Schedule C: Part III cost of goods sold</p>
-<section class="panel">
- <h2>Part III · Cost of goods sold</h2>
+<!-- 4 -->
+<p class="eyebrow">4 · Reports · Schedule C map: Part III cost of goods sold · TD-084</p>
+<section class="panel" aria-labelledby="p3-h">
+ <h2 id="p3-h">Part III · Cost of goods sold</h2>
+ <fieldset><legend>Line 33 · How do you value closing inventory?</legend><div class="radios">
+  <label class="check"><input type="radio" name="q33" checked>Cost</label><label class="check"><input type="radio" name="q33">Lower of cost or market</label><label class="check"><input type="radio" name="q33">Other (explain to your CPA)</label></div></fieldset>
+ <fieldset><legend>Line 34 · Any change in how you count quantities, costs or values between opening and closing inventory?</legend><div class="radios">
+  <label class="check"><input type="radio" name="q34">Yes</label><label class="check"><input type="radio" name="q34" checked>No</label></div></fieldset>
  <div class="fields">
-  <label>Inventory at start of year (line 35)<input value="4,000.00"></label>
-  <label>Purchases, less items for yourself (line 36)<input value="9,500.00" readonly></label>
-  <label>Cost of labor (line 37)<input value="1,200.00"></label>
-  <label>Materials and supplies (line 38)<input value="300.00"></label>
-  <label>Other costs (line 39)<input value="0.00"></label>
-  <label>Inventory at end of year (line 41)<input value="3,000.00"></label>
+  <label>Line 35 · Inventory at start of year <small>If not last year's closing inventory, tell your CPA why</small><input class="num" value="4,000.00"></label>
+  <label>Line 36 · Purchases, less items you took for personal use <small>from your posted books</small><output class="num">9,500.00</output></label>
+  <label>Line 37 · Cost of labor <small>Don't include pay to yourself</small><input class="num" value="1,200.00"></label>
+  <label>Line 38 · Materials and supplies<input class="num" value="300.00"></label>
+  <label>Line 39 · Other costs<input class="num" value="0.00"></label>
+  <label>Line 41 · Inventory at end of year<input class="num" value="3,000.00"></label>
  </div>
- <p class="note">Line 40 (35 through 39): <b>$15,000.00</b> · Line 42 (40 minus 41): <b>$12,000.00</b> · <b>Line 4: $12,000.00</b> <span class="src">check in P2: line numbers</span></p>
- <p class="note"><b>How this ties to your books:</b> posted purchases $9,500.00 + inventory change $1,000.00 + typed labor $1,200.00 + typed materials $300.00 = line 4 $12,000.00. The typed amounts are not posted.</p>
- <p class="note">Typed amounts are saved for this tax year. Read-only amounts come from your posted books.</p>
- <div class="row end"><button class="btn primary">Save Part III</button></div>
+ <p class="note good">Line 40 (35 through 39): $15,000.00 · Line 42 (40 minus 41): $12,000.00 · goes to line 4: $12,000.00 <a class="src" href="https://www.irs.gov/pub/irs-pdf/f1040sc.pdf">Schedule C 2026 [Moderate 1/1]</a></p>
+ <p class="note">How this ties to your books: posted purchases $9,500.00 + inventory change $1,000.00 + typed labor $1,200.00 + typed materials $300.00 = line 4 $12,000.00. The typed amounts are not posted. Typed amounts are saved for this tax year; read-only amounts come from your posted books.</p>
+ <div class="row end"><button class="btn btn-primary" type="button">Save Part III</button></div>
 </section>
 
-<p class="eyebrow">5 · Schedule C: check before your CPA</p>
-<section class="panel">
- <h2>Check before your CPA</h2>
- <label class="check"><input type="checkbox"><span><b>Your own health insurance</b> goes on Schedule 1, not line 15. <span class="src">check in P2</span></span></label>
- <label class="check"><input type="checkbox"><span><b>Sales tax you collected</b> stays out of sales. <span class="src">check in P2</span></span></label>
- <label class="check"><input type="checkbox"><span><b>Business gifts</b> are limited to $25 per person a year. <span class="src">check in P2</span></span></label>
- <label class="check"><input type="checkbox"><span><b>Paid ahead</b> for more than 12 months? Only part may belong to this year. <span class="src">check in P2</span></span></label>
- <label class="check"><input type="checkbox"><span><b>Personal charges on the business card</b> are not business expenses. <span class="src">check in P2</span></span></label>
- <p class="note">A reading list. Ticks are not saved and change no totals. Each item will link its IRS source.</p>
+<!-- 5 -->
+<p class="eyebrow">5 · Reports · Schedule C map: check before your CPA · TD-086</p>
+<section class="panel" aria-labelledby="c-h">
+ <h2 id="c-h">Check before your CPA</h2>
+ <label class="check"><input type="checkbox">Your own health insurance isn't a line 14 or 15 expense. It may go on Schedule 1, line 17. <a class="src" href="https://www.irs.gov/instructions/i1040sc">Sch C instr. [Moderate 1/1]</a></label>
+ <label class="check"><input type="checkbox">Sales tax charged to you as the seller: what you collected counts in sales on line 1, and the tax you pay is deducted on line 23. Ask your CPA how your state's tax works. <a class="src" href="https://www.irs.gov/instructions/i1040sc">Sch C instr. line 23 [Moderate 1/1]</a></label>
+ <label class="check"><input type="checkbox">Business gifts count up to $25 per person a year. <a class="src low" href="https://www.irs.gov/publications/p463">Pub 463, heading only [Low 1/1]: confirm in P2</a></label>
+ <label class="check"><input type="checkbox">Paid for something that lasts more than 12 months? Only part may count this year. <a class="src" href="https://www.irs.gov/instructions/i1040sc">Sch C instr. [Moderate 1/1]</a></label>
+ <label class="check"><input type="checkbox">Personal charges on the business card are not business expenses. <span class="src low">Source to add in P2, or drop the item</span></label>
+ <p class="hint">A reading list. Ticks are not saved and change no totals.</p>
 </section>
 
-<p class="eyebrow">6 · Vendors: 1099 fields and summary</p>
-<section class="panel">
- <h2>Edit vendor</h2>
+<!-- 6 -->
+<p class="eyebrow">6 · Vendors: 1099 fields and summary · TD-044, TD-045</p>
+<section class="panel" aria-labelledby="v-h">
+ <h2 id="v-h">Vendors</h2>
+ <div class="row" role="tablist" aria-label="Vendor tabs"><button class="btn" role="tab" aria-selected="true" type="button">List</button><button class="btn btn-quiet" role="tab" aria-selected="false" type="button">1099 summary</button></div>
+ <h3>Edit vendor</h3>
  <div class="fields">
-  <label>Name<input value="Sample vendor A"></label>
-  <label>Business type<select><option>Individual or sole proprietor</option><option>Partnership</option><option>LLC taxed as partnership or single owner</option><option>C corporation</option><option>S corporation</option><option>Not known yet</option></select></label>
-  <label>Payment kind<select><option>Services</option><option>Rent</option><option>Legal fees</option><option>Goods only</option><option>Other</option></select></label>
+  <label>Name<input value="Sample law firm"></label>
+  <label>Business type<select>
+   <option>Individual or sole proprietor</option><option>Partnership</option><option>LLC taxed as partnership</option><option>Single-owner LLC</option><option>LLC taxed as a corporation</option><option selected>C corporation</option><option>S corporation</option><option>Not known yet</option></select></label>
+  <label>Payment kind<select><option>Services</option><option>Rent</option><option selected>Legal fees</option><option>Goods only</option><option>Other</option></select></label>
+  <label>Tax ID<input placeholder="Leave blank to keep the saved one"></label>
+  <label>W-9 received<input type="date" value=""></label>
  </div>
- <label class="check"><input type="checkbox"><span>This vendor is an attorney or law firm</span></label>
+ <label class="check"><input type="checkbox" checked>This vendor is an attorney or law firm</label>
+ <p class="hint">A full tax ID is never shown on screen, in a log, or in any export. Whether to add an audited reveal stays your call (TD-045).</p>
+ <div class="row end"><button class="btn btn-quiet" type="button">Cancel</button><button class="btn btn-primary" type="button">Save</button></div>
+
  <h3>1099 summary, 2026</h3>
- <div class="wrap"><table class="stack"><thead><tr><th>Vendor</th><th>Type</th><th class="n">Counted</th><th class="n">By card</th><th>Status</th></tr></thead><tbody>
-  <tr><td data-l="Vendor"><span class="masked">[NAME_1]</span></td><td data-l="Type">Individual</td><td data-l="Counted" class="n">$3,400.00</td><td data-l="By card" class="n">$0.00</td><td data-l="Status"><span class="pill warn">Needs a 1099</span></td></tr>
-  <tr><td data-l="Vendor">Sample vendor B</td><td data-l="Type">C corporation</td><td data-l="Counted" class="n">$5,000.00</td><td data-l="By card" class="n">$0.00</td><td data-l="Status"><span class="pill">Exempt: corporation</span></td></tr>
-  <tr><td data-l="Vendor">Sample law firm</td><td data-l="Type">C corporation, attorney</td><td data-l="Counted" class="n">$2,800.00</td><td data-l="By card" class="n">$0.00</td><td data-l="Status"><span class="pill warn">Needs a 1099</span></td></tr>
- </tbody></table></div>
- <p class="note">Counted: payments posted to expense or cost of goods sold accounts. Card payments are listed apart. <span class="src">check in P2: threshold, exemptions, attorney rule</span></p>
+ <p class="note">2026 limit: $2,000 or more for services, rent and legal fees. Corporations are left out, except attorneys and law firms. <a class="src" href="https://www.irs.gov/pub/irs-prior/i1099mec--2026.pdf">Instr. 1099-MISC/NEC 2026 [Moderate 2/2]</a></p>
+ <div class="wrap"><table class="stack">
+  <thead><tr><th>Vendor</th><th>Type</th><th>Tax ID</th><th class="n">Paid in 2026</th><th class="n">Paid by card</th><th>1099</th></tr></thead>
+  <tbody>
+   <tr><td data-l="Vendor"><span class="masked">[NAME_1]</span></td><td data-l="Type">Individual</td><td data-l="Tax ID">Saved</td><td class="n" data-l="Paid in 2026">$3,400.00</td><td class="n" data-l="Paid by card">$0.00</td><td data-l="1099"><span class="pill warn">Needs a 1099</span></td></tr>
+   <tr><td data-l="Vendor">Sample vendor B</td><td data-l="Type">C corporation</td><td data-l="Tax ID">Saved</td><td class="n" data-l="Paid in 2026">$5,000.00</td><td class="n" data-l="Paid by card">$0.00</td><td data-l="1099"><span class="pill">Exempt: corporation</span></td></tr>
+   <tr><td data-l="Vendor">Sample law firm</td><td data-l="Type">C corporation, attorney</td><td data-l="Tax ID">No W-9 yet</td><td class="n" data-l="Paid in 2026">$2,800.00</td><td class="n" data-l="Paid by card">$0.00</td><td data-l="1099"><span class="pill warn">Needs a 1099</span></td></tr>
+   <tr><td data-l="Vendor">Sample vendor D</td><td data-l="Type">Individual</td><td data-l="Tax ID">Saved</td><td class="n" data-l="Paid in 2026">$1,500.00</td><td class="n" data-l="Paid by card">$900.00</td><td data-l="1099"><span class="pill">Under the limit</span></td></tr>
+  </tbody>
+ </table></div>
+ <p class="note">Paid in 2026 counts payments posted to expense or cost of goods sold accounts. Card payments are shown but not counted: the card company reports those on Form 1099-K. <a class="src" href="https://www.irs.gov/pub/irs-prior/i1099mec--2026.pdf">[Moderate 1/1]</a></p>
+ <p class="note warn">Missing tax ID: add it on the List tab before you file.</p>
 </section>
 
-<p class="eyebrow">7 · Schedule C: line 11 contract labor cross-check</p>
-<section class="panel">
- <h2>Line 11 · Contract labor: $7,000.00</h2>
- <div class="wrap"><table class="stack"><thead><tr><th>Paid to</th><th class="n">On line 11</th><th>1099 summary</th></tr></thead><tbody>
-  <tr><td data-l="Paid to"><span class="masked">[NAME_1]</span></td><td data-l="On line 11" class="n">$3,400.00</td><td data-l="1099"><span class="pill good">Listed, needs a 1099</span></td></tr>
-  <tr><td data-l="Paid to">Sample vendor C</td><td data-l="On line 11" class="n">$2,600.00</td><td data-l="1099"><span class="pill warn">Not marked for 1099</span></td></tr>
-  <tr><td data-l="Paid to">No vendor linked</td><td data-l="On line 11" class="n">$1,000.00</td><td data-l="1099"><span class="pill warn">Link a vendor</span></td></tr>
- </tbody></table></div>
- <p class="note warn">2 amounts on line 11 need a look before your CPA. <button class="btn">Open Vendors</button></p>
- <p class="note good">When all is matched: "All $7,000.00 on line 11 is matched to vendors in the 1099 summary."</p>
+<!-- 7 -->
+<p class="eyebrow">7 · Reports · Schedule C map: line 11 contract labor cross-check · TD-085</p>
+<section class="panel" aria-labelledby="l11-h">
+ <h2 id="l11-h">Line 11 · Contract labor: $7,000.00</h2>
+ <div class="wrap"><table class="stack">
+  <thead><tr><th>Paid to</th><th class="n">On line 11</th><th>1099 summary</th></tr></thead>
+  <tbody>
+   <tr><td data-l="Paid to"><span class="masked">[NAME_1]</span></td><td class="n" data-l="On line 11">$3,400.00</td><td data-l="1099 summary">Listed, needs a 1099</td></tr>
+   <tr><td data-l="Paid to">Sample vendor C</td><td class="n" data-l="On line 11">$2,600.00</td><td data-l="1099 summary"><span class="pill warn">Not marked for 1099</span> over the $2,000 limit</td></tr>
+   <tr><td data-l="Paid to">No vendor linked</td><td class="n" data-l="On line 11">$1,000.00</td><td data-l="1099 summary"><span class="pill warn">Link a vendor</span></td></tr>
+  </tbody>
+ </table></div>
+ <p class="note warn">2 amounts on line 11 need a look before your CPA. <a class="link" href="#v-h">Open Vendors</a></p>
+ <p class="hint">When all is matched: "All $7,000.00 on line 11 is matched to vendors in the 1099 summary."</p>
 </section>
 
-<p class="eyebrow">8 · Account kind: already approved Dec 23, shown for reference</p>
-<section class="panel">
- <h2>Set an account's kind</h2>
- <p class="note"><b>1600 Shop equipment</b> · Type: Asset. You only see kinds that fit an asset.</p>
- <div class="kind"><b>Bank</b><small>Checking, savings or cash you can spend</small></div>
- <div class="kind"><b>Receivable</b><small>Customers still owe you this</small></div>
- <div class="kind"><b>Inventory</b><small>Goods on the shelf, waiting to be sold</small></div>
- <div class="kind on"><b>Fixed asset</b><small>Tools, machines or vehicles you keep for years</small></div>
- <div class="kind"><b>Accumulated depreciation</b><small>Wear on equipment, written down each year</small></div>
- <div class="kind"><b>Not sure</b><small>Leave it for your CPA to sort out</small></div>
- <div class="row end"><button class="btn">Back</button><button class="btn primary">Save kind</button></div>
+<!-- 8 -->
+<p class="eyebrow">8 · Account kind: approved Dec 23, shown for reference · TD-088</p>
+<section class="panel" aria-labelledby="k-h">
+ <h2 id="k-h">Set an account's kind</h2>
+ <fieldset><legend>Kind for 1600 Shop equipment · Type: Asset. You only see kinds that fit an asset.</legend>
+  <div style="display:grid;gap:8px">
+   <label class="kind"><input type="radio" name="kind"><span>Bank<small>Checking, savings or cash you can spend</small></span></label>
+   <label class="kind"><input type="radio" name="kind"><span>Receivable<small>Customers still owe you this</small></span></label>
+   <label class="kind"><input type="radio" name="kind"><span>Inventory<small>Goods on the shelf, waiting to be sold</small></span></label>
+   <label class="kind"><input type="radio" name="kind" checked><span>Fixed asset<small>Tools, machines or vehicles you keep for years</small></span></label>
+   <label class="kind"><input type="radio" name="kind"><span>Accumulated depreciation<small>Wear on equipment, written down each year</small></span></label>
+   <label class="kind"><input type="radio" name="kind"><span>Not sure<small>Leave it for your CPA to sort out</small></span></label>
+  </div></fieldset>
+ <div class="row end"><button class="btn btn-quiet" type="button">Back</button><button class="btn btn-primary" type="button">Save kind</button></div>
+</section>
+
+<!-- audit -->
+<p class="eyebrow">Council audit · Dec 25, 2026 · CPA, bookkeeper, UX and architect seats</p>
+<section class="panel" aria-labelledby="a-h">
+ <h2 id="a-h">What changed after the audit</h2>
+ <ul class="changes">
+  <li><strong>Tax:</strong> the sales tax line said collected tax stays out of sales; the IRS text says it counts in line 1 when the tax is charged to you as seller. Reworded.</li>
+  <li><strong>Tax:</strong> Part III gains lines 33 and 34 and the line 37 "not pay to yourself" rule. Part IV uses the form's line numbers and wording, adds the Form 4562 rule, and drops "total miles", which is not a form line.</li>
+  <li><strong>Tax:</strong> line 9 adds business parking and tolls on top of the standard rate. The 2026 rates, the $2,000 1099 limit, the attorney rule and the 1099-K card rule now link IRS sources.</li>
+  <li><strong>App match:</strong> mileage keeps the app's columns, form fields and delete text (an audit row records the delete). Import keeps "Add N trips to the mileage log". Vendors keep the app's tabs, columns and status words.</li>
+  <li><strong>BG-274:</strong> the trip-log checks now show warning or not checked instead of always "passed". The Business miles text no longer says TrueBalance never computes a rate.</li>
+  <li><strong>Scope cut:</strong> the editable Miles box in the import review is gone; no board row asked for it. Fix the file or leave the trip out.</li>
+  <li><strong>TD-045:</strong> Edit vendor gains a W-9 received date. Showing a full tax ID stays your call.</li>
+  <li><strong>Look:</strong> app token names, dark mode, 44px touch targets, button text colors that pass in dark mode, real radio groups and row-labelled buttons.</li>
+ </ul>
 </section>
 </main>
+</body>
 </html>
