@@ -14,13 +14,51 @@ public sealed record ValueChecks(Func<string, bool> IsDate, Func<string, bool> I
 public static class HeaderRows
 {
     private static readonly Regex BalanceWords = new(
-        @"\b(opening|beginning|previous|closing|ending)\s+balance\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        @"^[^A-Za-z]*(?:(?:your|account|statement)\s+)?(opening|beginning|previous|closing|ending)\s+balance\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>
-    /// A line that states a balance is never a transaction, wherever it sits. It needs a figure, so a
-    /// header that merely names an "Ending balance" column stays a header.
+    /// A line that states a balance is never a transaction, wherever it sits. Its words must start with the
+    /// balance, after any date or figure, so "Payment on previous balance" stays a payment. It needs a
+    /// figure, so a header that merely names an "Ending balance" column stays a header.
     /// </summary>
     public static bool IsBalanceLine(string text) => BalanceWords.IsMatch(text) && text.Any(char.IsAsciiDigit);
+
+    /// <summary>
+    /// Joins a table that carries on, on a later page, into the one it continues: the same printed header,
+    /// or no rows at all, or (for pages) no header and the same number of columns.
+    /// </summary>
+    public static List<PaperTable> JoinTables(IEnumerable<PaperTable> tables, bool joinUnlabelled = false)
+    {
+        var joined = new List<PaperTable>();
+        foreach (var next in tables)
+        {
+            var at = joined.FindIndex(first =>
+                next.Rows.Count == 0
+                || (next.HeadersDetected && first.Headers.SequenceEqual(next.Headers, StringComparer.OrdinalIgnoreCase))
+                || (joinUnlabelled && !next.HeadersDetected && first.Headers.Count == next.Headers.Count));
+            if (at < 0)
+            {
+                joined.Add(next);
+                continue;
+            }
+
+            joined[at] = joined[at] with
+            {
+                Rows = joined[at].Rows.Concat(next.Rows).ToList(),
+                SkippedAbove = joined[at].SkippedAbove.Concat(next.SkippedAbove).ToList(),
+                BalanceLines = joined[at].BalanceLines.Concat(next.BalanceLines).ToList(),
+            };
+        }
+
+        return joined;
+    }
+
+    /// <summary>A paper's kind reads one table, so money left in any other one is said out loud.</summary>
+    public static IEnumerable<string> UnreadWarnings(IReadOnlyList<PaperTable> tables, ValueChecks checks)
+        => tables.OrderByDescending(t => t.Rows.Count).Skip(1)
+            .Where(t => t.Rows.Any(row => HoldsMoneyLine(row, checks)))
+            .Select(t => "Another table with dated amounts was not read. Check it against your paper.")
+            .Take(1);
 
     /// <summary>
     /// Lists the balance lines found outside the tables, such as a paragraph above one. They go on the

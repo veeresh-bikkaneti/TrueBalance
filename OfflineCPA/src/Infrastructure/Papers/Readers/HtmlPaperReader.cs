@@ -88,7 +88,7 @@ public sealed class HtmlPaperReader : IPaperReader
             }
 
             // Only the paragraphs: the fallback below reads the table text again.
-            tables = HeaderRows.WithBalanceLines(tables, lines);
+            tables = HeaderRows.WithBalanceLines(HeaderRows.JoinTables(tables), lines);
             if (lines.Count == 0)
             {
                 foreach (var raw in body.TextContent.Split('\n'))
@@ -105,7 +105,8 @@ public sealed class HtmlPaperReader : IPaperReader
             }
         }
 
-        return new PaperDocument(PaperFormat.Html, lines, tables, HeaderRows.Warnings(tables)) { PageCount = 1 };
+        var warnings = HeaderRows.Warnings(tables).Concat(HeaderRows.UnreadWarnings(tables, PaperValues.Checks)).ToList();
+        return new PaperDocument(PaperFormat.Html, lines, tables, warnings) { PageCount = 1 };
     }
 
     private static PaperTable ReadTable(IElement table)

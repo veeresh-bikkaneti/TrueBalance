@@ -68,12 +68,18 @@ public sealed class PdfPaperReader : IPaperReader
                 lines.Add(new PaperLine(string.Join(' ', visualLine.Select(word => word.Text)), pageNumber, lineNumber));
             }
 
-            var table = BuildTable(phraseLines, pageNumber);
+            var table = BuildTable(phraseLines, pageNumber, continuing: tables.Count > 0);
             if (table is not null)
             {
                 tables.Add(table);
             }
+            else if (document.NumberOfPages > 1 && phraseLines.Any(HoldsMoney))
+            {
+                warnings.Add($"Page {pageNumber} was not read as a table. Check it against your paper.");
+            }
         }
+
+        tables = HeaderRows.JoinTables(tables, joinUnlabelled: true);
 
         if (wordCount == 0)
         {
@@ -91,11 +97,15 @@ public sealed class PdfPaperReader : IPaperReader
         }
 
         warnings.AddRange(HeaderRows.Warnings(tables));
+        warnings.AddRange(HeaderRows.UnreadWarnings(tables, PaperValues.Checks));
 
         return new PaperDocument(PaperFormat.Pdf, lines, tables, warnings) { PageCount = document.NumberOfPages };
     }
 
-    private static PaperTable? BuildTable(List<List<Phrase>> visualLines, int pageNumber)
+    private static bool HoldsMoney(List<Phrase> line)
+        => line.Any(p => PaperValues.IsDate(p.Text)) && line.Any(p => PaperValues.IsAmount(p.Text));
+
+    private static PaperTable? BuildTable(List<List<Phrase>> visualLines, int pageNumber, bool continuing)
     {
         // Balance lines come out before the columns are measured, so they cannot shift the layout.
         var balances = new List<IReadOnlyList<PaperCell>>();
@@ -107,13 +117,22 @@ public sealed class PdfPaperReader : IPaperReader
             else others.Add(visualLines[i]);
         }
 
-        var table = BuildGrid(others, pageNumber);
+        // A last page may hold one or two lines, so a page that carries a table on needs no minimum.
+        var table = BuildGrid(others, pageNumber, continuing ? 1 : 3);
+        if (table is null && continuing && balances.Count > 0)
+        {
+            table = new PaperTable(Array.Empty<string>(), Array.Empty<IReadOnlyList<PaperCell>>(), pageNumber)
+            {
+                HeadersDetected = false,
+            };
+        }
+
         return table is null ? null : table with { BalanceLines = balances };
     }
 
-    private static PaperTable? BuildGrid(List<List<Phrase>> visualLines, int pageNumber)
+    private static PaperTable? BuildGrid(List<List<Phrase>> visualLines, int pageNumber, int minLines)
     {
-        if (visualLines.Count < 3)
+        if (visualLines.Count < minLines)
         {
             return null;
         }

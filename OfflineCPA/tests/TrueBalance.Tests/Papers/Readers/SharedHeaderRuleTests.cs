@@ -136,6 +136,46 @@ public class SharedHeaderRuleTests
         Assert.Contains("Previous balance", line.Text);
     }
 
+    [Theory]
+    [InlineData(".csv")]
+    [InlineData(".pdf")]
+    [InlineData(".docx")]
+    [InlineData(".html")]
+    [InlineData(".txt")]
+    public async Task A_payment_that_mentions_a_balance_is_still_a_payment(string extension)
+    {
+        var (document, table) = await Read(extension, new[] { new[] { "", "", "" } },
+            new[] { new[] { "2026-01-06", "Payment on previous balance", "-120.00" } });
+
+        Assert.Contains(table.Rows, row => row[1].Text == "Payment on previous balance");
+        Assert.DoesNotContain(NotRead(document), n => n.Reason == "Balance line");
+    }
+
+    [Theory]
+    [InlineData(true, 3)]
+    [InlineData(true, 1)]
+    [InlineData(false, 2)]
+    public async Task Every_page_of_a_statement_is_read(bool headerRepeats, int rowsOnPageTwo)
+    {
+        string[] header = { "Date", "Description", "Amount" };
+        var first = new List<string[]> { header };
+        for (var i = 1; i <= 3; i++) first.Add(new[] { $"2026-03-0{i}", "Fake Shop", "-3.00" });
+        first.Add(new[] { "Ending balance 937.15" });
+        var second = new List<string[]>();
+        if (headerRepeats) second.Add(header);
+        for (var i = 1; i <= rowsOnPageTwo; i++) second.Add(new[] { $"2026-03-1{i}", "Fake Cafe", "-4.00" });
+        second.Add(new[] { "Ending balance 1,038.66" });
+        static (double, double, string)[] Words(List<string[]> rows) => rows.SelectMany((r, line) => r
+            .Select((text, column) => (50.0 + column * 150, 700.0 - line * 20, text))).ToArray();
+
+        var document = await ReaderTestHost.ReadAsync(
+            new PdfPaperReader(), FakePdf.WithPages(Words(first), Words(second)), ".pdf");
+
+        var table = Assert.Single(document.Tables);
+        Assert.Equal(3 + rowsOnPageTwo, table.Rows.Count);
+        Assert.Equal(2, NotRead(document).Count(n => n.Reason == "Balance line"));
+    }
+
     private static IReadOnlyList<NotReadLine> NotRead(PaperDocument document)
     {
         var map = new Dictionary<string, FieldMapEntry?>
@@ -172,7 +212,7 @@ public class SharedHeaderRuleTests
                 .Select((text, column) => (X: 50.0 + column * 150, Y: 700.0 - line * 20, Text: text))
                 .Where(word => word.Text.Length > 0)).ToArray()),
             ".csv" => Encoding.UTF8.GetBytes(string.Join('\n', rows.Select(r => string.Join(',', r)))),
-            _ => Encoding.UTF8.GetBytes(string.Join('\n', rows.Select(r => $"{r[0],-16}{r[1],-16}{r[2]}"))),
+            _ => Encoding.UTF8.GetBytes(string.Join('\n', rows.Select(r => $"{r[0],-16}{r[1],-32}{r[2]}"))),
         };
         IPaperReader reader = extension switch
         {

@@ -174,8 +174,9 @@ public sealed class DocxPaperReader : IPaperReader
             }
         }
 
-        tables = HeaderRows.WithBalanceLines(tables, lines);
-        return new PaperDocument(PaperFormat.Word, lines, tables, HeaderRows.Warnings(tables)) { PageCount = 1 };
+        tables = HeaderRows.WithBalanceLines(HeaderRows.JoinTables(tables), lines);
+        var warnings = HeaderRows.Warnings(tables).Concat(HeaderRows.UnreadWarnings(tables, PaperValues.Checks)).ToList();
+        return new PaperDocument(PaperFormat.Word, lines, tables, warnings) { PageCount = 1 };
     }
 
     private static PaperTable ReadTable(Table table, CancellationToken cancellationToken)
