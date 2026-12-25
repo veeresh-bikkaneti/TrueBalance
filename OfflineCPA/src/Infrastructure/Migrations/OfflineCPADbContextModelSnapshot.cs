@@ -723,8 +723,14 @@ namespace Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("BusinessType")
+                        .HasColumnType("integer");
+
                     b.Property<byte[]>("EncryptedTaxId")
                         .HasColumnType("bytea");
+
+                    b.Property<bool>("IsAttorney")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("Issue1099")
                         .HasColumnType("boolean");
@@ -733,6 +739,9 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(400)
                         .HasColumnType("character varying(400)");
+
+                    b.Property<int>("PaymentKind")
+                        .HasColumnType("integer");
 
                     b.Property<string>("TaxIdFingerprint")
                         .HasMaxLength(64)
@@ -745,6 +754,9 @@ namespace Infrastructure.Migrations
                     b.Property<string>("TaxIdLastFour")
                         .HasMaxLength(4)
                         .HasColumnType("character varying(4)");
+
+                    b.Property<DateOnly?>("W9ReceivedOn")
+                        .HasColumnType("date");
 
                     b.HasKey("Id");
 

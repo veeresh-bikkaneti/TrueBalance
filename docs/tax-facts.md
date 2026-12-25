@@ -99,3 +99,4 @@ Check before your CPA list (TD-086):
 - 2026 business standard mileage rate: 72.5 cents a mile Jan 1 to Jun 30, 76 cents Jul 1 to Dec 31. https://www.irs.gov/tax-professionals/standard-mileage-rates [Moderate 2/2]
 
 - Schedule C line 9 with the standard mileage rate: add business parking fees and tolls; do not also deduct actual car expenses. [Moderate 1/1] https://www.irs.gov/instructions/i1040sc (read through a page summary; confirm the wording on the page). Recordkeeping help, not tax advice.
+- 1099 summary (TD-044, TD-045): $2,000 limit for 2026; payments to corporations (including LLCs taxed as one) are left out except to attorneys; card payments go on Form 1099-K. [1099-MISC/NEC instructions](https://www.irs.gov/instructions/i1099mec) [Moderate 1/1]. Recordkeeping help, not tax advice.

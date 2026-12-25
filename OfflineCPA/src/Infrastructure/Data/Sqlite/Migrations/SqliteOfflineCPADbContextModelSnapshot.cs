@@ -718,8 +718,14 @@ namespace Infrastructure.Data.Sqlite.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("BusinessType")
+                        .HasColumnType("INTEGER");
+
                     b.Property<byte[]>("EncryptedTaxId")
                         .HasColumnType("BLOB");
+
+                    b.Property<bool>("IsAttorney")
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("Issue1099")
                         .HasColumnType("INTEGER");
@@ -728,6 +734,9 @@ namespace Infrastructure.Data.Sqlite.Migrations
                         .IsRequired()
                         .HasMaxLength(400)
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("PaymentKind")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("TaxIdFingerprint")
                         .HasMaxLength(64)
@@ -739,6 +748,9 @@ namespace Infrastructure.Data.Sqlite.Migrations
 
                     b.Property<string>("TaxIdLastFour")
                         .HasMaxLength(4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("W9ReceivedOn")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

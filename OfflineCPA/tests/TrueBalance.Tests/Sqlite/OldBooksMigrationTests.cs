@@ -73,6 +73,8 @@ public sealed class OldBooksMigrationTests : SqliteStoreTestBase
 
             // TD-083: an old book gets the Part IV table, empty.
             Assert.Equal(0, await db.VehicleAnswers.CountAsync());
+            // TD-044: vendors can be read with the new tax columns.
+            Assert.All(await db.Vendors.ToListAsync(), v => Assert.Equal(Domain.Enums.VendorBusinessType.NotKnown, v.BusinessType));
         }
     }
 

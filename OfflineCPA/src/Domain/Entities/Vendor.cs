@@ -1,3 +1,5 @@
+using Domain.Enums;
+
 namespace Domain.Entities;
 
 /// <summary>
@@ -11,6 +13,14 @@ public class Vendor
     public string Name { get; set; } = string.Empty;
 
     public bool Issue1099 { get; set; }
+
+    public VendorBusinessType BusinessType { get; set; }
+
+    public VendorPaymentKind PaymentKind { get; set; }
+
+    public bool IsAttorney { get; set; }
+
+    public DateOnly? W9ReceivedOn { get; set; }
 
     public string? TaxIdKind { get; set; }
 

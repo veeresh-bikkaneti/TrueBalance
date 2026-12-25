@@ -226,6 +226,7 @@ public sealed class Get1099Summary(
         var links = await payments.ListAllAsync(ct);
         var vendorById = (await vendors.ListAsync(ct)).ToDictionary(v => v.Id);
         var business = settings is null ? null : (await settings.GetAsync(ct))?.BusinessName;
+        var notCounted = (await ledger.GetAccountsAsync(ct)).Where(a => a.Type != AccountType.Expense).Select(a => a.Id).ToHashSet();
         var limitKnown = taxMaps.TryGetForm1099Threshold(year, out var limit, out var limitSource);
 
         var rows = new List<Vendor1099Row>();
@@ -262,7 +263,8 @@ public sealed class Get1099Summary(
             {
                 var reversed = (entry.Status == JournalEntryStatus.Reversed && !laterReversal.Contains(entry.Id))
                     || entry.ReversesEntryId is not null;
-                var amount = entry.Postings.Where(p => p.Amount > 0m).Sum(p => p.Amount);
+                // Only money on an expense or cost of goods account counts (a loan or card payoff does not).
+                var amount = entry.Postings.Where(p => p.Amount > 0m && !notCounted.Contains(p.AccountId)).Sum(p => p.Amount);
                 details.Add(new Vendor1099Payment(entry.Id, entry.Date, amount, link.PaidBy, reversed));
                 if (reversed)
                 {
@@ -305,10 +307,17 @@ public sealed class Get1099Summary(
             ? "Missing"
             : $"{vendor.TaxIdKind.ToUpperInvariant()} ••-•••{vendor.TaxIdLastFour}";
 
+    private static bool IsCorporation(Vendor vendor) => vendor.BusinessType
+        is VendorBusinessType.CCorporation or VendorBusinessType.SCorporation or VendorBusinessType.LlcCorporation;
+
     private static string? Status(Vendor vendor, bool limitKnown, decimal limit, decimal countedTotal, decimal cardTotal)
     {
         if (!vendor.Issue1099)
             return "Not marked for 1099";
+        if (IsCorporation(vendor) && !vendor.IsAttorney)
+            return "Exempt: corporation";
+        if (vendor.PaymentKind == VendorPaymentKind.GoodsOnly && !vendor.IsAttorney)
+            return "Goods only";
         if (!limitKnown)
             return null;
         if (countedTotal >= limit)
@@ -359,5 +368,41 @@ public sealed class GetPaymentSuggestions(IVendorStore vendors, ILedgerStore led
     {
         var matches = Regex.Split(text.ToLowerInvariant(), @"[^\p{L}\p{N}]+");
         return matches.Where(w => w.Length > 0).ToHashSet(StringComparer.Ordinal);
+    }
+}
+
+public sealed record ContractLaborRow(string PaidTo, decimal Amount, string Status);
+
+public sealed record ContractLaborCheck(int Year, decimal Total, IReadOnlyList<ContractLaborRow> Rows);
+
+/// <summary>TD-085: who the Schedule C line 11 (contract labor) money went to, checked against the 1099 summary.</summary>
+public sealed class GetContractLaborCheck(ILedgerStore ledger, IVendorPaymentStore payments, Get1099Summary summary)
+{
+    private const string ContractLaborLine = "SCHC-11";
+
+    public const string NoVendor = "No vendor linked";
+
+    public async Task<ContractLaborCheck> HandleAsync(int year, CancellationToken ct = default)
+    {
+        var accounts = (await ledger.GetAccountsAsync(ct))
+            .Where(a => a.TaxLineId == ContractLaborLine).Select(a => a.Id).ToHashSet();
+        var lines = await ledger.GetLedgerLinesAsync(new DateOnly(year, 1, 1), new DateOnly(year, 12, 31), ct);
+        var vendorByEntry = (await payments.ListAllAsync(ct)).ToDictionary(p => p.LedgerEntryId, p => p.VendorId);
+        var vendors = (await summary.HandleAsync(year, ct)).Vendors.ToDictionary(v => v.VendorId);
+
+        // A reversal is charged to the vendor of the entry it reverses, so the two net to zero.
+        var byVendor = new Dictionary<Guid, decimal>();
+        foreach (var group in lines.Where(l => accounts.Contains(l.AccountId)).GroupBy(l => l.EntryId))
+        {
+            var entry = await ledger.FindEntryAsync(group.Key, ct);
+            var vendorId = vendorByEntry.GetValueOrDefault(entry?.ReversesEntryId ?? group.Key);
+            byVendor[vendorId] = byVendor.GetValueOrDefault(vendorId) + group.Sum(l => l.Amount);
+        }
+
+        var rows = byVendor.Where(p => p.Value != 0m).Select(p => vendors.TryGetValue(p.Key, out var vendor)
+                ? new ContractLaborRow(vendor.Name, p.Value, vendor.Status ?? "Listed")
+                : new ContractLaborRow("-", p.Value, NoVendor))
+            .OrderByDescending(r => r.Amount).ToList();
+        return new ContractLaborCheck(year, rows.Sum(r => r.Amount), rows);
     }
 }
