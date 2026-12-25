@@ -10,7 +10,7 @@ namespace Infrastructure.Papers.Kinds.Trip;
 /// template-mapped records, and the odometer, purpose and personal-trip checks. Rules, never AI.
 /// Fields follow IRS Publication 463 chapter 5: the date of each use, the business destination,
 /// the business purpose, and the mileage for each business use [Moderate 1/1, irs.gov/publications/p463 ch. 5].
-/// TrueBalance never computes a deduction or a mileage rate; the person's tax preparer uses the log.
+/// Business miles reach Schedule C line 9 at the IRS standard rate, report-only.
 /// </summary>
 public sealed class TripLogKind : IPaperKind
 {
@@ -143,7 +143,7 @@ public sealed class TripLogKind : IPaperKind
             ? new PaperCheck("Business miles", PaperCheckStatus.NotChecked,
                 $"Not checked: {badMiles} row(s) have miles that are zero, negative or have more than 2 decimals. Leave them out or fix the file.")
             : new PaperCheck("Business miles", PaperCheckStatus.Passed,
-                $"{businessMiles:0.0} business miles across {trips.Count(t => !t.IsPersonal)} trips. TrueBalance keeps the log; it never computes a deduction or a rate."));
+                $"{businessMiles:0.0} business miles across {trips.Count(t => !t.IsPersonal)} trips. They reach Schedule C line 9 at the IRS standard rate."));
 
         return checks;
     }
