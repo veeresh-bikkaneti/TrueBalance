@@ -25,16 +25,26 @@ internal static class FakePdf
     private static string Escape(string text)
         => text.Replace("\\", "\\\\").Replace("(", "\\(").Replace(")", "\\)");
 
-    private static byte[] Build(string content)
+    /// <summary>One content stream per page, words placed as in <see cref="WithWords"/>.</summary>
+    public static byte[] WithPages(params (double X, double Y, string Text)[][] pages)
+        => Build(pages.Select(words => string.Concat(words.Select(w =>
+            string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                $"BT /F1 10 Tf {w.X} {w.Y} Td ({Escape(w.Text)}) Tj ET\n")))).ToArray());
+
+    private static byte[] Build(params string[] contents)
     {
         var objects = new List<string>
         {
             "<< /Type /Catalog /Pages 2 0 R >>",
-            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+            // Objects: 1 catalog, 2 page tree, 3 font, then a page and its content for each page.
+            $"<< /Type /Pages /Kids [{string.Join(' ', contents.Select((_, i) => $"{4 + i * 2} 0 R"))}] /Count {contents.Length} >>",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-            $"<< /Length {Encoding.ASCII.GetByteCount(content)} >>\nstream\n{content}\nendstream",
         };
+        for (var i = 0; i < contents.Length; i++)
+        {
+            objects.Add($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents {5 + i * 2} 0 R >>");
+            objects.Add($"<< /Length {Encoding.ASCII.GetByteCount(contents[i])} >>\nstream\n{contents[i]}\nendstream");
+        }
 
         using var stream = new MemoryStream();
         var writer = new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true };

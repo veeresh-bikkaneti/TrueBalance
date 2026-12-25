@@ -72,6 +72,11 @@ public static class PaperAddChecks
         Guid? bankAccountId, IReadOnlyCollection<int>? skipRows)
         => RefusalCore(paper, kind, records, bankAccountId, skipRows);
 
+    /// <summary>The day a stored UTC time falls on where the book is kept.</summary>
+    public static string LocalDay(DateTime storedUtc, TimeZoneInfo zone)
+        => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(storedUtc, DateTimeKind.Utc), zone)
+            .ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>The shared checks: the duplicate flag, the stage gate, then the kind's own.</summary>
     private static string? RefusalCore(PaperRecord paper, IPaperKind kind, IReadOnlyList<KindRecord> records,
         Guid? bankAccountId, IReadOnlyCollection<int>? skipRows)
@@ -80,7 +85,7 @@ public static class PaperAddChecks
         // at Add. The flag is the ingest-time bool, not the status word, so no layout step can
         // talk its way past.
         if (paper.IsDuplicate || paper.Status == "Duplicate")
-            return $"This paper was already added on {paper.CreatedUtc:yyyy-MM-dd}. {paper.ErrorMessage}";
+            return $"This paper was already added on {LocalDay(paper.CreatedUtc, TimeZoneInfo.Local)}. {paper.ErrorMessage}";
 
         if (paper.ReadyStage != PaperStageState.NeedsYou && paper.ReadyStage != PaperStageState.Done)
             return "Finish the checks first.";

@@ -590,6 +590,9 @@ export function PapersScreen() {
       {step === 'kind' && preview && (
         <div className="kind-step">
           <h2>What is it?</h2>
+          {preview.warnings.map((w) => (
+            <p key={w} className="muted">{w}</p>
+          ))}
           <div className="kind-cols">
             <div className="preview-pane">
               {lines.map((l) => (
@@ -830,6 +833,9 @@ export function PapersScreen() {
 
       {step === 'review' && review && (!review.matchedTemplate || addedAlready || accepted.has(selected ?? '')) && (
         <div className="review-step">
+          {preview?.warnings.map((w) => (
+            <p key={w} className="muted">{w}</p>
+          ))}
           {review.notRead.length > 0 && (
             <div className="not-read panel-card">
               <strong>Lines not read</strong>
@@ -997,7 +1003,7 @@ export function PapersScreen() {
             </p>
           )}
           {addedAlready ? (
-            <p className="ok-line">This paper was already added. Its rows are in your books; nothing here posts again.</p>
+            <p className="ok-line">This paper was already added. Its rows were added; nothing here adds them again.</p>
           ) : (
             <button
               type="button"

@@ -10,6 +10,30 @@ public class PdfPaperReaderTests
     private readonly PdfPaperReader _reader = new();
 
     [Fact]
+    public async Task Title_and_address_lines_above_the_table_are_neither_headers_nor_columns()
+    {
+        var words = new List<(double, double, string)>
+        {
+            (40, 780, "Pretend"), (90, 780, "Bank"), (125, 780, "of"), (145, 780, "Nowhere"),
+            (40, 766, "1"), (60, 766, "Imaginary"), (115, 766, "Lane"),
+        };
+        for (var i = 0; i < 10; i++) words.Add((40, 752 - (i * 12), "notice"));
+        words.AddRange(new (double, double, string)[]
+        {
+            (40, 600, "Date"), (200, 600, "Description"), (350, 600, "Amount"), (450, 600, "Balance"),
+            (40, 586, "2026-01-02"), (200, 586, "COFFEE"), (350, 586, "-4.50"), (450, 586, "95.50"),
+            (40, 572, "2026-01-03"), (200, 572, "PAY"), (350, 572, "10.00"), (450, 572, "105.50"),
+        });
+
+        var document = await ReaderTestHost.ReadAsync(_reader, FakePdf.WithWords(words.ToArray()), ".pdf");
+
+        var table = Assert.Single(document.Tables);
+        Assert.Equal(new[] { "Date", "Description", "Amount", "Balance" }, table.Headers);
+        Assert.Equal(2, table.Rows.Count);
+        Assert.Equal("COFFEE", table.Rows[0][1].Text);
+    }
+
+    [Fact]
     public void Supports_pdf_only()
     {
         Assert.True(_reader.SupportsExtension(".pdf"));

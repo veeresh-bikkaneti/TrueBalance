@@ -3,6 +3,7 @@ using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
 using AngleSharp.Io;
 
+using Application.Papers.Headers;
 using Application.Papers.Model;
 using Application.Papers.Ports;
 using Domain.Enums;
@@ -67,6 +68,8 @@ public sealed class HtmlPaperReader : IPaperReader
         if (body is not null)
         {
             var lineNumber = 0;
+            var firstTable = document.QuerySelector("table");
+            var linesAboveTable = 0;
             foreach (var element in body.QuerySelectorAll("h1,h2,h3,h4,h5,h6,p,li,pre,blockquote"))
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -84,8 +87,14 @@ public sealed class HtmlPaperReader : IPaperReader
 
                 lineNumber++;
                 lines.Add(new PaperLine(text, 1, lineNumber));
+                if (firstTable?.CompareDocumentPosition(element).HasFlag(DocumentPositions.Preceding) == true)
+                {
+                    linesAboveTable++;
+                }
             }
 
+            // Only the paragraphs: the fallback below reads the table text again.
+            tables = HeaderRows.WithOutsideLines(HeaderRows.JoinTables(tables), lines, linesAboveTable);
             if (lines.Count == 0)
             {
                 foreach (var raw in body.TextContent.Split('\n'))
@@ -102,30 +111,23 @@ public sealed class HtmlPaperReader : IPaperReader
             }
         }
 
-        return new PaperDocument(PaperFormat.Html, lines, tables, Array.Empty<string>()) { PageCount = 1 };
+        var warnings = HeaderRows.Warnings(tables).Concat(HeaderRows.UnreadWarnings(tables, PaperValues.Checks)).ToList();
+        return new PaperDocument(PaperFormat.Html, lines, tables, warnings) { PageCount = 1 };
     }
 
     private static PaperTable ReadTable(IElement table)
     {
         var rowElements = table.QuerySelectorAll("tr").ToList();
         var rows = new List<IReadOnlyList<PaperCell>>();
-        List<string> headers = new();
         for (var i = 0; i < rowElements.Count; i++)
         {
             var cells = rowElements[i].QuerySelectorAll("th,td")
                 .Select((cell, column) => new PaperCell(Normalize(cell.TextContent), 1, i + 1, column))
                 .ToList();
-            if (i == 0 && rowElements[i].QuerySelectorAll("th").Length > 0)
-            {
-                headers = cells.Select(cell => cell.Text).ToList();
-            }
-            else
-            {
-                rows.Add(cells);
-            }
+            rows.Add(cells);
         }
 
-        return new PaperTable(headers, rows, 1);
+        return HeaderRows.ToTable(rows, 1, PaperValues.Checks);
     }
 
     private static string Normalize(string text)

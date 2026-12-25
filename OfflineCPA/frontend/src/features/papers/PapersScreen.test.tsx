@@ -400,6 +400,18 @@ describe('PapersScreen', () => {
     }
   });
 
+  it('shows the reader warning on the kind step', async () => {
+    const warning = '2 lines above the header were skipped.';
+    install((call) => {
+      if (call.url === '/api/papers') return json([paperRow]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json({ ...preview, warnings: [warning] });
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+    expect(await screen.findByText(warning)).toBeTruthy();
+  });
+
   it('draws the kind step when the preview leaves suggestions out', async () => {
     // A payload without the key at all: the screen must not try to read it.
     const noSuggestions = { lines: preview.lines, tables: preview.tables, warnings: preview.warnings };
@@ -634,7 +646,7 @@ describe('PapersScreen', () => {
 
     // The read-only line and the server's refusal banner both draw; one match each, exact.
     expect(
-      await screen.findByText('This paper was already added. Its rows are in your books; nothing here posts again.'),
+      await screen.findByText('This paper was already added. Its rows were added; nothing here adds them again.'),
     ).toBeTruthy();
     expect(await screen.findByText('This paper was already added. Nothing was saved twice.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Add \d+ entries/ })).toBeNull();

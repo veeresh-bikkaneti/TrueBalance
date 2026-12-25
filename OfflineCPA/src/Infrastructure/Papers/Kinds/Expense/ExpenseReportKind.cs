@@ -65,7 +65,17 @@ public sealed class ExpenseReportKind : IPaperKind
     {
         var table = document.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault()
             ?? throw new PaperReadException("No table was found on this paper.");
+        return MapRows(table, template).Records;
+    }
+
+    /// <summary>
+    /// One place decides which rows become expenses. A total line is not one. A row with a date or
+    /// an amount that cannot be read is named and left out, so the good rows can still be added.
+    /// </summary>
+    private (List<KindRecord> Records, List<string> Bad) MapRows(PaperTable table, PaperTemplate template)
+    {
         var map = FieldMapEntry.ParseFieldMap(template.FieldMapJson);
+        var options = PaperOptions.Parse(template.OptionsJson);
         var columns = new Dictionary<string, int?>();
         foreach (var field in Fields)
         {
@@ -74,6 +84,7 @@ public sealed class ExpenseReportKind : IPaperKind
         }
 
         var records = new List<KindRecord>();
+        var bad = new List<string>();
         foreach (var row in table.Rows)
         {
             string? Cell(int? column) => column is { } c && c < row.Count ? row[c].Text : null;
@@ -81,9 +92,17 @@ public sealed class ExpenseReportKind : IPaperKind
             // A row with no date and no amount is not an expense line.
             if (string.IsNullOrWhiteSpace(values["date"]) && string.IsNullOrWhiteSpace(values["amount"]))
                 continue;
+            if (KindParsing.IsTotalRow(row, values["date"]))
+                continue;
+            var dated = StatementKind.DateTryParse(values["date"], options, out _);
+            if (!dated || !StatementKind.AmountTryParse(values["amount"], options, out _))
+            {
+                bad.Add($"Line {row[0].Row} has no readable {(dated ? "amount" : "date")}.");
+                continue;
+            }
             records.Add(new KindRecord(values));
         }
-        return records;
+        return (records, bad);
     }
 
     public IReadOnlyList<PaperCheck> Check(PaperDocument document, PaperTemplate template,
@@ -175,7 +194,11 @@ public sealed class ExpenseReportKind : IPaperKind
                     lineCount++;
             }
         }
-        checks.Add(lineCount == 0 && records.Count == 0
+        var bad = table is null ? new List<string>() : MapRows(table, template).Bad;
+        checks.Add(bad.Count > 0
+            ? new PaperCheck("Every line read", PaperCheckStatus.Warning,
+                $"{string.Join(' ', bad.Take(5))}{(bad.Count > 5 ? $" And {bad.Count - 5} more." : string.Empty)} The other rows can still be added.")
+            : lineCount == 0 && records.Count == 0
             ? new PaperCheck("Every line read", PaperCheckStatus.NotChecked, "No rows were read, so this was not checked.")
             : lineCount == records.Count
             ? new PaperCheck("Every line read", PaperCheckStatus.Passed, $"{records.Count} lines became records.")

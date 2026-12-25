@@ -187,6 +187,10 @@ public sealed class IngestPapers(
             {
                 Headers = t.Headers.Select(h => masker.Mask(h)).ToList(),
                 Rows = t.Rows.Select(row => (IReadOnlyList<PaperCell>)row
+                    .Select(c => c with { Text = masker.Mask(c.Text) }).ToList()).ToList(),
+                SkippedAbove = t.SkippedAbove.Select(row => (IReadOnlyList<PaperCell>)row
+                    .Select(c => c with { Text = masker.Mask(c.Text) }).ToList()).ToList(),
+                BalanceLines = t.BalanceLines.Select(row => (IReadOnlyList<PaperCell>)row
                     .Select(c => c with { Text = masker.Mask(c.Text) }).ToList()).ToList()
             }).ToList()
         };

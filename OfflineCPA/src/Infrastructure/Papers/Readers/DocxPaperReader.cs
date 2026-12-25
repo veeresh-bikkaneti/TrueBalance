@@ -1,5 +1,6 @@
 using System.IO.Compression;
 
+using Application.Papers.Headers;
 using Application.Papers.Model;
 using Application.Papers.Ports;
 using DocumentFormat.OpenXml.Packaging;
@@ -153,6 +154,7 @@ public sealed class DocxPaperReader : IPaperReader
         var lines = new List<PaperLine>();
         var tables = new List<PaperTable>();
         var lineNumber = 0;
+        int? linesAboveTable = null;
         foreach (var element in body.ChildElements)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -168,35 +170,30 @@ public sealed class DocxPaperReader : IPaperReader
 
                     break;
                 case Table table:
+                    linesAboveTable ??= lines.Count;
                     tables.Add(ReadTable(table, cancellationToken));
                     break;
             }
         }
 
-        return new PaperDocument(PaperFormat.Word, lines, tables, Array.Empty<string>()) { PageCount = 1 };
+        tables = HeaderRows.WithOutsideLines(HeaderRows.JoinTables(tables), lines, linesAboveTable ?? 0);
+        var warnings = HeaderRows.Warnings(tables).Concat(HeaderRows.UnreadWarnings(tables, PaperValues.Checks)).ToList();
+        return new PaperDocument(PaperFormat.Word, lines, tables, warnings) { PageCount = 1 };
     }
 
     private static PaperTable ReadTable(Table table, CancellationToken cancellationToken)
     {
         var rowElements = table.Elements<TableRow>().ToList();
         var rows = new List<IReadOnlyList<PaperCell>>();
-        List<string> headers = new();
         for (var i = 0; i < rowElements.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var cells = rowElements[i].Elements<TableCell>()
                 .Select((cell, column) => new PaperCell(cell.InnerText.Trim(), 1, i + 1, column))
                 .ToList();
-            if (i == 0 && rowElements.Count > 1)
-            {
-                headers = cells.Select(cell => cell.Text).ToList();
-            }
-            else
-            {
-                rows.Add(cells);
-            }
+            rows.Add(cells);
         }
 
-        return new PaperTable(headers, rows, 1);
+        return HeaderRows.ToTable(rows, 1, PaperValues.Checks);
     }
 }

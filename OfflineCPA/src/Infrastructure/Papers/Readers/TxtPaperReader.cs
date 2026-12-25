@@ -1,3 +1,4 @@
+using Application.Papers.Headers;
 using Application.Papers.Model;
 using Application.Papers.Ports;
 using Domain.Enums;
@@ -7,6 +8,7 @@ namespace Infrastructure.Papers.Readers;
 /// <summary>
 /// Plain text papers: every line becomes a line. When at least five lines share
 /// the same gaps of two or more spaces, one fixed-width table is guessed too.
+/// Tabs say where the columns are, so two tabbed lines of one width are enough.
 /// </summary>
 public sealed class TxtPaperReader : IPaperReader
 {
@@ -48,13 +50,24 @@ public sealed class TxtPaperReader : IPaperReader
         }
 
         var tables = new List<PaperTable>();
-        var guess = GuessFixedWidthTable(numbered);
+        var guess = TabTable(numbered) ?? GuessFixedWidthTable(numbered);
         if (guess is not null)
         {
             tables.Add(guess);
         }
 
-        return new PaperDocument(PaperFormat.Text, lines, tables, Array.Empty<string>()) { PageCount = 1 };
+        return new PaperDocument(PaperFormat.Text, lines, tables, HeaderRows.Warnings(tables)) { PageCount = 1 };
+    }
+
+    private static PaperTable? TabTable(List<(int Number, string Text)> numbered)
+    {
+        var members = numbered.Where(line => line.Text.Contains('\t'))
+            .GroupBy(line => line.Text.Split('\t').Length)
+            .OrderByDescending(group => group.Count())
+            .FirstOrDefault()?.ToList();
+        return members is { Count: >= 2 }
+            ? BuildTable(numbered, members, text => text.Split('\t').Select(cell => cell.Trim()))
+            : null;
     }
 
     private static PaperTable? GuessFixedWidthTable(List<(int Number, string Text)> numbered)
@@ -70,33 +83,29 @@ public sealed class TxtPaperReader : IPaperReader
                 continue;
             }
 
-            best = BuildTable(members, boundaries);
+            best = BuildTable(numbered, members, text => Cut(text, boundaries));
             bestCount = members.Count;
         }
 
         return best;
     }
 
-    private static PaperTable BuildTable(List<(int Number, string Text)> members, int[] boundaries)
+    private static PaperTable BuildTable(
+        List<(int Number, string Text)> numbered, List<(int Number, string Text)> members,
+        Func<string, IEnumerable<string>> cut)
     {
+        var loose = numbered.Except(members)
+            .Select(line => new PaperCell(line.Text.Trim(), 1, line.Number, 0)).ToList();
         var rows = new List<IReadOnlyList<PaperCell>>();
-        List<string> headers = new();
         for (var i = 0; i < members.Count; i++)
         {
-            var cells = Cut(members[i].Text, boundaries)
+            var cells = cut(members[i].Text)
                 .Select((text, column) => new PaperCell(text, 1, members[i].Number, column))
                 .ToList();
-            if (i == 0 && LooksLikeHeader(cells))
-            {
-                headers = cells.Select(cell => cell.Text).ToList();
-            }
-            else
-            {
-                rows.Add(cells);
-            }
+            rows.Add(cells);
         }
 
-        return new PaperTable(headers, rows, 1);
+        return HeaderRows.ToTable(rows, 1, PaperValues.Checks, loose);
     }
 
     /// <summary>Field starts: position 0, plus every position that follows a run of at least two spaces.</summary>
@@ -126,7 +135,4 @@ public sealed class TxtPaperReader : IPaperReader
 
         return cells;
     }
-
-    private static bool LooksLikeHeader(IReadOnlyList<PaperCell> cells)
-        => cells.Count >= 2 && cells.All(cell => cell.Text.Any(char.IsLetter));
 }

@@ -125,10 +125,11 @@ public sealed class StatementKind : IPaperKind
 
         var records = new List<KindRecord>();
         var marker = Readers.PaperValues.MarkerColumn(table);
-        // BG-239: a CSV's only document lines are the ones above its header, so they are listed too.
-        var notRead = document.Format == PaperFormat.Csv
-            ? document.Lines.Select(l => new NotReadLine(l.Line, l.Text, "Above the column header.")).ToList()
-            : new List<NotReadLine>();
+        // BG-239: the lines skipped above the header are listed too.
+        var notRead = table.SkippedAbove
+            .Select(row => new NotReadLine(row[0].Row, RowText(row), "Above the column header.")).ToList();
+        notRead.AddRange(table.BalanceLines
+            .Select(row => new NotReadLine(row[0].Row, RowText(row), "Balance line")));
         var undated = 0;
         var unpriced = 0;
         foreach (var row in table.Rows)
@@ -159,6 +160,7 @@ public sealed class StatementKind : IPaperKind
             // A total or balance line is not a transaction. The label has to be the whole cell, so a
             // shop called "Total Something" is still counted as a row that was not read.
             if (SummaryLabel.IsMatch(values["date"])
+                || (!priced && EndLine.IsMatch(RowText(row).Replace(" | ", " ")))
                 || (SummaryLabel.IsMatch(values["description"]) && (!dated || !hasAmount)))
             {
                 notRead.Add(new NotReadLine(line, RowText(row), "A total or balance line, not a transaction."));
@@ -203,6 +205,8 @@ public sealed class StatementKind : IPaperKind
 
     private const string NoDate = "No readable date on this line.";
     private const string NoAmount = "No readable amount on this line.";
+
+    private static readonly Regex EndLine = new(@"^\s*(\*+\s*)?end of (the )?statement\b", RegexOptions.IgnoreCase);
 
     private static readonly Regex SummaryLabel = new(
         @"^\s*(sub-?total|totals?|total (debits|credits|charges|payments|deposits|withdrawals|fees)|(opening|closing|beginning|ending|previous|new|statement) balance|balance (brought|carried) forward)\s*:?\s*$",
