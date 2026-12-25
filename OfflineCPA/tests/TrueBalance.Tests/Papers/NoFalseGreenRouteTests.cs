@@ -78,6 +78,47 @@ public sealed class NoFalseGreenRouteTests : IDisposable
         Assert.Equal("passed", checks["Total adds up"]);
     }
 
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("")]
+    public async Task A_row_with_no_readable_amount_is_listed_not_a_server_error(string amount)
+    {
+        var checks = await ChecksAsync("statement",
+            $"Date,Description,Amount\n01/09/2026,Taxi,-23.00\n01/10/2026,Lunch,{amount}\n", "date", "description", "amount");
+
+        Assert.Equal("warning", checks["Every line read"]);
+    }
+
+    [Fact]
+    public async Task Preamble_and_total_lines_are_not_skipped_transactions()
+    {
+        var checks = await ChecksAsync("statement",
+            "Sample statement\nDate,Description,Amount\n01/09/2026,Taxi,-23.00\n01/31/2026,Closing balance,\nTotal,,-23.00\n",
+            "date", "description", "amount");
+
+        Assert.Equal("passed", checks["Every line read"]);
+    }
+
+    [Fact]
+    public async Task A_shop_whose_name_starts_with_Total_still_counts_as_a_skipped_row()
+    {
+        var checks = await ChecksAsync("statement",
+            "Date,Description,Amount\n01/09/2026,Taxi,-23.00\n,Total Sample Store,-5.00\n", "date", "description", "amount");
+
+        Assert.Equal("warning", checks["Every line read"]);
+    }
+
+    [Fact]
+    public async Task A_paper_with_no_readable_amount_at_all_says_why_and_is_not_a_server_error()
+    {
+        var error = await Record.ExceptionAsync(() => ChecksAsync("statement",
+            "Date,Description,Amount\n01/09/2026,Taxi,abc\n", "date", "description", "amount"));
+
+        Assert.NotNull(error);
+        Assert.DoesNotContain("answered 500", error.Message);
+        Assert.Contains("readable amount", error.Message);
+    }
+
     [Fact]
     public async Task First_statement_has_no_rows_to_compare_with()
     {

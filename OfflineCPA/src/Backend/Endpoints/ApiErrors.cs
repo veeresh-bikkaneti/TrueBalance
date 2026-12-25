@@ -61,6 +61,7 @@ public static class ApiErrors
         // Fixed sentences that never quote user text; masking them is a no-op but keeps one rule.
         VaultLockedException => Results.BadRequest(new { error = ex.Message }),
         InvalidUploadException or VendorInputException or BackupException or StatementParseException
+            or Application.Papers.Ports.PaperReadException
             => Results.BadRequest(new { error = masker.Mask(Plain(ex.Message)) }),
         LedgerRuleException => Results.BadRequest(new { error = masker.Mask(Plain(ex.Message)) }),
         // Raw .NET argument sentences are never screen text.

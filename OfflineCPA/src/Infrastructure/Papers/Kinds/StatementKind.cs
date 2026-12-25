@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Application.Papers;
 using Application.Papers.Headers;
 using Application.Papers.Model;
@@ -129,6 +130,7 @@ public sealed class StatementKind : IPaperKind
             ? document.Lines.Select(l => new NotReadLine(l.Line, l.Text, "Above the column header.")).ToList()
             : new List<NotReadLine>();
         var undated = 0;
+        var unpriced = 0;
         foreach (var row in table.Rows)
         {
             string? Cell(int? column) => column is { } c && c < row.Count ? row[c].Text : null;
@@ -148,10 +150,33 @@ public sealed class StatementKind : IPaperKind
             if (string.IsNullOrWhiteSpace(values["date"]) && !hasAmount)
                 continue;
 
-            if (!DateTryParse(values["date"], options, out _))
+            var line = row.Count > 0 ? row[0].Row : 0;
+            var dated = DateTryParse(values["date"], options, out _);
+            var priced = AmountTryParse(values["amount"], options, out _)
+                         || AmountTryParse(values["debit"], options, out _)
+                         || AmountTryParse(values["credit"], options, out _);
+
+            // A total or balance line is not a transaction. The label has to be the whole cell, so a
+            // shop called "Total Something" is still counted as a row that was not read.
+            if (SummaryLabel.IsMatch(values["date"])
+                || (SummaryLabel.IsMatch(values["description"]) && (!dated || !hasAmount)))
+            {
+                notRead.Add(new NotReadLine(line, RowText(row), "A total or balance line, not a transaction."));
+                continue;
+            }
+
+            if (!dated)
             {
                 undated++;
-                notRead.Add(new NotReadLine(row.Count > 0 ? row[0].Row : 0, RowText(row), "No readable date on this line."));
+                notRead.Add(new NotReadLine(line, RowText(row), NoDate));
+                continue;
+            }
+
+            // Listed here rather than passed on: a row with no amount used to fail the whole review.
+            if (!priced)
+            {
+                unpriced++;
+                notRead.Add(new NotReadLine(line, RowText(row), NoAmount));
                 continue;
             }
 
@@ -170,9 +195,18 @@ public sealed class StatementKind : IPaperKind
 
         if (undated > 0 && undated * 2 > table.Rows.Count)
             throw new PaperReadException("A row has no readable date.");
+        if (records.Count == 0 && unpriced > 0)
+            throw new PaperReadException("A row has no readable amount.");
 
         return (records, notRead);
     }
+
+    private const string NoDate = "No readable date on this line.";
+    private const string NoAmount = "No readable amount on this line.";
+
+    private static readonly Regex SummaryLabel = new(
+        @"^\s*(sub-?total|totals?|total (debits|credits|charges|payments|deposits|withdrawals|fees)|(opening|closing|beginning|ending|previous|new|statement) balance|balance (brought|carried) forward)\s*:?\s*$",
+        RegexOptions.IgnoreCase);
 
     /// <summary>The masked cell text of one row, so a person can recognise the line that was not read.</summary>
     private static string RowText(IReadOnlyList<PaperCell> row)
@@ -236,7 +270,8 @@ public sealed class StatementKind : IPaperKind
             }
         }
         // A row the reader skipped is missing from both counts, so matching counts alone prove nothing.
-        var skipped = NotRead(document, template).Count;
+        // Preamble and total lines are listed for the reader, but they are not transactions we missed.
+        var skipped = NotRead(document, template).Count(n => n.Reason is NoDate or NoAmount);
         checks.Add(skipped > 0
             ? new PaperCheck("Every line read", PaperCheckStatus.Warning, $"{skipped} line(s) were not read. See the lines not read below.")
             : lineCount == 0 && records.Count == 0
