@@ -31,21 +31,36 @@ const year = {
   totalBusinessMiles: 46.5,
   totalMiles: 51.5,
   byVehicle: [{ vehicle: 'Sedan', businessMiles: 46.5, totalMiles: 51.5 }],
+  windows: [{ from: '2026-01-01', to: '2026-06-30', miles: 46.5, rate: 0.725, amount: 33.71 }],
+  mileageAmount: 33.71,
   trips: [
     {
       id: 't1', date: '2026-01-03', purpose: 'Client meeting', miles: 12.5,
       startOdometer: 10000, endOdometer: 10012.5, destination: 'Client office',
-      startingPoint: 'Home', vehicle: 'Sedan', sourcePaperId: 'p1', isPersonal: false,
+      startingPoint: 'Home', vehicle: 'Sedan', sourcePaperId: 'p1', isPersonal: false, tripType: 'Business',
     },
     {
       id: 't2', date: '2026-02-01', purpose: 'personal', miles: 5,
       startOdometer: 10012.5, endOdometer: 10017.5, destination: 'Home',
-      startingPoint: 'Work', vehicle: 'Sedan', sourcePaperId: null, isPersonal: true,
+      startingPoint: 'Work', vehicle: 'Sedan', sourcePaperId: null, isPersonal: true, tripType: 'Personal',
     },
   ],
 };
 
 describe('MileageScreen', () => {
+  it('shows each rate window and sends the picked trip type (TD-046)', async () => {
+    const calls = install((call) => (call.method === 'GET' ? json(year) : json({ updated: 't1' })));
+    render(<MileageScreen />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit trip on 2026-01-03' }));
+    expect(screen.getByRole('cell', { name: 'Jan 1 to Jun 30' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Trip type'), { target: { value: 'Commuting' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(screen.getByText('Trip changed.')).toBeTruthy());
+    expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ tripType: 'Commuting' });
+  });
+
   it('changes a trip from its row and saves it with PUT', async () => {
     const calls = install((call) => (call.method === 'GET' ? json(year) : json({ updated: 't1' })));
     render(<MileageScreen />);
@@ -74,7 +89,7 @@ describe('MileageScreen', () => {
     expect(screen.getByText('Client meeting')).toBeTruthy();
     expect(screen.getByText('46.5 business miles · 51.5 total miles in 2026')).toBeTruthy();
     expect(screen.getByText('Sedan: 46.5 business / 51.5 total mi')).toBeTruthy();
-    expect(screen.getByText('Personal')).toBeTruthy();
+    expect(screen.getByText('Personal', { selector: '.status-pill' })).toBeTruthy();
     expect(screen.getByText('Total miles for the year')).toBeTruthy();
 
     fireEvent.click(screen.getByText('Add a trip'));

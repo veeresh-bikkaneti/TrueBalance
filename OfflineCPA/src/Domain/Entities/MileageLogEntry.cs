@@ -18,6 +18,11 @@ public class MileageLogEntry
     /// <summary>Trips the paper marks personal stay out of business miles.</summary>
     public bool IsPersonal { get; private set; }
 
+    /// <summary>TD-046: home to work and back. Counts toward total miles only.</summary>
+    public bool IsCommuting { get; private set; }
+
+    public bool IsBusiness => !IsPersonal && !IsCommuting;
+
     private MileageLogEntry()
     {
     }
@@ -27,6 +32,7 @@ public class MileageLogEntry
     {
         (Date, Purpose, Miles, StartOdometer, EndOdometer) = (to.Date, to.Purpose, to.Miles, to.StartOdometer, to.EndOdometer);
         (Destination, StartingPoint, Vehicle) = (to.Destination, to.StartingPoint, to.Vehicle);
+        (IsPersonal, IsCommuting) = (to.IsPersonal, to.IsCommuting);
     }
 
     public static MileageLogEntry Create(DateOnly date, string purpose, decimal miles, decimal startOdometer, decimal endOdometer)
@@ -38,9 +44,10 @@ public class MileageLogEntry
     /// miles fitting between start and end (0.05 tolerance). Every refusal is a plain sentence.
     /// </summary>
     public static MileageLogEntry Record(DateOnly date, string purpose, decimal miles, decimal startOdometer,
-        decimal endOdometer, string destination, string startingPoint, string vehicle, Guid? sourcePaperId, bool isPersonal)
+        decimal endOdometer, string destination, string startingPoint, string vehicle, Guid? sourcePaperId, bool isPersonal,
+        bool isCommuting = false)
     {
-        if (!isPersonal && string.IsNullOrWhiteSpace(purpose))
+        if (!isPersonal && !isCommuting && string.IsNullOrWhiteSpace(purpose))
         {
             throw new ArgumentException("A business trip needs a purpose.");
         }
@@ -81,7 +88,8 @@ public class MileageLogEntry
             StartingPoint = startingPoint.Trim(),
             Vehicle = vehicle.Trim(),
             SourcePaperId = sourcePaperId,
-            IsPersonal = isPersonal
+            IsPersonal = isPersonal,
+            IsCommuting = isCommuting
         };
     }
 }

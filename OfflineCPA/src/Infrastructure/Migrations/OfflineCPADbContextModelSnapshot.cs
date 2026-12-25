@@ -334,6 +334,9 @@ namespace Infrastructure.Migrations
                     b.Property<decimal>("EndOdometer")
                         .HasColumnType("numeric(10,1)");
 
+                    b.Property<bool>("IsCommuting")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsPersonal")
                         .HasColumnType("boolean");
 

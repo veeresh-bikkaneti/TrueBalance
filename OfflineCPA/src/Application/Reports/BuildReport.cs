@@ -905,10 +905,10 @@ public sealed class BuildReport(
         foreach (var e in entries.OrderBy(e => e.Date))
         {
             totalAll += e.Miles;
-            if (e.IsPersonal)
+            if (!e.IsBusiness)
             {
                 rows.Add(Row(e.Date.ToString("yyyy-MM-dd"), masker.Mask(e.Destination), masker.Mask(e.Purpose),
-                    "personal (not business miles)", masker.Mask(e.Vehicle), e.SourcePaperId?.ToString() ?? string.Empty));
+                    e.IsPersonal ? "personal (not business miles)" : "commuting (not business miles)", masker.Mask(e.Vehicle), e.SourcePaperId?.ToString() ?? string.Empty));
                 continue;
             }
             total += e.Miles;

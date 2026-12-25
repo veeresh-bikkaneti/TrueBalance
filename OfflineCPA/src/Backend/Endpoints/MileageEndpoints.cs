@@ -8,7 +8,7 @@ namespace Backend.Endpoints;
 
 public sealed record AddTripRequest(
     string Date, string Purpose, decimal Miles, decimal StartOdometer, decimal EndOdometer,
-    string Destination, string StartingPoint, string Vehicle);
+    string Destination, string StartingPoint, string Vehicle, string? TripType = null);
 
 /// <summary>
 /// The mileage log routes: list one year with totals by vehicle, and add one trip by hand with the
@@ -36,7 +36,7 @@ public sealed class MileageEndpoints : IEndpointModule
                 var date = AppDateParser.Parse(request.Date, "trip date");
                 var id = await useCase.HandleAsync(new AddTripCommand(date, request.Purpose, request.Miles,
                     request.StartOdometer, request.EndOdometer, request.Destination, request.StartingPoint,
-                    request.Vehicle), ct);
+                    request.Vehicle, request.TripType), ct);
                 return new { id };
             })).WithName("AddTrip");
 
@@ -46,7 +46,7 @@ public sealed class MileageEndpoints : IEndpointModule
                 var date = AppDateParser.Parse(request.Date, "trip date");
                 await useCase.HandleAsync(id, new AddTripCommand(date, request.Purpose, request.Miles,
                     request.StartOdometer, request.EndOdometer, request.Destination, request.StartingPoint,
-                    request.Vehicle), ct);
+                    request.Vehicle, request.TripType), ct);
                 return Results.Ok(new { updated = id });
             })).WithName("UpdateTrip");
 

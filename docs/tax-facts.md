@@ -95,3 +95,5 @@ Check before your CPA list (TD-086):
 - Sales tax on the seller: collected tax in line 1, tax paid on line 23: https://www.irs.gov/instructions/i1040sc [Moderate 1/1]
 - Business gifts deductible up to $25 per person per tax year: https://www.irs.gov/publications/p463 [Moderate 1/1]
 - Items lasting more than 12 months: only part may count this year: https://www.irs.gov/instructions/i1040sc [Moderate 1/1]
+
+- 2026 business standard mileage rate: 72.5 cents a mile Jan 1 to Jun 30, 76 cents Jul 1 to Dec 31. https://www.irs.gov/tax-professionals/standard-mileage-rates [Moderate 2/2]

@@ -65,6 +65,11 @@ public sealed class OldBooksMigrationTests : SqliteStoreTestBase
             var paper = await db.PaperRecords.SingleAsync();
             Assert.False(paper.LeftOutOnPurpose);
             Assert.Equal("january.csv", paper.FileName);
+
+            // TD-046: a trip written before trip types keeps its meaning.
+            var trip = await db.MileageLog.SingleAsync();
+            Assert.False(trip.IsCommuting);
+            Assert.True(trip.IsBusiness);
         }
     }
 
@@ -85,6 +90,12 @@ public sealed class OldBooksMigrationTests : SqliteStoreTestBase
                "SuggestedScore","SuggestedEvidenceJson","KindId","Status","CreatedUtc") VALUES
               ('{0}','january.csv',0,2,2,2,2,2,94,'[]','statement','Ready','2026-01-31 10:00:00');
             """.Replace("{0}", OldPaperId.ToString()));
+
+        await db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO "MileageLog"
+              ("Id","Date","Purpose","Miles","StartOdometer","EndOdometer","Destination","StartingPoint","Vehicle","IsPersonal") VALUES
+              ('5f0c1c39-6a0e-4a55-9a0c-0d9e3a1b7f11','2026-01-05','Sample errand','4.5','0.0','0.0','Sample supplier','Shop','Van 1',0);
+            """);
     }
 
     private static async Task<long> CountAsync(OfflineCPADbContext db, string table)

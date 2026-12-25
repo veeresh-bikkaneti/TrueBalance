@@ -329,6 +329,9 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.Property<decimal>("EndOdometer")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsCommuting")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsPersonal")
                         .HasColumnType("INTEGER");
 
