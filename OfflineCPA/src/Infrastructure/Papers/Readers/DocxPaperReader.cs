@@ -180,23 +180,15 @@ public sealed class DocxPaperReader : IPaperReader
     {
         var rowElements = table.Elements<TableRow>().ToList();
         var rows = new List<IReadOnlyList<PaperCell>>();
-        List<string> headers = new();
         for (var i = 0; i < rowElements.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var cells = rowElements[i].Elements<TableCell>()
                 .Select((cell, column) => new PaperCell(cell.InnerText.Trim(), 1, i + 1, column))
                 .ToList();
-            if (i == 0 && rowElements.Count > 1)
-            {
-                headers = cells.Select(cell => cell.Text).ToList();
-            }
-            else
-            {
-                rows.Add(cells);
-            }
+            rows.Add(cells);
         }
 
-        return new PaperTable(headers, rows, 1);
+        return HeaderRows.ToTable(rows, 1);
     }
 }

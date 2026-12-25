@@ -80,23 +80,15 @@ public sealed class TxtPaperReader : IPaperReader
     private static PaperTable BuildTable(List<(int Number, string Text)> members, int[] boundaries)
     {
         var rows = new List<IReadOnlyList<PaperCell>>();
-        List<string> headers = new();
         for (var i = 0; i < members.Count; i++)
         {
             var cells = Cut(members[i].Text, boundaries)
                 .Select((text, column) => new PaperCell(text, 1, members[i].Number, column))
                 .ToList();
-            if (i == 0 && LooksLikeHeader(cells))
-            {
-                headers = cells.Select(cell => cell.Text).ToList();
-            }
-            else
-            {
-                rows.Add(cells);
-            }
+            rows.Add(cells);
         }
 
-        return new PaperTable(headers, rows, 1);
+        return HeaderRows.ToTable(rows, 1);
     }
 
     /// <summary>Field starts: position 0, plus every position that follows a run of at least two spaces.</summary>
@@ -126,7 +118,4 @@ public sealed class TxtPaperReader : IPaperReader
 
         return cells;
     }
-
-    private static bool LooksLikeHeader(IReadOnlyList<PaperCell> cells)
-        => cells.Count >= 2 && cells.All(cell => cell.Text.Any(char.IsLetter));
 }

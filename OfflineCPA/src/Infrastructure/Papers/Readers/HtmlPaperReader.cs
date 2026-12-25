@@ -109,23 +109,15 @@ public sealed class HtmlPaperReader : IPaperReader
     {
         var rowElements = table.QuerySelectorAll("tr").ToList();
         var rows = new List<IReadOnlyList<PaperCell>>();
-        List<string> headers = new();
         for (var i = 0; i < rowElements.Count; i++)
         {
             var cells = rowElements[i].QuerySelectorAll("th,td")
                 .Select((cell, column) => new PaperCell(Normalize(cell.TextContent), 1, i + 1, column))
                 .ToList();
-            if (i == 0 && rowElements[i].QuerySelectorAll("th").Length > 0)
-            {
-                headers = cells.Select(cell => cell.Text).ToList();
-            }
-            else
-            {
-                rows.Add(cells);
-            }
+            rows.Add(cells);
         }
 
-        return new PaperTable(headers, rows, 1);
+        return HeaderRows.ToTable(rows, 1);
     }
 
     private static string Normalize(string text)
