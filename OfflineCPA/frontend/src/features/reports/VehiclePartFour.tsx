@@ -13,6 +13,7 @@ interface VehicleInfo {
   otherVehicle: boolean | null;
   evidence: boolean | null;
   writtenEvidence: boolean | null;
+  vehicles?: string[];
 }
 
 type Answer = 'personalUse' | 'otherVehicle' | 'evidence' | 'writtenEvidence';
@@ -69,6 +70,12 @@ export function VehiclePartFour({ year }: { year: number }) {
   return (
     <div role="group" aria-labelledby="scm-part4-heading">
       <h3 id="scm-part4-heading">Part IV · Information on your vehicle</h3>
+      {(info.vehicles?.length ?? 0) > 1 ? (
+        <p role="alert">
+          Your trip log names {info.vehicles!.length} vehicles ({info.vehicles!.join(', ')}). The miles below add them together;
+          the form asks about each vehicle separately, so ask your CPA to split them.
+        </p>
+      ) : null}
       <p className="reports-note">
         Fill this in only if you claim car or truck expenses on line 9 and don&apos;t have to file Form 4562. Miles
         cover all vehicles in your trip log together.

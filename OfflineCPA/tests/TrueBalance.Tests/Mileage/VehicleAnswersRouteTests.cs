@@ -44,5 +44,6 @@ public sealed class VehicleAnswersRouteTests : IDisposable
         Assert.Equal(27m, info.GetProperty("totalMiles").GetDecimal());
         Assert.True(info.GetProperty("personalUse").GetBoolean());
         Assert.False(info.GetProperty("otherVehicle").GetBoolean());
+        Assert.Equal("Van 1", Assert.Single(info.GetProperty("vehicles").EnumerateArray()).GetString());
     }
 }

@@ -27,7 +27,8 @@ public enum LedgerAction
     ReconciliationUndone = 22,
     ProcessedOriginalsSwept = 23,
     DataKeyRotated = 24,
-    TripChanged = 25
+    TripChanged = 25,
+    TaxAnswersSaved = 26
 }
 
 /// <summary>One event list: the enum value and its stored string name are the same list.</summary>
@@ -61,6 +62,7 @@ public static class LedgerActionNames
         LedgerAction.ReconciliationUndone => "ReconciliationUndone",
         LedgerAction.ProcessedOriginalsSwept => "ProcessedOriginalsSwept",
         LedgerAction.DataKeyRotated => "DataKeyRotated",
+        LedgerAction.TaxAnswersSaved => "TaxAnswersSaved",
         _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Unknown ledger action.")
     };
 }

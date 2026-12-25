@@ -7,7 +7,7 @@ namespace Application.Mileage;
 
 public sealed record VehicleInfoView(
     int Year, DateOnly? PlacedInService, decimal BusinessMiles, decimal CommutingMiles, decimal OtherMiles, decimal TotalMiles,
-    bool? PersonalUse, bool? OtherVehicle, bool? Evidence, bool? WrittenEvidence);
+    bool? PersonalUse, bool? OtherVehicle, bool? Evidence, bool? WrittenEvidence, IReadOnlyList<string> Vehicles);
 
 /// <summary>Schedule C Part IV: lines 44a to 44c from the trip log (all vehicles together), the rest as typed.</summary>
 public sealed class GetVehicleInfo(IMileageLogStore trips, IVehicleAnswersStore store)
@@ -20,15 +20,18 @@ public sealed class GetVehicleInfo(IMileageLogStore trips, IVehicleAnswersStore 
         var total = inYear.Sum(t => t.Miles);
         var a = await store.GetAsync(year, ct) ?? new VehicleAnswers { TaxYear = year };
         return new(year, a.PlacedInService, total - commuting - other, commuting, other, total,
-            a.PersonalUse, a.OtherVehicle, a.Evidence, a.WrittenEvidence);
+            a.PersonalUse, a.OtherVehicle, a.Evidence, a.WrittenEvidence,
+            inYear.Where(t => !string.IsNullOrWhiteSpace(t.Vehicle)).Select(t => t.Vehicle!).Distinct(StringComparer.OrdinalIgnoreCase).ToList());
     }
 }
 
-public sealed class SaveVehicleAnswers(IVehicleAnswersStore store, ILedgerStore ledger)
+public sealed class SaveVehicleAnswers(IVehicleAnswersStore store, ILedgerStore ledger, IClock clock)
 {
     public async Task HandleAsync(VehicleAnswers answers, CancellationToken ct = default)
     {
         await ledger.EnsureOpenForDateAsync(new DateOnly(answers.TaxYear, 12, 31), ct);
         await store.SaveAsync(answers, ct);
+        await ExpenseTripAudit.TaxAnswersSavedAsync(ledger, clock, "Part IV", answers.TaxYear, ct);
+        await ledger.SaveChangesAsync(ct);
     }
 }

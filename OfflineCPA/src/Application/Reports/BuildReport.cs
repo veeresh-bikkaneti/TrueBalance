@@ -432,6 +432,10 @@ public sealed class BuildReport(
     /// <summary>The seeded account whose costs go on line 9 on top of the mileage rate.</summary>
     private const string ParkingAndTollsCode = "5210";
 
+    /// <summary>Code and name: a book may already hold the owner's own 5210 for some other car cost.</summary>
+    public static bool IsParkingAndTolls(Account account) =>
+        account.Code == ParkingAndTollsCode && account.Name.Contains("Parking", StringComparison.OrdinalIgnoreCase);
+
     private async Task<ReportData> SolePropScheduleCMapAsync(
         ReportQuery query, IReadOnlyList<Account> accounts, Dictionary<Guid, decimal> balances,
         BookSettings book, TaxMap? map, string title, CancellationToken ct, bool cashUnpaid = false)
@@ -457,7 +461,7 @@ public sealed class BuildReport(
             .RateWindows(taxMaps.MileageRates(query.TaxYear), trips.Select(t => (t.Date, t.Miles)))
             .Sum(w => w.Amount);
         bool LeftOffLine9(Account a) =>
-            mileageAmount > 0m && resolved[a.Id] == "SCHC-9" && a.Code != ParkingAndTollsCode;
+            mileageAmount > 0m && resolved[a.Id] == "SCHC-9" && !IsParkingAndTolls(a);
         decimal Deductible(Account a) => IsMeals(a)
             ? Math.Round(Recorded(a) * MealsDeductibleShare, 2, MidpointRounding.AwayFromZero)
             : LeftOffLine9(a) ? 0m : Recorded(a);
