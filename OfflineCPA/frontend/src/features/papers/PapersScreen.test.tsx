@@ -362,6 +362,68 @@ describe('PapersScreen', () => {
     expect(await screen.findByText(/Added 1 to the mileage log/)).toBeTruthy();
   });
 
+  it('on a trip log, bad miles keep Add off until each bad trip is left out (BG-247)', async () => {
+    const tripPreview = {
+      ...preview,
+      suggestions: [
+        {
+          kindId: 'trip-log',
+          displayName: 'Trip log (mileage)',
+          enabled: true,
+          score: 95,
+          evidence: ['A miles column.'],
+          destinationLabel: 'Goes to: Mileage log',
+          fields: [
+            { name: 'date', needed: true, meaning: 'The day of the trip.', type: 'Date' },
+            { name: 'destination', needed: true, meaning: 'Where you went.', type: 'Text' },
+            { name: 'purpose', needed: true, meaning: 'The business purpose.', type: 'Text' },
+            { name: 'miles', needed: false, meaning: 'Miles driven.', type: 'Number' },
+          ],
+          guessedMap: { date: { column: 0 }, destination: { column: 1 }, purpose: { column: 2 }, miles: { column: 3 } },
+        },
+      ],
+    };
+    const tripReview = {
+      templateName: 'My log',
+      matchedTemplate: false,
+      records: [
+        { values: { date: '01/01/2026', destination: 'Client office', purpose: 'Meeting', miles: '12.35' } },
+        { values: { date: '01/02/2026', destination: 'Client office', purpose: 'Meeting', miles: '0' } },
+        { values: { date: '01/03/2026', destination: 'Client office', purpose: 'Meeting', miles: '-4' } },
+        { values: { date: '01/04/2026', destination: 'Client office', purpose: 'Meeting', miles: '1.234' } },
+        { values: { date: '01/05/2026', destination: 'Client office', purpose: 'Meeting', miles: '', odometerStart: '100', odometerEnd: '90' } },
+      ],
+      checks: [{ title: 'Every business trip has a purpose', status: 'warning', detail: '1 business trip(s) have no purpose.' }],
+      addCount: 5,
+      destinationLabel: 'Goes to: Mileage log',
+      primaryLabel: 'Add 5 trips to the mileage log',
+      rowNotes: [null, null, null, null, null],
+    };
+    const calls = install((call) => {
+      if (call.url === '/api/papers')
+        return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou', suggestedKindId: 'trip-log', fileName: 'trips.csv' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(tripPreview);
+      if (call.url === '/api/papers/p1/review') return json(tripReview);
+      if (call.url === '/api/papers/p1/add') return json({ destination: 'mileage-log', batchId: 'p1', added: 1 });
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('trips.csv'));
+
+    const add = await screen.findByRole('button', { name: /trips to the mileage log/ });
+    expect((add as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText('Miles must be more than 0.')).toBeTruthy();
+    expect(screen.getAllByText('Miles cannot be negative.')).toHaveLength(2);
+    expect(screen.getByText('Use at most 2 decimal places, like 12.35.')).toBeTruthy();
+
+    screen.getAllByRole('button', { name: 'Leave this trip out' }).forEach((x) => fireEvent.click(x));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add 1 trips to the mileage log' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.url === '/api/papers/p1/add')?.body).toMatchObject({ leftOutRows: [1, 2, 3, 4] }),
+    );
+  });
+
   it('marks rows already on file on the check screen', async () => {
     const dupReview = {
       ...review,
