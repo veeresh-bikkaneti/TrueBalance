@@ -997,7 +997,7 @@ export function PapersScreen() {
             </p>
           )}
           {addedAlready ? (
-            <p className="ok-line">This paper was already added. Its rows are in your books; nothing here posts again.</p>
+            <p className="ok-line">This paper was already added. Its rows were added; nothing here adds them again.</p>
           ) : (
             <button
               type="button"

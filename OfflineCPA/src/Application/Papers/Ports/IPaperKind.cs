@@ -47,7 +47,7 @@ public interface IPaperKind
     string DestinationLabel { get; }
 
     /// <summary>The primary button's label on the check screen, with the exact count, such as "Add 4 trips to the mileage log".</summary>
-    string AddLabel(int count) => $"Add {count} entries to the ledger";
+    string AddLabel(int count) => $"Add {count} entries to Sort and post";
 
     /// <summary>False for a stub that is listed as "Coming next" and cannot be picked.</summary>
     bool Enabled { get; }

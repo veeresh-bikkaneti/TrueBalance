@@ -76,6 +76,8 @@ public sealed class ReceiptKind : IPaperKind
                 if (string.IsNullOrWhiteSpace(values["date"]) && string.IsNullOrWhiteSpace(values["amount"])
                     && string.IsNullOrWhiteSpace(values["paidTo"]))
                     continue;
+                if (KindParsing.IsTotalRow(row, values["date"]))
+                    continue;
                 records.Add(new KindRecord(values));
             }
         }

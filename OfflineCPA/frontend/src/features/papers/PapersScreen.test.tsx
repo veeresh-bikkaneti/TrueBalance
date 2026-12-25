@@ -634,7 +634,7 @@ describe('PapersScreen', () => {
 
     // The read-only line and the server's refusal banner both draw; one match each, exact.
     expect(
-      await screen.findByText('This paper was already added. Its rows are in your books; nothing here posts again.'),
+      await screen.findByText('This paper was already added. Its rows were added; nothing here adds them again.'),
     ).toBeTruthy();
     expect(await screen.findByText('This paper was already added. Nothing was saved twice.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Add \d+ entries/ })).toBeNull();

@@ -5,6 +5,13 @@ namespace Infrastructure.Papers.Kinds;
 /// <summary>Small parsers shared by the paper kinds. Invariant culture, decimal money, miles to one decimal.</summary>
 public static class KindParsing
 {
+    private static readonly System.Text.RegularExpressions.Regex TotalLabel = new(
+        @"^\s*(sub-?total|(grand )?totals?)\s*:?\s*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>A total line sums the rows above it: it has no date of its own and one cell says "Total".</summary>
+    public static bool IsTotalRow(IReadOnlyList<Application.Papers.Model.PaperCell> row, string date)
+        => (string.IsNullOrWhiteSpace(date) || TotalLabel.IsMatch(date)) && row.Any(c => TotalLabel.IsMatch(c.Text));
+
     /// <summary>Parses a plain number (miles, odometer). Parentheses mean negative.</summary>
     public static bool NumberTryParse(string? text, out decimal value)
     {
