@@ -131,13 +131,19 @@ public sealed class TripLogKind : IPaperKind
 
         // Personal trips stay in the log (so the year's total miles exist) but out of business miles.
         var personal = trips.Count(t => t.IsPersonal);
-        checks.Add(new PaperCheck("Personal trips", PaperCheckStatus.Passed,
-            personal == 0 ? "No trips are marked personal."
-                : $"{personal} trip(s) are marked personal: kept in the log for total miles, never counted as business miles."));
+        checks.Add(personal == 0
+            ? new PaperCheck("Personal trips", PaperCheckStatus.Passed, "No trips are marked personal.")
+            : new PaperCheck("Personal trips", PaperCheckStatus.Warning,
+                $"{personal} trip(s) are marked personal: kept in the log for total miles, never counted as business miles."));
 
+        // Business miles are only summed once every row has miles the log will accept.
+        var badMiles = trips.Count(t => t.Miles <= 0 || decimal.Round(t.Miles, 2) != t.Miles);
         var businessMiles = Math.Round(trips.Where(t => !t.IsPersonal).Sum(t => t.Miles), 1);
-        checks.Add(new PaperCheck("Business miles", PaperCheckStatus.Passed,
-            $"{businessMiles:0.0} business miles across {trips.Count(t => !t.IsPersonal)} trips. TrueBalance keeps the log; it never computes a deduction or a rate."));
+        checks.Add(badMiles > 0
+            ? new PaperCheck("Business miles", PaperCheckStatus.NotChecked,
+                $"Not checked: {badMiles} row(s) have miles that are zero, negative or have more than 2 decimals. Leave them out or fix the file.")
+            : new PaperCheck("Business miles", PaperCheckStatus.Passed,
+                $"{businessMiles:0.0} business miles across {trips.Count(t => !t.IsPersonal)} trips. TrueBalance keeps the log; it never computes a deduction or a rate."));
 
         return checks;
     }
