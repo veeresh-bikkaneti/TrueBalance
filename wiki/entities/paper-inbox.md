@@ -32,7 +32,7 @@ checked:
   OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
   OfflineCPA/src/Application/Papers/PaperAddChecks.cs: 7d61c9535cc68e22abdfa6095d9b0155db5c1880
   OfflineCPA/tests/TrueBalance.Tests/Papers/AddChecksAtReviewRouteTests.cs: 0d8f7fd775e232992811ad01496fe7c31678feb8
-  OfflineCPA/src/Application/Papers/Headers/HeaderVocabulary.cs: b6195cfa436ce029f91f84fc723c019f204213e8
+  OfflineCPA/src/Application/Papers/Headers/HeaderVocabulary.cs: 1aa50196bb8f69c9ff0ddb8eee03e1cb61aaf253
   OfflineCPA/src/Infrastructure/Papers/Kinds/Expense/ExpenseReportKind.cs: 06412f7a1bfeed73459a11e8874aeb4a1b5b167f
   OfflineCPA/src/Application/Papers/Headers/HeaderDetector.cs: d57903ad55b71b6faa20ac6b3c36cf416fe0fecc
   OfflineCPA/src/Infrastructure/Papers/Readers/CsvPaperReader.cs: abc8e37d9e7c39af8a7d216566943845d82fe8ca

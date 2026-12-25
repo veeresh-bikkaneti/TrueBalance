@@ -24,7 +24,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
-| Now | Shipped before these waves | every Done row on this board | 260 / 296 |
+| Now | Shipped before these waves | every Done row on this board | 260 / 298 |
 | Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | Done (PR 171) |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 9 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 3 / 3 |
@@ -35,7 +35,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 | Wave 3 (in order) | Chunk 2 Schedule C complete (BG-125 checked against IRS sources by the CPA seat) | TD-046, TD-083, TD-084, TD-086, TD-088, BG-125 | 3 / 6 |
 | Wave 3 (in order) | Chunk 3 1099 and vendors | TD-044, TD-045, TD-085 | 2 / 3 |
 | Owner decisions | Code signing and the license pick | TD-077 | 0 / 1 |
-| Later | Every row marked Later, counted not listed | Plan: Later | 3 / 25 |
+| Later | Every row marked Later, counted not listed | Plan: Later | 3 / 27 |
 | Every wave | A QA round on the Windows exe after the wave closes | — | — |
 
 TD-088 appears twice on purpose: its screen preview is approved in wave 2, and the screen itself is built inside chunk 2 in wave 3.
@@ -317,6 +317,8 @@ Something that is broken today: the app does the wrong thing, or a screen says o
 - [ ] BG-285 | Should | E6 Quality and docs | F6.1 Tests that match the product | Open | Known | The backup restore tests are flaky: they fail only some of the time. | Seen again after BG-017; find the cause, do not just rerun
 - [ ] BG-286 | Could | E5 Papers and daily flow | F5.4 Paper intake | Open | Known | A dated money line above a DOCX or HTML table is listed as skipped, while CSV keeps it as a row. | Do not guess from paragraph text: PR 197 did and was closed, because notices such as "Available credit" became money rows. Let the person add a skipped line by hand (needs a mockup). Also check whether CSV lets such notices in.
 - [ ] BG-287 | Should | E5 Papers and daily flow | F5.1 Navigation and labels | Open | Known | Input borders fail the WCAG 3:1 non-text contrast rule across the app | Found while drawing the tax lane mockup [Inferred] · Plan: Later
+- [ ] BG-288 | Could | E4 Tax detail | F4.4 Mileage and receipts | Open | CPA | P2: the trip-log "Business miles" check still says "not checked" after every bad row is left out | Blind QA on 87e3a7b [Tested] · Plan: Later
+- [ ] BG-289 | Could | E4 Tax detail | F4.4 Mileage and receipts | Open | CPA | P3: the trip-log message reads "1 trips" | Blind QA on 87e3a7b [Tested] · Plan: Later
 <!-- Round 4 (W1h) note for round 5: the round 4 QA run (50625206630) re-checked every round 2/3 R line against the real window. The R lines that were proved only by mocked or route-level tests in PR 163 and still need a real-window screen proof in round 5: R-151 (paper preview masking), R-152/157 (mileage/amount validation messages), R-155..161 (layout at 1008x681, audit log no-GUID), R-165..167 (Post all ready, transfer post), R-173 (Home inbox count), R-182 (duplicate flag), R-183 (prior-year warning), R-186/190 (preview Add checks, no second Add). Backend halves of BG-179, BG-186, BG-190 stay on the board for v1.0.x. -->
 
 ## Tech debt
@@ -357,7 +359,7 @@ Missing screens, missing features, weak tests and stale docs: nothing is broken,
 - [ ] TD-043 | Should | E4 Tax detail | F4.3 1099 rules | Backlog | CPA | No place to record 1099s the business receives (NEC, MISC, K, INT) or check them against gross receipts | features/papers · Plan: Later
 - [x] TD-044 | Should | E4 Tax detail | F4.3 1099 rules | Done | Known | 1099 rules: entity type, attorney flag, payment kind; count expense or COGS debits only; exempt corporations except attorneys | cpa-review-2026-12-03 item 7 · Plan: Rel3 · Done on feat/w3a-tax-lane-v2: business type, attorney flag, payment kind, $2,000 limit, corporations exempt except attorneys, card payments listed apart (a8c2cc7, 4d768c0).
 - [ ] TD-045 | Should | E4 Tax detail | F4.3 1099 rules | Backlog | Known | Vendor full tax ID is stored sealed but never opened (owner's call: drop it or add an audited reveal); no W-9 received date | cpa-review-2026-12-03 item 8 · Plan: Rel3 · 2026-12-25: W-9 received date built (a8c2cc7). Full tax ID reveal or removal is still the owner's decision, so the row stays open
-- [x] TD-046 | Should | E4 Tax detail | F4.4 Mileage and receipts | Done | Known | Mileage: trip types, vehicle placed-in-service date, business miles by rate window (2026: 72.5 cents to Jun 30, 76 cents from Jul 1) | cpa-review-2026-12-03 item 9 [Moderate 1/1] · Plan: Rel3 · Done on feat/w3a-tax-lane-v2: Trip types Business, Commuting and Personal, and business miles priced by 2026 rate window (888d4f7); placed-in-service date is asked in Part IV (945b434).
+- [x] TD-046 | Should | E4 Tax detail | F4.4 Mileage and receipts | Done | Known | Mileage: trip types, vehicle placed-in-service date, business miles by rate window (2026: 72.5 cents to Jun 30, 76 cents from Jul 1) | cpa-review-2026-12-03 item 9 [Moderate 1/1] · Plan: Rel3 · Done on feat/w3a-tax-lane-v2: Trip types Business, Commuting and Personal, and business miles priced by 2026 rate window (888d4f7); placed-in-service date is asked in Part IV (945b434). Blind QA found CSV "trip type" rows counted as business; fixed in a836f38, not re-tested in the exe.
 - [x] TD-048 | Should | E5 Papers and daily flow | F5.2 Faster sorting | Done | Bookkeeper | Each row needs its own Post click; no post-all with suggested category or bulk category (Post all ready posts every clean row; SortScreen.test.tsx:403-445) | features/imports/SortScreen.tsx · Plan: S4
 - [x] TD-049 | Should | E5 Papers and daily flow | F5.1 Navigation and labels | Done | Bookkeeper | Two step systems disagree ("Step 3 of 6" on screens vs 8 step pills in the shell) (one list of steps behind the pills and the step line; steps.ts, StepEyebrow.tsx, Shell.test.tsx, and the step links name the next route) | shell/Shell.tsx; screens · Plan: S4
 - [x] TD-050 | Should | E5 Papers and daily flow | F5.1 Navigation and labels | Done | Bookkeeper | The "Ledger" menu item opens a statement-sorting screen titled Sort and post (the Ledger menu item now opens the ledger; ledger/route.tsx:6-7, imports/route.tsx:10-11) | features/imports/route.tsx · Plan: S4
