@@ -29,6 +29,9 @@ public sealed record PaperTable(IReadOnlyList<string> Headers, IReadOnlyList<IRe
     /// A model stored before this flag existed has a real header, so the default is true.
     /// </summary>
     public bool HeadersDetected { get; init; } = true;
+
+    /// <summary>Rows above the header that are not in <see cref="Rows"/>, kept so they can be listed.</summary>
+    public IReadOnlyList<IReadOnlyList<PaperCell>> SkippedAbove { get; init; } = Array.Empty<IReadOnlyList<PaperCell>>();
 }
 
 public sealed record PaperCell(string Text, int Page, int Row, int Column);

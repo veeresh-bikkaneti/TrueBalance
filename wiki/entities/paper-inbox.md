@@ -2,15 +2,15 @@
 checked:
   OfflineCPA/src/Application/Papers/Ports/IPaperReader.cs: 61e3897ab9d8cbe88939906ba30fb0e17d4e9668
   OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 7316c42bbc91c4d6862b2885c5e18880f1e75457
-  OfflineCPA/src/Application/Papers/Model/PaperModel.cs: 038c444e817909bb16754b815d32bcbc9b215411
+  OfflineCPA/src/Application/Papers/Model/PaperModel.cs: 595ce86af9af75c58544c8f30c156612f0e9b02d
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
   OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: cf8fd2fc12869792a28aeb38119cfd627285bf03
   OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: f16827a8c784d0b52330fdfc7a3ab2e63d759cd5
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: d33d3924d80437be33b70df5c3b89a97f94d536e
-  OfflineCPA/src/Application/Papers/PaperUseCases.cs: 602a8ea554d11228cbc39a0b3e039c7488dc0af9
+  OfflineCPA/src/Application/Papers/PaperUseCases.cs: 06bc16817e392aabccea0b28c89ee92e00b74cb8
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs: b6e72d730e95f2437678026eb85975a9a14e95c4
   OfflineCPA/src/Application/Papers/PaperTemplateMap.cs: d8ea1d1bd8ca163e93576f925a7ff29167110bb2
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 6e580fc3bf5faef2ea9f4eb1b7fa9fe0b95bf258
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 7d1978193e8c79b5752480f12670c4bb860ae8a1
   OfflineCPA/src/Domain/Entities/PaperTemplate.cs: 660357cff25bf64cf3d6e8b109774ef97706c0a0
   OfflineCPA/src/Application/Papers/PapersFingerprint.cs: b7781345db7e4966ed330adb5797424db9d0b2eb
   OfflineCPA/src/Application/Papers/MapGuesser.cs: 12dc09dd0b09b22103a4bc7267a78e2f195b2694

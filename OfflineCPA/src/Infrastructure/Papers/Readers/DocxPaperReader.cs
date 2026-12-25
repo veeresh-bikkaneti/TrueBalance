@@ -173,7 +173,7 @@ public sealed class DocxPaperReader : IPaperReader
             }
         }
 
-        return new PaperDocument(PaperFormat.Word, lines, tables, Array.Empty<string>()) { PageCount = 1 };
+        return new PaperDocument(PaperFormat.Word, lines, tables, HeaderRows.Warnings(tables)) { PageCount = 1 };
     }
 
     private static PaperTable ReadTable(Table table, CancellationToken cancellationToken)

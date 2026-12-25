@@ -102,7 +102,7 @@ public sealed class HtmlPaperReader : IPaperReader
             }
         }
 
-        return new PaperDocument(PaperFormat.Html, lines, tables, Array.Empty<string>()) { PageCount = 1 };
+        return new PaperDocument(PaperFormat.Html, lines, tables, HeaderRows.Warnings(tables)) { PageCount = 1 };
     }
 
     private static PaperTable ReadTable(IElement table)

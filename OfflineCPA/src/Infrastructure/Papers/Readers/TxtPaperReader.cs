@@ -54,7 +54,7 @@ public sealed class TxtPaperReader : IPaperReader
             tables.Add(guess);
         }
 
-        return new PaperDocument(PaperFormat.Text, lines, tables, Array.Empty<string>()) { PageCount = 1 };
+        return new PaperDocument(PaperFormat.Text, lines, tables, HeaderRows.Warnings(tables)) { PageCount = 1 };
     }
 
     private static PaperTable? GuessFixedWidthTable(List<(int Number, string Text)> numbered)
@@ -70,7 +70,13 @@ public sealed class TxtPaperReader : IPaperReader
                 continue;
             }
 
-            best = BuildTable(members, boundaries);
+            var table = BuildTable(members, boundaries);
+            best = table with
+            {
+                SkippedAbove = numbered.TakeWhile(line => line.Number < members[0].Number)
+                    .Select(line => (IReadOnlyList<PaperCell>)new[] { new PaperCell(line.Text.Trim(), 1, line.Number, 0) })
+                    .Concat(table.SkippedAbove).ToList()
+            };
             bestCount = members.Count;
         }
 
