@@ -1,6 +1,7 @@
 using Application.Interfaces;
 using Application.Mileage;
 using Application.Vendors;
+using Domain.Entities;
 using Domain.Ledger;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -9,6 +10,9 @@ namespace Backend.Endpoints;
 public sealed record AddTripRequest(
     string Date, string Purpose, decimal Miles, decimal StartOdometer, decimal EndOdometer,
     string Destination, string StartingPoint, string Vehicle, string? TripType = null);
+
+public sealed record VehicleAnswersRequest(
+    string? PlacedInService, bool? PersonalUse, bool? OtherVehicle, bool? Evidence, bool? WrittenEvidence);
 
 /// <summary>
 /// The mileage log routes: list one year with totals by vehicle, and add one trip by hand with the
@@ -22,12 +26,31 @@ public sealed class MileageEndpoints : IEndpointModule
         services.TryAddScoped<AddTrip>();
         services.TryAddScoped<DeleteTrip>();
         services.TryAddScoped<UpdateTrip>();
+        services.TryAddScoped<GetVehicleInfo>();
+        services.TryAddScoped<SaveVehicleAnswers>();
     }
 
     public void Map(IEndpointRouteBuilder app)
     {
         app.MapGet("/api/mileage", async (int? year, GetMileageLog useCase, IPiiMasker masker, CancellationToken ct)
             => await RunAsync(masker, () => useCase.HandleAsync(year, ct))).WithName("GetMileageLog");
+
+        app.MapGet("/api/mileage/vehicle", async (int year, GetVehicleInfo useCase, IPiiMasker masker, CancellationToken ct)
+            => await RunAsync(masker, () => useCase.HandleAsync(year, ct))).WithName("GetVehicleInfo");
+
+        app.MapPut("/api/mileage/vehicle", async (int year, VehicleAnswersRequest request, SaveVehicleAnswers useCase, IPiiMasker masker, CancellationToken ct)
+            => await RunAsync(masker, async () =>
+            {
+                var placed = string.IsNullOrWhiteSpace(request.PlacedInService)
+                    ? (DateOnly?)null
+                    : AppDateParser.Parse(request.PlacedInService, "placed in service date");
+                await useCase.HandleAsync(new VehicleAnswers
+                {
+                    TaxYear = year, PlacedInService = placed, PersonalUse = request.PersonalUse,
+                    OtherVehicle = request.OtherVehicle, Evidence = request.Evidence, WrittenEvidence = request.WrittenEvidence,
+                }, ct);
+                return Results.Ok(new { saved = year });
+            })).WithName("SaveVehicleAnswers");
 
         app.MapPost("/api/mileage", async (AddTripRequest request, AddTrip useCase, IPiiMasker masker, CancellationToken ct)
             => await RunAsync(masker, async () =>

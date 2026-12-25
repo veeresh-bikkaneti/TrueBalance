@@ -687,6 +687,31 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.ToTable("Transactions");
                 });
 
+            modelBuilder.Entity("Domain.Entities.VehicleAnswers", b =>
+                {
+                    b.Property<int>("TaxYear")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool?>("Evidence")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool?>("OtherVehicle")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool?>("PersonalUse")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly?>("PlacedInService")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool?>("WrittenEvidence")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("TaxYear");
+
+                    b.ToTable("VehicleAnswers");
+                });
+
             modelBuilder.Entity("Domain.Entities.Vendor", b =>
                 {
                     b.Property<Guid>("Id")

@@ -70,6 +70,9 @@ public sealed class OldBooksMigrationTests : SqliteStoreTestBase
             var trip = await db.MileageLog.SingleAsync();
             Assert.False(trip.IsCommuting);
             Assert.True(trip.IsBusiness);
+
+            // TD-083: an old book gets the Part IV table, empty.
+            Assert.Equal(0, await db.VehicleAnswers.CountAsync());
         }
     }
 

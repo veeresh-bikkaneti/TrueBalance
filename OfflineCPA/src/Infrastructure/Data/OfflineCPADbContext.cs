@@ -19,6 +19,7 @@ public class OfflineCPADbContext : DbContext
     public DbSet<StagedRow> StagedRows { get; set; } = null!;
     public DbSet<BookSettings> BookSettings { get; set; } = null!;
     public DbSet<MileageLogEntry> MileageLog { get; set; } = null!;
+    public DbSet<VehicleAnswers> VehicleAnswers { get; set; } = null!;
     public DbSet<ExpenseRecord> Expenses { get; set; } = null!;
     public DbSet<Vendor> Vendors { get; set; } = null!;
     public DbSet<VendorPayment> VendorPayments { get; set; } = null!;
@@ -53,6 +54,12 @@ public class OfflineCPADbContext : DbContext
             entity.Property(e => e.BackupFolder).HasMaxLength(1000);
             entity.Property(e => e.BackupTipDismissedForFolder).HasMaxLength(1000);
             entity.Property(e => e.AccountingBasis).HasMaxLength(10).HasDefaultValue("cash");
+        });
+
+        modelBuilder.Entity<VehicleAnswers>(entity =>
+        {
+            entity.HasKey(e => e.TaxYear);
+            entity.Property(e => e.TaxYear).ValueGeneratedNever();
         });
 
         modelBuilder.Entity<MileageLogEntry>(entity =>

@@ -692,6 +692,31 @@ namespace Infrastructure.Migrations
                     b.ToTable("Transactions");
                 });
 
+            modelBuilder.Entity("Domain.Entities.VehicleAnswers", b =>
+                {
+                    b.Property<int>("TaxYear")
+                        .HasColumnType("integer");
+
+                    b.Property<bool?>("Evidence")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("OtherVehicle")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("PersonalUse")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("PlacedInService")
+                        .HasColumnType("date");
+
+                    b.Property<bool?>("WrittenEvidence")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("TaxYear");
+
+                    b.ToTable("VehicleAnswers");
+                });
+
             modelBuilder.Entity("Domain.Entities.Vendor", b =>
                 {
                     b.Property<Guid>("Id")

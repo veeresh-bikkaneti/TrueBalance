@@ -6,6 +6,7 @@ import { humanizeMaskTokens } from '../../shared/maskTokens';
 import { ExportResult, openContainingFolder } from '../../shared/exportResult';
 
 import './reports.css';
+import { VehiclePartFour } from './VehiclePartFour';
 
 /** The payload every /api/reports/* JSON answer shares. */
 interface ReportData {
@@ -930,6 +931,8 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
           )}
         </>
       )}
+
+      <VehiclePartFour year={Number(new URLSearchParams(query).get('taxYear') ?? new Date().getFullYear())} />
 
       <div role="group" aria-labelledby="scm-check-heading">
         <h3 id="scm-check-heading">Check before your CPA</h3>
