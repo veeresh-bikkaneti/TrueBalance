@@ -33,6 +33,22 @@ const isFigure = (text = '') => /^[\s()$-]*\d[\d\s.,/()$-]*$/.test(text);
 
 type Step = 'inbox' | 'kind' | 'layout' | 'review';
 
+// Mirrors how the trip log reads miles: the miles column, else odometer end minus start.
+function milesProblem(values: Record<string, string | undefined>): string | null {
+  const read = (text = '') => {
+    const t = text.trim().replace(/,/g, '').replace(/^\((.*)\)$/, '-$1');
+    return t === '' ? NaN : Number(t);
+  };
+  let miles = read(values.miles);
+  if (Number.isNaN(miles)) miles = read(values.odometerEnd) - read(values.odometerStart);
+  if (Number.isNaN(miles)) return null;
+  if (miles < 0) return 'Miles cannot be negative.';
+  if (miles === 0) return 'Miles must be more than 0.';
+  return Math.abs(miles * 100 - Math.round(miles * 100)) > 1e-6
+    ? 'Use at most 2 decimal places, like 12.35.'
+    : null;
+}
+
 const DEFAULT_OPTIONS = { dateStyle: 'Auto', amountLayout: 'Signed' };
 type Filter = 'all' | 'Needs you' | 'Ready' | "Can't read";
 
@@ -423,6 +439,8 @@ export function PapersScreen() {
   // F1/BG-202: a row whose date is outside the books' tax year says so before Add, in the same
   // words the journal form and Sort use. One confirm at Add names how many rows are affected.
   const rowNotice = records.map((r) => yearNotice(r.values.date, bookYear));
+  const badMiles = records.map((r) => (kind === 'trip-log' ? milesProblem(r.values) : null));
+  const badMilesOpen = badMiles.some((m, i) => m !== null && leftOut[i] !== true);
   const yearPhrase = (() => {
     const counts = new Map<number, number>();
     records.forEach((_row, i) => {
@@ -911,7 +929,8 @@ export function PapersScreen() {
                                   setPurposeFixes({ ...purposeFixes, [i]: e.target.value })
                                 }
                               />
-                              {!((r.values.purpose ?? '').trim()) && (
+                              {badMiles[i] && <span className="ledger-flag warn">{badMiles[i]}</span>}
+                              {(!(r.values.purpose ?? '').trim() || badMiles[i]) && (
                                 <button
                                   type="button"
                                   className={leftOut[i] ? 'fchip active' : 'fchip'}
@@ -1017,7 +1036,7 @@ export function PapersScreen() {
             <button
               type="button"
               className="btn btn-primary"
-              disabled={(kind === 'statement' && accountId === '') || refusal !== null}
+              disabled={(kind === 'statement' && accountId === '') || refusal !== null || badMilesOpen}
               onClick={() => {
                 if (yearPhrase && !confirmYear) {
                   setConfirmYear(true);
