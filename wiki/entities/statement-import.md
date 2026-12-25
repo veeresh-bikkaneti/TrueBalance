@@ -8,7 +8,7 @@ checked:
   OfflineCPA/src/Application/Imports/ImportReview.cs: 4886936a912eeb55333b2a73919f5096c710292e
   OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: cec2e0cfc679e14ee4411f2652971d7d38a8f633
   OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: fef850d264092573bf6da191ab2ebd1c5ba1a2e3
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 2c1c6bb58dea07aecad37a5aa79b5b938cb0fd21
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: a3758dc12794a51e3e095566b723ab69e39ff5e8
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 879bc605c58598bc990bce16ed319aa0a2722ab7
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: f2de78d21fb057fa9742734682bc6dc9e31f8f84
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
@@ -114,4 +114,4 @@ Discarding a batch puts it back to Queued with `ResetCount` raised, so the batch
 
 The batch words a person reads moved out of the Sort screen and into the one inbox rule, beside `isDiscardedBatch`: `BATCH_WORDS` holds the four captions, `batchState` maps a status and reset count onto them, and `batchCaption` prints "CSV, thrown away, nothing waiting" for both surfaces (repo: OfflineCPA/frontend/src/shared/inboxRule.ts#L35-L60). Sort and post reads it instead of keeping its own copy, so the two lists cannot drift again (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L13-L14). This is a rule-location cleanup: the discarded caption already read "thrown away, nothing waiting" and `SortScreen.test.tsx` proved it (repo: OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx#L63-L84).
 
-When there is no running balance to add up, the paper check "Balance adds up" answers `notChecked`, never `passed` (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L214-L215).
+When there is no running balance to add up, the paper check "Balance adds up" answers `notChecked`, never `passed` (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L216-L217).

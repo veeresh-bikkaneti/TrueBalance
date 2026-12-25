@@ -32,6 +32,9 @@ public sealed record PaperTable(IReadOnlyList<string> Headers, IReadOnlyList<IRe
 
     /// <summary>Rows above the header that are not in <see cref="Rows"/>, kept so they can be listed.</summary>
     public IReadOnlyList<IReadOnlyList<PaperCell>> SkippedAbove { get; init; } = Array.Empty<IReadOnlyList<PaperCell>>();
+
+    /// <summary>Opening, closing and other balance lines: listed for the person, never read as rows.</summary>
+    public IReadOnlyList<IReadOnlyList<PaperCell>> BalanceLines { get; init; } = Array.Empty<IReadOnlyList<PaperCell>>();
 }
 
 public sealed record PaperCell(string Text, int Page, int Row, int Column);

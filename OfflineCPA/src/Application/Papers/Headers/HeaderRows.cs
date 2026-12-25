@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 using Application.Papers.Model;
 
 namespace Application.Papers.Headers;
@@ -11,6 +13,31 @@ public sealed record ValueChecks(Func<string, bool> IsDate, Func<string, bool> I
 /// <summary>The one header rule. A reader only extracts rows of cells and hands them here.</summary>
 public static class HeaderRows
 {
+    private static readonly Regex BalanceWords = new(
+        @"\b(opening|beginning|previous|closing|ending)\s+balance\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// A line that states a balance is never a transaction, wherever it sits. It needs a figure, so a
+    /// header that merely names an "Ending balance" column stays a header.
+    /// </summary>
+    public static bool IsBalanceLine(string text) => BalanceWords.IsMatch(text) && text.Any(char.IsAsciiDigit);
+
+    /// <summary>
+    /// Lists the balance lines found outside the tables, such as a paragraph above one. They go on the
+    /// largest table, which is the one the paper's kind reads.
+    /// </summary>
+    public static List<PaperTable> WithBalanceLines(List<PaperTable> tables, IEnumerable<PaperLine> outside)
+    {
+        var found = outside.Where(line => IsBalanceLine(line.Text))
+            .Select(line => (IReadOnlyList<PaperCell>)new[] { new PaperCell(line.Text, line.Page, line.Line, 0) })
+            .ToList();
+        if (found.Count == 0 || tables.Count == 0) return tables;
+
+        var largest = tables.OrderByDescending(t => t.Rows.Count).First();
+        tables[tables.IndexOf(largest)] = largest with { BalanceLines = found.Concat(largest.BalanceLines).ToList() };
+        return tables;
+    }
+
     /// <summary>
     /// Turns a grid of cells into a table. <paramref name="loose"/> are lines outside the grid: those above
     /// the header (or above the grid, when none is found) are listed as skipped.
@@ -18,12 +45,20 @@ public static class HeaderRows
     public static PaperTable ToTable(IReadOnlyList<IReadOnlyList<PaperCell>> rows, int page, ValueChecks checks,
         IReadOnlyList<PaperCell>? loose = null, bool headerMayStandAlone = false)
     {
+        var balances = rows.Where(row => IsBalanceLine(RowText(row))).Select(Whole)
+            .Concat((loose ?? Array.Empty<PaperCell>()).Where(cell => IsBalanceLine(cell.Text))
+                .Select(cell => (IReadOnlyList<PaperCell>)new[] { cell }))
+            .OrderBy(row => row[0].Row).ToList();
+        rows = rows.Where(row => !IsBalanceLine(RowText(row))).ToList();
+        loose = loose?.Where(cell => !IsBalanceLine(cell.Text)).ToList();
+
         // A lone row is data, unless the format says a header with nothing under it is still a header.
         var detection = rows.Count < 2 && !headerMayStandAlone ? HeaderDetection.None : Detect(rows, checks);
         var top = detection.Found ? rows[detection.SourceRow] : rows.FirstOrDefault();
         var table = detection.Found
             ? Cut(rows, detection.SourceRow, detection.Labels, page, checks)
             : Unlabelled(rows, page);
+        table = table with { BalanceLines = balances };
         if (loose is null || top is null) return table;
 
         var above = loose.Where(line => line.Row < top[0].Row).Select(line => (IReadOnlyList<PaperCell>)new[] { line });
@@ -58,18 +93,18 @@ public static class HeaderRows
             : new();
         var skipped = above.Except(kept)
             .Where(row => row.Any(c => !string.IsNullOrWhiteSpace(c.Text)))
-            .Select(row => (IReadOnlyList<PaperCell>)new[]
-            {
-                row[0] with
-                {
-                    Text = string.Join(' ', row.Where(c => !string.IsNullOrWhiteSpace(c.Text)).Select(c => c.Text.Trim())),
-                    Column = 0,
-                },
-            })
+            .Select(Whole)
             .ToList();
 
         return new PaperTable(labels, kept.Concat(rows.Skip(headerRow + 1)).ToList(), page) { SkippedAbove = skipped };
     }
+
+    private static string RowText(IReadOnlyList<PaperCell> row)
+        => string.Join(' ', row.Where(c => !string.IsNullOrWhiteSpace(c.Text)).Select(c => c.Text.Trim()));
+
+    /// <summary>The line as one cell, so masking sees all of it.</summary>
+    private static IReadOnlyList<PaperCell> Whole(IReadOnlyList<PaperCell> row)
+        => new[] { row[0] with { Text = RowText(row), Column = 0 } };
 
     public static bool HoldsMoneyLine(IReadOnlyList<PaperCell> row, ValueChecks checks)
         => row.Any(c => checks.IsDate(c.Text)) && row.Any(c => checks.IsAmount(c.Text));

@@ -1,4 +1,10 @@
 using System.Text;
+using TrueBalance.Tests.Pii;
+using TrueBalance.Tests.Pii.Fixtures;
+using TrueBalance.Tests.Fakes;
+using Infrastructure.Pii;
+using Infrastructure.Pii.Detectors;
+using Domain.Pii;
 using Application.Papers;
 using Application.Papers.Model;
 using Application.Papers.Ports;
@@ -83,6 +89,53 @@ public class SharedHeaderRuleTests
         Assert.Empty(table.Rows);
     }
 
+    [Theory]
+    [InlineData(".csv")]
+    [InlineData(".pdf")]
+    [InlineData(".docx")]
+    [InlineData(".html")]
+    [InlineData(".txt")]
+    public async Task A_balance_line_above_or_inside_the_table_is_listed_and_never_read(string extension)
+    {
+        var (document, table) = await Read(extension,
+            new[] { new[] { "2025-12-31", "Opening balance", "500.00" }, new[] { "2025-12-31", "Fake Early", "-3.00" } },
+            new[] { new[] { "2026-01-05", "Closing balance", "509.00" } });
+
+        Assert.Equal(new[] { "Date", "Description", "Amount" }, table.Headers);
+        Assert.Equal(5, table.Rows.Count);
+        Assert.DoesNotContain(table.Rows, row => row.Any(c => c.Text.Contains("balance")));
+        var balances = NotRead(document).Where(n => n.Reason == "Balance line").Select(n => n.Text).ToList();
+        Assert.Equal(2, balances.Count);
+        Assert.Contains("Opening balance", balances[0]);
+        Assert.Contains("Closing balance", balances[1]);
+
+        var masked = IngestPapers.MaskModel(document, new MaskingPiiMasker()).Tables[0];
+        Assert.Equal(2, NotRead(document with { Tables = new[] { masked } }).Count(n => n.Reason == "Balance line"));
+    }
+
+    [Theory]
+    [InlineData(".docx")]
+    [InlineData(".html")]
+    public async Task A_balance_paragraph_above_the_table_is_listed(string extension)
+    {
+        string[][] rows =
+        {
+            new[] { "Date", "Description", "Amount" },
+            new[] { "2026-01-02", "Fake Shop", "-10.00" },
+        };
+        const string balance = "Previous balance: 500.00";
+        var bytes = extension == ".docx"
+            ? FakeDocx.WithBody(FakeDocx.Paragraph(balance) + FakeDocx.Table(rows))
+            : Encoding.UTF8.GetBytes($"<p>{balance}</p><table>" + string.Concat(rows.Select(r =>
+                "<tr>" + string.Concat(r.Select(c => $"<td>{c}</td>")) + "</tr>")) + "</table>");
+        IPaperReader reader = extension == ".docx" ? new DocxPaperReader() : new HtmlPaperReader();
+        var document = await ReaderTestHost.ReadAsync(reader, bytes, extension);
+
+        var line = Assert.Single(NotRead(document));
+        Assert.Equal("Balance line", line.Reason);
+        Assert.Contains("Previous balance", line.Text);
+    }
+
     private static IReadOnlyList<NotReadLine> NotRead(PaperDocument document)
     {
         var map = new Dictionary<string, FieldMapEntry?>
@@ -99,7 +152,7 @@ public class SharedHeaderRuleTests
     private static Task<(PaperDocument, PaperTable)> Read(string extension, string[] firstRow)
         => Read(extension, new[] { firstRow });
 
-    private static async Task<(PaperDocument, PaperTable)> Read(string extension, string[][] above)
+    private static async Task<(PaperDocument, PaperTable)> Read(string extension, string[][] above, string[][]? below = null)
     {
         string[][] body =
         {
@@ -109,7 +162,7 @@ public class SharedHeaderRuleTests
             new[] { "2026-01-04", "Fake Fee", "-1.00" },
             new[] { "2026-01-05", "Fake Gas", "-2.00" },
         };
-        var rows = above.Concat(body).ToArray();
+        var rows = above.Concat(body).Concat(below ?? Array.Empty<string[]>()).ToArray();
         var bytes = extension switch
         {
             ".docx" => FakeDocx.WithBody(FakeDocx.Table(rows)),

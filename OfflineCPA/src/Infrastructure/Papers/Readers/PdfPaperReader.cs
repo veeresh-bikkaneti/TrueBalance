@@ -97,6 +97,22 @@ public sealed class PdfPaperReader : IPaperReader
 
     private static PaperTable? BuildTable(List<List<Phrase>> visualLines, int pageNumber)
     {
+        // Balance lines come out before the columns are measured, so they cannot shift the layout.
+        var balances = new List<IReadOnlyList<PaperCell>>();
+        var others = new List<List<Phrase>>();
+        for (var i = 0; i < visualLines.Count; i++)
+        {
+            var text = string.Join(' ', visualLines[i].Select(phrase => phrase.Text));
+            if (HeaderRows.IsBalanceLine(text)) balances.Add(new[] { new PaperCell(text, pageNumber, i + 1, 0) });
+            else others.Add(visualLines[i]);
+        }
+
+        var table = BuildGrid(others, pageNumber);
+        return table is null ? null : table with { BalanceLines = balances };
+    }
+
+    private static PaperTable? BuildGrid(List<List<Phrase>> visualLines, int pageNumber)
+    {
         if (visualLines.Count < 3)
         {
             return null;

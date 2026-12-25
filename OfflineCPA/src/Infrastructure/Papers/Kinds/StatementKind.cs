@@ -128,6 +128,8 @@ public sealed class StatementKind : IPaperKind
         // BG-239: the lines skipped above the header are listed too.
         var notRead = table.SkippedAbove
             .Select(row => new NotReadLine(row[0].Row, RowText(row), "Above the column header.")).ToList();
+        notRead.AddRange(table.BalanceLines
+            .Select(row => new NotReadLine(row[0].Row, RowText(row), "Balance line")));
         var undated = 0;
         var unpriced = 0;
         foreach (var row in table.Rows)

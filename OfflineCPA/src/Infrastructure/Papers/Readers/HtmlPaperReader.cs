@@ -87,6 +87,8 @@ public sealed class HtmlPaperReader : IPaperReader
                 lines.Add(new PaperLine(text, 1, lineNumber));
             }
 
+            // Only the paragraphs: the fallback below reads the table text again.
+            tables = HeaderRows.WithBalanceLines(tables, lines);
             if (lines.Count == 0)
             {
                 foreach (var raw in body.TextContent.Split('\n'))
