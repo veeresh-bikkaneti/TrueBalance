@@ -66,6 +66,25 @@ public sealed class AddTrip(IMileageLogStore store, IPiiMasker masker, ILedgerSt
 /// the Schedule C car-and-truck line, so the lock guard refuses before anything is removed.
 /// The delete is audit-logged.
 /// </summary>
+/// <summary>BG-146: change one trip. Both the old and the new date must be in an open year.</summary>
+public sealed class UpdateTrip(IMileageLogStore store, IPiiMasker masker, ILedgerStore ledger, IClock clock, IBookSettingsStore settings)
+{
+    public async Task HandleAsync(Guid id, AddTripCommand command, CancellationToken ct = default)
+    {
+        var trip = (await store.ListAsync(ct)).FirstOrDefault(t => t.Id == id)
+            ?? throw new LedgerRuleException("That trip is not in the mileage log.");
+        await TripYearGuard.EnsureInTaxYearAsync(settings, command.Date, ct);
+        await ledger.EnsureOpenForDateAsync(trip.Date, ct);
+        await ledger.EnsureOpenForDateAsync(command.Date, ct);
+        trip.Change(MileageLogEntry.Record(command.Date, masker.Mask(command.Purpose), command.Miles,
+            command.StartOdometer, command.EndOdometer, masker.Mask(command.Destination),
+            masker.Mask(command.StartingPoint), masker.Mask(command.Vehicle), trip.SourcePaperId, trip.IsPersonal));
+        await ExpenseTripAudit.TripChangedAsync(ledger, clock, trip, ct);
+        await store.SaveChangesAsync(ct);
+        await ledger.SaveChangesAsync(ct);
+    }
+}
+
 public sealed class DeleteTrip(IMileageLogStore store, ILedgerStore ledger, IClock clock)
 {
     public async Task HandleAsync(Guid id, CancellationToken ct = default)

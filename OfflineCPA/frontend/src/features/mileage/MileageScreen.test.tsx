@@ -46,6 +46,21 @@ const year = {
 };
 
 describe('MileageScreen', () => {
+  it('changes a trip from its row and saves it with PUT', async () => {
+    const calls = install((call) => (call.method === 'GET' ? json(year) : json({ updated: 't1' })));
+    render(<MileageScreen />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit trip on 2026-01-03' }));
+    fireEvent.change(screen.getByLabelText('Miles'), { target: { value: '14' } });
+    fireEvent.change(screen.getByLabelText('Odometer end'), { target: { value: '10014' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(screen.getByText('Trip changed.')).toBeTruthy());
+    const put = calls.find((c) => c.method === 'PUT');
+    expect(put?.url).toBe('/api/mileage/t1');
+    expect(put?.body).toMatchObject({ miles: 14, purpose: 'Client meeting' });
+  });
+
   it('groups trips by month with totals and adds a trip with the same checks', async () => {
     const calls = install((call) => {
       if (call.url.startsWith('/api/mileage') && call.method === 'GET') return json(year);

@@ -22,6 +22,13 @@ public class MileageLogEntry
     {
     }
 
+    /// <summary>Takes another trip's validated fields. The id and the source paper stay.</summary>
+    public void Change(MileageLogEntry to)
+    {
+        (Date, Purpose, Miles, StartOdometer, EndOdometer) = (to.Date, to.Purpose, to.Miles, to.StartOdometer, to.EndOdometer);
+        (Destination, StartingPoint, Vehicle) = (to.Destination, to.StartingPoint, to.Vehicle);
+    }
+
     public static MileageLogEntry Create(DateOnly date, string purpose, decimal miles, decimal startOdometer, decimal endOdometer)
         => Record(date, purpose, miles, startOdometer, endOdometer, string.Empty, string.Empty, string.Empty, null, false);
 
