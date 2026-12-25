@@ -2,7 +2,7 @@
 checked:
   OfflineCPA/src/Infrastructure/Papers/Kinds/KindsModule.cs: 9141a9f124843da35deb33b263970372db0873c2
   OfflineCPA/src/Application/Papers/PaperUseCases.cs: e1f7715dd59be4c926f4b4e4b55d73d09cf3e884
-  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 7316c42bbc91c4d6862b2885c5e18880f1e75457
+  OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 22d43412c99e216513c3f870aa563f1bb47eb7c7
   OfflineCPA/src/Domain/Entities/MileageLogEntry.cs: ef5b3917464842df6a386a9f94044c012e425f00
   OfflineCPA/src/Infrastructure/Papers/Kinds/Expense/ExpenseReportKind.cs: 06412f7a1bfeed73459a11e8874aeb4a1b5b167f
   OfflineCPA/src/Application/Expenses/Expenses.cs: 8d1cbe225115585dd142ddc41a36b1d3ff054a6a
@@ -76,4 +76,4 @@ Each trip row carries a Delete control; it opens a confirm step under the log th
 
 ## Two port defaults the trip and expense kinds keep (v1.0.2)
 
-The paper port gained two members for the statement kind and left these kinds alone: `NotRead` returns nothing, so a trip log or an expense report still reads every row it maps or refuses the whole paper, and `MissingNeeded` keeps the "every needed field must resolve" rule these kinds already relied on (repo: OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs#L60-L102). Nothing in `TripLogKind` or `ExpenseReportKind` changed; their layout-pack tests and route tests pass unchanged (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs#L215-L250).
+The paper port gained two members for the statement kind and left these kinds alone: `NotRead` returns nothing, so a trip log or an expense report still reads every row it maps or refuses the whole paper, and `MissingNeeded` keeps the "every needed field must resolve" rule these kinds already relied on (repo: OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs#L60-L105). Nothing in `TripLogKind` or `ExpenseReportKind` changed; their layout-pack tests and route tests pass unchanged (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs#L215-L250).

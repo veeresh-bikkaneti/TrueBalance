@@ -199,6 +199,22 @@ public class SharedHeaderRuleTests
         Assert.Contains("2 lines above the header were skipped.", document.Warnings);
     }
 
+    [Theory]
+    [InlineData("receipt")]
+    [InlineData("expense")]
+    public async Task A_balance_line_is_listed_for_receipts_and_expenses_too(string kind)
+    {
+        var (document, _) = await Read(".csv", new[] { "2025-12-31", "Closing balance", "210.00" });
+        IPaperKind paper = kind == "receipt"
+            ? new Infrastructure.Papers.Kinds.Receipt.ReceiptKind()
+            : new Infrastructure.Papers.Kinds.Expense.ExpenseReportKind();
+
+        var line = Assert.Single(paper.NotRead(document, new PaperTemplate()));
+
+        Assert.Equal("Balance line", line.Reason);
+        Assert.Contains("Closing balance", line.Text);
+    }
+
     private static IReadOnlyList<NotReadLine> NotRead(PaperDocument document)
     {
         var map = new Dictionary<string, FieldMapEntry?>
