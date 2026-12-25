@@ -21,7 +21,7 @@ checked:
   OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: 40f93de2a54e7e150d4854ef8aa12c9576c73242
   OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs: 258794c4ec5cf802c1853d031480f4f62de52a46
-  OfflineCPA/src/Application/Papers/Headers/HeaderRows.cs: b1a291248a0a09b6a616deaf6577ef1857f148ae
+  OfflineCPA/src/Application/Papers/Headers/HeaderRows.cs: 657ee1bc08a855163b2b9737f65f9beb51b86c38
   OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs: 2e7dbad2a39899f222a5e8203520cae14123233c
   OfflineCPA/frontend/src/features/papers/api.ts: 84d70271fa0a83c28878ef27c1804a9644a709d1
   OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 5f3dd56edcbf7c4dd2e8dad5e4d8cac17c2e4f50
@@ -88,7 +88,7 @@ The modern app window (left menu, title bar with offline and lock chips) is in [
 
 The PDF reader joins words up to 6pt apart into one cell before it measures columns, so `CORNER COFFEE SHOP` stays one description (repo: OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs#L170-L189). Before BG-284, every word could open its own column, like a receipt cut into confetti.
 
-CSV, PDF, DOCX, HTML and TXT share one rule for the lines above a found header, and it lives in Application: a reader only extracts rows and calls it. Plain text there is listed whole as "Above the column header", and a line with a date and an amount keeps the dated or priced lines as data (repo: OfflineCPA/src/Application/Papers/Headers/HeaderRows.cs#L1-L163). A line with a figure that starts with opening, beginning, previous, closing or ending balance is taken out wherever it sits, listed as "Balance line", and never read as a row (repo: OfflineCPA/src/Application/Papers/Headers/HeaderRows.cs#L1-L163). DOCX and HTML also list every paragraph above the first table. A table that carries on over pages is joined to the one it continues, and money left in a table that cannot be joined is named in a warning (repo: OfflineCPA/src/Application/Papers/Headers/HeaderRows.cs#L1-L163).
+CSV, PDF, DOCX, HTML and TXT share one rule for the lines above a found header, and it lives in Application: a reader only extracts rows and calls it. Plain text there is listed whole as "Above the column header", and a line with a date and an amount keeps the dated or priced lines as data (repo: OfflineCPA/src/Application/Papers/Headers/HeaderRows.cs#L1-L234). A line with a figure that starts with opening, beginning, previous, closing or ending balance is taken out wherever it sits, listed as "Balance line", and never read as a row (repo: OfflineCPA/src/Application/Papers/Headers/HeaderRows.cs#L1-L234). DOCX and HTML also list every paragraph above the first table, except a clear money line: when the one table has exactly a date, a description and an amount column, a paragraph that starts with a date and ends with one amount with cents becomes a row in those columns, and anything less clear stays listed. A table that carries on over pages is joined to the one it continues, and money left in a table that cannot be joined is named in a warning (repo: OfflineCPA/src/Application/Papers/Headers/HeaderRows.cs#L1-L234).
 
 
 ## Change it safely

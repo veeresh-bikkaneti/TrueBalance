@@ -94,7 +94,7 @@ public sealed class HtmlPaperReader : IPaperReader
             }
 
             // Only the paragraphs: the fallback below reads the table text again.
-            tables = HeaderRows.WithOutsideLines(HeaderRows.JoinTables(tables), lines, linesAboveTable);
+            tables = HeaderRows.WithOutsideLines(HeaderRows.JoinTables(tables), lines, linesAboveTable, PaperValues.Checks);
             if (lines.Count == 0)
             {
                 foreach (var raw in body.TextContent.Split('\n'))

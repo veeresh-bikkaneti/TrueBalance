@@ -176,7 +176,7 @@ public sealed class DocxPaperReader : IPaperReader
             }
         }
 
-        tables = HeaderRows.WithOutsideLines(HeaderRows.JoinTables(tables), lines, linesAboveTable ?? 0);
+        tables = HeaderRows.WithOutsideLines(HeaderRows.JoinTables(tables), lines, linesAboveTable ?? 0, PaperValues.Checks);
         var warnings = HeaderRows.Warnings(tables).Concat(HeaderRows.UnreadWarnings(tables, PaperValues.Checks)).ToList();
         return new PaperDocument(PaperFormat.Word, lines, tables, warnings) { PageCount = 1 };
     }

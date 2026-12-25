@@ -179,7 +179,7 @@ public class SharedHeaderRuleTests
     [Theory]
     [InlineData(".docx")]
     [InlineData(".html")]
-    public async Task Every_paragraph_above_the_table_is_listed(string extension)
+    public async Task Every_paragraph_above_the_table_is_listed_or_kept_as_a_row(string extension)
     {
         string[][] rows =
         {
@@ -195,8 +195,9 @@ public class SharedHeaderRuleTests
         IPaperReader reader = extension == ".docx" ? new DocxPaperReader() : new HtmlPaperReader();
         var document = await ReaderTestHost.ReadAsync(reader, bytes, extension);
 
-        Assert.Equal(above, NotRead(document).Select(n => n.Text));
-        Assert.Contains("2 lines above the header were skipped.", document.Warnings);
+        Assert.Equal("Pretend Bank", Assert.Single(NotRead(document)).Text);
+        Assert.Equal("Carried in deposit", Assert.Single(document.Tables).Rows[0][1].Text);
+        Assert.Contains("1 line above the header was skipped.", document.Warnings);
     }
 
     [Theory]

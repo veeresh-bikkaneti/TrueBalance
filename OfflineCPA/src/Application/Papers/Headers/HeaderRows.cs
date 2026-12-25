@@ -63,22 +63,93 @@ public static class HeaderRows
     /// <summary>
     /// Lists the lines outside the tables: balance lines wherever they sit, and every other line among the
     /// first <paramref name="above"/>, which come before the first table. They go on the largest table,
-    /// which is the one the paper's kind reads.
+    /// which is the one the paper's kind reads. A clear money line above that table stays a row in it.
     /// </summary>
-    public static List<PaperTable> WithOutsideLines(List<PaperTable> tables, IReadOnlyList<PaperLine> outside, int above)
+    public static List<PaperTable> WithOutsideLines(List<PaperTable> tables, IReadOnlyList<PaperLine> outside, int above,
+        ValueChecks checks)
     {
         if (tables.Count == 0) return tables;
 
+        var money = MoneyRows(tables, outside.Take(above).ToList(), checks);
+
         static IReadOnlyList<PaperCell> Cell(PaperLine line) => new[] { new PaperCell(line.Text, line.Page, line.Line, 0) };
         var balances = outside.Where(line => IsBalanceLine(line.Text)).Select(Cell).ToList();
-        var skipped = outside.Take(above).Where(line => !IsBalanceLine(line.Text)).Select(Cell).ToList();
+        var skipped = outside.Take(above).Where(line => !IsBalanceLine(line.Text) && !money.ContainsKey(line))
+            .Select(Cell).ToList();
         var largest = tables.OrderByDescending(t => t.Rows.Count).First();
         tables[tables.IndexOf(largest)] = largest with
         {
+            Rows = money.Values.Concat(largest.Rows).ToList(),
             SkippedAbove = skipped.Concat(largest.SkippedAbove).ToList(),
             BalanceLines = balances.Concat(largest.BalanceLines).ToList(),
         };
         return tables;
+    }
+
+    private static readonly Regex DatedLine = new(@"^(\S+)\s+(\S.*?)\s+(\S+)$", RegexOptions.Compiled);
+    private static readonly Regex Cents = new(@"\.\d{2}\)?$", RegexOptions.Compiled);
+    private static readonly Regex DateShape = new(@"\d{1,4}[/-]\d{1,2}[/-]\d{1,4}", RegexOptions.Compiled);
+    private static readonly Regex NoticeWords = new(
+        @"\b(balance|totals?|due|minimum|limit|summary|period|as of)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private const int MaxDescriptionWords = 10;
+
+    /// <summary>
+    /// The paragraphs above a table that can only be a transaction, as rows of that table. It never
+    /// guesses: one table with exactly a date, a description and an amount column, a line that starts
+    /// with a date and ends with one amount with cents, and nothing in between that reads as another
+    /// date, another sum or a notice. A line the paper says twice, or that the table already holds, is
+    /// left alone. The description stays one cell, so masking sees all of it.
+    /// </summary>
+    private static Dictionary<PaperLine, IReadOnlyList<PaperCell>> MoneyRows(
+        IReadOnlyList<PaperTable> tables, IReadOnlyList<PaperLine> above, ValueChecks checks)
+    {
+        var rows = new Dictionary<PaperLine, IReadOnlyList<PaperCell>>();
+        if (tables is not [{ HeadersDetected: true, Headers.Count: 3 } table]) return rows;
+        if (table.Headers.Any(h => HeaderVocabulary.MatchesField(h, "debit")
+                || HeaderVocabulary.MatchesField(h, "credit") || HeaderVocabulary.MatchesField(h, "balance"))) return rows;
+
+        int Column(string field)
+        {
+            var found = Enumerable.Range(0, 3)
+                .Where(i => HeaderVocabulary.MatchesField(table.Headers[i], field)).ToList();
+            return found.Count == 1 ? found[0] : -1;
+        }
+
+        int date = Column("date"), description = Column("description"), amount = Column("amount");
+        if (date < 0 || description < 0 || amount < 0 || new[] { date, description, amount }.Distinct().Count() != 3)
+            return rows;
+
+        foreach (var line in above)
+        {
+            var match = DatedLine.Match(line.Text);
+            if (!match.Success || above.Count(other => other.Text == line.Text) > 1) continue;
+
+            var (day, what, sum) = (match.Groups[1].Value, match.Groups[2].Value, match.Groups[3].Value);
+            if (!checks.IsDate(day) || !checks.IsAmount(sum) || !Cents.IsMatch(sum) || !IsPlainDescription(what, checks))
+                continue;
+            if (table.Rows.Any(row => row.Count > Math.Max(date, amount)
+                    && row[date].Text == day && Digits(row[amount].Text) == Digits(sum))) continue;
+
+            var cells = new string[3];
+            (cells[date], cells[description], cells[amount]) = (day, what, sum);
+            rows.Add(line, cells.Select((text, i) => new PaperCell(text, line.Page, line.Line, i)).ToList());
+        }
+
+        return rows;
+
+        static string Digits(string sum) => sum.Replace("$", string.Empty).Replace(",", string.Empty);
+    }
+
+    private static bool IsPlainDescription(string text, ValueChecks checks)
+    {
+        var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        return words.Length <= MaxDescriptionWords
+               && text.Any(char.IsLetter)
+               && !NoticeWords.IsMatch(text)
+               && !DateShape.IsMatch(text)
+               && !words.Any(word => checks.IsDate(word) || (checks.IsAmount(word) && Cents.IsMatch(word)))
+               // A sign, a currency mark or a label left hanging before the amount changes what it means.
+               && words[^1] is not ("-" or "+" or "$" or "(") && !text.EndsWith(':');
     }
 
     /// <summary>
