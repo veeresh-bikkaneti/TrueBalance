@@ -90,6 +90,8 @@ export function PapersScreen() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [kind, setKindState] = useState<string>('');
   const [map, setMap] = useState<Record<string, FieldMapEntryDto | null>>({});
+  // The kind the column map was filled for, so confirming the same kind keeps hand-made choices.
+  const mapKind = useRef('');
   const [options, setOptions] = useState(DEFAULT_OPTIONS);
   const bookYear = useBookTaxYear();
   const [templateName, setTemplateName] = useState('');
@@ -223,8 +225,9 @@ export function PapersScreen() {
       if (suggested) {
         // BG-211: the kind saved on the paper wins, so a paper reopened with no template still
         // shows the kind the person confirmed instead of an empty pick.
-        setKindState(row.kindId ?? row.suggestedKindId ?? suggested.kindId);
-        setMap(suggested.guessedMap ?? {});
+        const chosen = row.kindId ?? row.suggestedKindId ?? suggested.kindId;
+        setKindState(chosen);
+        fillMap(chosen, p.suggestions.find((s) => s.kindId === chosen)?.guessedMap);
       }
       if (row.identify === 'needsYou') setStep('kind');
       else if (row.layout === 'needsYou') setStep('layout');
@@ -243,12 +246,17 @@ export function PapersScreen() {
     }
   };
 
+  const fillMap = (kindId: string, next: Record<string, FieldMapEntryDto | null> | null | undefined) => {
+    mapKind.current = kindId;
+    setMap(next ?? {});
+  };
+
   /** Opens the column screen on a saved template, with the options it was saved with. */
   const showTemplate = (template: TemplateFix) => {
     setFixing(template);
     setTemplateName(template.name);
     setKindState(template.kindId);
-    setMap(template.fieldMap);
+    fillMap(template.kindId, template.fieldMap);
     setOptions({
       dateStyle: template.options?.dateStyle ?? DEFAULT_OPTIONS.dateStyle,
       amountLayout: template.options?.amountLayout ?? DEFAULT_OPTIONS.amountLayout,
@@ -332,6 +340,7 @@ export function PapersScreen() {
         setStep('review');
         void loadAccounts();
       } else {
+        if (mapKind.current !== kind) fillMap(kind, suggestions.find((s) => s.kindId === kind)?.guessedMap);
         setStep('layout');
       }
     } catch (err) {

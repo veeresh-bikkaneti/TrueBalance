@@ -185,6 +185,35 @@ describe('PapersScreen', () => {
     expect(screen.getByText(/Ready: 0/)).toBeTruthy();
   });
 
+  it.each([
+    ['after the person picks it', { ...paperRow, suggestedKindId: 'receipt' }],
+    ['on reopening with the kind saved', { ...paperRow, suggestedKindId: 'receipt', kindId: 'expense-report', identify: 'done', layout: 'needsYou' }],
+  ])('pre-fills the columns for the confirmed kind, not the suggested one, %s', async (_name, row) => {
+    const fields = [{ name: 'purpose', needed: true, meaning: 'Why it was spent.', type: 'Text' }];
+    const kindOf = (kindId: string, displayName: string, guessedMap: object) => ({
+      kindId, displayName, enabled: true, score: 50, evidence: [], destinationLabel: 'Goes to: Expenses', fields, guessedMap,
+    });
+    install((call) => {
+      if (call.url === '/api/papers') return json([row]);
+      if (call.url.startsWith('/api/papers/p1/preview'))
+        return json({
+          ...preview,
+          suggestions: [kindOf('receipt', 'Receipt', {}), kindOf('expense-report', 'Expense report', { purpose: { column: 1 } })],
+        });
+      if (call.url === '/api/papers/p1/kind') return json({ id: 'p1', kindId: 'expense-report', layoutStage: 'needsYou', readyStage: 'notReached', templateId: null });
+      return json([]);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+    if (row.identify === 'needsYou') {
+      fireEvent.click(await screen.findByRole('radio', { name: /Expense report/ }));
+      fireEvent.click(screen.getByRole('button', { name: /Confirm: Expense report/ }));
+    }
+    const column = (await screen.findByLabelText('Column for purpose')) as HTMLSelectElement;
+    expect(column.selectedOptions[0].textContent).not.toBe('Not on this paper');
+    expect(column.value).toBe('1');
+  });
+
   it('lights a column when its field row is focused on the layout screen', async () => {
     install((call) => {
       if (call.url === '/api/papers') return json([paperRow]);
