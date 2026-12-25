@@ -1,3 +1,4 @@
+using Application.Papers.Headers;
 using Application.Papers.Model;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -12,6 +13,9 @@ namespace Infrastructure.Papers.Readers;
 /// </summary>
 internal static class PaperValues
 {
+    /// <summary>The one date and amount check every reader hands to the header rule.</summary>
+    public static readonly ValueChecks Checks = new(IsDate, IsAmount);
+
     // Commas are accepted only as thousands separators, so "1,5" never becomes 15.
     private static readonly Regex Number = new(@"^[+-]?(\d{1,3}(,\d{3})+|\d+)?(\.\d+)?$", RegexOptions.Compiled);
     /// <summary>

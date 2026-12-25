@@ -125,11 +125,9 @@ public sealed class StatementKind : IPaperKind
 
         var records = new List<KindRecord>();
         var marker = Readers.PaperValues.MarkerColumn(table);
-        // BG-239: a CSV's only document lines are the ones above its header, so they are listed too.
-        var above = document.Format == PaperFormat.Csv
-            ? document.Lines.Select(l => (l.Line, l.Text))
-            : table.SkippedAbove.Select(row => (Line: row[0].Row, Text: RowText(row)));
-        var notRead = above.Select(l => new NotReadLine(l.Line, l.Text, "Above the column header.")).ToList();
+        // BG-239: the lines skipped above the header are listed too.
+        var notRead = table.SkippedAbove
+            .Select(row => new NotReadLine(row[0].Row, RowText(row), "Above the column header.")).ToList();
         var undated = 0;
         var unpriced = 0;
         foreach (var row in table.Rows)

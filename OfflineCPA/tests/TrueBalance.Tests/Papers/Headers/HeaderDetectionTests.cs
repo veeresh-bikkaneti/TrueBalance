@@ -26,7 +26,7 @@ public sealed class HeaderDetectionTests
             title.Split(' '),
             new[] { "Statement period", "January" },
             new[] { "Date", "Description", "Amount", "Balance" }),
-            ReadsAsValue, HeaderDetectionLimits.Pdf);
+            ReadsAsValue, HeaderDetectionLimits.Default);
 
         Assert.Equal(new[] { "Date", "Description", "Amount", "Balance" }, detection.Labels);
     }
@@ -41,7 +41,7 @@ public sealed class HeaderDetectionTests
             new[] { "Statement period: Jan 1 2026 to Jan 31 2026" },
             new[] { "Date", "Description", "Amount" },
             new[] { "01/03/2026", "FAKE COFFEE CO", "-4.50" }),
-            ReadsAsValue, HeaderDetectionLimits.Csv);
+            ReadsAsValue, HeaderDetectionLimits.Default);
 
         Assert.True(detection.Found);
         Assert.Equal(4, detection.SourceRow);
@@ -56,7 +56,7 @@ public sealed class HeaderDetectionTests
             new[] { "2026-01-02", "FAKE COFFEE CO", "-4.50" },
             new[] { "Zorblax", "Quux", "Wibble" },
             new[] { "Date", "Description", "Amount" }),
-            ReadsAsValue, HeaderDetectionLimits.Csv);
+            ReadsAsValue, HeaderDetectionLimits.Default);
 
         Assert.True(detection.Found);
         Assert.Equal(3, detection.SourceRow);
@@ -68,7 +68,7 @@ public sealed class HeaderDetectionTests
         var detection = HeaderDetector.Detect(Rows(
             new[] { "2026-01-02", "FAKE COFFEE CO", "-4.50" },
             new[] { "2026-01-03", "FAKE PAYROLL", "1200.00" }),
-            ReadsAsValue, HeaderDetectionLimits.Csv);
+            ReadsAsValue, HeaderDetectionLimits.Default);
 
         Assert.False(detection.Found);
         Assert.Empty(detection.Labels);

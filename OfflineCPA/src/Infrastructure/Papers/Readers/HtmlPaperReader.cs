@@ -3,6 +3,7 @@ using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
 using AngleSharp.Io;
 
+using Application.Papers.Headers;
 using Application.Papers.Model;
 using Application.Papers.Ports;
 using Domain.Enums;
@@ -117,7 +118,7 @@ public sealed class HtmlPaperReader : IPaperReader
             rows.Add(cells);
         }
 
-        return HeaderRows.ToTable(rows, 1);
+        return HeaderRows.ToTable(rows, 1, PaperValues.Checks);
     }
 
     private static string Normalize(string text)

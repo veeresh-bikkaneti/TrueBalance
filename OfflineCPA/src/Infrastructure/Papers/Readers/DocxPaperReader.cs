@@ -1,5 +1,6 @@
 using System.IO.Compression;
 
+using Application.Papers.Headers;
 using Application.Papers.Model;
 using Application.Papers.Ports;
 using DocumentFormat.OpenXml.Packaging;
@@ -189,6 +190,6 @@ public sealed class DocxPaperReader : IPaperReader
             rows.Add(cells);
         }
 
-        return HeaderRows.ToTable(rows, 1);
+        return HeaderRows.ToTable(rows, 1, PaperValues.Checks);
     }
 }

@@ -111,14 +111,10 @@ public sealed class PdfPaperReader : IPaperReader
         // BG-214: a position table carries no header of its own, so the shared detector looks for the
         // printed header line inside the first lines of the table. When none is there the columns are
         // named Column 1..N, so a person can map by the sample value instead of being blocked.
-        var detection = HeaderDetector.Detect(
-            rows.Select((cells, index) => new HeaderCandidate(cells.Select(c => c.Text).ToList(), index)).ToList(),
-            cell => PaperValues.IsAmount(cell) || PaperValues.IsDate(cell),
-            HeaderDetectionLimits.Pdf);
-
+        var detection = HeaderRows.Detect(rows, PaperValues.Checks);
         if (!detection.Found)
         {
-            return new PaperTable(HeaderDetector.ColumnLabels(rows[0].Count), rows, pageNumber) { HeadersDetected = false };
+            return HeaderRows.Unlabelled(rows, pageNumber);
         }
 
         var headerRow = detection.SourceRow;
@@ -126,24 +122,14 @@ public sealed class PdfPaperReader : IPaperReader
 
         // Title and address lines would add columns of their own, so the columns are measured again
         // from the header row down. A line with a date and an amount is never dropped this way.
-        if (headerRow > 0 && !rows.Take(headerRow).Any(HeaderRows.HoldsMoneyLine)
+        if (headerRow > 0 && !rows.Take(headerRow).Any(row => HeaderRows.HoldsMoneyLine(row, PaperValues.Checks))
             && Split(visualLines.Skip(headerRow).ToList(), pageNumber, headerRow + 1) is { } below)
         {
             labels = below[0].Select(c => c.Text.Trim()).ToList();
             rows = rows.Take(headerRow).Concat(below).ToList();
         }
 
-        // A skipped line is listed whole: cut into columns, a number could slip past the masking.
-        for (var i = 0; i < headerRow; i++)
-        {
-            if (HeaderRows.IsPlain(rows[i]))
-            {
-                var text = string.Join(' ', visualLines[i].Select(phrase => phrase.Text));
-                rows[i] = new[] { new PaperCell(text, pageNumber, i + 1, 0) };
-            }
-        }
-
-        return HeaderRows.Cut(rows, headerRow, labels, pageNumber);
+        return HeaderRows.Cut(rows, headerRow, labels, pageNumber, PaperValues.Checks);
     }
 
     private sealed record Phrase(double Left, double Right, string Text);

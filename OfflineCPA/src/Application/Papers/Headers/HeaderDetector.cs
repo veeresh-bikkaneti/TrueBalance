@@ -14,15 +14,15 @@ public sealed record HeaderDetection(IReadOnlyList<string> Labels, int SourceRow
 /// <summary>How far down a reader looks, and how many labelled cells a header row needs.</summary>
 public sealed record HeaderDetectionLimits(int ScanRows, int MinLabelCells = 2)
 {
-    /// <summary>BG-213: a CSV preamble sits above the header, so the first 20 records are read.</summary>
-    public static readonly HeaderDetectionLimits Csv = new(20);
-
-    /// <summary>BG-214: a PDF header line sits below the bank name, address and period lines.</summary>
-    public static readonly HeaderDetectionLimits Pdf = new(20);
+    /// <summary>
+    /// BG-213, BG-214: the header sits below a preamble, bank name, address and period lines,
+    /// so the first 20 rows are read.
+    /// </summary>
+    public static readonly HeaderDetectionLimits Default = new(20);
 }
 
 /// <summary>
-/// The one header detector, shared by the CSV and PDF readers (BG-213, BG-214).
+/// The one header detector, shared by every tabular reader (BG-213, BG-214).
 /// A row is a header when it holds two or more labelled cells and no cell that reads as a value.
 /// Row 0 wins unless a later row clearly names more fields.
 /// A row below row 0 must also name a field the vocabulary knows, so a preamble never wins.

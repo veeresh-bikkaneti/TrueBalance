@@ -1,3 +1,4 @@
+using Application.Papers.Headers;
 using Application.Papers.Model;
 using Application.Papers.Ports;
 using Domain.Enums;
@@ -70,25 +71,17 @@ public sealed class TxtPaperReader : IPaperReader
                 continue;
             }
 
-            var table = BuildTable(members, boundaries);
-            // Every line above the header that is not part of the table is listed too, wherever it sits.
-            var used = table.Rows.Concat(table.SkippedAbove).Select(row => row[0].Row).ToHashSet();
-            var header = table.HeadersDetected
-                ? members.First(line => !used.Contains(line.Number)).Number
-                : members[0].Number;
-            best = table with
-            {
-                SkippedAbove = numbered.Where(line => line.Number < header && !members.Contains(line))
-                    .Select(line => (IReadOnlyList<PaperCell>)new[] { new PaperCell(line.Text.Trim(), 1, line.Number, 0) })
-                    .Concat(table.SkippedAbove).OrderBy(row => row[0].Row).ToList()
-            };
+            var loose = numbered.Except(members)
+                .Select(line => new PaperCell(line.Text.Trim(), 1, line.Number, 0)).ToList();
+            best = BuildTable(members, boundaries, loose);
             bestCount = members.Count;
         }
 
         return best;
     }
 
-    private static PaperTable BuildTable(List<(int Number, string Text)> members, int[] boundaries)
+    private static PaperTable BuildTable(
+        List<(int Number, string Text)> members, int[] boundaries, List<PaperCell> loose)
     {
         var rows = new List<IReadOnlyList<PaperCell>>();
         for (var i = 0; i < members.Count; i++)
@@ -99,7 +92,7 @@ public sealed class TxtPaperReader : IPaperReader
             rows.Add(cells);
         }
 
-        return HeaderRows.ToTable(rows, 1);
+        return HeaderRows.ToTable(rows, 1, PaperValues.Checks, loose);
     }
 
     /// <summary>Field starts: position 0, plus every position that follows a run of at least two spaces.</summary>
