@@ -256,6 +256,28 @@ public class TripsAndExpensesTests
         Assert.Contains("42.5", miles.Detail, StringComparison.Ordinal); // 12.5 + 30.0, personal 5.0 not business
     }
 
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-4.0")]
+    [InlineData("7.125")]
+    public void Trip_miles_checks_never_say_passed_without_checking(string badMiles)
+    {
+        var kind = new TripLogKind();
+        var doc = Doc($"""
+            Date,Destination,Purpose,Miles
+            04/02/2026,Client office,Client visit,12.5
+            04/03/2026,Bank,Bank run,{badMiles}
+            04/04/2026,Home,personal,5.0
+            """);
+        var template = Template(TripLogKind.KindId, CsvMap(("date", 0), ("destination", 1), ("purpose", 2), ("miles", 3)));
+        var checks = kind.Check(doc, template, kind.BuildRecords(doc, template), Array.Empty<StagedRow>());
+
+        Assert.Equal(PaperCheckStatus.Warning, checks.Single(c => c.Title == "Personal trips").Status);
+        var miles = checks.Single(c => c.Title == "Business miles");
+        Assert.Equal(PaperCheckStatus.NotChecked, miles.Status);
+        Assert.Contains("1 row(s)", miles.Detail, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Trip_destination_adds_trips_keeps_personal_blocks_missing_purpose_and_honors_left_out_rows()
     {
