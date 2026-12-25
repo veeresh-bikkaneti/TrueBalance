@@ -3,12 +3,12 @@ checked:
   tax-maps/1120s-2026.json: 8020eac2064e540bafba0bcf0b7c25692086a84e
   tax-maps/schedule-c-2026.json: cc62de41999ea4fa3bb32bf456e052cf8548c3cd
   tax-maps/years/2026.json: d40653e44de6195f6189ef1d0ea496ab26c34e7b
-  docs/tax-facts.md: 197e28abdfcfc29bc6ee01387a8acdbd17ca3ba0
+  docs/tax-facts.md: 0f8a8dc69dde8e851caa2b9f03af4c3debe9657d
   OfflineCPA/src/Infrastructure/TaxMaps/JsonTaxMapCatalog.cs: e8cb3f209b6e5ac52814fc0cd30035ec34ec56f4
   OfflineCPA/src/Application/Charts/TaxMap.cs: 4dc1e6df0e4011029727172546fcfdca698d601e
   OfflineCPA/src/Application/Charts/GetActiveTaxMap.cs: 30a4827bbe9cbbd4ca07f15b84e9ced489c34109
   OfflineCPA/src/Infrastructure/TaxMaps/TaxMapValidator.cs: 7450f184bae0286fba30d0860b155721c8875f4b
-  OfflineCPA/src/Domain/Entities/MileageLogEntry.cs: ef5b3917464842df6a386a9f94044c012e425f00
+  OfflineCPA/src/Domain/Entities/MileageLogEntry.cs: 5f7e0e809a9a27adab72930d06a1cb34cad455ba
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: 1c99831fec9ea6253eb5317adc331239a2e4c665
   OfflineCPA/src/Infrastructure/Services/ServicesModule.cs: 410217432b6871b0d41edb2b43e9a2b63aa5d98f
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
@@ -17,8 +17,8 @@ checked:
   OfflineCPA/src/Backend/Dockerfile: 4291a2bdceb5a78cc6b42bf0379ff01ab31da483
   OfflineCPA/src/Application/Reports/BuildReport.cs: c2e95252b60b5772d26545c62eec031a06b67cc7
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 0cbd6386d062bca5dca8e1a8098f22a0d0d4f254
-  OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 74aa4c3f6b46e20005fcc94dbf2490c386387b17
-  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: b2cf08409174615304d3bbe1d5c2f92dc50adf0e
+  OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: aec44d5d11318c7fbaccc5574f619b62542ca7fb
+  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 244eb7af42beb69c2e2f15e9b9cefa0e37e063a4
   OfflineCPA/tests/TrueBalance.Tests/Reports/ScheduleCMapTests.cs: 94836595d5dd235375fc5da01431cb15db115fbd
   OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
 ---
@@ -34,7 +34,7 @@ Account 5630 (employer payroll taxes) on the S corporation chart maps to `1120S-
 
 ## Code
 
-`JsonTaxMapCatalog` finds a map by chart and year and reads the 1099 threshold (repo: OfflineCPA/src/Infrastructure/TaxMaps/JsonTaxMapCatalog.cs#L11-L30). `TaxMap` also carries `LineOrder`, the order of the `lines` array in the map JSON, so a report can walk the form top to bottom (repo: OfflineCPA/src/Application/Charts/TaxMap.cs#L11-L11). `GetActiveTaxMap` picks the map named by the book settings (repo: OfflineCPA/src/Application/Charts/GetActiveTaxMap.cs#L6-L11). `TaxMapValidator` returns one message per problem in a file (repo: OfflineCPA/src/Infrastructure/TaxMaps/TaxMapValidator.cs#L17-L67). `MileageLogEntry` requires a purpose, and miles that fit between the odometer readings (repo: OfflineCPA/src/Domain/Entities/MileageLogEntry.cs#L17-L29). No route or screen uses the mileage log yet.
+`JsonTaxMapCatalog` finds a map by chart and year and reads the 1099 threshold (repo: OfflineCPA/src/Infrastructure/TaxMaps/JsonTaxMapCatalog.cs#L11-L30). `TaxMap` also carries `LineOrder`, the order of the `lines` array in the map JSON, so a report can walk the form top to bottom (repo: OfflineCPA/src/Application/Charts/TaxMap.cs#L11-L11). `GetActiveTaxMap` picks the map named by the book settings (repo: OfflineCPA/src/Application/Charts/GetActiveTaxMap.cs#L6-L11). `TaxMapValidator` returns one message per problem in a file (repo: OfflineCPA/src/Infrastructure/TaxMaps/TaxMapValidator.cs#L17-L67). `MileageLogEntry` requires a purpose, and miles that fit between the odometer readings (repo: OfflineCPA/src/Domain/Entities/MileageLogEntry.cs#L17-L36). No route or screen uses the mileage log yet.
 
 Books seeded before this change have no book settings row until setup records the chart and year (prompt 10); today the seeder writes the row when it runs (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L95).
 
