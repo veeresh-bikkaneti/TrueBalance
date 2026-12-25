@@ -37,36 +37,23 @@ public class SharedHeaderRuleTests
     [InlineData(".txt")]
     [InlineData(".pdf")]
     [InlineData(".csv")]
-    public async Task A_row_with_a_date_and_an_amount_above_the_header_is_never_dropped(string extension)
+    public async Task A_money_line_or_notice_above_the_header_is_listed_and_never_a_row(string extension)
     {
-        var (_, table) = await Read(extension, new[] { "2025-12-31", "Fake Early", "-3.00" });
+        // BG-286: a line above the detected header is never posted on its own, in any format.
+        var (document, table) = await Read(extension, new[]
+        {
+            new[] { "", "Available credit", "5000.00" },
+            new[] { "2025-12-31", "Carried in deposit", "250.00" },
+        });
 
         Assert.Equal(new[] { "Date", "Description", "Amount" }, table.Headers);
-        Assert.Contains(table.Rows, row => row[1].Text == "Fake Early");
-        Assert.Equal(5, table.Rows.Count);
-    }
-
-    [Theory]
-    [InlineData(".docx", true)]
-    [InlineData(".html", true)]
-    [InlineData(".txt", true)]
-    [InlineData(".pdf", true)]
-    [InlineData(".csv", true)]
-    [InlineData(".docx", false)]
-    [InlineData(".html", false)]
-    [InlineData(".txt", false)]
-    [InlineData(".pdf", false)]
-    [InlineData(".csv", false)]
-    public async Task A_title_row_among_kept_upper_rows_is_listed(string extension, bool titleFirst)
-    {
-        string[] title = { "Pretend Bank", "of Nowhere", "" };
-        string[] money = { "2025-12-31", "Fake Early", "-3.00" };
-        var (document, table) = await Read(extension, titleFirst ? new[] { title, money } : new[] { money, title });
-
-        Assert.Contains(table.Rows, row => row[1].Text == "Fake Early");
-        Assert.Equal(5, table.Rows.Count);
-        Assert.Contains("Pretend Bank", Assert.Single(NotRead(document)).Text);
-        Assert.Contains("1 line above the header was skipped.", document.Warnings);
+        Assert.Equal(4, table.Rows.Count);
+        var listed = NotRead(document).Select(n => n.Text).ToList();
+        Assert.Equal(2, listed.Count);
+        Assert.Contains("Available credit", listed[0]);
+        Assert.Contains("Carried in deposit", listed[1]);
+        Assert.Contains("2 lines above the header were skipped.", document.Warnings);
+        Assert.Equal(2, IngestPapers.MaskModel(document, new MaskingPiiMasker()).Tables[0].SkippedAbove.Count);
     }
 
     [Theory]
@@ -102,7 +89,8 @@ public class SharedHeaderRuleTests
             new[] { new[] { "2026-01-05", "Closing balance", "509.00" } });
 
         Assert.Equal(new[] { "Date", "Description", "Amount" }, table.Headers);
-        Assert.Equal(5, table.Rows.Count);
+        Assert.Equal(4, table.Rows.Count);
+        Assert.Contains(NotRead(document), n => n.Text.Contains("Fake Early"));
         Assert.DoesNotContain(table.Rows, row => row.Any(c => c.Text.Contains("balance")));
         var balances = NotRead(document).Where(n => n.Reason == "Balance line").Select(n => n.Text).ToList();
         Assert.Equal(2, balances.Count);

@@ -99,7 +99,7 @@ public static class HeaderRows
         var detection = rows.Count < 2 && !headerMayStandAlone ? HeaderDetection.None : Detect(rows, checks);
         var top = detection.Found ? rows[detection.SourceRow] : rows.FirstOrDefault();
         var table = detection.Found
-            ? Cut(rows, detection.SourceRow, detection.Labels, page, checks)
+            ? Cut(rows, detection.SourceRow, detection.Labels, page)
             : Unlabelled(rows, page);
         table = table with { BalanceLines = balances };
         if (loose is null || top is null) return table;
@@ -123,23 +123,19 @@ public static class HeaderRows
     }
 
     /// <summary>
-    /// The one rule for the lines above a found header. A line with a date and an amount may be money:
-    /// then every line above that holds a date or an amount stays data. All other text is listed as skipped,
-    /// each line as one whole cell: cut into columns, a number could slip past the masking.
+    /// The one rule for the lines above a found header: none is ever a row, because a notice such as
+    /// "Available credit" looks like money. All are listed as skipped, each as one whole cell: cut into
+    /// columns, a number could slip past the masking.
     /// </summary>
     public static PaperTable Cut(IReadOnlyList<IReadOnlyList<PaperCell>> rows, int headerRow,
-        IReadOnlyList<string> labels, int page, ValueChecks checks)
+        IReadOnlyList<string> labels, int page)
     {
-        var above = rows.Take(headerRow).ToList();
-        var kept = above.Any(row => HoldsMoneyLine(row, checks))
-            ? above.Where(row => row.Any(c => checks.ReadsAsValue(c.Text))).ToList()
-            : new();
-        var skipped = above.Except(kept)
+        var skipped = rows.Take(headerRow)
             .Where(row => row.Any(c => !string.IsNullOrWhiteSpace(c.Text)))
             .Select(Whole)
             .ToList();
 
-        return new PaperTable(labels, kept.Concat(rows.Skip(headerRow + 1)).ToList(), page) { SkippedAbove = skipped };
+        return new PaperTable(labels, rows.Skip(headerRow + 1).ToList(), page) { SkippedAbove = skipped };
     }
 
     private static string RowText(IReadOnlyList<PaperCell> row)

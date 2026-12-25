@@ -156,15 +156,14 @@ public sealed class PdfPaperReader : IPaperReader
         var labels = detection.Labels;
 
         // Title and address lines would add columns of their own, so the columns are measured again
-        // from the header row down. A line with a date and an amount is never dropped this way.
-        if (headerRow > 0 && !rows.Take(headerRow).Any(row => HeaderRows.HoldsMoneyLine(row, PaperValues.Checks))
-            && Split(visualLines.Skip(headerRow).ToList(), pageNumber, headerRow + 1) is { } below)
+        // from the header row down.
+        if (headerRow > 0 && Split(visualLines.Skip(headerRow).ToList(), pageNumber, headerRow + 1) is { } below)
         {
             labels = below[0].Select(c => c.Text.Trim()).ToList();
             rows = rows.Take(headerRow).Concat(below).ToList();
         }
 
-        return HeaderRows.Cut(rows, headerRow, labels, pageNumber, PaperValues.Checks);
+        return HeaderRows.Cut(rows, headerRow, labels, pageNumber);
     }
 
     private sealed record Phrase(double Left, double Right, string Text);
