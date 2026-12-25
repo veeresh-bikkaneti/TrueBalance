@@ -17,6 +17,9 @@ public sealed class PdfPaperReader : IPaperReader
     private const int MaxPages = 50;
     private const double ColumnGapPoints = 12;
 
+    // A space in body text is about 3pt. Words this close are one cell, not two columns.
+    private const double WordGapPoints = 6;
+
     public bool SupportsExtension(string extension)
         => extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase);
 
@@ -57,6 +60,7 @@ public sealed class PdfPaperReader : IPaperReader
                 .Select(group => group.OrderBy(word => word.BoundingBox.Left).ToList())
                 .ToList();
             wordCount += visualLines.SelectMany(line => line).Count();
+            var phraseLines = visualLines.Select(Phrases).ToList();
             var lineNumber = 0;
             foreach (var visualLine in visualLines)
             {
@@ -64,12 +68,18 @@ public sealed class PdfPaperReader : IPaperReader
                 lines.Add(new PaperLine(string.Join(' ', visualLine.Select(word => word.Text)), pageNumber, lineNumber));
             }
 
-            var table = BuildTable(visualLines, pageNumber);
+            var table = BuildTable(phraseLines, pageNumber, continuing: tables.Count > 0);
             if (table is not null)
             {
                 tables.Add(table);
             }
+            else if (document.NumberOfPages > 1 && phraseLines.Any(HoldsMoney))
+            {
+                warnings.Add($"Page {pageNumber} was not read as a table. Check it against your paper.");
+            }
         }
+
+        tables = HeaderRows.JoinTables(tables, joinUnlabelled: true);
 
         if (wordCount == 0)
         {
@@ -86,18 +96,102 @@ public sealed class PdfPaperReader : IPaperReader
             warnings.Add("No header line was found on this page, so the columns are numbered.");
         }
 
+        warnings.AddRange(HeaderRows.Warnings(tables));
+        warnings.AddRange(HeaderRows.UnreadWarnings(tables, PaperValues.Checks));
+
         return new PaperDocument(PaperFormat.Pdf, lines, tables, warnings) { PageCount = document.NumberOfPages };
     }
 
-    private static PaperTable? BuildTable(List<List<Word>> visualLines, int pageNumber)
+    private static bool HoldsMoney(List<Phrase> line)
+        => line.Any(p => PaperValues.IsDate(p.Text)) && line.Any(p => PaperValues.IsAmount(p.Text));
+
+    private static PaperTable? BuildTable(List<List<Phrase>> visualLines, int pageNumber, bool continuing)
     {
-        if (visualLines.Count < 3)
+        // Balance lines come out before the columns are measured, so they cannot shift the layout.
+        var balances = new List<IReadOnlyList<PaperCell>>();
+        var others = new List<List<Phrase>>();
+        for (var i = 0; i < visualLines.Count; i++)
+        {
+            var text = string.Join(' ', visualLines[i].Select(phrase => phrase.Text));
+            if (HeaderRows.IsBalanceLine(text)) balances.Add(new[] { new PaperCell(text, pageNumber, i + 1, 0) });
+            else others.Add(visualLines[i]);
+        }
+
+        // A last page may hold one or two lines, so a page that carries a table on needs no minimum.
+        var table = BuildGrid(others, pageNumber, continuing ? 1 : 3);
+        if (table is null && continuing && balances.Count > 0)
+        {
+            table = new PaperTable(Array.Empty<string>(), Array.Empty<IReadOnlyList<PaperCell>>(), pageNumber)
+            {
+                HeadersDetected = false,
+            };
+        }
+
+        return table is null ? null : table with { BalanceLines = balances };
+    }
+
+    private static PaperTable? BuildGrid(List<List<Phrase>> visualLines, int pageNumber, int minLines)
+    {
+        if (visualLines.Count < minLines)
         {
             return null;
         }
 
+        var rows = Split(visualLines, pageNumber, firstLine: 1);
+        if (rows is null)
+        {
+            return null;
+        }
+
+        // BG-214: a position table carries no header of its own, so the shared detector looks for the
+        // printed header line inside the first lines of the table. When none is there the columns are
+        // named Column 1..N, so a person can map by the sample value instead of being blocked.
+        var detection = HeaderRows.Detect(rows, PaperValues.Checks);
+        if (!detection.Found)
+        {
+            return HeaderRows.Unlabelled(rows, pageNumber);
+        }
+
+        var headerRow = detection.SourceRow;
+        var labels = detection.Labels;
+
+        // Title and address lines would add columns of their own, so the columns are measured again
+        // from the header row down.
+        if (headerRow > 0 && Split(visualLines.Skip(headerRow).ToList(), pageNumber, headerRow + 1) is { } below)
+        {
+            labels = below[0].Select(c => c.Text.Trim()).ToList();
+            rows = rows.Take(headerRow).Concat(below).ToList();
+        }
+
+        return HeaderRows.Cut(rows, headerRow, labels, pageNumber);
+    }
+
+    private sealed record Phrase(double Left, double Right, string Text);
+
+    private static List<Phrase> Phrases(List<Word> line)
+    {
+        var phrases = new List<Phrase>();
+        foreach (var word in line)
+        {
+            var box = word.BoundingBox;
+            if (phrases.Count > 0 && box.Left - phrases[^1].Right <= WordGapPoints)
+            {
+                phrases[^1] = phrases[^1] with { Right = box.Right, Text = phrases[^1].Text + " " + word.Text };
+            }
+            else
+            {
+                phrases.Add(new Phrase(box.Left, box.Right, word.Text));
+            }
+        }
+
+        return phrases;
+    }
+
+    /// <summary>Cells by x-position, or null when the lines make fewer than two columns.</summary>
+    private static List<IReadOnlyList<PaperCell>>? Split(List<List<Phrase>> visualLines, int pageNumber, int firstLine)
+    {
         var starts = visualLines.SelectMany(line => line)
-            .Select(word => word.BoundingBox.Left)
+            .Select(word => word.Left)
             .Distinct()
             .OrderBy(x => x)
             .ToList();
@@ -115,43 +209,14 @@ public sealed class PdfPaperReader : IPaperReader
             return null;
         }
 
-        var rows = new List<IReadOnlyList<PaperCell>>();
-        var cellRows = new List<IReadOnlyList<string>>();
-        var lineNumber = 0;
-        foreach (var visualLine in visualLines)
-        {
-            lineNumber++;
-            var cells = new List<PaperCell>(columns.Count);
-            for (var column = 0; column < columns.Count; column++)
-            {
-                var text = string.Join(' ', visualLine
-                    .Where(word => ColumnOf(word.BoundingBox.Left, columns) == column)
-                    .OrderBy(word => word.BoundingBox.Left)
-                    .Select(word => word.Text));
-                cells.Add(new PaperCell(text, pageNumber, lineNumber, column));
-            }
-
-            cellRows.Add(cells.Select(c => c.Text).ToList());
-            rows.Add(cells);
-        }
-
-        // BG-214: a position table carries no header of its own, so the shared detector looks for the
-        // printed header line inside the first lines of the table. When none is there the columns are
-        // named Column 1..N, so a person can map by the sample value instead of being blocked.
-        var detection = HeaderDetector.Detect(
-            cellRows.Select((cells, index) => new HeaderCandidate(cells, index)).ToList(),
-            cell => PaperValues.IsAmount(cell) || PaperValues.IsDate(cell),
-            HeaderDetectionLimits.Pdf);
-
-        IReadOnlyList<string> headers = detection.Found
-            ? detection.Labels
-            : HeaderDetector.ColumnLabels(columns.Count);
-        if (detection.Found)
-        {
-            rows.RemoveAt(detection.SourceRow);
-        }
-
-        return new PaperTable(headers, rows, pageNumber) { HeadersDetected = detection.Found };
+        return visualLines.Select((visualLine, index) => (IReadOnlyList<PaperCell>)Enumerable.Range(0, columns.Count)
+            .Select(column => new PaperCell(
+                string.Join(' ', visualLine
+                    .Where(word => ColumnOf(word.Left, columns) == column)
+                    .OrderBy(word => word.Left)
+                    .Select(word => word.Text)),
+                pageNumber, firstLine + index, column))
+            .ToList()).ToList();
     }
 
     private static int ColumnOf(double left, List<double> columns)

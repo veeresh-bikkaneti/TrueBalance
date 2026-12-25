@@ -84,6 +84,20 @@ public sealed class ReaderStatementImporter : IStatementImporter
         var layout = map?.AmountLayout
             ?? (amountCol >= 0 ? AmountLayout.Signed : AmountLayout.DebitCredit);
 
+        // A DR/CR column beats a "signed amount" reading: unsigned DR rows would post as money in.
+        var marker = PaperValues.MarkerColumn(table);
+        var useMarker = marker >= 0 && amountCol >= 0 && layout is AmountLayout.Signed or AmountLayout.SignedReversed;
+        if (useMarker)
+        {
+            layout = AmountLayout.Indicator;
+            indicatorCol = marker;
+            if (map is not null)
+                map = map with
+                {
+                    AmountLayout = layout, IndicatorColumn = headers[marker], MoneyInMarker = "CR", MoneyOutMarker = "DR"
+                };
+        }
+
         // Only a starting guess for the preview: an import always names its layout.
         // If any debit in the file is positive, a negative one is a reversal. If none
         // is, the bank signs its debits and they are all money out.
@@ -125,7 +139,7 @@ public sealed class ReaderStatementImporter : IStatementImporter
                     AmountLayout.DebitCredit => PaperValues.Amount(CellOrZero(creditCol), rowNumber)
                         - (debitsCarryMinus ? -1m : 1m) * PaperValues.Amount(CellOrZero(debitCol), rowNumber),
                     AmountLayout.Indicator => IndicatorAmount(CellOrZero(amountCol), Cell(indicatorCol),
-                        map?.MoneyInMarker, map?.MoneyOutMarker, rowNumber),
+                        useMarker ? "CR" : map?.MoneyInMarker, useMarker ? "DR" : map?.MoneyOutMarker, rowNumber),
                     _ => throw new StatementParseException(rowNumber, "amount")
                 };
             }
@@ -158,7 +172,8 @@ public sealed class ReaderStatementImporter : IStatementImporter
             creditCol >= 0 ? headers[creditCol] : null,
             balanceCol >= 0 ? headers[balanceCol] : null,
             null,
-            layout, debitsCarryMinus);
+            layout, debitsCarryMinus,
+            useMarker ? headers[marker] : null, useMarker ? "CR" : null, useMarker ? "DR" : null);
         return new ParsedStatement(rows, IsExperimental: _reader is PdfPaperReader) { AppliedMap = applied };
     }
 

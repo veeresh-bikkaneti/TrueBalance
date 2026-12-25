@@ -34,7 +34,9 @@ function BoardBody({ data }: { data: Loaded }) {
   return tech ? <TechBoard data={data} /> : <ProductBoard data={data} />;
 }
 
-const byNewest = (a: { date: string }, b: { date: string }) => (a.date < b.date ? 1 : -1);
+// Two releases can share a day, so the higher version number breaks the tie.
+const byNewest = (a: { date: string; version: string }, b: { date: string; version: string }) =>
+  a.date !== b.date ? (a.date < b.date ? 1 : -1) : b.version.localeCompare(a.version, undefined, { numeric: true });
 
 function ProductBoard({ data }: { data: Loaded }) {
   const features = rollUp(mission.worksToday, data.board, mission.stillImproving);
@@ -108,7 +110,7 @@ function TechBoard({ data }: { data: Loaded }) {
         (!q || `${row.id} ${row.gap} ${row.feature} ${row.evidence}`.toLowerCase().includes(q)),
     );
   }, [data, filters]);
-  const newest = data.releases.slice().sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  const newest = data.releases.slice().sort(byNewest)[0];
   const open = data.pulls.filter((pull) => pull.state === 'open');
   const doneRows = data.board.rows.filter((row) => row.done).length;
   const openRows = data.board.rows.length - doneRows;
@@ -359,7 +361,7 @@ function Backlog({ rows, pulls }: { rows: Loaded['board']['rows']; pulls: Loaded
 function Pulls({ data }: { data: Loaded }) {
   const open = data.pulls.filter((pull) => pull.state === 'open');
   const merged = data.pulls.filter((pull) => pull.merged);
-  const newest = data.releases.slice().sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  const newest = data.releases.slice().sort(byNewest)[0];
   return (
     <>
       <p className="note">

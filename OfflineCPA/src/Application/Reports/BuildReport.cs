@@ -52,7 +52,7 @@ public sealed class BuildReport(
             ReportKind.TrialBalance => TrialBalance(query, accounts, carry),
             ReportKind.ProfitAndLoss => ProfitAndLoss(query, accounts, lines),
             ReportKind.BalanceSheet => BalanceSheet(query, accounts, carry),
-            ReportKind.GeneralLedger => GeneralLedger(query, accounts, lines),
+            ReportKind.GeneralLedger => GeneralLedger(query, accounts, lines, await EntryNumbersAsync(ct)),
             ReportKind.TaxLineSummary => await TaxLineSummaryAsync(query, accounts, lines, ct),
             ReportKind.ScheduleCMap => await ScheduleCMapAsync(query, accounts, lines, ct, cashUnpaid),
             ReportKind.ReceiptsIndex => await ReceiptsIndexAsync(query, ct),
@@ -259,19 +259,35 @@ public sealed class BuildReport(
         var openEquity = SectionOpen(AccountType.Equity) + extraOpen + carry.NetIncomeOpening;
         rows.Add(Row("Equity", string.Empty, "Total equity", Fmt(totalEquity), Fmt(openEquity)));
         rows.Add(Row(string.Empty, string.Empty, "Total liabilities and equity", Fmt(totalLiabilities + totalEquity), Fmt(openLiabilities + openEquity)));
-        return new ReportData("balance-sheet", "Balance sheet", PeriodLabel(query),
+        return new ReportData("balance-sheet", "Balance sheet", $"As of {query.Range.To:yyyy-MM-dd}",
             Cols("Section", "Code", "Name", "Amount", "Opening"), rows);
     }
 
-    private ReportData GeneralLedger(ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines)
+    private ReportData GeneralLedger(ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines,
+        IReadOnlyDictionary<Guid, string> numbers)
     {
         return new ReportData("general-ledger", "General ledger detail", PeriodLabel(query),
             Cols("Date", "Posted at", "Entry", "Memo", "Account", "Account name", "Debit", "Credit", "Reference", "Status", "Reverses"),
-            LedgerRows(accounts, lines));
+            LedgerRows(accounts, lines, numbers));
     }
 
+    /// <summary>
+    /// BG-162: the journal number people read instead of a 36-character id. Numbered over the whole book
+    /// in posting order, so a range or drill-down shows the same number and a reversal gets its own.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<Guid, string>> EntryNumbersAsync(CancellationToken ct)
+        => (await ledger.GetLedgerLinesAsync(DateOnly.MinValue, DateOnly.MaxValue, ct))
+            .OrderBy(l => l.PostedAtUtc ?? DateTime.MinValue)
+            .ThenBy(l => l.Date)
+            .ThenBy(l => l.EntryId)
+            .Select(l => l.EntryId)
+            .Distinct()
+            .Select((id, index) => (id, number: $"JE-{index + 1}"))
+            .ToDictionary(e => e.id, e => e.number);
+
     /// <summary>One row per ledger line, the shape the general ledger report and the drill-down share. Free text is masked.</summary>
-    private IReadOnlyList<IReadOnlyList<string>> LedgerRows(IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines)
+    private IReadOnlyList<IReadOnlyList<string>> LedgerRows(IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines,
+        IReadOnlyDictionary<Guid, string> numbers)
     {
         var accountById = accounts.ToDictionary(a => a.Id);
         var rows = new List<IReadOnlyList<string>>();
@@ -282,7 +298,7 @@ public sealed class BuildReport(
             rows.Add(Row(
                 line.Date.ToString("yyyy-MM-dd"),
                 line.PostedAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "before tracking",
-                line.EntryId.ToString(),
+                numbers[line.EntryId],
                 masker.Mask(line.Memo),
                 account?.Code ?? line.AccountId.ToString(),
                 masker.Mask(account?.Name ?? string.Empty),
@@ -290,7 +306,7 @@ public sealed class BuildReport(
                 Fmt(line.Amount < 0m ? -line.Amount : 0m),
                 reference ?? string.Empty,
                 line.Status == JournalEntryStatus.Reversed ? "Reversed" : "Posted",
-                line.ReversesEntryId?.ToString() ?? string.Empty));
+                line.ReversesEntryId is { } original ? numbers[original] : string.Empty));
         }
         return rows;
     }
@@ -826,7 +842,7 @@ public sealed class BuildReport(
         var title = line is not null ? $"Schedule C line {line} drill-down" : $"Account {account} drill-down";
         return new ReportData("schedule-c-map-drill-down", title, PeriodLabel(query),
             Cols("Date", "Posted at", "Entry", "Memo", "Account", "Account name", "Debit", "Credit", "Reference", "Status", "Reverses"),
-            LedgerRows(accounts, lines));
+            LedgerRows(accounts, lines, await EntryNumbersAsync(ct)));
     }
 
     private async Task<ReportData> ReceiptsIndexAsync(ReportQuery query, CancellationToken ct)

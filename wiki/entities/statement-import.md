@@ -1,6 +1,6 @@
 ---
 checked:
-  OfflineCPA/frontend/src/shared/wire-enums.json: 9026f9710850bd94bd855f01b668a1e55637932d
+  OfflineCPA/frontend/src/shared/wire-enums.json: 12f1d953791cc6200d47e96dc058ae40b7d1054d
   OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 310c49927b97dd9c2e13c4393d473672cb50015a
   OfflineCPA/src/Application/Imports/ImportUseCases.cs: 2873cdc5bafd184d1adda1ec21919e9264b9052b
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
@@ -8,7 +8,7 @@ checked:
   OfflineCPA/src/Application/Imports/ImportReview.cs: 4886936a912eeb55333b2a73919f5096c710292e
   OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: cec2e0cfc679e14ee4411f2652971d7d38a8f633
   OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: fef850d264092573bf6da191ab2ebd1c5ba1a2e3
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 8c4152b2bd46d7e53a01c21022305a531c1acedc
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: a3758dc12794a51e3e095566b723ab69e39ff5e8
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 879bc605c58598bc990bce16ed319aa0a2722ab7
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: f2de78d21fb057fa9742734682bc6dc9e31f8f84
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
@@ -23,7 +23,7 @@ checked:
   OfflineCPA/src/Application/Imports/TransferGuard.cs: e45db209b1235101c57b7cbe7e15018aee324430
   OfflineCPA/frontend/src/features/imports/imports.css: e547f817fedbe72980ae9cc42240b2b41d5f7ed2
   OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: 5aa2ec9a88898545053614d200fd946655e62ef8
-  OfflineCPA/src/Application/Reports/BuildReport.cs: fd4dd8858bf145f3da7e178831ae7788937142f4
+  OfflineCPA/src/Application/Reports/BuildReport.cs: c2e95252b60b5772d26545c62eec031a06b67cc7
   OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
   OfflineCPA/frontend/src/shared/inboxRule.ts: 9993c3799888b577d0b6caa8c3aa0188d796f1bc
 ---
@@ -113,3 +113,5 @@ Discarding a batch puts it back to Queued with `ResetCount` raised, so the batch
 ## The caption words live in the inbox rule (BG-212)
 
 The batch words a person reads moved out of the Sort screen and into the one inbox rule, beside `isDiscardedBatch`: `BATCH_WORDS` holds the four captions, `batchState` maps a status and reset count onto them, and `batchCaption` prints "CSV, thrown away, nothing waiting" for both surfaces (repo: OfflineCPA/frontend/src/shared/inboxRule.ts#L35-L60). Sort and post reads it instead of keeping its own copy, so the two lists cannot drift again (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L13-L14). This is a rule-location cleanup: the discarded caption already read "thrown away, nothing waiting" and `SortScreen.test.tsx` proved it (repo: OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx#L63-L84).
+
+When there is no running balance to add up, the paper check "Balance adds up" answers `notChecked`, never `passed` (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L216-L217).

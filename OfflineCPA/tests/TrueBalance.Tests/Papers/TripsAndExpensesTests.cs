@@ -81,7 +81,8 @@ public class TripsAndExpensesTests
     {
         var lines = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
         var tableStart = lines.FindIndex(l => l.Contains(','));
-        var headerLines = lines.Take(tableStart).Select((l, i) => new PaperLine(l, 1, i + 1)).ToList();
+        var headerLines = lines.Take(tableStart).Concat(lines.Where(l => l.StartsWith("Total")))
+            .Select((l, i) => new PaperLine(l, 1, i + 1)).ToList();
         var headers = lines[tableStart].Split(',').ToList();
         var rows = lines.Skip(tableStart + 1)
             .Where(l => !l.StartsWith("Total") && !l.StartsWith("Statement") && !l.StartsWith("Closing"))
@@ -111,6 +112,89 @@ public class TripsAndExpensesTests
 
     private static Dictionary<string, FieldMapEntry?> CsvMap(params (string Field, int Col)[] map)
         => map.ToDictionary(m => m.Field, m => (FieldMapEntry?)new FieldMapEntry(m.Col));
+
+    // --- W4b: total rows and footer lines are not data, and a bad row is named. ---
+
+    private static readonly (string, int)[] ExpenseColumns = { ("date", 0), ("paidTo", 1), ("amount", 2), ("purpose", 3) };
+
+    [Theory]
+    [InlineData(",Total,30.00,")]
+    [InlineData("TOTAL,,30.00,")]
+    public void A_total_row_inside_an_expense_table_is_not_an_expense(string totalRow)
+    {
+        var doc = Doc("Date,Paid to,Amount,Purpose\n2026-01-02,Fake Shop,10.00,Paper\n2026-01-03,Fake Cafe,20.00,Lunch\n" + totalRow);
+
+        var records = new ExpenseReportKind().BuildRecords(doc, Template("expense-report", CsvMap(ExpenseColumns)));
+
+        Assert.Equal(2, records.Count);
+    }
+
+    [Fact]
+    public void A_bad_expense_row_is_named_and_the_good_rows_stay()
+    {
+        var doc = Doc("Date,Paid to,Amount,Purpose\n2026-01-02,Fake Shop,10.00,Paper\nsoon,Fake Cafe,20.00,Lunch\n2026-01-04,Fake Gas,lots,Fuel");
+        var kind = new ExpenseReportKind();
+        var template = Template("expense-report", CsvMap(ExpenseColumns));
+        var records = kind.BuildRecords(doc, template);
+
+        var check = kind.Check(doc, template, records, Array.Empty<StagedRow>()).Single(c => c.Title == "Every line read");
+
+        Assert.Single(records);
+        Assert.Equal(PaperCheckStatus.Warning, check.Status);
+        Assert.Contains("Line 3 has no readable date", check.Detail);
+        Assert.Contains("Line 4 has no readable amount", check.Detail);
+    }
+
+    [Fact]
+    public void A_total_row_on_a_receipt_csv_is_not_a_second_receipt()
+    {
+        var doc = Doc("Date,Paid to,Amount\n2026-01-02,Fake Shop,10.00\n,Total ,10.00");
+
+        var records = new ReceiptKind().BuildRecords(doc, Template("receipt", CsvMap(("date", 0), ("paidTo", 1), ("amount", 2))));
+
+        Assert.Single(records);
+    }
+
+    [Fact]
+    public void An_end_of_statement_footer_is_not_a_line_that_was_missed()
+    {
+        var doc = Doc("Date,Description,Amount\n2026-01-02,Fake Shop,-10.00\nEnd of statement,,");
+        var kind = new StatementKind();
+        var template = Template("statement", CsvMap(("date", 0), ("description", 1), ("amount", 2)));
+
+        var check = kind.Check(doc, template, kind.BuildRecords(doc, template), Array.Empty<StagedRow>())
+            .Single(c => c.Title == "Every line read");
+
+        Assert.Equal(PaperCheckStatus.Passed, check.Status);
+    }
+
+    [Theory]
+    [InlineData(".pdf")]
+    [InlineData(".docx")]
+    public async Task An_end_of_statement_footer_in_a_pdf_or_docx_is_not_a_line_that_was_missed(string extension)
+    {
+        var bytes = extension == ".pdf"
+            ? Readers.FakePdf.WithWords(
+                (40, 600, "Date"), (200, 600, "Description"), (350, 600, "Amount"),
+                (40, 586, "2026-01-02"), (200, 586, "CORNER COFFEE SHOP"), (350, 586, "-10.00"),
+                (40, 572, "End of statement"))
+            : Readers.FakeDocx.WithBody(Readers.FakeDocx.Table(
+                new[] { "Date", "Description", "Amount" },
+                new[] { "2026-01-02", "Fake Shop", "-10.00" },
+                new[] { "End of statement", "", "" }));
+        IPaperReader reader = extension == ".pdf" ? new Infrastructure.Papers.Readers.PdfPaperReader() : new Infrastructure.Papers.Readers.DocxPaperReader();
+        var doc = await Readers.ReaderTestHost.ReadAsync(reader, bytes, extension);
+        var kind = new StatementKind();
+        var template = Template("statement", CsvMap(("date", 0), ("description", 1), ("amount", 2)));
+        var records = kind.BuildRecords(doc, template);
+
+        var check = kind.Check(doc, template, records, Array.Empty<StagedRow>())
+            .Single(c => c.Title == "Every line read");
+
+        Assert.Single(records);
+        if (extension == ".pdf") Assert.Equal("CORNER COFFEE SHOP", records[0].Values["description"]);
+        Assert.Equal(PaperCheckStatus.Passed, check.Status);
+    }
 
     // --- Detectors: rules, never AI; evidence holds no value from the paper. ---
 

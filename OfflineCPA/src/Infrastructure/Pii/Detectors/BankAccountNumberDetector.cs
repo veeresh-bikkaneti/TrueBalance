@@ -151,6 +151,10 @@ public sealed partial class BankAccountNumberDetector : IPiiDetector
     [GeneratedRegex(@"[0-9]{4}[-._/ ][0-9]{2}[-._/ ][0-9]{2}|[0-9]{2}[-._/ ][0-9]{2}[-._/ ][0-9]{4}")]
     private static partial Regex DateFragment();
 
+    // A date nobody can read (13/45/2026) is still a date: masked, its row could not say what is wrong.
+    [GeneratedRegex(@"^(?:[0-9]{2}([-./])[0-9]{2}\1(?:19|20)[0-9]{2}|(?:19|20)[0-9]{2}([-./])[0-9]{2}\2[0-9]{2})$")]
+    private static partial Regex TypedDateShape();
+
     private static IEnumerable<(string Candidate, int Offset)> CandidatesFor(string run)
     {
         var digits = PiiText.OnlyDigits(run);
@@ -200,6 +204,11 @@ public sealed partial class BankAccountNumberDetector : IPiiDetector
 
         // Two dates joined by a range dash ("2024-11-25 - 2024-12-01") are prose.
         if (IsBrokenRun(candidate) && DateFragment().IsMatch(candidate))
+        {
+            return false;
+        }
+
+        if (TypedDateShape().IsMatch(candidate))
         {
             return false;
         }

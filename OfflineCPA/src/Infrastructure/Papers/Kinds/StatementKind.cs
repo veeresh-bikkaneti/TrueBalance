@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Application.Papers;
 using Application.Papers.Headers;
 using Application.Papers.Model;
@@ -123,8 +124,14 @@ public sealed class StatementKind : IPaperKind
         }
 
         var records = new List<KindRecord>();
-        var notRead = new List<NotReadLine>();
+        var marker = Readers.PaperValues.MarkerColumn(table);
+        // BG-239: the lines skipped above the header are listed too.
+        var notRead = table.SkippedAbove
+            .Select(row => new NotReadLine(row[0].Row, RowText(row), "Above the column header.")).ToList();
+        notRead.AddRange(table.BalanceLines
+            .Select(row => new NotReadLine(row[0].Row, RowText(row), "Balance line")));
         var undated = 0;
+        var unpriced = 0;
         foreach (var row in table.Rows)
         {
             string? Cell(int? column) => column is { } c && c < row.Count ? row[c].Text : null;
@@ -144,11 +151,45 @@ public sealed class StatementKind : IPaperKind
             if (string.IsNullOrWhiteSpace(values["date"]) && !hasAmount)
                 continue;
 
-            if (!DateTryParse(values["date"], options, out _))
+            var line = row.Count > 0 ? row[0].Row : 0;
+            var dated = DateTryParse(values["date"], options, out _);
+            var priced = AmountTryParse(values["amount"], options, out _)
+                         || AmountTryParse(values["debit"], options, out _)
+                         || AmountTryParse(values["credit"], options, out _);
+
+            // A total or balance line is not a transaction. The label has to be the whole cell, so a
+            // shop called "Total Something" is still counted as a row that was not read.
+            if (SummaryLabel.IsMatch(values["date"])
+                || (!priced && EndLine.IsMatch(RowText(row).Replace(" | ", " ")))
+                || (SummaryLabel.IsMatch(values["description"]) && (!dated || !hasAmount)))
+            {
+                notRead.Add(new NotReadLine(line, RowText(row), "A total or balance line, not a transaction."));
+                continue;
+            }
+
+            if (!dated)
             {
                 undated++;
-                notRead.Add(new NotReadLine(row.Count > 0 ? row[0].Row : 0, RowText(row), "No readable date on this line."));
+                notRead.Add(new NotReadLine(line, RowText(row), NoDate));
                 continue;
+            }
+
+            // Listed here rather than passed on: a row with no amount used to fail the whole review.
+            if (!priced)
+            {
+                unpriced++;
+                notRead.Add(new NotReadLine(line, RowText(row), NoAmount));
+                continue;
+            }
+
+            // A DR/CR column decides the sign, whatever sign the amount was printed with.
+            var way = Cell(marker < 0 ? null : marker)?.Trim().ToUpperInvariant();
+            if (way is "DR" or "CR" && AmountTryParse(values["amount"], options, out var signedAmount))
+            {
+                // Parse() flips a SignedReversed amount again, so write it pre-flipped.
+                var negative = (way == "DR") != (options.Layout == AmountLayout.SignedReversed);
+                values["amount"] = (negative ? "-" : string.Empty)
+                    + Math.Abs(signedAmount).ToString(CultureInfo.InvariantCulture);
             }
 
             records.Add(new KindRecord(values));
@@ -156,9 +197,20 @@ public sealed class StatementKind : IPaperKind
 
         if (undated > 0 && undated * 2 > table.Rows.Count)
             throw new PaperReadException("A row has no readable date.");
+        if (records.Count == 0 && unpriced > 0)
+            throw new PaperReadException("A row has no readable amount.");
 
         return (records, notRead);
     }
+
+    private const string NoDate = "No readable date on this line.";
+    private const string NoAmount = "No readable amount on this line.";
+
+    private static readonly Regex EndLine = new(@"^\s*(\*+\s*)?end of (the )?statement\b", RegexOptions.IgnoreCase);
+
+    private static readonly Regex SummaryLabel = new(
+        @"^\s*(sub-?total|totals?|total (debits|credits|charges|payments|deposits|withdrawals|fees)|(opening|closing|beginning|ending|previous|new|statement) balance|balance (brought|carried) forward)\s*:?\s*$",
+        RegexOptions.IgnoreCase);
 
     /// <summary>The masked cell text of one row, so a person can recognise the line that was not read.</summary>
     private static string RowText(IReadOnlyList<PaperCell> row)
@@ -199,8 +251,8 @@ public sealed class StatementKind : IPaperKind
                 "The running balance matches the amounts."),
             BalanceCheck.Failed => new PaperCheck("Balance adds up", PaperCheckStatus.Warning,
                 "The running balance does not match these amounts. Review each row before adding."),
-            _ => new PaperCheck("Balance adds up", PaperCheckStatus.Passed,
-                "No running balance on this paper, so nothing to add up.")
+            _ => new PaperCheck("Balance adds up", PaperCheckStatus.NotChecked,
+                "No running balance on this paper, so this was not checked.")
         });
 
         // Every line read: rows with a date and an amount against rows turned into records.
@@ -221,7 +273,14 @@ public sealed class StatementKind : IPaperKind
                 if (hasDate && hasAmount) lineCount++;
             }
         }
-        checks.Add(lineCount == records.Count
+        // A row the reader skipped is missing from both counts, so matching counts alone prove nothing.
+        // Preamble and total lines are listed for the reader, but they are not transactions we missed.
+        var skipped = NotRead(document, template).Count(n => n.Reason is NoDate or NoAmount);
+        checks.Add(skipped > 0
+            ? new PaperCheck("Every line read", PaperCheckStatus.Warning, $"{skipped} line(s) were not read. See the lines not read below.")
+            : lineCount == 0 && records.Count == 0
+            ? new PaperCheck("Every line read", PaperCheckStatus.NotChecked, "No rows were read, so this was not checked.")
+            : lineCount == records.Count
             ? new PaperCheck("Every line read", PaperCheckStatus.Passed, $"{records.Count} lines became records.")
             : new PaperCheck("Every line read", PaperCheckStatus.Warning,
                 $"{lineCount} lines have a date and an amount, but {records.Count} became records. Nothing was dropped silently."));
@@ -229,7 +288,9 @@ public sealed class StatementKind : IPaperKind
         // Already in your books: the existing duplicate match.
         var existing = existingRows.Select(r => (r.Date, r.Amount, r.MatchKey)).ToHashSet();
         var duplicates = rows.Count(r => existing.Contains((r.Date, r.Amount, MatchKeyOf(r.Description))));
-        checks.Add(duplicates == 0
+        checks.Add(rows.Count == 0 || existingRows.Count == 0
+            ? new PaperCheck("Already in your books", PaperCheckStatus.NotChecked, "Nothing to compare with yet, so this was not checked.")
+            : duplicates == 0
             ? new PaperCheck("Already in your books", PaperCheckStatus.Passed, "No line matches one already staged.")
             : new PaperCheck("Already in your books", PaperCheckStatus.Warning,
                 $"{duplicates} of {rows.Count} lines match rows already in your books. They are flagged, not dropped."));

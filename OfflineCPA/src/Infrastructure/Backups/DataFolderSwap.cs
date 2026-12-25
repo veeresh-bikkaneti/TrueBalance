@@ -237,28 +237,44 @@ public sealed class DataFolderSwap(IBackupPaths paths) : IDataFolderSwap
         AfterMoveHook?.Invoke(relative);
     }
 
+    // BG-285: each state is appended as its own line and the last whole line wins. Renaming a fresh file
+    // over the journal fails on Windows while a scanner or indexer has the journal open.
     private void WriteJournal()
     {
-        var tmp = JournalPath + ".tmp";
-        using (var stream = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
-        {
-            JsonSerializer.Serialize(stream, _journal);
-            stream.Flush(flushToDisk: true);
-        }
-
-        File.Move(tmp, JournalPath, overwrite: true);
+        using var stream = new FileStream(JournalPath, FileMode.Append, FileAccess.Write,
+            FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.WriteThrough);
+        stream.WriteByte((byte)'\n'); // keeps a line torn by a crash apart from this one
+        JsonSerializer.Serialize(stream, _journal);
+        stream.Flush(flushToDisk: true);
     }
 
-    private SwapJournal? ReadJournal()
+    private SwapJournal? ReadJournal() => ReadJournalFile(JournalPath);
+
+    internal static SwapJournal? ReadJournalFile(string path)
     {
         try
         {
-            if (!File.Exists(JournalPath))
+            if (!File.Exists(path))
             {
                 return null;
             }
 
-            return JsonSerializer.Deserialize<SwapJournal>(File.ReadAllText(JournalPath));
+            foreach (var line in File.ReadAllLines(path).Reverse())
+            {
+                try
+                {
+                    if (JsonSerializer.Deserialize<SwapJournal>(line) is { } journal)
+                    {
+                        return journal;
+                    }
+                }
+                catch (JsonException)
+                {
+                    // A torn line: the one before it is the last state that was fully written.
+                }
+            }
+
+            return null;
         }
         catch (Exception)
         {
@@ -483,7 +499,7 @@ public static class RestoreJournalRecovery
                 return null;
             }
 
-            return System.Text.Json.JsonSerializer.Deserialize<SwapJournal>(File.ReadAllText(journalPath));
+            return DataFolderSwap.ReadJournalFile(journalPath);
         }
         catch (Exception)
         {

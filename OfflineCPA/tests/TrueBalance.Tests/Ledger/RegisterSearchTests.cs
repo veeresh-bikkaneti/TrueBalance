@@ -55,7 +55,7 @@ public sealed class RegisterSearchTests : SqliteStoreTestBase
 
             var reversal = register.Rows[1];
             Assert.Equal(June16, reversal.Date);
-            Assert.Equal("CHK-1042", reversal.Reference);
+            Assert.Equal("CHK-1042-R", reversal.Reference);
             Assert.Equal("Fake reversal", reversal.Memo);
             Assert.Equal(40m, reversal.Debit);
             Assert.Null(reversal.Credit);
@@ -119,7 +119,7 @@ public sealed class RegisterSearchTests : SqliteStoreTestBase
 
             var byReference = await search.HandleAsync(new JournalSearch(null, null, null, null, "chk-1042"));
             Assert.Equal(new[] { seeded.PurchaseId, seeded.ReversalId }, byReference.Select(h => h.EntryId));
-            Assert.All(byReference, hit => Assert.Equal("CHK-1042", hit.Reference));
+            Assert.Equal(new[] { "CHK-1042", "CHK-1042-R" }, byReference.Select(h => h.Reference));
             Assert.Equal(seeded.PurchaseId, byReference[1].ReversesEntryId);
 
             var onChecking = await search.HandleAsync(new JournalSearch(null, null, null, null, null, AccountId: seeded.Checking.Id));

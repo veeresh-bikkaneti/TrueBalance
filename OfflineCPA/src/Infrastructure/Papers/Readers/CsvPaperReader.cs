@@ -96,57 +96,27 @@ public sealed class CsvPaperReader : IPaperReader
     }
 
     /// <summary>
-    /// BG-213: the header is found, not assumed. The shared detector looks down the first 20 records,
-    /// so a preamble above the header no longer leaves the paper with no columns. Rows above the
-    /// header are kept as lines (never as statement rows) and the person is told they were skipped.
-    /// BG-214: when no record reads as a header, the columns are named Column 1..N so a person can
-    /// still map by the sample value.
+    /// BG-213, BG-214: the shared header rule finds the header, or numbers the columns. A CSV's only
+    /// document lines are the ones it skipped above the header.
     /// </summary>
     private static (PaperTable Table, List<PaperLine> Lines, List<string> Warnings) BuildTable(List<List<string>> records)
     {
-        var filled = new List<(int Index, List<string> Cells)>();
+        var rows = new List<IReadOnlyList<PaperCell>>();
         for (var i = 0; i < records.Count; i++)
         {
             if (records[i].All(string.IsNullOrWhiteSpace)) continue;
-            filled.Add((i, records[i]));
+            rows.Add(records[i].Select((cell, column) => new PaperCell(cell, 1, i + 1, column)).ToList());
         }
 
-        var detection = HeaderDetector.Detect(
-            filled.Select(r => new HeaderCandidate(r.Cells, r.Index)).ToList(),
-            cell => PaperValues.IsAmount(cell) || PaperValues.IsDate(cell),
-            HeaderDetectionLimits.Csv);
-
-        var firstBody = detection.Found ? detection.SourceRow + 1 : 0;
-        var lines = new List<PaperLine>();
-        var warnings = new List<string>();
-        var rows = new List<IReadOnlyList<PaperCell>>();
-        foreach (var (index, cells) in filled)
-        {
-            if (index < firstBody)
-            {
-                var text = string.Join(' ', cells.Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()));
-                lines.Add(new PaperLine(text, 1, index + 1));
-                continue;
-            }
-
-            rows.Add(cells.Select((cell, column) => new PaperCell(cell, 1, index + 1, column)).ToList());
-        }
-
-        if (lines.Count > 0)
-        {
-            warnings.Add(lines.Count == 1
-                ? "1 line above the header was skipped."
-                : $"{lines.Count} lines above the header were skipped.");
-        }
-
-        if (!detection.Found && filled.Count > 0)
+        // A CSV with a header and nothing under it is an empty export, not one odd line of data.
+        var table = HeaderRows.ToTable(rows, 1, PaperValues.Checks, headerMayStandAlone: true);
+        var lines = table.SkippedAbove.Select(row => new PaperLine(row[0].Text, 1, row[0].Row)).ToList();
+        var warnings = HeaderRows.Warnings(new[] { table }).ToList();
+        if (!table.HeadersDetected && rows.Count > 0)
         {
             warnings.Add("No header line was found, so the columns are numbered.");
         }
 
-        var width = filled.Count == 0 ? 0 : filled.Max(r => r.Cells.Count);
-        var headers = detection.Found ? detection.Labels : HeaderDetector.ColumnLabels(width);
-        var table = new PaperTable(headers, rows, 1) { HeadersDetected = detection.Found };
         return (table, lines, warnings);
     }
 }

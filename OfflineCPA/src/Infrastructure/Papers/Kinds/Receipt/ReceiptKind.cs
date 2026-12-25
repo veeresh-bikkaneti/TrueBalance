@@ -76,6 +76,8 @@ public sealed class ReceiptKind : IPaperKind
                 if (string.IsNullOrWhiteSpace(values["date"]) && string.IsNullOrWhiteSpace(values["amount"])
                     && string.IsNullOrWhiteSpace(values["paidTo"]))
                     continue;
+                if (KindParsing.IsTotalRow(row, values["date"]))
+                    continue;
                 records.Add(new KindRecord(values));
             }
         }
@@ -111,7 +113,10 @@ public sealed class ReceiptKind : IPaperKind
             var row = Application.Expenses.ExpenseMatcher.MatchStagedRow(Domain.Enums.PaidWith.BusinessCard, p.Amount, p.Date, p.PaidTo, existingRows);
             return row is not null;
         });
-        checks.Add(new PaperCheck("Already in your books", PaperCheckStatus.Passed,
+        checks.Add(parsed.Count == 0 || existingRows.Count == 0
+            ? new PaperCheck("Already in your books", PaperCheckStatus.NotChecked,
+                $"{parsed.Count} receipt(s) read; no statement rows to compare with yet.")
+            : new PaperCheck("Already in your books", PaperCheckStatus.Passed,
             matched == 0
                 ? $"{parsed.Count} receipt(s) read; none match a staged statement row yet."
                 : $"{matched} of {parsed.Count} match a card line already in your books and will attach as proof of payment."));

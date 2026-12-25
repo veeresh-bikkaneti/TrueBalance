@@ -17,6 +17,22 @@ afterEach(() => {
 });
 
 describe('Home', () => {
+  it('does not tick book setup when the books have no accounts, and links to setup (BG-269)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url) === '/api/books/settings') return json({ kinds: [], current: { accountCount: 0, taxYear: 2026 } });
+        if (String(url) === '/api/ledger/opening-balances') return json({ lines: [] });
+        if (String(url).startsWith('/api/backups/status')) return json({ error: 'unexpected' }, 500);
+        return json([]);
+      }),
+    );
+    render(<Home routes={routes} />);
+    const link = await screen.findByRole('link', { name: 'Set up books' });
+    expect(link.getAttribute('href')).toBe('#/setup');
+    expect(screen.getByLabelText('Step 1')).toBeTruthy();
+  });
+
   it('shows the reminder banner only when the reminder is due, and Remind me tomorrow snoozes it', async () => {
     let due = true;
     vi.stubGlobal(
@@ -124,6 +140,7 @@ describe('Home, what needs you', () => {
     '/api/expenses': [{ id: 'e1', status: 'needsPaidWith', categoryAccountId: null }],
     '/api/papers': [{ id: 'p1', status: 'Ready', ready: 'done' }],
     '/api/ledger/opening-balances': { lines: [] },
+    '/api/books/settings': { current: { accountCount: 3 } },
   };
   const all = ['/ledger', '/expenses', '/mileage', '/vendors', '/reports', '/settings', '/privacy'].map(
     (path) => ({ path, label: path.slice(1) }) as Route,
@@ -147,6 +164,7 @@ describe('Home, what needs you', () => {
       '/api/expenses': [],
       '/api/papers': [{ id: 'p1', status: "Can't read", ready: 'failed' }],
       '/api/ledger/opening-balances': { lines: [{}] },
+      '/api/books/settings': { current: { accountCount: 3 } },
     };
     vi.stubGlobal('fetch', vi.fn(async (url: string) => (url in quiet ? json(quiet[url]) : json({ error: 'no' }, 500))));
     render(<Home routes={all} />);
@@ -165,6 +183,7 @@ describe('Home, what needs you', () => {
       '/api/expenses': [],
       '/api/papers': [{ id: 'p1', status: 'Needs you', ready: 'needsYou' }],
       '/api/ledger/opening-balances': { lines: [{}] },
+      '/api/books/settings': { current: { accountCount: 3 } },
     };
     vi.stubGlobal('fetch', vi.fn(async (url: string) => (url in one ? json(one[url]) : json({ error: 'no' }, 500))));
     render(<Home routes={all} />);
@@ -183,6 +202,7 @@ describe('Home, what needs you', () => {
       '/api/expenses': [],
       '/api/papers': [{ id: 'p1', status: 'Ready', ready: 'done' }],
       '/api/ledger/opening-balances': { lines: [{}] },
+      '/api/books/settings': { current: { accountCount: 3 } },
     };
     vi.stubGlobal('fetch', vi.fn(async (url: string) => (url in quiet ? json(quiet[url]) : json({ error: 'no' }, 500))));
     render(<Home routes={all} />);
@@ -218,6 +238,7 @@ describe('countWaiting matches what Sort and post and Expenses still ask for', (
     ],
     '/api/papers': [],
     '/api/ledger/opening-balances': { lines: [] },
+    '/api/books/settings': { current: { accountCount: 3 } },
   };
 
   it('counts a line whose other side is booked, and a ready expense with no account to come out of', async () => {

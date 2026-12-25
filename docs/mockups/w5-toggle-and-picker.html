@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrueBalance mockup: theme toggle, header row picker, add a skipped line</title>
+<style>
+/* Picture only. Tokens copied from OfflineCPA/frontend/src/shared/theme.css. No web fonts, no network. */
+:root{--bg:#eef1f5;--surface:#fff;--surface2:#f6f8fb;--line:#dfe4ec;--lineStrong:#c9d1dd;--ink:#0f1b2b;--ink2:#41506a;--muted:#5b687a;--accent:#1858ff;--accentInk:#fff;--accentSoft:#e6edff;--warn:#9f5d00;--warnSoft:#fdf0db}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0a0f17;--surface:#121a26;--surface2:#172131;--line:#223047;--lineStrong:#2e3f5a;--ink:#e7edf6;--ink2:#b4c0d3;--muted:#8392a9;--accent:#6f97ff;--accentInk:#06122e;--accentSoft:#18264a;--warn:#f0b04a;--warnSoft:#2f2410}}
+:root[data-theme=dark]{--bg:#0a0f17;--surface:#121a26;--surface2:#172131;--line:#223047;--lineStrong:#2e3f5a;--ink:#e7edf6;--ink2:#b4c0d3;--muted:#8392a9;--accent:#6f97ff;--accentInk:#06122e;--accentSoft:#18264a;--warn:#f0b04a;--warnSoft:#2f2410}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Geist",system-ui,"Segoe UI",sans-serif}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1,h2{font-family:"Fraunces",Georgia,serif;margin:0 0 4px}
+h2{font-size:1.25rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin:16px 0;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.btn{font:600 .9rem inherit;min-height:44px;padding:10px 16px;border-radius:9px;border:1px solid var(--lineStrong);background:var(--surface);color:var(--ink)}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--accentInk)}
+.seg{display:inline-flex;border:1px solid var(--lineStrong);border-radius:999px;overflow:hidden}
+.seg label{min-height:44px;display:flex;align-items:center;padding:0 14px;gap:6px}
+.seg label:has(input:checked){background:var(--accentSoft)}
+.note{margin:0;padding:10px 12px;border-radius:9px;background:var(--surface2);color:var(--ink2);font-size:.875rem}
+.warn{background:var(--warnSoft);color:var(--warn)}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+td{padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr.pick{background:var(--accentSoft)}
+label.f{display:grid;gap:3px;font-size:.875rem;color:var(--ink2)}
+input,select{font:inherit;min-height:44px;padding:8px 10px;border:1px solid var(--lineStrong);border-radius:9px;background:var(--surface);color:var(--ink);min-width:0}
+input[type=radio]{min-height:0}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+</style>
+</head>
+<body>
+<main>
+<h1>Three controls to approve</h1>
+<p class="note">Picture only. Nothing here saves, and nothing is built yet. Sample names and numbers.</p>
+
+<section class="panel" aria-labelledby="a">
+  <h2 id="a">1. Theme toggle (BG-273)</h2>
+  <div class="row">
+    <strong>TrueBalance</strong>
+    <fieldset class="seg" style="padding:0;margin:0" aria-label="Theme">
+      <label><input type="radio" name="theme" data-t="" checked>System</label>
+      <label><input type="radio" name="theme" data-t="light">Light</label>
+      <label><input type="radio" name="theme" data-t="dark">Dark</label>
+    </fieldset>
+  </div>
+  <p class="note">Sits at the right of the app header. "System" follows the computer, as today. The choice is kept on this computer. Try it: it re-colors this page.</p>
+</section>
+
+<section class="panel" aria-labelledby="b">
+  <h2 id="b">2. Pick the header row (BG-283)</h2>
+  <p class="note warn">We guessed row 3 holds the column names. Pick another row if that is wrong.</p>
+  <div class="wrap"><table>
+    <tbody>
+      <tr><td><label><input type="radio" name="h"> Row 1</label></td><td colspan="3">Sample Bank of Nowhere</td></tr>
+      <tr><td><label><input type="radio" name="h"> Row 2</label></td><td colspan="3">Statement for March 2026</td></tr>
+      <tr class="pick"><td><label><input type="radio" name="h" checked> Row 3</label></td><td>Date</td><td>Description</td><td>Amount</td></tr>
+      <tr><td><label><input type="radio" name="h"> Row 4</label></td><td>2026-03-02</td><td>Sample shop</td><td>-10.00</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Rows above the chosen one are listed as skipped. None of them is posted.</p>
+  <div class="row"><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Use this row</button></div>
+</section>
+
+<section class="panel" aria-labelledby="c">
+  <h2 id="c">3. Add a skipped line by hand (BG-286)</h2>
+  <p class="note warn">2 lines above the header were skipped.</p>
+  <div class="row"><span>Carried in deposit 2025-12-31 250.00</span><button class="btn" type="button">Add by hand</button></div>
+  <div class="row"><span>Available credit 5,000.00</span><button class="btn" type="button">Add by hand</button></div>
+  <div class="fields">
+    <label class="f">Date<input type="date"></label>
+    <label class="f">Description<input value="Carried in deposit"></label>
+    <label class="f">Money in or out<select><option>Choose one</option><option>Money in</option><option>Money out</option></select></label>
+    <label class="f">Amount<input inputmode="decimal"></label>
+  </div>
+  <p class="note">You type the date, direction and amount yourself. Nothing is filled in from the line except the words, which stay masked. The row joins the list to check and is not posted until you press Post.</p>
+  <div class="row"><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Add this row</button></div>
+</section>
+</main>
+<script>
+for (const r of document.querySelectorAll('input[name=theme]'))
+  r.addEventListener('change', () => r.dataset.t ? document.documentElement.dataset.theme = r.dataset.t : delete document.documentElement.dataset.theme);
+</script>
+</body>
+</html>

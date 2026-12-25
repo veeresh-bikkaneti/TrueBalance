@@ -24,7 +24,8 @@ public sealed record KindRecord(IReadOnlyDictionary<string, string> Values);
 public enum PaperCheckStatus
 {
     Passed,
-    Warning
+    Warning,
+    NotChecked
 }
 
 /// <summary>One check result. A warning never silently drops a row.</summary>
@@ -46,7 +47,7 @@ public interface IPaperKind
     string DestinationLabel { get; }
 
     /// <summary>The primary button's label on the check screen, with the exact count, such as "Add 4 trips to the mileage log".</summary>
-    string AddLabel(int count) => $"Add {count} entries to the ledger";
+    string AddLabel(int count) => $"Add {count} entries to Sort and post";
 
     /// <summary>False for a stub that is listed as "Coming next" and cannot be picked.</summary>
     bool Enabled { get; }
@@ -65,10 +66,13 @@ public interface IPaperKind
     /// <summary>
     /// BG-215: rows this kind read but could not turn into a record, with their masked text, so the
     /// check screen lists them under "Lines not read" instead of failing the whole paper on one line.
-    /// A kind that drops nothing keeps this empty.
+    /// A kind that drops nothing of its own still lists the balance lines.
     /// </summary>
     IReadOnlyList<NotReadLine> NotRead(PaperDocument document, PaperTemplate template)
-        => Array.Empty<NotReadLine>();
+        // Balance lines left the table before any kind saw it, so every kind lists them.
+        => document.Tables.SelectMany(t => t.BalanceLines)
+            .Select(row => new NotReadLine(row[0].Row, string.Join(' ', row.Select(c => c.Text)), "Balance line"))
+            .ToList();
 
     /// <summary>
     /// BG-218: the needed fields this map still leaves without a column. The kind owns the rule,

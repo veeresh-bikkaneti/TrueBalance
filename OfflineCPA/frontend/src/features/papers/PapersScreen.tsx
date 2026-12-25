@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '../../shared/api';
+import { checkLook } from '../../shared/checkStatus';
 import { filterBankOrCardAccounts, type AccountOption } from '../../shared/accounts';
 import { isUnimportedPaper } from '../../shared/inboxRule';
 import { yearNotice } from '../../shared/postYear';
@@ -24,9 +25,15 @@ import {
   type Suggestion,
   type TemplateFix,
 } from './api';
+import { TemplateConfirm } from './TemplateConfirm';
 import './papers.css';
 
+/** A date or an amount: digits and their punctuation only. */
+const isFigure = (text = '') => /^[\s()$-]*\d[\d\s.,/()$-]*$/.test(text);
+
 type Step = 'inbox' | 'kind' | 'layout' | 'review';
+
+const DEFAULT_OPTIONS = { dateStyle: 'Auto', amountLayout: 'Signed' };
 type Filter = 'all' | 'Needs you' | 'Ready' | "Can't read";
 
 const FILTERS: Filter[] = ['all', 'Needs you', 'Ready', "Can't read"];
@@ -83,12 +90,16 @@ export function PapersScreen() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [kind, setKindState] = useState<string>('');
   const [map, setMap] = useState<Record<string, FieldMapEntryDto | null>>({});
-  const [options, setOptions] = useState({ dateStyle: 'Auto', amountLayout: 'Signed' });
+  // The kind the column map was filled for, so confirming the same kind keeps hand-made choices.
+  const mapKind = useRef('');
+  const [options, setOptions] = useState(DEFAULT_OPTIONS);
   const bookYear = useBookTaxYear();
   const [templateName, setTemplateName] = useState('');
   /** BG-216: the saved template being corrected, or null when this paper is mapping a new layout. */
   const [fixing, setFixing] = useState<TemplateFix | null>(null);
   const [review, setReview] = useState<Review | null>(null);
+  // BG-241: papers whose template the person has accepted this session. A reload asks again.
+  const [accepted, setAccepted] = useState<ReadonlySet<string>>(new Set());
   const [accounts, setAccounts] = useState<AccountOption[]>([]);
   const [accountId, setAccountId] = useState('');
   const [activeField, setActiveField] = useState<string | null>(null);
@@ -200,6 +211,10 @@ export function PapersScreen() {
     // BG-168: clear the previous paper's review so the layout banner never shows a
     // stale template name from a paper opened earlier.
     setReview(null);
+    setFixing(null);
+    // One paper's template options must not carry over to the next one.
+    setOptions(DEFAULT_OPTIONS);
+    setTemplateName('');
     // BG-190: a paper whose ready stage is done was already added; opening it again
     // draws the review read-only instead of offering Add a second time.
     setAddedAlready(row.ready === 'done');
@@ -210,8 +225,9 @@ export function PapersScreen() {
       if (suggested) {
         // BG-211: the kind saved on the paper wins, so a paper reopened with no template still
         // shows the kind the person confirmed instead of an empty pick.
-        setKindState(row.kindId ?? row.suggestedKindId ?? suggested.kindId);
-        setMap(suggested.guessedMap ?? {});
+        const chosen = row.kindId ?? row.suggestedKindId ?? suggested.kindId;
+        setKindState(chosen);
+        fillMap(chosen, p.suggestions.find((s) => s.kindId === chosen)?.guessedMap);
       }
       if (row.identify === 'needsYou') setStep('kind');
       else if (row.layout === 'needsYou') setStep('layout');
@@ -228,6 +244,24 @@ export function PapersScreen() {
     } catch (err) {
       setError(errorText(err));
     }
+  };
+
+  const fillMap = (kindId: string, next: Record<string, FieldMapEntryDto | null> | null | undefined) => {
+    mapKind.current = kindId;
+    setMap(next ?? {});
+  };
+
+  /** Opens the column screen on a saved template, with the options it was saved with. */
+  const showTemplate = (template: TemplateFix) => {
+    setFixing(template);
+    setTemplateName(template.name);
+    setKindState(template.kindId);
+    fillMap(template.kindId, template.fieldMap);
+    setOptions({
+      dateStyle: template.options?.dateStyle ?? DEFAULT_OPTIONS.dateStyle,
+      amountLayout: template.options?.amountLayout ?? DEFAULT_OPTIONS.amountLayout,
+    });
+    setStep('layout');
   };
 
   /**
@@ -249,12 +283,9 @@ export function PapersScreen() {
           setError('That paper is no longer in the inbox.');
           return;
         }
-        setFixing(template);
         setTemplateName(template.name);
         await openPaper(row);
-        setKindState(template.kindId);
-        setMap(template.fieldMap);
-        setStep('layout');
+        showTemplate(template);
       } catch (err) {
         setError(errorText(err));
       }
@@ -286,6 +317,19 @@ export function PapersScreen() {
     }
   };
 
+  const acceptTemplate = () => {
+    if (selected) setAccepted((done) => new Set(done).add(selected));
+  };
+
+  /** BG-241: "Change the map" opens the column screen on the matched template, the BG-216 fix flow. */
+  const changeMap = async (templateId: string) => {
+    try {
+      showTemplate(await getTemplateFix(templateId));
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
+
   const confirmKind = async () => {
     if (!selected) return;
     try {
@@ -296,6 +340,7 @@ export function PapersScreen() {
         setStep('review');
         void loadAccounts();
       } else {
+        if (mapKind.current !== kind) fillMap(kind, suggestions.find((s) => s.kindId === kind)?.guessedMap);
         setStep('layout');
       }
     } catch (err) {
@@ -311,13 +356,15 @@ export function PapersScreen() {
         await correctTemplate(fixing.id, {
           fieldMap: map,
           options: {
-            dateStyle: options.dateStyle === 'Auto' ? null : options.dateStyle,
-            amountLayout: options.amountLayout,
             debitsCarryMinus: false,
             balanceMeaning: 'FromAccountType',
+            ...fixing.options,
+            dateStyle: options.dateStyle === 'Auto' ? null : options.dateStyle,
+            amountLayout: options.amountLayout,
           },
         });
         setReview(await reviewPaper(selected, accountId || undefined));
+        acceptTemplate();
         setStep('review');
         void loadAccounts();
         return;
@@ -371,6 +418,7 @@ export function PapersScreen() {
   const tables = preview?.tables ?? [];
   const records = review?.records ?? [];
   const checks = review?.checks ?? [];
+  const notChecked = checks.filter((c) => c.status === 'notChecked').length;
   const rowNotes = review?.rowNotes ?? [];
   // F1/BG-202: a row whose date is outside the books' tax year says so before Add, in the same
   // words the journal form and Sort use. One confirm at Add names how many rows are affected.
@@ -551,6 +599,9 @@ export function PapersScreen() {
       {step === 'kind' && preview && (
         <div className="kind-step">
           <h2>What is it?</h2>
+          {preview.warnings.map((w) => (
+            <p key={w} className="muted">{w}</p>
+          ))}
           <div className="kind-cols">
             <div className="preview-pane">
               {lines.map((l) => (
@@ -679,7 +730,7 @@ export function PapersScreen() {
                         {row.map((c) => (
                           <td
                             key={c.column}
-                            className={`preview-cell${activeField && map[activeField]?.column === c.column ? ' lit' : ''}`}
+                            className={`preview-cell${isFigure(c.text) ? ' figure' : ''}${activeField && map[activeField]?.column === c.column ? ' lit' : ''}`}
                             style={
                               (activeField && map[activeField]?.column === c.column
                                 ? { '--fcol': `var(--f${(c.column % 7) + 1})` }
@@ -780,8 +831,20 @@ export function PapersScreen() {
         </div>
       )}
 
-      {step === 'review' && review && (
+      {step === 'review' && review && review.matchedTemplate && !addedAlready && !accepted.has(selected ?? '') && (
+        <TemplateConfirm
+          name={review.templateName}
+          columns={review.mappedColumns}
+          onUse={acceptTemplate}
+          onChange={() => void changeMap(review.templateId ?? '')}
+        />
+      )}
+
+      {step === 'review' && review && (!review.matchedTemplate || addedAlready || accepted.has(selected ?? '')) && (
         <div className="review-step">
+          {preview?.warnings.map((w) => (
+            <p key={w} className="muted">{w}</p>
+          ))}
           {review.notRead.length > 0 && (
             <div className="not-read panel-card">
               <strong>Lines not read</strong>
@@ -795,14 +858,22 @@ export function PapersScreen() {
               </ul>
             </div>
           )}
+          {notChecked > 0 && (
+            <p className="muted">
+              {notChecked === 1 ? '1 check' : `${notChecked} checks`} did not run. Look at those yourself.
+            </p>
+          )}
           <div className="check-cards">
-            {checks.map((c) => (
-              <div key={c.title} className={c.status === 'passed' ? 'check-card' : 'check-card warn'}>
-                <strong>{c.title}</strong>
-                <span className={`status-pill ${c.status === 'passed' ? 'ok' : 'warn'}`}>{c.status}</span>
-                <p className="muted">{c.detail}</p>
-              </div>
-            ))}
+            {checks.map((c) => {
+              const look = checkLook(c.status);
+              return (
+                <div key={c.title} className={`check-card ${look.tone}`}>
+                  <strong>{c.title}</strong>
+                  <span className={`status-pill ${look.tone}`}>{look.label}</span>
+                  <p className="muted">{c.detail}</p>
+                </div>
+              );
+            })}
           </div>
           {(() => {
             // One column per field of the confirmed kind, in the kind's field order.
@@ -822,7 +893,7 @@ export function PapersScreen() {
                   {records.map((r, i) => (
                     <tr key={i}>
                       {columns.map((c, ci) => (
-                        <td key={c} className="mono preview-cell">
+                        <td key={c} className={`mono preview-cell${isFigure(r.values[c]) ? ' figure' : ''}`}>
                           {ci === 0 && rowNotes[i] && (
                             <span className="status-pill warn">{rowNotes[i]}</span>
                           )}
@@ -941,7 +1012,7 @@ export function PapersScreen() {
             </p>
           )}
           {addedAlready ? (
-            <p className="ok-line">This paper was already added. Its rows are in your books; nothing here posts again.</p>
+            <p className="ok-line">This paper was already added. Its rows were added; nothing here adds them again.</p>
           ) : (
             <button
               type="button"

@@ -4,6 +4,21 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-24
+
+**If you use v1.1.0, please update.** v1.1.0 has a bug: a CSV with a DR/CR column reads every line as money in, so payments are posted as deposits. Check anything you imported from such a file.
+
+### Fixed
+
+- A CSV with a DR/CR column no longer reads every line as money in (BG-263).
+- For headings Date, Memo, Value, Total, the running total is no longer taken as the amount (BG-265).
+- A new layout no longer opens with the last layout's name filled in (BG-266).
+- The "Balance adds up" check now says "not checked" when there is no running balance to add up, instead of "passed".
+
+### Notes
+
+- A saved template that seemed to lose its date style and amount layout was traced to a local build carrying old screens. The product did not change (BG-264).
+
 ## [1.1.0] - 2026-12-24
 
 ### Added

@@ -51,6 +51,12 @@ public sealed class MapGuesserTests
         Assert.Null(guess["destination"]);
     }
 
+    [Theory]
+    [InlineData(2, "Date", "Memo", "Value", "Total")]
+    [InlineData(3, "Posting Date", "Value Date", "Memo", "Total")]
+    public void A_value_column_is_the_amount_and_a_value_date_is_not(int amount, params string[] headers)
+        => Assert.Equal(amount, MapGuesser.Guess(Fields, headers)["amount"]?.Column);
+
     [Fact]
     public void An_unknown_header_guesses_nothing()
     {
