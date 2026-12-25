@@ -5,7 +5,7 @@ checked:
   OfflineCPA/src/Infrastructure/Networking/DisabledIntegrationSettings.cs: bcfebc42ced358fbc1f2fd78bc986a04e2812e0e
   OfflineCPA/src/Application/Ledger/LedgerNetworkAttemptLog.cs: 97acf66ec4e0ad83f2dffc3397c4a2bf57d5d27a
   OfflineCPA/src/Domain/Ledger/LedgerEvents.cs: 1afb619ed82bfeb56570e247b7a2e26a5ab0a4eb
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 7b87a4a332142c5f730ad07e4d8d46ebfd111b96
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 89920d143e85b0d402583c709df162b52cc30a26
   OfflineCPA/src/Infrastructure/Networking/ScopedNetworkAttemptLog.cs: 89c699f17af6648406dd0896dc1907cf71a05b0d
   OfflineCPA/src/Infrastructure/Networking/NetworkingModule.cs: 6b71a6d1751dd5e52d395f2e9084f4af2ad754bd
   OfflineCPA/src/Backend/Endpoints/NetworkEndpoints.cs: b772dfb75723e8370a98c3bee24412399615e83a

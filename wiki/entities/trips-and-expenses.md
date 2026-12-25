@@ -9,18 +9,18 @@ checked:
   OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 3b71661d9c8665bbb9b00966cbc60d4b48c20fb6
   OfflineCPA/src/Domain/Entities/ExpenseRecord.cs: 4e322c7852537eec3c895588f27217ac29acd55a
   OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: dc3f16af25ca0e895e6e6ff6a35983045d5bb579
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 552ffeff786162847f8a30679e06d44e7d8922ab
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 2467975313d305be30deacd047607d5eaf642769
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 197180ca6729ad5c9ef8cb8b1cfe27fa853f957b
   OfflineCPA/src/Application/Mileage/MileageLog.cs: 12bfffd519dcfe3a5cd75afd10cc093deaa00bfb
   OfflineCPA/src/Application/Mileage/TripYearGuard.cs: 63e7f7ab1aa504566c2942dcbeca66a742ddf1d3
   OfflineCPA/src/Infrastructure/Papers/Kinds/Trip/TripDestination.cs: 2e356a4af7baa55a8c67691bdd1984201c21e479
   OfflineCPA/tests/TrueBalance.Tests/Papers/MileageYearTests.cs: db69fffb3aaa2c4e9db9fd90bebd57e638c21a30
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 7b87a4a332142c5f730ad07e4d8d46ebfd111b96
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 89920d143e85b0d402583c709df162b52cc30a26
   OfflineCPA/frontend/src/features/expenses/ExpensesScreen.tsx: aa21781e31335a20df90b32e03a0b1e6f59015fa
   OfflineCPA/src/Application/Ledger/PostSplitEntry.cs: 71ce4dcedebf06f4205110dde552fa65f74f824c
   OfflineCPA/frontend/src/shared/splits.ts: fa11841cde4477a291c3f958eaf7a9e7ef81f74c
   OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx: c34cf3308c86b750ef6fbf35f287110d50edbd81
-  OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs: 072a3bae03afb21cdc1dbb542dbf228a02ffc72d
+  OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs: c281b52745cb54a02760a7243f5611686e0b940f
   OfflineCPA/frontend/src/features/mileage/MileageScreen.test.tsx: c4c944129d6b94b45bc22d7f90f765f00e607200
   OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs: 258794c4ec5cf802c1853d031480f4f62de52a46
 ---
@@ -46,7 +46,7 @@ Trip logs, expense reports and receipts enter through the M5 paper inbox pipelin
 
 ## Reports
 
-`ReportKind.MileageLog` ("mileage-log": by date, business miles by vehicle and in total, plus "Total miles for the year" with personal trips included, personal rows marked "personal (not business miles)") and `ReportKind.ExpenseList` ("expense-list": by category with receipt kept yes/no) are built in `BuildReport`, exported as CSV and XLSX with the formula-safe cells from PR 75, and added to the CPA packet (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L382-L437) (repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L20-L30). Mileage totals are summed exactly, with no rounding, and the report formats miles `0.###` (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L22-L40) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L403-L410). Recordkeeping support only; not tax or legal advice.
+`ReportKind.MileageLog` ("mileage-log": by date, business miles by vehicle and in total, plus "Total miles for the year" with personal trips included, personal rows marked "personal (not business miles)") and `ReportKind.ExpenseList` ("expense-list": by category with receipt kept yes/no) are built in `BuildReport`, exported as CSV and XLSX with the formula-safe cells from PR 75, and added to the CPA packet (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L382-L441) (repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L20-L30). Mileage totals are summed exactly, with no rounding, and the report formats miles `0.###` (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L22-L40) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L403-L410). Recordkeeping support only; not tax or legal advice.
 
 ## The tax-year guard (BG-142)
 
@@ -74,7 +74,7 @@ The posted entry keeps the full detail. The expense row keeps its first category
 
 A saved trip can be changed: `PUT /api/mileage/{id}` checks the year lock on the old and new dates and writes a TripChanged audit row (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L105-L124).
 
-Each trip row carries a Delete control; it opens a confirm step under the log that names the trip and says an audit row records the delete, and nothing is sent until the person confirms (repo: OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx#L209-L230) (repo: OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx#L249-L295). A locked year refuses the delete through `EnsureOpenForDateAsync`, and the screen shows the server's sentence with the trip still in the log; the delete is audited as `PostRefused` "trip on <date> of <miles> miles deleted" (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L126-L138) (repo: OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs#L59-L65). `MileageScreen.test.tsx` holds the confirm step and the lock refusal; `MileageDeleteRouteTests` holds the route (repo: OfflineCPA/frontend/src/features/mileage/MileageScreen.test.tsx#L131-L175).
+Each trip row carries a Delete control; it opens a confirm step under the log that names the trip and says an audit row records the delete, and nothing is sent until the person confirms (repo: OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx#L209-L230) (repo: OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx#L249-L295). A locked year refuses the delete through `EnsureOpenForDateAsync`, and the screen shows the server's sentence with the trip still in the log; the delete is audited as `PostRefused` "trip on <date> of <miles> miles deleted" (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L126-L138) (repo: OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs#L66-L72). `MileageScreen.test.tsx` holds the confirm step and the lock refusal; `MileageDeleteRouteTests` holds the route (repo: OfflineCPA/frontend/src/features/mileage/MileageScreen.test.tsx#L131-L175).
 
 ## Two port defaults the trip and expense kinds keep (v1.0.2)
 
