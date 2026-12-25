@@ -17,6 +17,20 @@ public sealed class HeaderDetectionTests
     private static IReadOnlyList<HeaderCandidate> Rows(params string[][] rows)
         => rows.Select((cells, index) => new HeaderCandidate(cells, index + 1)).ToList();
 
+    [Theory]
+    [InlineData("Pretend Bank of Nowhere")]
+    [InlineData("Pretend Credit Union")]
+    public void A_bank_name_on_the_first_line_loses_to_the_real_header_below_it(string title)
+    {
+        var detection = HeaderDetector.Detect(Rows(
+            title.Split(' '),
+            new[] { "Statement period", "January" },
+            new[] { "Date", "Description", "Amount", "Balance" }),
+            ReadsAsValue, HeaderDetectionLimits.Pdf);
+
+        Assert.Equal(new[] { "Date", "Description", "Amount", "Balance" }, detection.Labels);
+    }
+
     [Fact]
     public void The_detector_picks_the_header_under_a_preamble_and_reports_where_it_is()
     {

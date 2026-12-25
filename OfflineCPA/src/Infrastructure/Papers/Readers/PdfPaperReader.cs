@@ -96,6 +96,47 @@ public sealed class PdfPaperReader : IPaperReader
             return null;
         }
 
+        var rows = Split(visualLines, pageNumber, firstLine: 1);
+        if (rows is null)
+        {
+            return null;
+        }
+
+        // BG-214: a position table carries no header of its own, so the shared detector looks for the
+        // printed header line inside the first lines of the table. When none is there the columns are
+        // named Column 1..N, so a person can map by the sample value instead of being blocked.
+        var detection = HeaderDetector.Detect(
+            rows.Select((cells, index) => new HeaderCandidate(cells.Select(c => c.Text).ToList(), index)).ToList(),
+            cell => PaperValues.IsAmount(cell) || PaperValues.IsDate(cell),
+            HeaderDetectionLimits.Pdf);
+
+        // Title and address lines would add columns of their own, so the columns are measured again
+        // from the header row down. A line with a date and an amount is never dropped this way.
+        if (detection.Found && detection.SourceRow > 0 && !rows.Take(detection.SourceRow).Any(HoldsDateAndAmount)
+            && Split(visualLines.Skip(detection.SourceRow).ToList(), pageNumber, detection.SourceRow + 1) is { } below)
+        {
+            var labels = below[0].Select(c => c.Text.Trim()).ToList();
+            below.RemoveAt(0);
+            return new PaperTable(labels, below, pageNumber) { HeadersDetected = true };
+        }
+
+        IReadOnlyList<string> headers = detection.Found
+            ? detection.Labels
+            : HeaderDetector.ColumnLabels(rows[0].Count);
+        if (detection.Found)
+        {
+            rows.RemoveAt(detection.SourceRow);
+        }
+
+        return new PaperTable(headers, rows, pageNumber) { HeadersDetected = detection.Found };
+    }
+
+    private static bool HoldsDateAndAmount(IReadOnlyList<PaperCell> row)
+        => row.Any(c => PaperValues.IsDate(c.Text)) && row.Any(c => PaperValues.IsAmount(c.Text));
+
+    /// <summary>Cells by x-position, or null when the lines make fewer than two columns.</summary>
+    private static List<IReadOnlyList<PaperCell>>? Split(List<List<Word>> visualLines, int pageNumber, int firstLine)
+    {
         var starts = visualLines.SelectMany(line => line)
             .Select(word => word.BoundingBox.Left)
             .Distinct()
@@ -115,43 +156,14 @@ public sealed class PdfPaperReader : IPaperReader
             return null;
         }
 
-        var rows = new List<IReadOnlyList<PaperCell>>();
-        var cellRows = new List<IReadOnlyList<string>>();
-        var lineNumber = 0;
-        foreach (var visualLine in visualLines)
-        {
-            lineNumber++;
-            var cells = new List<PaperCell>(columns.Count);
-            for (var column = 0; column < columns.Count; column++)
-            {
-                var text = string.Join(' ', visualLine
+        return visualLines.Select((visualLine, index) => (IReadOnlyList<PaperCell>)Enumerable.Range(0, columns.Count)
+            .Select(column => new PaperCell(
+                string.Join(' ', visualLine
                     .Where(word => ColumnOf(word.BoundingBox.Left, columns) == column)
                     .OrderBy(word => word.BoundingBox.Left)
-                    .Select(word => word.Text));
-                cells.Add(new PaperCell(text, pageNumber, lineNumber, column));
-            }
-
-            cellRows.Add(cells.Select(c => c.Text).ToList());
-            rows.Add(cells);
-        }
-
-        // BG-214: a position table carries no header of its own, so the shared detector looks for the
-        // printed header line inside the first lines of the table. When none is there the columns are
-        // named Column 1..N, so a person can map by the sample value instead of being blocked.
-        var detection = HeaderDetector.Detect(
-            cellRows.Select((cells, index) => new HeaderCandidate(cells, index)).ToList(),
-            cell => PaperValues.IsAmount(cell) || PaperValues.IsDate(cell),
-            HeaderDetectionLimits.Pdf);
-
-        IReadOnlyList<string> headers = detection.Found
-            ? detection.Labels
-            : HeaderDetector.ColumnLabels(columns.Count);
-        if (detection.Found)
-        {
-            rows.RemoveAt(detection.SourceRow);
-        }
-
-        return new PaperTable(headers, rows, pageNumber) { HeadersDetected = detection.Found };
+                    .Select(word => word.Text)),
+                pageNumber, firstLine + index, column))
+            .ToList()).ToList();
     }
 
     private static int ColumnOf(double left, List<double> columns)
