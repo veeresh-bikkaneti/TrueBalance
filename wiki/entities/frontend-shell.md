@@ -27,7 +27,7 @@ checked:
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d80ca6bd0110c536374697246c6b80b7d611d08c
   OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 244eb7af42beb69c2e2f15e9b9cefa0e37e063a4
   OfflineCPA/frontend/src/features/reports/CashFlowPanel.tsx: cc2cb54b2a3f404b0999076c5c5c9dc77ce4b03d
-  OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: aec44d5d11318c7fbaccc5574f619b62542ca7fb
+  OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 0d08382106c1676cb94aca282f667df3346b5069
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: ffa4e2b9fc71ba2e485c93e76dfe3974e9ffe3b7
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/frontend/src/features/reconcile/route.tsx: 9d1c413329a616807489766db81b86e140e1067e
