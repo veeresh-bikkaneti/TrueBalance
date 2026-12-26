@@ -1,6 +1,6 @@
 ---
 checked:
-  OfflineCPA/frontend/src/main.tsx: 22500dd20253d76885167fa8fed46b45e2db7770
+  OfflineCPA/frontend/src/main.tsx: 2f105beed929c4374aed329d30b5f3ab6a950498
   OfflineCPA/frontend/src/shell/ErrorBoundary.tsx: abe7776773a438be43c33f09a264e0d372fed7ec
   OfflineCPA/frontend/src/features/home/Home.tsx: abcf7095d9f11acb3e0c748afc5345f8f935ac7d
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
@@ -8,10 +8,10 @@ checked:
   OfflineCPA/frontend/src/shared/route.ts: 87723a8ce17fddb0e249c41fe9e7df24af493c8f
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
   OfflineCPA/frontend/src/features/setup/route.tsx: e1c9cebe250ad44d7e38250a6d435dce28e3ed32
-  OfflineCPA/frontend/src/shared/theme.css: e6714491603db0483154458b4b5e2a20c527987a
+  OfflineCPA/frontend/src/shared/theme.css: a482b6e468c961177da620d3d837ab4a15cd67be
   OfflineCPA/frontend/scripts/layout-check.mjs: 44d49cc02189f50db556299f23419a624150d58e
   OfflineCPA/frontend/package.json: b3948f1ff9656cedda584e60252503f9a938dc8e
-  OfflineCPA/frontend/src/shell/Shell.tsx: 040e98255af77ee45e522d684e994c26162b8779
+  OfflineCPA/frontend/src/shell/Shell.tsx: 79e4493f5cf803f930cec50a7c751786acab6ca3
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
   OfflineCPA/frontend/src/features/vault/route.tsx: d2d4a626710aa9d7eb1e7109f710e5004465a948
   OfflineCPA/frontend/src/features/setup/SetupScreen.tsx: d4886bcba53c31fba42696221d518d3726901e95
@@ -27,14 +27,14 @@ checked:
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d80ca6bd0110c536374697246c6b80b7d611d08c
   OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 26d7143dcce42da392c2f983f9ea77cb4b7792dd
   OfflineCPA/frontend/src/features/reports/CashFlowPanel.tsx: cc2cb54b2a3f404b0999076c5c5c9dc77ce4b03d
-  OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: b1c240ce879325b0779306e96bf40f1e09284d6a
+  OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: c550fba24c4e9db813fdd77982b7620399bf386c
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: ffa4e2b9fc71ba2e485c93e76dfe3974e9ffe3b7
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/frontend/src/features/reconcile/route.tsx: 9d1c413329a616807489766db81b86e140e1067e
   OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: aecf7bdb1b0b3167266d02a2ef2d9ee675d59809
   OfflineCPA/src/Application/Reports/BuildReport.cs: 3a2591c3b3b6c862b095a465d97259d6a72e8189
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 9c9fa0c900f80780fc026e4b5198520365a349d0
-  OfflineCPA/frontend/src/shared/contrast.test.ts: fb97942dfbf7b05ff918355f5c260d7a71873432
+  OfflineCPA/frontend/src/shared/contrast.test.ts: 1859a01994bfc812af97caf0d3327cad9369f6d6
   OfflineCPA/frontend/src/features/home/Home.test.tsx: a5a11daf12b35e60cded04efd4f0620b577cdffb
   OfflineCPA/src/Application/Backups/BackupStatus.cs: 7025f55e0c38dab54895b3ed883ea4ec3fdadd2c
   OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs: 31ea03beda28e8bd982559225a1c8bfc76aacd4f
@@ -42,12 +42,12 @@ checked:
   OfflineCPA/frontend/src/shared/steps.ts: 570b046090af0c94c7faa29000ce8c164089aed5
   docs/mockups/setup-wizard.html: 97b889fb461b41ec564b15647ac8a3be7264f1ad
   OfflineCPA/frontend/src/shell/Shell.test.tsx: ec04943864b3e67a7e64e134853de2b15597ba89
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: f4daa6a7e305aa7d4e90f8a7b13ced337b5b2919
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 5489e117d78adc202816ff29e2e64b142e09267d
   OfflineCPA/frontend/src/features/reports/CloseTabLeaveOut.test.tsx: 0deef4e225dbda3ddac596b353fea57da187b420
 ---
 # Frontend shell
 
-The app is a small shell with a place for every screen. `main.tsx` mounts `App` inside an error boundary, so one screen's render error shows a plain-words panel with a way back instead of an empty root (repo: OfflineCPA/frontend/src/main.tsx#L1-L13) (repo: OfflineCPA/frontend/src/shell/ErrorBoundary.tsx#L1-L40). Home shows the backup reminders, a first-run list until opening balances and a statement are in, counts of what is waiting (statement lines, including a line whose other side is booked but not matched yet; expenses, including a ready one with no "came out of" account; papers), and links to six screens (repo: OfflineCPA/frontend/src/features/home/Home.tsx#L1-L60). Home refetches the backup status on mount, on window focus and on hashchange, so the lock banner never shows a stale lock (repo: OfflineCPA/frontend/src/features/home/Home.tsx#L34-L53). `App` collects the screens and hands them to `Shell` (repo: OfflineCPA/frontend/src/App.tsx#L1-L10). The shell draws the six-step path, a header and one sheet. Home has no step, so it stays off the path. Step 1, set up books, is the setup screen. Steps 3 and 4 share one feature folder, so that folder exports `routes` and `App` reads the list.
+The app is a small shell with a place for every screen. `main.tsx` mounts `App` inside an error boundary, so one screen's render error shows a plain-words panel with a way back instead of an empty root (repo: OfflineCPA/frontend/src/main.tsx#L1-L16) (repo: OfflineCPA/frontend/src/shell/ErrorBoundary.tsx#L1-L40). Home shows the backup reminders, a first-run list until opening balances and a statement are in, counts of what is waiting (statement lines, including a line whose other side is booked but not matched yet; expenses, including a ready one with no "came out of" account; papers), and links to six screens (repo: OfflineCPA/frontend/src/features/home/Home.tsx#L1-L60). Home refetches the backup status on mount, on window focus and on hashchange, so the lock banner never shows a stale lock (repo: OfflineCPA/frontend/src/features/home/Home.tsx#L34-L53). `App` collects the screens and hands them to `Shell` (repo: OfflineCPA/frontend/src/App.tsx#L1-L10). The shell draws the six-step path, a header and one sheet. Home has no step, so it stays off the path. Step 1, set up books, is the setup screen. Steps 3 and 4 share one feature folder, so that folder exports `routes` and `App` reads the list.
 
 ## Add a screen
 
@@ -61,9 +61,9 @@ Make a folder. Shared files and the shell stay as they are. A folder with one sc
 
 ## Shell
 
-Narrow windows follow [[layout-breakpoints]]: 768px for tables that scroll inside their own box, and 860px for the Menu drawer (repo: OfflineCPA/frontend/src/shared/theme.css#L28-L30) (repo: OfflineCPA/frontend/src/shared/theme.css#L136-L155). `npm run test:layout` loads every screen at five widths and fails on overflow, overlap, a target under 44px, or text under 14px (repo: OfflineCPA/frontend/scripts/layout-check.mjs#L1-L7) (repo: OfflineCPA/frontend/package.json#L11).
+Narrow windows follow [[layout-breakpoints]]: 768px for tables that scroll inside their own box, and 860px for the Menu drawer (repo: OfflineCPA/frontend/src/shared/theme.css#L28-L30) (repo: OfflineCPA/frontend/src/shared/theme.css#L147-L175). `npm run test:layout` loads every screen at five widths and fails on overflow, overlap, a target under 44px, or text under 14px (repo: OfflineCPA/frontend/scripts/layout-check.mjs#L1-L7) (repo: OfflineCPA/frontend/package.json#L11).
 
-`Shell` draws the modern app window: a title bar with the app mark, the business name and year, an offline chip and the Books lock chip, then a 212px left menu built from the routes (`section` main or setup, `icon`, optional `badge`) and the work canvas with step pills, a Fraunces page heading and a sticky action bar (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L58-L192). The Settings network tab states only what is measured: TrueBalance never sends your books anywhere, and the Windows web component that draws this window may send Microsoft its own diagnostic data (repo: OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx#L72-L72); the full wording is on [[windows-app]]. First-run order holds: the lowest-order setup route (Books) until the books are created, and the lock route while they are locked. The lock route also stays reachable while no vault exists yet, because setup is one path that ends on the passphrase and recovery-code step, and that step now sits right after Books in the flow (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L76-L88) (repo: OfflineCPA/frontend/src/features/vault/route.tsx#L6-L14). The Books step asks for an optional business name, as the approved setup mockup draws it, and the summary reads it back (repo: OfflineCPA/frontend/src/features/setup/SetupScreen.tsx#L140-L170). The look is in `shared/theme.css` per `docs/design/app-theme.md`; motion runs only when reduced motion is not requested. The Paper inbox screen and the pipeline behind it are in [[paper-inbox]]. Addresses look like `#/accounts`, read by `useHashPath`, so there is no router library and no server fallback to set up (repo: OfflineCPA/frontend/src/shell/useHashPath.ts#L1-L9).
+`Shell` draws the modern app window: a title bar with the app mark, the business name and year, an offline chip and the Books lock chip, then a 212px left menu built from the routes (`section` main or setup, `icon`, optional `badge`) and the work canvas with step pills, a Fraunces page heading and a sticky action bar (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L59-L194). The Settings network tab states only what is measured: TrueBalance never sends your books anywhere, and the Windows web component that draws this window may send Microsoft its own diagnostic data (repo: OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx#L72-L72); the full wording is on [[windows-app]]. First-run order holds: the lowest-order setup route (Books) until the books are created, and the lock route while they are locked. The lock route also stays reachable while no vault exists yet, because setup is one path that ends on the passphrase and recovery-code step, and that step now sits right after Books in the flow (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L77-L89) (repo: OfflineCPA/frontend/src/features/vault/route.tsx#L6-L14). The Books step asks for an optional business name, as the approved setup mockup draws it, and the summary reads it back (repo: OfflineCPA/frontend/src/features/setup/SetupScreen.tsx#L140-L170). The look is in `shared/theme.css` per `docs/design/app-theme.md`; motion runs only when reduced motion is not requested. The Paper inbox screen and the pipeline behind it are in [[paper-inbox]]. Addresses look like `#/accounts`, read by `useHashPath`, so there is no router library and no server fallback to set up (repo: OfflineCPA/frontend/src/shell/useHashPath.ts#L1-L9).
 
 ## Talking to the backend
 
@@ -83,7 +83,7 @@ Reports is one main-menu screen at `/reports`, order 70. The footer note is "Not
 
 ## Ledger
 
-The Ledger screen is a main-menu route at `/ledger`, order 35, with its own chart icon and a status chip "Offline · books stay on this PC" (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L116-L119). One screen holds the tabs Accounts, Register, Journal entry, Opening balances, and Add account. It reads the chart, balances, and a register, searches entries, and posts, reverses, and saves opening balances on the ledger routes that already exist (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L158-L192). The Add account tab is live: it posts a new account to `POST /api/ledger/accounts` and refuses a code already in use (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L1055-L1092). The journal form keeps its draft in sessionStorage and takes ISO dates; see [[ledger]].
+The Ledger screen is a main-menu route at `/ledger`, order 35, with its own chart icon and a status chip "Offline · books stay on this PC" (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L117-L120). One screen holds the tabs Accounts, Register, Journal entry, Opening balances, and Add account. It reads the chart, balances, and a register, searches entries, and posts, reverses, and saves opening balances on the ledger routes that already exist (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L158-L192). The Add account tab is live: it posts a new account to `POST /api/ledger/accounts` and refuses a code already in use (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L1055-L1092). The journal form keeps its draft in sessionStorage and takes ISO dates; see [[ledger]].
 
 ## Planned, not built
 
@@ -99,7 +99,7 @@ The close-year tab locks the calendar year on screen after a confirm panel (repo
 
 ## Escape, steps and the two checks
 
-Escape backs out of a screen only when the focus is not in a text field, a select or a contenteditable area (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L91-L103). The shell pills and the "Step N of M" line read one list of routes, so the two cannot disagree (repo: OfflineCPA/frontend/src/shared/steps.ts, repo: OfflineCPA/frontend/src/shared/StepEyebrow.tsx). Two checks ride in the normal frontend run: an axe pass over the main screens (repo: OfflineCPA/frontend/src/a11y-screens.test.tsx#L1-L203) and a contrast test that computes WCAG ratios from the theme in light and dark (repo: OfflineCPA/frontend/src/shared/contrast.test.ts#L1-L138).
+Escape backs out of a screen only when the focus is not in a text field, a select or a contenteditable area (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L92-L104). The shell pills and the "Step N of M" line read one list of routes, so the two cannot disagree (repo: OfflineCPA/frontend/src/shared/steps.ts, repo: OfflineCPA/frontend/src/shared/StepEyebrow.tsx). Two checks ride in the normal frontend run: an axe pass over the main screens (repo: OfflineCPA/frontend/src/a11y-screens.test.tsx#L1-L203) and a contrast test that computes WCAG ratios from the theme in light and dark (repo: OfflineCPA/frontend/src/shared/contrast.test.ts#L1-L138).
 
 ## Home counts in words (BG-201)
 
@@ -112,19 +112,19 @@ After a full-year lock Home names the year — "You locked 2026" — and a singl
 The reopen picker opens on the last locked month through one named helper, `lastLocked`, and the select is keyed on the period it opens on, so the control and the phrase it asks for always name the same month (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L194-L197) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L707-L717). `ReportsScreen.test.tsx` renders the twelve-locked-month shape the route returns and asserts the picker opens on December while the hint says `UNLOCK December 2026` (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.test.tsx#L257-L292).
 
 ## Setup Continue is a button (BG-210)
-The action bar's Continue control is a real `<button type="button">` that sets the hash, not an anchor, so role-based and keyboard navigation reach the last setup step (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L180-L194).
+The action bar's Continue control is a real `<button type="button">` that sets the hash, not an anchor, so role-based and keyboard navigation reach the last setup step (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L182-L196).
 
 ## Only the wizard is numbered (BG-129, BG-130)
 
-The step chrome used to count menu sections: the setup group held four screens (Books, Lock and privacy, Templates, Settings) and the main group ten, so Settings read "Step 4 of 4" and Choose a folder read "Step 1 of 10". A route now says whether the setup wizard really walks it: `Route.wizard`, and `wizardFlowOf` filters the one sorted list, so the step text, the step pills and the Continue button all read the same two screens the approved mockup walks, Books then Lock (repo: OfflineCPA/frontend/src/shared/route.ts#L30-L38) (repo: OfflineCPA/frontend/src/shared/steps.ts#L1-L26) (repo: docs/mockups/setup-wizard.html#L81-L95). A screen that is not a wizard step shows no step line, no pills and no Continue; Escape still walks the whole section, because Back is navigation, not a step (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L88-L105). Templates stops being a setup step at all (BG-129): a template is made on the first paper, and Home's first-run card says so in one line (repo: OfflineCPA/frontend/src/features/home/Home.tsx#L114-L135). The title bar names the business the person typed during setup and falls back to the entity line only when the books have no name, re-reading when the books unlock so the name appears at the end of setup without a restart (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L22-L48). `setup-walkthrough.test.tsx` holds it: "Step 1 of 2" on Books, "Step 2 of 2" on the lock screen, and the business name in the title bar (repo: OfflineCPA/frontend/src/setup-walkthrough.test.tsx#L92-L115).
+The step chrome used to count menu sections: the setup group held four screens (Books, Lock and privacy, Templates, Settings) and the main group ten, so Settings read "Step 4 of 4" and Choose a folder read "Step 1 of 10". A route now says whether the setup wizard really walks it: `Route.wizard`, and `wizardFlowOf` filters the one sorted list, so the step text, the step pills and the Continue button all read the same two screens the approved mockup walks, Books then Lock (repo: OfflineCPA/frontend/src/shared/route.ts#L30-L38) (repo: OfflineCPA/frontend/src/shared/steps.ts#L1-L26) (repo: docs/mockups/setup-wizard.html#L81-L95). A screen that is not a wizard step shows no step line, no pills and no Continue; Escape still walks the whole section, because Back is navigation, not a step (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L89-L106). Templates stops being a setup step at all (BG-129): a template is made on the first paper, and Home's first-run card says so in one line (repo: OfflineCPA/frontend/src/features/home/Home.tsx#L114-L135). The title bar names the business the person typed during setup and falls back to the entity line only when the books have no name, re-reading when the books unlock so the name appears at the end of setup without a restart (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L23-L49). `setup-walkthrough.test.tsx` holds it: "Step 1 of 2" on Books, "Step 2 of 2" on the lock screen, and the business name in the title bar (repo: OfflineCPA/frontend/src/setup-walkthrough.test.tsx#L92-L115).
 
 ## Round 11: the business name in the window title (BG-222)
 
-BG-130's other half: the app bar's meta line already read the name, but `document.title` — the native window title — was never set, so the real window stayed "TrueBalance" whatever the books said. `Shell`'s books meta read now names the window too: `TrueBalance - <business name>` once books are open, `TrueBalance` alone before the books exist or when the read fails (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L16-L50). `Shell.test.tsx` holds both directions: the title reads `TrueBalance - Example Studio` and the app bar shows `Example Studio · 2026` when the books are open, and the window stays `TrueBalance` alone with no books (repo: OfflineCPA/frontend/src/shell/Shell.test.tsx#L327-L388).
+BG-130's other half: the app bar's meta line already read the name, but `document.title` — the native window title — was never set, so the real window stayed "TrueBalance" whatever the books said. `Shell`'s books meta read now names the window too: `TrueBalance - <business name>` once books are open, `TrueBalance` alone before the books exist or when the read fails (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L17-L51). `Shell.test.tsx` holds both directions: the title reads `TrueBalance - Example Studio` and the app bar shows `Example Studio · 2026` when the books are open, and the window stays `TrueBalance` alone with no books (repo: OfflineCPA/frontend/src/shell/Shell.test.tsx#L327-L388).
 
 ## Paper card buttons (BG-131)
 
-The inbox card is the list item. Open, each stage, and Leave out or Put back are separate buttons, and the stage words are visible. The Needs you pill is not the hit target for a stage. `PapersScreen.test.tsx` holds it (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx#L1076-L1076). Round 13b saw Read, Mask, Identify, Layout and Ready on the exe.
+The inbox card is the list item. Open, each stage, and Leave out or Put back are separate buttons, and the stage words are visible. The Needs you pill is not the hit target for a stage. `PapersScreen.test.tsx` holds it (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx#L1082-L1082). Round 13b saw Read, Mask, Identify, Layout and Ready on the exe.
 
 ## Close the year leave-out (BG-253)
 

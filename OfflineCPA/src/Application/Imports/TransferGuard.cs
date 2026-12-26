@@ -58,13 +58,45 @@ public static class TransferGuard
             if (Posted(rows).Any(o => o.JournalEntryId == expenseEntryId)) continue;
             // The expense posted Dr its category and Cr the card account, so the statement line
             // that carries the same charge reads as the opposite sign of the expense amount.
-            if (row.Amount == -expense.Amount
-                && ExpenseMatcher.DateWithin(row.Date, expense.Date)
-                && (ExpenseMatcher.PayeeSimilar(row.Description, expense.PaidTo)
-                    || (masker is not null && ExpenseMatcher.PayeeSimilar(row.Description, masker.Mask(expense.PaidTo)))))
+            if (ExpenseMatcher.SameCardCharge(expense, row.Date, row.Amount, row.Description, masker))
                 return new BookedEntry(expenseEntryId, expense.CategoryAccountId ?? row.BankAccountId, FromExpense: true);
         }
         return null;
+    }
+
+    /// <summary>
+    /// The other order: live entries that already hold an unposted card expense, because its statement line
+    /// posted first. One entry answers for one expense, so two equal charges need two entries. The expense
+    /// list and Post both read this, so they can never disagree.
+    /// </summary>
+    public static IReadOnlyDictionary<Guid, Guid> FindBookedEntries(IReadOnlyList<ExpenseRecord> expenses,
+        IReadOnlyList<StagedRow> rows, IReadOnlyList<LedgerLine> lines, IPiiMasker? masker = null)
+    {
+        var entryOfRow = rows.Where(r => r.JournalEntryId is not null).ToDictionary(r => r.Id, r => r.JournalEntryId!.Value);
+        var taken = Dead(lines);
+        foreach (var expense in expenses)
+        {
+            if (expense.PostedEntryId is { } posted) taken.Add(posted);
+            if (expense.MatchedEntryId is { } matched) taken.Add(matched);
+            if (expense.MatchedStagedRowId is { } rowId && entryOfRow.TryGetValue(rowId, out var fromRow)) taken.Add(fromRow);
+        }
+
+        var found = new Dictionary<Guid, Guid>();
+        foreach (var expense in expenses
+            .Where(e => e.PaidWith == PaidWith.BusinessCard && e.CreditAccountId is not null
+                && e.Status is not (ExpenseStatus.Posted or ExpenseStatus.Matched))
+            .OrderBy(e => e.Date).ThenBy(e => e.Id))
+        {
+            var line = lines.Where(l => l.AccountId == expense.CreditAccountId && !taken.Contains(l.EntryId)
+                    && ExpenseMatcher.SameCardCharge(expense, l.Date, l.Amount, l.Memo, masker))
+                .OrderBy(l => Math.Abs(l.Date.DayNumber - expense.Date.DayNumber)).ThenBy(l => l.EntryId)
+                .FirstOrDefault();
+            if (line is null) continue;
+            taken.Add(line.EntryId);
+            found[expense.Id] = line.EntryId;
+        }
+
+        return found;
     }
 
     /// <summary>Refuses a post that would put one movement of money in the books twice.</summary>
@@ -93,7 +125,7 @@ public static class TransferGuard
         => Math.Abs(a.Date.DayNumber - b.Date.DayNumber) <= ImportReview.TransferWindowDays;
 
     /// <summary>Reversed entries and the entries that reverse them hold no money any more.</summary>
-    private static HashSet<Guid> Dead(IReadOnlyList<LedgerLine> lines)
+    internal static HashSet<Guid> Dead(IReadOnlyList<LedgerLine> lines)
         => lines.Where(l => l.ReversesEntryId is not null)
             .SelectMany(l => new[] { l.EntryId, l.ReversesEntryId!.Value })
             .ToHashSet();

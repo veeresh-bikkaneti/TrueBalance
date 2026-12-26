@@ -16,7 +16,7 @@ namespace Infrastructure.Papers.Kinds.Receipt;
 /// still needs a business purpose and a category. Attaching a receipt paper means a receipt is kept.
 /// The original stays sealed in the vault.
 /// </summary>
-public sealed class ReceiptDestination(IExpenseStore expenses, IImportStore imports, ILedgerStore ledger, IClock clock)
+public sealed class ReceiptDestination(IExpenseStore expenses, IImportStore imports, ILedgerStore ledger, IClock clock, IPiiMasker? masker = null)
     : IPaperKindDestination
 {
     public string KindId => ReceiptKind.KindId;
@@ -47,7 +47,7 @@ public sealed class ReceiptDestination(IExpenseStore expenses, IImportStore impo
         {
             if (skipRows is not null && skipRows.Contains(index)) continue;
 
-            var existing = ExpenseMatcher.MatchExpense(p.Amount, p.Date, p.PaidTo, allExpenses);
+            var existing = ExpenseMatcher.MatchExpense(p.Amount, p.Date, p.PaidTo, allExpenses, masker);
             if (existing is not null)
             {
                 existing.AttachReceipt(paper.Id);
@@ -65,11 +65,11 @@ public sealed class ReceiptDestination(IExpenseStore expenses, IImportStore impo
                 receiptKept: true, paper.Id, clock.UtcNow);
             expense.AttachReceipt(paper.Id);
 
-            var row = ExpenseMatcher.MatchStagedRow(paidWith, p.Amount, p.Date, p.PaidTo, stagedRows, claimedRows);
+            var row = ExpenseMatcher.MatchStagedRow(paidWith, p.Amount, p.Date, p.PaidTo, stagedRows, claimedRows, masker);
             if (row is not null) expense.AttachToStagedRow(row.Id);
             else
             {
-                var line = ExpenseMatcher.MatchLedgerLine(paidWith, p.Amount, p.Date, p.PaidTo, ledgerLines, claimedEntries);
+                var line = ExpenseMatcher.MatchLedgerLine(paidWith, p.Amount, p.Date, p.PaidTo, ledgerLines, claimedEntries, masker);
                 if (line is not null) expense.AttachToEntry(line.EntryId);
             }
 

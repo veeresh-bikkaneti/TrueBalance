@@ -150,3 +150,9 @@ describe('app theme contrast', () => {
     }
   });
 });
+
+it('gives every plain field the theme fill and the 3:1 field edge, so none falls back to browser grey', () => {
+  const rule = readThemeStylesheet().match(/:where\(input:not[^{]*,select,textarea\)\{([^}]*)\}/)?.[1] ?? '';
+  expect(rule).toContain('background:var(--surface)');
+  expect(rule).toContain('border:1px solid var(--field)');
+});

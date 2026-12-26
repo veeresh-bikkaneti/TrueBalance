@@ -257,12 +257,12 @@ export const saveTemplate = (
  * BG-186: the review runs every check Add runs, so the screen passes the bank account it has
  * picked. A refusal sentence means Add would refuse this paper, so it is never shown Ready.
  */
-export const reviewPaper = async (id: string, bankAccountId?: string) =>
-  normaliseReview(
-    await api<ReviewDto>(
-      `/papers/${id}/review${bankAccountId ? `?bankAccountId=${encodeURIComponent(bankAccountId)}` : ''}`,
-    ),
-  );
+export const reviewPaper = async (id: string, bankAccountId?: string, leftOut: number[] = []) => {
+  const query = new URLSearchParams(leftOut.map((row) => ['leftOut', String(row)]));
+  if (bankAccountId) query.set('bankAccountId', bankAccountId);
+  const text = query.toString();
+  return normaliseReview(await api<ReviewDto>(`/papers/${id}/review${text ? `?${text}` : ''}`));
+};
 /** BG-216: the saved template and the papers in its layout, so the check screen can open one. */
 export const getTemplateFix = async (id: string) =>
   normaliseTemplateFix(await api<TemplateFixDto>(`/templates/${id}`));

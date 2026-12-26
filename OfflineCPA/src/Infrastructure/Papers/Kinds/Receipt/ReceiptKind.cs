@@ -1,3 +1,4 @@
+using Application.Interfaces;
 using Application.Papers;
 using Application.Papers.Model;
 using Application.Papers.Ports;
@@ -11,7 +12,7 @@ namespace Infrastructure.Papers.Kinds.Receipt;
 /// matches; with no match it creates an expense record that still needs a business purpose and a category.
 /// The original stays sealed in the vault; only masked text is ever shown.
 /// </summary>
-public sealed class ReceiptKind : IPaperKind
+public sealed class ReceiptKind(IPiiMasker? masker = null) : IPaperKind
 {
     public const string KindId = "receipt";
 
@@ -20,7 +21,7 @@ public sealed class ReceiptKind : IPaperKind
     public string DestinationLabel => "Goes to: Expenses, as proof of payment";
     public bool Enabled => true;
 
-    public string AddLabel(int count) => $"Add {count} receipts";
+    public string AddLabel(int count) => $"Add {KindParsing.Count(count, "receipt")}";
 
     public IReadOnlyList<PaperField> Fields { get; } = new[]
     {
@@ -46,7 +47,8 @@ public sealed class ReceiptKind : IPaperKind
         bool LineHas(string[] words) => document.Lines.Any(l => words.Any(w => l.Text.ToLowerInvariant().Contains(w)));
 
         var score = 0;
-        if (LineHas(ReceiptWords) || Has(ReceiptWords)) { score += 30; evidence.Add("Lines or headings mention a receipt or payment."); }
+        // "Paid To" and "Paid With" headings name columns; they do not make a table a receipt.
+        if (LineHas(ReceiptWords) || headers.Any(h => h.Contains("receipt"))) { score += 30; evidence.Add("Lines or headings mention a receipt or payment."); }
         if (Has(PaidToWords) || LineHas(PaidToWords)) { score += 25; evidence.Add("A \"paid to\" or merchant line."); }
         if (table is not null && Has(AmountWords)) { score += 20; evidence.Add("An amount column."); }
         else if (LineHas(AmountWords)) { score += 15; evidence.Add("An amount line."); }
@@ -110,7 +112,7 @@ public sealed class ReceiptKind : IPaperKind
 
         var matched = parsed.Count(p =>
         {
-            var row = Application.Expenses.ExpenseMatcher.MatchStagedRow(Domain.Enums.PaidWith.BusinessCard, p.Amount, p.Date, p.PaidTo, existingRows);
+            var row = Application.Expenses.ExpenseMatcher.MatchStagedRow(Domain.Enums.PaidWith.BusinessCard, p.Amount, p.Date, p.PaidTo, existingRows, masker: masker);
             return row is not null;
         });
         checks.Add(parsed.Count == 0 || existingRows.Count == 0

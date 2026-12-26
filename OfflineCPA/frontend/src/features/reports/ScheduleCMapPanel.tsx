@@ -611,6 +611,17 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
           </tr>,
         );
         if (expanded) worksheetRows.push(drillRow(domId));
+      } else if (name !== '') {
+        // An amount with no account behind it, such as mileage from the trip log: shown, with nothing to open.
+        worksheetRows.push(
+          <tr key={index}>
+            <td />
+            <td />
+            <td className="scm-ind">{name}</td>
+            <td className="num">{cells[4] ?? ''}</td>
+            <td className="num">{cells[5] ?? ''}</td>
+          </tr>,
+        );
       }
     }
   }

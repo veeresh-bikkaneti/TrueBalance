@@ -21,7 +21,7 @@ public sealed class TripLogKind : IPaperKind
     public string DestinationLabel => "Goes to: Mileage log";
     public bool Enabled => true;
 
-    public string AddLabel(int count) => $"Add {count} trips to the mileage log";
+    public string AddLabel(int count) => $"Add {KindParsing.Count(count, "trip")} to the mileage log";
 
     public IReadOnlyList<PaperField> Fields { get; } = new[]
     {
@@ -156,7 +156,7 @@ public sealed class TripLogKind : IPaperKind
             ? new PaperCheck("Business miles", PaperCheckStatus.NotChecked,
                 $"Not checked: {badMiles} row(s) have miles that are zero, negative or have more than 2 decimals. Leave them out or fix the file.")
             : new PaperCheck("Business miles", PaperCheckStatus.Passed,
-                $"{businessMiles:0.0} business miles across {trips.Count(t => t.IsBusiness)} trips. They reach Schedule C line 9 at the IRS standard rate."));
+                $"{businessMiles:0.0} business miles across {KindParsing.Count(trips.Count(t => t.IsBusiness), "trip")}. They reach Schedule C line 9 at the IRS standard rate."));
 
         return checks;
     }

@@ -12,7 +12,7 @@ namespace Infrastructure.Papers.Kinds;
 /// existing import store, so Sort and post works unchanged. Duplicate rows are flagged,
 /// never dropped.
 /// </summary>
-public sealed class StatementImportDestination(IImportStore imports) : IPaperKindDestination
+public sealed class StatementImportDestination(IImportStore imports, IPiiMasker? masker = null) : IPaperKindDestination
 {
     public string KindId => StatementKind.KindId;
 
@@ -42,9 +42,9 @@ public sealed class StatementImportDestination(IImportStore imports) : IPaperKin
             if (b.Id == batch.Id) continue;
             earlier.AddRange(await imports.GetRowsAsync(b.Id, ct));
         }
-        var existing = earlier.Select(r => (r.Date, r.Amount, r.MatchKey)).ToHashSet();
+        var existing = earlier.ToLookup(r => (r.Date, r.Amount));
         foreach (var row in rows)
-            if (existing.Contains((row.Date, row.Amount, row.MatchKey)))
+            if (existing[(row.Date, row.Amount)].Any(e => Application.Expenses.ExpenseMatcher.SameLine(row.Description, e, masker)))
                 row.FlagDuplicate();
 
         var meaning = RunningBalance.Resolve(options.Meaning,

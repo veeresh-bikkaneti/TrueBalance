@@ -98,6 +98,8 @@ function tagClass(format: string): string {
 // BG-151: preview text is masked once, in the backend (the same IPiiMasker rule the rest of
 // the app uses, applied when the paper is ingested). No second regex here.
 
+const countOf = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+
 export function PapersScreen() {
   const [step, setStep] = useState<Step>('inbox');
   const [papers, setPapers] = useState<PaperRow[]>([]);
@@ -440,6 +442,17 @@ export function PapersScreen() {
   // words the journal form and Sort use. One confirm at Add names how many rows are affected.
   const rowNotice = records.map((r) => yearNotice(r.values.date, bookYear));
   const badMiles = records.map((r) => (kind === 'trip-log' ? milesProblem(r.values) : null));
+  /** Leaving a row out changes what the checks look at, so they run again without it. */
+  const leaveRowOut = (index: number) => {
+    const next = { ...leftOut, [index]: !leftOut[index] };
+    setLeftOut(next);
+    if (!selected) return;
+    const rows = Object.keys(next).filter((k) => next[Number(k)]).map(Number);
+    reviewPaper(selected, accountId || undefined, rows)
+      .then((fresh) => setReview((current) => (current && current.records === review?.records ? { ...current, checks: fresh.checks } : current)))
+      .catch(() => undefined); // The row is still left out; Add runs its own checks.
+  };
+
   const badMilesOpen = badMiles.some((m, i) => m !== null && leftOut[i] !== true);
   const yearPhrase = (() => {
     const counts = new Map<number, number>();
@@ -935,7 +948,7 @@ export function PapersScreen() {
                                   type="button"
                                   className={leftOut[i] ? 'fchip active' : 'fchip'}
                                   aria-pressed={leftOut[i] === true}
-                                  onClick={() => setLeftOut({ ...leftOut, [i]: !leftOut[i] })}
+                                  onClick={() => leaveRowOut(i)}
                                 >
                                   Leave this trip out
                                 </button>
@@ -1046,7 +1059,7 @@ export function PapersScreen() {
               }}
             >
               {kind === 'trip-log'
-                ? `Add ${Math.max(0, review.addCount - Object.values(leftOut).filter(Boolean).length)} trips to the mileage log`
+                ? `Add ${countOf(Math.max(0, review.addCount - Object.values(leftOut).filter(Boolean).length), 'trip')} to the mileage log`
                 : review.primaryLabel}
             </button>
           )}

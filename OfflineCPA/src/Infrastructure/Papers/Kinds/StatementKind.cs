@@ -1,3 +1,4 @@
+using Application.Interfaces;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Application.Papers;
@@ -14,7 +15,7 @@ namespace Infrastructure.Papers.Kinds;
 /// The statement kind: a bank or card statement. Rule-based detector, template-mapped
 /// records, and the balance, completeness and duplicate checks. Rules, never AI.
 /// </summary>
-public sealed class StatementKind : IPaperKind
+public sealed class StatementKind(IPiiMasker? masker = null) : IPaperKind
 {
     public const string KindId = "statement";
 
@@ -281,13 +282,13 @@ public sealed class StatementKind : IPaperKind
             : lineCount == 0 && records.Count == 0
             ? new PaperCheck("Every line read", PaperCheckStatus.NotChecked, "No rows were read, so this was not checked.")
             : lineCount == records.Count
-            ? new PaperCheck("Every line read", PaperCheckStatus.Passed, $"{records.Count} lines became records.")
+            ? new PaperCheck("Every line read", PaperCheckStatus.Passed, $"{KindParsing.Count(records.Count, "line")} became {(records.Count == 1 ? "a record" : "records")}.")
             : new PaperCheck("Every line read", PaperCheckStatus.Warning,
                 $"{lineCount} lines have a date and an amount, but {records.Count} became records. Nothing was dropped silently."));
 
         // Already in your books: the existing duplicate match.
-        var existing = existingRows.Select(r => (r.Date, r.Amount, r.MatchKey)).ToHashSet();
-        var duplicates = rows.Count(r => existing.Contains((r.Date, r.Amount, MatchKeyOf(r.Description))));
+        var existing = existingRows.ToLookup(r => (r.Date, r.Amount));
+        var duplicates = rows.Count(r => existing[(r.Date, r.Amount)].Any(e => Application.Expenses.ExpenseMatcher.SameLine(r.Description, e, masker)));
         checks.Add(rows.Count == 0 || existingRows.Count == 0
             ? new PaperCheck("Already in your books", PaperCheckStatus.NotChecked, "Nothing to compare with yet, so this was not checked.")
             : duplicates == 0

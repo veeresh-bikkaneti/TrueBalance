@@ -332,6 +332,8 @@ describe('PapersScreen', () => {
         return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou', suggestedKindId: 'trip-log', fileName: 'trips.csv' }]);
       if (call.url.startsWith('/api/papers/p1/preview')) return json(tripPreview);
       if (call.url === '/api/papers/p1/review') return json(tripReview);
+      if (call.url === '/api/papers/p1/review?leftOut=1')
+        return json({ ...tripReview, checks: [{ title: 'Business miles', status: 'passed', detail: '12.5 business miles across 1 trip.' }] });
       if (call.url === '/api/papers/p1/add') return json({ destination: 'mileage-log', batchId: 'p1', added: 1 });
       return json({ error: 'unexpected' }, 500);
     });
@@ -344,10 +346,12 @@ describe('PapersScreen', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Leave this trip out' }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Add 1 trips to the mileage log' })).toBeTruthy(),
+      expect(screen.getByRole('button', { name: 'Add 1 trip to the mileage log' })).toBeTruthy(),
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add 1 trips to the mileage log' }));
+    expect(await screen.findByText(/12\.5 business miles across 1 trip\./)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 trip to the mileage log' }));
     await waitFor(() =>
       expect(
         calls.some(
@@ -404,6 +408,8 @@ describe('PapersScreen', () => {
         return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou', suggestedKindId: 'trip-log', fileName: 'trips.csv' }]);
       if (call.url.startsWith('/api/papers/p1/preview')) return json(tripPreview);
       if (call.url === '/api/papers/p1/review') return json(tripReview);
+      if (call.url === '/api/papers/p1/review?leftOut=1')
+        return json({ ...tripReview, checks: [{ title: 'Business miles', status: 'passed', detail: '12.5 business miles across 1 trip.' }] });
       if (call.url === '/api/papers/p1/add') return json({ destination: 'mileage-log', batchId: 'p1', added: 1 });
       return json({ error: 'unexpected' }, 500);
     });
@@ -418,7 +424,7 @@ describe('PapersScreen', () => {
     expect(screen.getByText('Use at most 2 decimal places, like 12.35.')).toBeTruthy();
 
     screen.getAllByRole('button', { name: 'Leave this trip out' }).forEach((x) => fireEvent.click(x));
-    fireEvent.click(await screen.findByRole('button', { name: 'Add 1 trips to the mileage log' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add 1 trip to the mileage log' }));
     await waitFor(() =>
       expect(calls.find((c) => c.url === '/api/papers/p1/add')?.body).toMatchObject({ leftOutRows: [1, 2, 3, 4] }),
     );

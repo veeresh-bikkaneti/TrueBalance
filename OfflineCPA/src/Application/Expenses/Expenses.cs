@@ -14,12 +14,16 @@ public sealed record ExpenseDto(
     Guid? MatchedEntryId, PersonalCardChoice? PersonalCardChoice, Guid? SourcePaperId, ExpenseStatus Status,
     Guid? PostedEntryId);
 
-public sealed class GetExpenses(IExpenseStore expenses)
+public sealed class GetExpenses(IExpenseStore expenses, IImportStore imports, ILedgerStore ledger, IPiiMasker masker)
 {
+    /// <summary>An expense whose card line posted after it was filed is shown as matched, the same answer Post gives.</summary>
     public async Task<IReadOnlyList<ExpenseDto>> HandleAsync(CancellationToken ct = default)
     {
-        var list = await expenses.ListAsync(ct);
-        return list.Select(ToDto).ToList();
+        var (rows, lines, list) = await TransferGuard.LoadAsync(imports, ledger, expenses, ct);
+        var booked = TransferGuard.FindBookedEntries(list, rows, lines, masker);
+        return list.Select(e => booked.TryGetValue(e.Id, out var entryId)
+            ? ToDto(e) with { Status = ExpenseStatus.Matched, MatchedEntryId = entryId }
+            : ToDto(e)).ToList();
     }
 
     internal static ExpenseDto ToDto(ExpenseRecord e)
@@ -91,9 +95,7 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
             }
         }
 
-        if (expense.Status == ExpenseStatus.ReadyToPost && expense.CategoryAccountId is null)
-            throw new LedgerRuleException("Pick a category account first.");
-
+        // A missing category does not stop the save: the row keeps what was picked, and Post asks for the rest.
         // The audit row joins the same unit of work, so one save writes the change and its row.
         if (changed.Count > 0)
             await ExpenseTripAudit.ExpenseChangedAsync(ledger, clock, expense, changed, ct);
@@ -134,11 +136,11 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
             ledgerLines = ledgerLines.Where(l => onCard.Contains(l.EntryId)).ToList();
         }
 
-        var row = ExpenseMatcher.MatchStagedRow(PaidWith.BusinessCard, expense.Amount, expense.Date, expense.PaidTo, stagedRows, claimedRows);
+        var row = ExpenseMatcher.MatchStagedRow(PaidWith.BusinessCard, expense.Amount, expense.Date, expense.PaidTo, stagedRows, claimedRows, masker);
         if (row is not null) expense.AttachToStagedRow(row.Id);
         else
         {
-            var line = ExpenseMatcher.MatchLedgerLine(PaidWith.BusinessCard, expense.Amount, expense.Date, expense.PaidTo, ledgerLines, claimedEntries);
+            var line = ExpenseMatcher.MatchLedgerLine(PaidWith.BusinessCard, expense.Amount, expense.Date, expense.PaidTo, ledgerLines, claimedEntries, masker);
             if (line is not null) expense.AttachToEntry(line.EntryId);
         }
     }
@@ -153,7 +155,7 @@ public sealed record PostExpenseResult(Guid ExpenseId, bool Posted, Guid? EntryI
 /// posts as one entry: one debit line per category, one credit line for the whole amount.
 /// </summary>
 public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, IClock clock, IPiiMasker masker,
-    IVendorPaymentStore vendorPayments, IDomainEventDispatcher dispatcher, IVendorStore vendors)
+    IVendorPaymentStore vendorPayments, IDomainEventDispatcher dispatcher, IVendorStore vendors, IImportStore imports)
 {
     public async Task<PostExpenseResult> HandleAsync(Guid id, CancellationToken ct = default, Guid? vendorId = null,
         IReadOnlyList<SplitLine>? splitLines = null)
@@ -163,6 +165,10 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
             ?? throw new LedgerRuleException("That expense is not on file.");
         if (expense.Status == ExpenseStatus.Posted)
             throw new LedgerRuleException("That expense is already posted.");
+        // The statement line may have posted since this expense was last touched.
+        var (rows, lines, allExpenses) = await TransferGuard.LoadAsync(imports, ledger, expenses, ct);
+        var foundHere = TransferGuard.FindBookedEntries(allExpenses, rows, lines, masker).TryGetValue(expense.Id, out var bookedEntryId);
+        if (foundHere) expense.AttachToEntry(bookedEntryId);
         // A link always points at a real vendor: refuse before posting anything.
         await ledger.EnsureOpenForDateAsync(expense.Date, ct);
         if (expense.MatchedEntryId is { } checkMatchedEntryId)
@@ -178,6 +184,11 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
                     expense.PaidWith == PaidWith.BusinessCard ? PaidBy.Card : PaidBy.NotKnown, ct);
                 // Save the link and its audit row in one save.
                 await ledger.SaveChangesAsync(ct);
+            }
+            if (foundHere)
+            {
+                await ExpenseTripAudit.ExpenseChangedAsync(ledger, clock, expense, ["matched card line"], ct);
+                await expenses.SaveChangesAsync(ct);
             }
             return new PostExpenseResult(expense.Id, false, null,
                 "Matches a card line already in your books, so it posts nothing new.");

@@ -71,6 +71,10 @@ h2{font-size:1.35rem;line-height:1.2}
 h3{font-weight:600;margin:0;font-size:1.02rem}
 p,ul,ol{margin:0}
 a{color:var(--accent)}
+/* Every field gets the theme's own fill and edge. :where() adds no weight, so a feature's own rule still wins. */
+:where(input:not([type="checkbox"],[type="radio"],[type="range"],[type="file"]),select,textarea){
+  font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--field);border-radius:var(--r-btn);padding:7px 10px;
+}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .eyebrow{font-family:var(--font-mono);font-size:.875rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
 .mono,.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
@@ -88,6 +92,13 @@ a{color:var(--accent)}
 .dot{width:8px;height:8px;border-radius:50%;flex:none}
 .dot-ok{background:var(--ok)}
 .dot-locked{background:var(--warn)}
+.theme-toggle{display:inline-flex;margin:-1px 0;padding:0;border:1px solid var(--field);border-radius:var(--r-pill);background:var(--surface);font-size:.875rem}
+.theme-toggle label{position:relative;display:inline-flex;align-items:center;min-height:40px;padding:4px 12px;border-radius:var(--r-pill);color:var(--ink2);cursor:pointer}
+.theme-toggle input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.theme-toggle label:has(input:checked){background:var(--accentSoft);color:var(--accent);font-weight:600}
+.theme-toggle label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.theme{position:relative;display:flex}
+.theme-btn{display:none}
 .menu-btn{display:none}
 .menu .menu-close{display:none}
 
@@ -149,6 +160,15 @@ label:has(input[type="checkbox"]),label:has(input[type="radio"]){display:inline-
   .chips{order:2;width:100%;gap:2px 14px}
   /* Status text, not buttons: no box, so both fit on one line. */
   .chip{min-height:0;padding:0;border:0;background:none;font-family:var(--font-ui)}
+}
+/* Phone width: one icon button stands in for the three choices and opens them below it. */
+@media (max-width:479.98px){
+  .theme{order:1}
+  .theme-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1px solid var(--lineStrong);border-radius:var(--r-btn);background:var(--surface);color:var(--ink);cursor:pointer}
+  .theme-btn svg{width:20px;height:20px}
+  .theme-toggle{display:none}
+  .theme.open .theme-toggle{display:inline-flex;position:absolute;right:0;top:calc(100% + 6px);z-index:25;box-shadow:0 8px 24px color-mix(in srgb, var(--ink) 18%, transparent)}
+  .theme-toggle label{min-height:44px}
 }
 @media (min-width:861px){
   .menu-btn{display:none}

@@ -1,3 +1,4 @@
+using Application.Interfaces;
 using Application.Papers;
 using Application.Papers.Model;
 using Application.Papers.Ports;
@@ -13,7 +14,7 @@ namespace Infrastructure.Papers.Kinds.Expense;
 /// date incurred, a description) and IRS Publication 583 [Moderate 1/1 each]. The category is never
 /// read from the paper; the person picks it from the chart.
 /// </summary>
-public sealed class ExpenseReportKind : IPaperKind
+public sealed class ExpenseReportKind(IPiiMasker? masker = null) : IPaperKind
 {
     public const string KindId = "expense-report";
 
@@ -22,7 +23,7 @@ public sealed class ExpenseReportKind : IPaperKind
     public string DestinationLabel => "Goes to: Expenses";
     public bool Enabled => true;
 
-    public string AddLabel(int count) => $"Add {count} expenses";
+    public string AddLabel(int count) => $"Add {KindParsing.Count(count, "expense")}";
 
     public IReadOnlyList<PaperField> Fields { get; } = new[]
     {
@@ -201,7 +202,7 @@ public sealed class ExpenseReportKind : IPaperKind
             : lineCount == 0 && records.Count == 0
             ? new PaperCheck("Every line read", PaperCheckStatus.NotChecked, "No rows were read, so this was not checked.")
             : lineCount == records.Count
-            ? new PaperCheck("Every line read", PaperCheckStatus.Passed, $"{records.Count} lines became records.")
+            ? new PaperCheck("Every line read", PaperCheckStatus.Passed, $"{KindParsing.Count(records.Count, "line")} became {(records.Count == 1 ? "a record" : "records")}.")
             : new PaperCheck("Every line read", PaperCheckStatus.Warning,
                 $"{lineCount} lines have a date and an amount, but {records.Count} became records. Nothing was dropped silently."));
 
@@ -239,7 +240,7 @@ public sealed class ExpenseReportKind : IPaperKind
         return records.Select(r =>
         {
             var p = Parse(r, options);
-            return Application.Expenses.ExpenseMatcher.MatchesExisting(p.Amount, p.Date, p.PaidTo, existingExpenses)
+            return Application.Expenses.ExpenseMatcher.MatchesExisting(p.Amount, p.Date, p.PaidTo, existingExpenses, masker)
                 ? "Already in Expenses" : (string?)null;
         }).ToList();
     }

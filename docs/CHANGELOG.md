@@ -4,6 +4,24 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+## [1.1.3] - Unreleased
+
+**Do you use card statements and expense reports for the same card?** Update to this one. In 1.1.2 and earlier, a charge could be booked twice: post the statement line first, then post the same charge on Expenses. Worth a look at your books: search the ledger for the same payee and amount within three days, and reverse the extra entry.
+
+### Added
+
+- A System, Light and Dark switch in the header. Your choice is remembered on this computer (BG-273).
+
+### Fixed
+
+- A card charge is booked once, whichever side you post first. Expenses now says when the card line is already in your books (BG-293).
+- You can pick the card account before the category, and the pick stays (BG-294).
+- Business payees such as "Office shop" stay readable. People are still masked (BG-295).
+- Expenses says what a row still needs instead of "Ready to post", and says "Loading" while the list is on its way (BG-296).
+- An expense report is no longer suggested as "Receipt 100% sure" (BG-297).
+- Fields are easy to see in dark mode on every screen (BG-298).
+- Trip-log checks run again when you leave a row out, and mileage shows as its own row under Schedule C line 9 (BG-288, BG-289, BG-291).
+
 ## [1.1.2] - Unreleased
 
 **Do you import card statements and record card expenses?** Update to this one. Before it, a card line could be posted a second time if you restarted the app between posting the expense and importing the statement. If you have done that, look for the same charge booked twice.

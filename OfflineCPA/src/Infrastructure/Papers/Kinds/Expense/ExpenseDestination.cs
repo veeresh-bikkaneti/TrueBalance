@@ -17,7 +17,7 @@ namespace Infrastructure.Papers.Kinds.Expense;
 /// rows never match and post their own entry once the person picks the account. A row already in
 /// Expenses (same date, amount and paid to) is skipped. A receipt is kept only when the paper says so.
 /// </summary>
-public sealed class ExpenseDestination(IExpenseStore expenses, IImportStore imports, ILedgerStore ledger, IClock clock)
+public sealed class ExpenseDestination(IExpenseStore expenses, IImportStore imports, ILedgerStore ledger, IClock clock, IPiiMasker? masker = null)
     : IPaperKindDestination
 {
     public string KindId => ExpenseReportKind.KindId;
@@ -51,14 +51,14 @@ public sealed class ExpenseDestination(IExpenseStore expenses, IImportStore impo
             var expense = ExpenseRecord.Stage(p.Date, p.PaidTo, p.Amount, p.Purpose, p.PaidWith,
                 p.ReceiptKnown && p.ReceiptKept, paper.Id, clock.UtcNow);
 
-            var row = ExpenseMatcher.MatchStagedRow(p.PaidWith, p.Amount, p.Date, p.PaidTo, stagedRows, claimedRows);
+            var row = ExpenseMatcher.MatchStagedRow(p.PaidWith, p.Amount, p.Date, p.PaidTo, stagedRows, claimedRows, masker);
             if (row is not null)
             {
                 expense.AttachToStagedRow(row.Id);
             }
             else
             {
-                var line = ExpenseMatcher.MatchLedgerLine(p.PaidWith, p.Amount, p.Date, p.PaidTo, ledgerLines, claimedEntries);
+                var line = ExpenseMatcher.MatchLedgerLine(p.PaidWith, p.Amount, p.Date, p.PaidTo, ledgerLines, claimedEntries, masker);
                 if (line is not null) expense.AttachToEntry(line.EntryId);
             }
 

@@ -29,7 +29,7 @@ public class TripsAndExpensesTests
     private static readonly MaskingPiiMasker Masker = new();
 
     private static PostExpense Poster(IExpenseStore expenses, InMemoryLedgerStore ledger, FakeClock clock)
-        => new(expenses, ledger, clock, Masker, new FakeVendorPaymentStore(), new DomainEventDispatcher(ledger), new FakeVendorStore());
+        => new(expenses, ledger, clock, Masker, new FakeVendorPaymentStore(), new DomainEventDispatcher(ledger), new FakeVendorStore(), new FakeImportStore());
 
     private const string FakeTripLogCsv = """
         Date,Destination,Purpose,Miles,Odometer Start,Odometer End,Vehicle
