@@ -1,11 +1,16 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using Application.Interfaces;
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Pii;
 
 namespace Application.Vendors;
 
-public sealed record VendorRow(Guid Id, string Name, bool Issue1099, string? TaxIdType, string? TaxIdLastFour);
+public sealed record VendorTaxDetails(
+    VendorBusinessType BusinessType, VendorPaymentKind PaymentKind, bool IsAttorney, DateOnly? W9ReceivedOn);
+
+public sealed record VendorRow(Guid Id, string Name, bool Issue1099, string? TaxIdType, string? TaxIdLastFour, VendorTaxDetails Tax);
 
 public sealed class VendorInputException(string message) : Exception(message);
 
@@ -41,7 +46,8 @@ public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecre
     }
 
     public async Task<VendorRow> AddAsync(
-        string? name, bool issue1099, string? taxIdType, string? taxId, CancellationToken cancellationToken = default)
+        string? name, bool issue1099, string? taxIdType, string? taxId, CancellationToken cancellationToken = default,
+        VendorTaxDetails? tax = null)
     {
         var business = await BusinessNameAsync(cancellationToken);
         var maskedName = MaskName(name, business);
@@ -75,17 +81,20 @@ public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecre
             TaxIdFingerprint = fingerprint,
             EncryptedTaxId = secret,
         };
+        Apply(vendor, tax);
         await store.AddAsync(vendor, cancellationToken);
         await store.SaveAsync(cancellationToken);
         return ToRow(vendor, business);
     }
 
-    public async Task<VendorRow> EditAsync(Guid id, string? name, bool issue1099, CancellationToken cancellationToken = default)
+    public async Task<VendorRow> EditAsync(Guid id, string? name, bool issue1099, CancellationToken cancellationToken = default,
+        VendorTaxDetails? tax = null)
     {
         var vendor = await store.FindAsync(id, cancellationToken) ?? throw new VendorNotFoundException();
         var business = await BusinessNameAsync(cancellationToken);
         vendor.Name = MaskName(name, business);
         vendor.Issue1099 = issue1099;
+        Apply(vendor, tax);
         await store.SaveAsync(cancellationToken);
         return ToRow(vendor, business);
     }
@@ -114,6 +123,20 @@ public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecre
         vendor.EncryptedTaxId = secret;
         await store.SaveAsync(cancellationToken);
         return ToRow(vendor, business);
+    }
+
+    /// <summary>No details sent means keep what is saved.</summary>
+    private static void Apply(Vendor vendor, VendorTaxDetails? tax)
+    {
+        if (tax is null)
+        {
+            return;
+        }
+
+        vendor.BusinessType = tax.BusinessType;
+        vendor.PaymentKind = tax.PaymentKind;
+        vendor.IsAttorney = tax.IsAttorney;
+        vendor.W9ReceivedOn = tax.W9ReceivedOn;
     }
 
     private async Task<string?> BusinessNameAsync(CancellationToken cancellationToken)
@@ -149,15 +172,23 @@ public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecre
     }
 
     private VendorRow ToRow(Vendor vendor, string? business) =>
-        new(vendor.Id, VendorNamePrivacy.Show(masker, vendor.Name, business), vendor.Issue1099, vendor.TaxIdKind, vendor.TaxIdLastFour);
+        new(vendor.Id, VendorNamePrivacy.Show(masker, vendor.Name, business), vendor.Issue1099, vendor.TaxIdKind, vendor.TaxIdLastFour,
+            new VendorTaxDetails(vendor.BusinessType, vendor.PaymentKind, vendor.IsAttorney, vendor.W9ReceivedOn));
 }
 
 /// <summary>
 /// A vendor name is a name field. A person is stored and shown as [NAME fp:...].
 /// The business name stays readable. A value that is already a token is left as it is.
 /// </summary>
-internal static class VendorNamePrivacy
+public static class VendorNamePrivacy
 {
+    private static readonly Regex CompanyEnding = new(
+        @"\S[\s,]+(inc|incorporated|corp|corporation|llc|l\.l\.c|llp|ltd|limited|company)\.?$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>A legal ending such as LLC or Inc marks a business, not a person.</summary>
+    public static bool IsCompany(string name) => CompanyEnding.IsMatch(name.Trim());
+
     public static string Show(IPiiMasker masker, string? name, string? business)
     {
         var trimmed = (name ?? string.Empty).Trim();
@@ -170,6 +201,13 @@ internal static class VendorNamePrivacy
             && trimmed.Equals(business.Trim(), StringComparison.OrdinalIgnoreCase))
         {
             return trimmed;
+        }
+
+        // A legal company ending marks a business, not a person. It is still scanned for
+        // other private values, just not read as a name field.
+        if (IsCompany(trimmed))
+        {
+            return masker.Mask(trimmed);
         }
 
         var marked = masker.Mask("Name: " + trimmed);

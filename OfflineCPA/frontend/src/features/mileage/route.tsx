@@ -10,6 +10,6 @@ export const route: Route = {
   order: 50,
   section: 'main',
   icon: MileageIcon,
-  footer: { networkCalls: 0, note: 'A record for your tax preparer; TrueBalance never computes a deduction or a rate.' },
+  footer: { networkCalls: 0, note: 'A record for your tax preparer. Business miles reach Schedule C line 9 at the IRS standard rate.' },
   component: MileageScreen,
 };

@@ -36,7 +36,7 @@ public sealed class RemovedEntriesCsv(
             {
                 row.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 row.EntryId.ToString(),
-                masker.Mask(row.Memo),
+                masker.MaskForDisplay(row.Memo),
                 row.AccountCode,
                 masker.Mask(row.AccountName),
                 row.Status,

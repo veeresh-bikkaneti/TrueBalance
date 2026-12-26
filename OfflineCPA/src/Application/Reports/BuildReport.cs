@@ -2,6 +2,7 @@ using System.Globalization;
 using Application.Charts;
 using Application.Interfaces;
 using Application.Ledger;
+using Application.Mileage;
 using Application.Papers;
 using Application.Papers.Ports;
 using Application.Vendors;
@@ -294,12 +295,12 @@ public sealed class BuildReport(
         foreach (var line in lines)
         {
             var account = accountById.GetValueOrDefault(line.AccountId);
-            var reference = string.IsNullOrWhiteSpace(line.Reference) ? null : masker.Mask(line.Reference);
+            var reference = string.IsNullOrWhiteSpace(line.Reference) ? null : masker.MaskForDisplay(line.Reference);
             rows.Add(Row(
                 line.Date.ToString("yyyy-MM-dd"),
                 line.PostedAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "before tracking",
                 numbers[line.EntryId],
-                masker.Mask(line.Memo),
+                masker.MaskForDisplay(line.Memo),
                 account?.Code ?? line.AccountId.ToString(),
                 masker.Mask(account?.Name ?? string.Empty),
                 Fmt(line.Amount > 0m ? line.Amount : 0m),
@@ -428,6 +429,13 @@ public sealed class BuildReport(
     /// that opens with one plain sentence. Meals stay recorded at 100% with the 50% deductible
     /// share (IRS Pub 463). All free text is masked.
     /// </summary>
+    /// <summary>The seeded account whose costs go on line 9 on top of the mileage rate.</summary>
+    private const string ParkingAndTollsCode = "5210";
+
+    /// <summary>Code and name: a book may already hold the owner's own 5210 for some other car cost.</summary>
+    public static bool IsParkingAndTolls(Account account) =>
+        account.Code == ParkingAndTollsCode && account.Name.Contains("Parking", StringComparison.OrdinalIgnoreCase);
+
     private async Task<ReportData> SolePropScheduleCMapAsync(
         ReportQuery query, IReadOnlyList<Account> accounts, Dictionary<Guid, decimal> balances,
         BookSettings book, TaxMap? map, string title, CancellationToken ct, bool cashUnpaid = false)
@@ -444,9 +452,19 @@ public sealed class BuildReport(
         var resolved = active.ToDictionary(a => a.Id, a => ResolvedLine(a, map));
         decimal Recorded(Account a) => DisplayBalance(a.Type, balances[a.Id]);
         bool IsMeals(Account a) => a.Type == AccountType.Expense && a.IsMeals;
+
+        // TD-083: with business miles in the log, line 9 takes the standard rate (report-only, never
+        // posted). Parking and tolls are added on top; other car costs are listed but not added.
+        var trips = (await mileage.ListAsync(ct))
+            .Where(t => t.Date >= query.Range.From && t.Date <= query.Range.To && !t.IsPersonal && !t.IsCommuting);
+        var mileageAmount = GetMileageLog
+            .RateWindows(taxMaps.MileageRates(query.TaxYear), trips.Select(t => (t.Date, t.Miles)))
+            .Sum(w => w.Amount);
+        bool LeftOffLine9(Account a) =>
+            mileageAmount > 0m && resolved[a.Id] == "SCHC-9" && !IsParkingAndTolls(a);
         decimal Deductible(Account a) => IsMeals(a)
             ? Math.Round(Recorded(a) * MealsDeductibleShare, 2, MidpointRounding.AwayFromZero)
-            : Recorded(a);
+            : LeftOffLine9(a) ? 0m : Recorded(a);
 
         var rows = new List<IReadOnlyList<string>>();
 
@@ -620,15 +638,26 @@ public sealed class BuildReport(
                 rows.Add(Row(account.Code, masker.Mask(account.Name), lineId, Label(lineId),
                     Fmt(Recorded(account)), Fmt(Deductible(account)), "Part II"));
             }
-            if (onLine.Count > 0)
+            var fromLog = lineId == "SCHC-9" ? mileageAmount : 0m;
+            if (fromLog > 0m)
             {
-                var sum = (Recorded: onLine.Sum(Recorded), Deductible: onLine.Sum(Deductible));
+                rows.Add(Row(string.Empty, "Mileage at the standard rate (from the trip log)", lineId, Label(lineId),
+                    string.Empty, Fmt(fromLog), "Part II"));
+            }
+            if (onLine.Count > 0 || fromLog > 0m)
+            {
+                var sum = (Recorded: onLine.Sum(Recorded), Deductible: onLine.Sum(Deductible) + fromLog);
                 line28 += sum.Deductible;
                 rows.Add(Row(string.Empty, "Subtotal", lineId, Label(lineId), Fmt(sum.Recorded), Fmt(sum.Deductible), "Part II"));
                 // Note rows sit directly under their line's subtotal (SC1b council decision).
                 switch (lineId)
                 {
                     case "SCHC-9":
+                        if (fromLog > 0m)
+                        {
+                            rows.Add(Row(string.Empty, "Standard mileage rate used: parking and tolls are added; fuel, repairs and other car costs are listed for your CPA, not added.",
+                                string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
+                        }
                         rows.Add(Row(string.Empty, "Needs Part IV or Form 4562; your preparer completes it.",
                             string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
                         break;
@@ -712,7 +741,8 @@ public sealed class BuildReport(
         var noneIncome = noneAccounts.Where(a => a.Type == AccountType.Revenue).Sum(Recorded);
         var noneExpenses = noneAccounts.Where(a => a.Type == AccountType.Expense).Sum(Recorded);
         var noneAddBack = noneExpenses - noneIncome;
-        var tieOut = bookNet + mealsAddBack + unmappedAddBack + noneAddBack;
+        var carLeftOff = active.Where(LeftOffLine9).Sum(Recorded);
+        var tieOut = bookNet + mealsAddBack + unmappedAddBack + noneAddBack + carLeftOff - mileageAmount;
 
         // First row: one plain sentence built from the real numbers (SC1b council decision). A
         // clause drops out entirely when its amount is zero; a negative book net reads as a loss.
@@ -732,6 +762,10 @@ public sealed class BuildReport(
         {
             clauses.Add($"items not on Schedule C come out ({Signed(noneAddBack)})");
         }
+        if (mileageAmount != 0m)
+        {
+            clauses.Add($"the mileage rate replaces car costs ({Signed(carLeftOff - mileageAmount)})");
+        }
         var because = clauses.Count == 0 ? string.Empty : " because " + string.Join(" and ", clauses);
         rows.Add(Row(string.Empty, string.Empty, string.Empty,
             $"Your books show ${Fmt(Math.Abs(bookNet))} {(bookNet < 0m ? "loss" : "profit")}; the form shows ${Fmt(line29)}{because}.",
@@ -743,6 +777,11 @@ public sealed class BuildReport(
         TieOutRow("Add back the non-deductible share of meals (usually 50%; 80% for DOT hours-of-service workers; preparer confirms)", mealsAddBack);
         TieOutRow("Add back items not on a Schedule C line yet (unmapped accounts)", unmappedAddBack);
         TieOutRow("Take out items not on Schedule C (not deductible)", noneAddBack);
+        if (mileageAmount != 0m)
+        {
+            TieOutRow("Add back car costs left off line 9 (standard mileage rate used)", carLeftOff);
+            TieOutRow("Take out mileage at the standard rate (from the trip log, not posted)", -mileageAmount);
+        }
         foreach (var account in noneAccounts)
         {
             rows.Add(Row(account.Code, masker.Mask(account.Name), "SCHC-NONE", string.Empty,
@@ -893,7 +932,7 @@ public sealed class BuildReport(
         return row is not null && row.Status == StagedRowStatus.Posted ? row.JournalEntryId : null;
     }
 
-    /// <summary>Mileage log by date, with business miles by vehicle and in total, plus total miles for the year (personal trips included). The log is a record; no deduction or rate is computed.</summary>
+    /// <summary>Mileage log by date, with business miles by vehicle and in total, plus total miles for the year (personal trips included). The log report is the record; line 9 on the Schedule C map prices it.</summary>
     private async Task<ReportData> MileageLogAsync(ReportQuery query, CancellationToken ct)
     {
         var from = query.Range.From;
@@ -905,10 +944,10 @@ public sealed class BuildReport(
         foreach (var e in entries.OrderBy(e => e.Date))
         {
             totalAll += e.Miles;
-            if (e.IsPersonal)
+            if (!e.IsBusiness)
             {
                 rows.Add(Row(e.Date.ToString("yyyy-MM-dd"), masker.Mask(e.Destination), masker.Mask(e.Purpose),
-                    "personal (not business miles)", masker.Mask(e.Vehicle), e.SourcePaperId?.ToString() ?? string.Empty));
+                    e.IsPersonal ? "personal (not business miles)" : "commuting (not business miles)", masker.Mask(e.Vehicle), e.SourcePaperId?.ToString() ?? string.Empty));
                 continue;
             }
             total += e.Miles;

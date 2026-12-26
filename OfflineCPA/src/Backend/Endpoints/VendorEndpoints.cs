@@ -8,9 +8,9 @@ using Domain.Ledger;
 
 namespace Backend.Endpoints;
 
-public sealed record AddVendorRequest(string? Name, bool Issue1099, string? TaxIdType, string? TaxId);
+public sealed record AddVendorRequest(string? Name, bool Issue1099, string? TaxIdType, string? TaxId, VendorTaxDetails? Tax = null);
 
-public sealed record EditVendorRequest(string? Name, bool Issue1099);
+public sealed record EditVendorRequest(string? Name, bool Issue1099, VendorTaxDetails? Tax = null);
 
 public sealed record ReplaceTaxIdRequest(string? TaxIdType, string? TaxId);
 
@@ -29,6 +29,7 @@ public sealed class VendorEndpoints : IEndpointModule
         services.AddScoped<ChangePaymentPaidBy>();
         services.AddScoped<Get1099Summary>();
         services.AddScoped<GetPaymentSuggestions>();
+        services.AddScoped<GetContractLaborCheck>();
     }
 
     public void Map(IEndpointRouteBuilder app)
@@ -37,10 +38,10 @@ public sealed class VendorEndpoints : IEndpointModule
             Results.Ok(new { vendors = (await vendors.ListAsync(ct)).Select(Row) }));
 
         app.MapPost("/api/vendors", async (AddVendorRequest request, VendorUseCases vendors, CancellationToken ct) =>
-            await WriteAsync(() => vendors.AddAsync(request.Name, request.Issue1099, request.TaxIdType, request.TaxId, ct)));
+            await WriteAsync(() => vendors.AddAsync(request.Name, request.Issue1099, request.TaxIdType, request.TaxId, ct, request.Tax)));
 
         app.MapPut("/api/vendors/{id:guid}", async (Guid id, EditVendorRequest request, VendorUseCases vendors, CancellationToken ct) =>
-            await WriteAsync(() => vendors.EditAsync(id, request.Name, request.Issue1099, ct)));
+            await WriteAsync(() => vendors.EditAsync(id, request.Name, request.Issue1099, ct, request.Tax)));
 
         app.MapPut("/api/vendors/{id:guid}/tax-id", async (Guid id, ReplaceTaxIdRequest request, VendorUseCases vendors, CancellationToken ct) =>
             await WriteAsync(() => vendors.ReplaceTaxIdAsync(id, request.TaxIdType, request.TaxId, ct)));
@@ -62,6 +63,13 @@ public sealed class VendorEndpoints : IEndpointModule
                 note = "Recordkeeping support only; not tax advice.",
                 vendors = rows
             });
+        });
+
+        app.MapGet("/api/vendors/contract-labor", async (int? year, GetContractLaborCheck check, [FromServices] IBookSettingsStore settings, CancellationToken ct) =>
+        {
+            var taxYear = year ?? (await settings.GetAsync(ct))?.TaxYear ?? DateTime.UtcNow.Year;
+            var result = await check.HandleAsync(taxYear, ct);
+            return Results.Ok(new { year = result.Year, total = result.Total, rows = result.Rows });
         });
 
         // Suggested payments for a vendor: posted, unreversed, unlinked entries whose memo shares a whole word with the vendor name. Never linked until POSTed.
@@ -175,6 +183,7 @@ public sealed class VendorEndpoints : IEndpointModule
         issue1099 = row.Issue1099,
         taxIdType = row.TaxIdType,
         taxIdLastFour = row.TaxIdLastFour,
+        tax = row.Tax,
     };
 
     private static object VendorRow(Vendor1099Row row) => new

@@ -80,6 +80,31 @@ public sealed class PiiMasker : IPiiMasker
         return _policy.Mask(text).MaskedText;
     }
 
+    public string MaskForDisplay(string text)
+    {
+        PushNames();
+        return _policy.Mask(text, knownTokens: VendorTokens()).MaskedText;
+    }
+
+    // Loading tokens runs SQL, and the SQL log masks its own lines: same guard as PushNames.
+    private IReadOnlyList<string> VendorTokens()
+    {
+        if (_books is null || _pushDepth > 0)
+        {
+            return [];
+        }
+
+        _pushDepth++;
+        try
+        {
+            return _books.Tokens();
+        }
+        finally
+        {
+            _pushDepth--;
+        }
+    }
+
     public PiiMaskingResult MaskDetailed(string text)
     {
         PushNames();

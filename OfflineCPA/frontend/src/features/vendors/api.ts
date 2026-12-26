@@ -1,6 +1,14 @@
 import { api } from '../../shared/api';
 
+export interface VendorTax {
+  businessType: string;
+  paymentKind: string;
+  isAttorney: boolean;
+  w9ReceivedOn: string | null;
+}
+
 export interface VendorRow {
+  tax?: VendorTax;
   id: string;
   name: string;
   issue1099: boolean;
@@ -38,8 +46,8 @@ export function addVendor(input: VendorInput): Promise<VendorRow> {
   return api<VendorRow>('/vendors', { method: 'POST', body: input });
 }
 
-export function editVendor(id: string, name: string, issue1099: boolean): Promise<VendorRow> {
-  return api<VendorRow>(`/vendors/${id}`, { method: 'PUT', body: { name, issue1099 } });
+export function editVendor(id: string, name: string, issue1099: boolean, tax?: VendorTax): Promise<VendorRow> {
+  return api<VendorRow>(`/vendors/${id}`, { method: 'PUT', body: { name, issue1099, tax } });
 }
 
 export function replaceTaxId(id: string, taxIdType: string, taxId: string): Promise<VendorRow> {
@@ -60,6 +68,8 @@ export interface Vendor1099Payment {
 
 /** One vendor's row in the 1099 summary. Amounts are what was paid from posted, linked entries. */
 export interface Vendor1099Row {
+  /** The server's verdict (it knows the business type and attorney rules). */
+  status?: string | null;
   vendorId: string;
   name: string;
   issue1099: boolean;

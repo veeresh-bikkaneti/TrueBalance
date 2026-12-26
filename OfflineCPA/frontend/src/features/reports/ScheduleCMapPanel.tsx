@@ -6,6 +6,8 @@ import { humanizeMaskTokens } from '../../shared/maskTokens';
 import { ExportResult, openContainingFolder } from '../../shared/exportResult';
 
 import './reports.css';
+import { ContractLabor } from './ContractLabor';
+import { VehiclePartFour } from './VehiclePartFour';
 
 /** The payload every /api/reports/* JSON answer shares. */
 interface ReportData {
@@ -246,6 +248,30 @@ function DrillTrigger({
     </button>
   );
 }
+
+const SCH_C = 'https://www.irs.gov/instructions/i1040sc';
+const CPA_CHECKS = [
+  {
+    text: "Your own health insurance isn't a line 14 or 15 expense. It may go on Schedule 1, line 17.",
+    href: SCH_C,
+    source: 'Sch C instr. [Moderate 1/1]',
+  },
+  {
+    text: 'Sales tax charged to you as the seller: what you collected counts in sales on line 1, and the tax you pay is deducted on line 23. Ask your CPA how your state\'s tax works.',
+    href: SCH_C,
+    source: 'Sch C instr. line 23 [Moderate 1/1]',
+  },
+  {
+    text: 'Business gifts count up to $25 per person a year.',
+    href: 'https://www.irs.gov/publications/p463',
+    source: 'Pub 463 [Moderate 1/1]',
+  },
+  {
+    text: 'Paid for something that lasts more than 12 months? Only part may count this year.',
+    href: SCH_C,
+    source: 'Sch C instr. [Moderate 1/1]',
+  },
+];
 
 /**
  * The Schedule C map screen (BG-136): the year's books laid out on the form, in form order,
@@ -906,6 +932,29 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
           )}
         </>
       )}
+
+      <ContractLabor year={Number(new URLSearchParams(query).get('taxYear') ?? new Date().getFullYear())} />
+      <VehiclePartFour year={Number(new URLSearchParams(query).get('taxYear') ?? new Date().getFullYear())} />
+
+      <div role="group" aria-labelledby="scm-check-heading">
+        <h3 id="scm-check-heading">Check before your CPA</h3>
+        {CPA_CHECKS.map((check) => (
+          <div key={check.text} className="reports-note">
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}>
+              <input type="checkbox" /> {check.text}
+            </label>
+            <a
+              href={check.href}
+              target="_blank"
+              rel="noreferrer"
+              style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, minWidth: 44 }}
+            >
+              {check.source}
+            </a>
+          </div>
+        ))}
+        <p className="reports-note">A reading list. Ticks are not saved and change no totals.</p>
+      </div>
 
       {model.recordsFooter !== null && <p className="reports-note">{model.recordsFooter}</p>}
 

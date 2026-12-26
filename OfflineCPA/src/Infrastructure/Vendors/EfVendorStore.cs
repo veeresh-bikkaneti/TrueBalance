@@ -1,3 +1,4 @@
+using Application.Interfaces;
 using Application.Vendors;
 using Domain.Entities;
 using Infrastructure.Data;
@@ -5,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Vendors;
 
-public sealed class EfVendorStore(OfflineCPADbContext db) : IVendorStore
+public sealed class EfVendorStore(OfflineCPADbContext db, IKnownPersonNames? knownNames = null) : IVendorStore
 {
     public async Task<IReadOnlyList<Vendor>> ListAsync(CancellationToken cancellationToken = default) =>
         await db.Vendors.OrderBy(v => v.Name).ThenBy(v => v.Id).ToListAsync(cancellationToken);
@@ -19,6 +20,9 @@ public sealed class EfVendorStore(OfflineCPADbContext db) : IVendorStore
     public async Task AddAsync(Vendor vendor, CancellationToken cancellationToken = default) =>
         await db.Vendors.AddAsync(vendor, cancellationToken);
 
-    public Task SaveAsync(CancellationToken cancellationToken = default) =>
-        db.SaveChangesAsync(cancellationToken);
+    public async Task SaveAsync(CancellationToken cancellationToken = default)
+    {
+        await db.SaveChangesAsync(cancellationToken);
+        knownNames?.Refresh();
+    }
 }

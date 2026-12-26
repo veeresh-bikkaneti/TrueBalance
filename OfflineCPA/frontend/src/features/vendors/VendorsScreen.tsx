@@ -12,6 +12,7 @@ import { StepEyebrow } from '../../shared/StepEyebrow';
 
 import {
   addVendor,
+  type VendorTax,
   changePaymentPaidBy,
   editVendor,
   linkPayments,
@@ -175,9 +176,18 @@ function ListTab() {
 }
 
 /** The 1099 pill for one vendor row. At exactly the limit the vendor needs a 1099. */
+const NO_TAX: VendorTax = { businessType: 'notKnown', paymentKind: 'services', isAttorney: false, w9ReceivedOn: null };
+const BUSINESS_TYPES = [
+  ['individual', 'Individual or sole proprietor'], ['partnership', 'Partnership'], ['llcPartnership', 'LLC taxed as partnership'],
+  ['singleOwnerLlc', 'Single-owner LLC'], ['llcCorporation', 'LLC taxed as a corporation'], ['cCorporation', 'C corporation'],
+  ['sCorporation', 'S corporation'], ['notKnown', 'Not known yet'],
+];
+const PAYMENT_KINDS = [['services', 'Services'], ['rent', 'Rent'], ['legalFees', 'Legal fees'], ['goodsOnly', 'Goods only'], ['other', 'Other']];
+
 function statusPill(row: Vendor1099Row, limit: number | null) {
   if (!row.issue1099) return <span className="status-pill">Not marked for 1099</span>;
   if (row.countedTotal === 0 && row.cardTotal > 0) return <span className="status-pill">Card only</span>;
+  if (row.status === 'Exempt: corporation' || row.status === 'Goods only') return <span className="status-pill">{row.status}</span>;
   if (limit === null) return <span className="muted">—</span>;
   if (row.countedTotal >= limit) return <span className="status-pill warn">Needs a 1099</span>;
   return <span className="status-pill">Under the limit</span>;
@@ -571,6 +581,7 @@ function EditForm({ row, onClose, onSaved }: { row: VendorRow | null; onClose: (
   const [name, setName] = useState(row?.name ?? '');
   const [issue1099, setIssue1099] = useState(row?.issue1099 ?? false);
   const [taxIdType, setTaxIdType] = useState(row?.taxIdType ?? '');
+  const [tax, setTax] = useState<VendorTax>(row?.tax ?? NO_TAX);
   const [taxId, setTaxId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -587,7 +598,7 @@ function EditForm({ row, onClose, onSaved }: { row: VendorRow | null; onClose: (
     setBusy(true);
     setError(null);
     try {
-      await editVendor(row.id, name, issue1099);
+      await editVendor(row.id, name, issue1099, tax);
       if (taxId.trim()) {
         await replaceTaxId(row.id, taxIdType, taxId);
       }
@@ -610,6 +621,26 @@ function EditForm({ row, onClose, onSaved }: { row: VendorRow | null; onClose: (
       <label className="vendor-tick">
         <input type="checkbox" checked={issue1099} onChange={(event) => setIssue1099(event.target.checked)} />
         May need a 1099
+      </label>
+      <div className="vendor-field">
+        <label htmlFor="vendor-edit-business">Business type</label>
+        <select id="vendor-edit-business" value={tax.businessType} onChange={(event) => setTax({ ...tax, businessType: event.target.value })}>
+          {BUSINESS_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </div>
+      <div className="vendor-field">
+        <label htmlFor="vendor-edit-kind">Payment kind</label>
+        <select id="vendor-edit-kind" value={tax.paymentKind} onChange={(event) => setTax({ ...tax, paymentKind: event.target.value })}>
+          {PAYMENT_KINDS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </div>
+      <div className="vendor-field">
+        <label htmlFor="vendor-edit-w9">W-9 received</label>
+        <input id="vendor-edit-w9" type="date" value={tax.w9ReceivedOn ?? ''} onChange={(event) => setTax({ ...tax, w9ReceivedOn: event.target.value || null })} />
+      </div>
+      <label className="vendor-tick">
+        <input type="checkbox" checked={tax.isAttorney} onChange={(event) => setTax({ ...tax, isAttorney: event.target.checked })} />
+        This vendor is an attorney or law firm
       </label>
       <div className="vendor-field">
         <label htmlFor="vendor-edit-type">Tax ID type</label>

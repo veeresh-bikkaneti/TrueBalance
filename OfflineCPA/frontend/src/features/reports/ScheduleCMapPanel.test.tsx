@@ -314,6 +314,22 @@ function renderPanel(query = 'year=2026') {
 }
 
 describe('ScheduleCMapPanel', () => {
+  it('shows the check-before-your-CPA reading list with IRS links', async () => {
+    installMap(mapRows());
+    renderPanel();
+    const list = within(await screen.findByRole('group', { name: 'Check before your CPA' }));
+    expect(list.getAllByRole('checkbox').length).toBe(4);
+    const links = list.getAllByRole('link').map((link) => link.getAttribute('href'));
+    expect(links).toEqual([
+      'https://www.irs.gov/instructions/i1040sc',
+      'https://www.irs.gov/instructions/i1040sc',
+      'https://www.irs.gov/publications/p463',
+      'https://www.irs.gov/instructions/i1040sc',
+    ]);
+    expect(list.getByText('Ticks are not saved and change no totals.', { exact: false })).toBeTruthy();
+    expect(list.queryByText(/Personal charges/)).toBeNull();
+  });
+
   it('renders the sections from the API rows', async () => {
     installMap(mapRows());
     renderPanel();
@@ -683,5 +699,32 @@ describe('Schedule C map panel styles', () => {
         }
       }
     }
+  });
+});
+
+describe('Schedule C Part IV (TD-083)', () => {
+  it('shows line 44 from the trip log and saves the typed answers', async () => {
+    const saved: Call[] = [];
+    install((call) => {
+      if (call.url.includes('/mileage/vehicle')) {
+        if (call.method === 'PUT') saved.push(call);
+        return json({
+          year: 2026, placedInService: null, businessMiles: 2000, commutingMiles: 120, otherMiles: 200,
+          totalMiles: 2320, personalUse: null, otherVehicle: null, evidence: null, writtenEvidence: null,
+        });
+      }
+      return json(mapResult(EXCLUDED_ROWS));
+    });
+    render(<ScheduleCMapPanel query="taxYear=2026" rangeReady onError={() => {}} />);
+
+    expect(await screen.findByText(/Part IV · Information on your vehicle/)).toBeTruthy();
+    expect(screen.getByText(/Line 44b · Commuting miles from your log/).textContent).toContain('120.0');
+
+    fireEvent.change(screen.getByLabelText(/Line 43/), { target: { value: '2026-01-15' } });
+    fireEvent.click(within(screen.getByRole('group', { name: /Line 45/ })).getByLabelText('Yes'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Part IV' }));
+
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]!.body).toMatchObject({ placedInService: '2026-01-15', personalUse: true, otherVehicle: null });
   });
 });
