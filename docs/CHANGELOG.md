@@ -4,6 +4,30 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+## [1.1.2] - Unreleased
+
+**Do you import card statements and record card expenses?** Update to this one. Before it, a card line could be posted a second time if you restarted the app between posting the expense and importing the statement. If you have done that, look for the same charge booked twice.
+
+### Added
+
+- Trips can be changed after saving, and each one is business, commuting or personal (BG-146, TD-046).
+- Schedule C line 9 is worked out from your trip log plus parking and tolls, with the Part IV vehicle questions saved per year (TD-083).
+- Vendors carry 1099 details: business type, payment kind, attorney, W-9 date. A line 11 check lists contract labor with no vendor linked (TD-044, TD-045, TD-085).
+- A "check before your CPA" list on Reports (TD-086).
+
+### Fixed
+
+- A card statement line is recognised as an expense you already posted, even after a restart (BG-292).
+- Unlocking no longer risks hanging while the chart of accounts is topped up.
+- A person on your vendor list stays masked in ledger exports when you typed their name in a memo or reference. Company names stay readable (BG-290).
+- After a restore, the header says your books are locked. It used to keep saying unlocked.
+- Fields have an edge you can see, in light and dark (BG-287).
+- Trip-log checks no longer say "passed" when nothing was checked, and bad trip miles are stopped before Add (BG-274, BG-247).
+
+### Notes
+
+- A one-word name typed in a memo stays readable. So does a name typed last name first.
+
 ## [1.1.1] - 2026-12-24
 
 **If you use v1.1.0, please update.** v1.1.0 has a bug: a CSV with a DR/CR column reads every line as money in, so payments are posted as deposits. Check anything you imported from such a file.
