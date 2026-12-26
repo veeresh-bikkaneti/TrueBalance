@@ -8,7 +8,7 @@ checked:
   OfflineCPA/frontend/src/shared/route.ts: 87723a8ce17fddb0e249c41fe9e7df24af493c8f
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
   OfflineCPA/frontend/src/features/setup/route.tsx: e1c9cebe250ad44d7e38250a6d435dce28e3ed32
-  OfflineCPA/frontend/src/shared/theme.css: 04fabcc59b7798341e25db00c4724352f6cb3569
+  OfflineCPA/frontend/src/shared/theme.css: a482b6e468c961177da620d3d837ab4a15cd67be
   OfflineCPA/frontend/scripts/layout-check.mjs: 44d49cc02189f50db556299f23419a624150d58e
   OfflineCPA/frontend/package.json: b3948f1ff9656cedda584e60252503f9a938dc8e
   OfflineCPA/frontend/src/shell/Shell.tsx: 79e4493f5cf803f930cec50a7c751786acab6ca3
@@ -61,7 +61,7 @@ Make a folder. Shared files and the shell stay as they are. A folder with one sc
 
 ## Shell
 
-Narrow windows follow [[layout-breakpoints]]: 768px for tables that scroll inside their own box, and 860px for the Menu drawer (repo: OfflineCPA/frontend/src/shared/theme.css#L28-L30) (repo: OfflineCPA/frontend/src/shared/theme.css#L145-L169). `npm run test:layout` loads every screen at five widths and fails on overflow, overlap, a target under 44px, or text under 14px (repo: OfflineCPA/frontend/scripts/layout-check.mjs#L1-L7) (repo: OfflineCPA/frontend/package.json#L11).
+Narrow windows follow [[layout-breakpoints]]: 768px for tables that scroll inside their own box, and 860px for the Menu drawer (repo: OfflineCPA/frontend/src/shared/theme.css#L28-L30) (repo: OfflineCPA/frontend/src/shared/theme.css#L147-L175). `npm run test:layout` loads every screen at five widths and fails on overflow, overlap, a target under 44px, or text under 14px (repo: OfflineCPA/frontend/scripts/layout-check.mjs#L1-L7) (repo: OfflineCPA/frontend/package.json#L11).
 
 `Shell` draws the modern app window: a title bar with the app mark, the business name and year, an offline chip and the Books lock chip, then a 212px left menu built from the routes (`section` main or setup, `icon`, optional `badge`) and the work canvas with step pills, a Fraunces page heading and a sticky action bar (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L59-L194). The Settings network tab states only what is measured: TrueBalance never sends your books anywhere, and the Windows web component that draws this window may send Microsoft its own diagnostic data (repo: OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx#L72-L72); the full wording is on [[windows-app]]. First-run order holds: the lowest-order setup route (Books) until the books are created, and the lock route while they are locked. The lock route also stays reachable while no vault exists yet, because setup is one path that ends on the passphrase and recovery-code step, and that step now sits right after Books in the flow (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L77-L89) (repo: OfflineCPA/frontend/src/features/vault/route.tsx#L6-L14). The Books step asks for an optional business name, as the approved setup mockup draws it, and the summary reads it back (repo: OfflineCPA/frontend/src/features/setup/SetupScreen.tsx#L140-L170). The look is in `shared/theme.css` per `docs/design/app-theme.md`; motion runs only when reduced motion is not requested. The Paper inbox screen and the pipeline behind it are in [[paper-inbox]]. Addresses look like `#/accounts`, read by `useHashPath`, so there is no router library and no server fallback to set up (repo: OfflineCPA/frontend/src/shell/useHashPath.ts#L1-L9).
 
