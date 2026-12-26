@@ -29,6 +29,7 @@ public sealed class PaperEndpoints : IEndpointModule
         services.TryAddScoped<GetPaperInbox>();
         services.TryAddScoped<GetPaperPreview>();
         services.TryAddScoped<SetPaperKind>();
+        services.TryAddScoped<SetPaperHeaderRow>();
         services.TryAddScoped<SavePaperTemplate>();
         services.TryAddScoped<GetPaperReview>();
         services.TryAddScoped<AddPaper>();
@@ -78,6 +79,13 @@ public sealed class PaperEndpoints : IEndpointModule
                 return new { paper.Id, paper.KindId, paper.LayoutStage, paper.ReadyStage, paper.TemplateId };
             })).WithName("SetPaperKind");
 
+        app.MapPost("/api/papers/{id:guid}/header-row", (Guid id, HeaderRowRequest request, SetPaperHeaderRow useCase,
+                IPiiMasker masker, CancellationToken ct) => RunAsync(masker, async () =>
+            {
+                var paper = await useCase.HandleAsync(id, request.Line, ct);
+                return new { paper.Id, paper.LayoutStage, paper.ReadyStage };
+            })).WithName("SetPaperHeaderRow");
+
         app.MapPost("/api/papers/{id:guid}/template", (Guid id, TemplateRequest request, SavePaperTemplate useCase,
                 IPiiMasker masker, CancellationToken ct) => RunAsync(masker, async () =>
             {
@@ -110,3 +118,6 @@ public sealed class PaperEndpoints : IEndpointModule
     internal static async Task<IResult> RunAsync<T>(IPiiMasker masker, Func<Task<T>> action)
         => await ApiErrors.RunAsync(masker, action);
 }
+
+/// <summary>Which line of the preview's header lines names the columns, counted from 0.</summary>
+public sealed record HeaderRowRequest(int Line);

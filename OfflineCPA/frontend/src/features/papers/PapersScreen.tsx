@@ -5,6 +5,7 @@ import { filterBankOrCardAccounts, type AccountOption } from '../../shared/accou
 import { isUnimportedPaper } from '../../shared/inboxRule';
 import { yearNotice } from '../../shared/postYear';
 import { useBookTaxYear } from '../../shared/useBookTaxYear';
+import { HeaderRowPicker } from './HeaderRowPicker';
 import {
   STAGES,
   STAGE_LABELS,
@@ -15,6 +16,7 @@ import {
   previewPaper,
   reviewPaper,
   saveTemplate,
+  setHeaderRow,
   setKind,
   setPaperLeftOut,
   uploadPapers,
@@ -106,6 +108,7 @@ export function PapersScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const [selected, setSelected] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [headerBusy, setHeaderBusy] = useState(false);
   const [kind, setKindState] = useState<string>('');
   const [map, setMap] = useState<Record<string, FieldMapEntryDto | null>>({});
   // The kind the column map was filled for, so confirming the same kind keeps hand-made choices.
@@ -363,6 +366,22 @@ export function PapersScreen() {
       }
     } catch (err) {
       setError(errorText(err));
+    }
+  };
+
+  /** BG-283: the paper is cut again at the picked row, so the columns are guessed again from it. */
+  const pickHeaderRow = async (line: number) => {
+    if (!selected) return;
+    setHeaderBusy(true);
+    try {
+      await setHeaderRow(selected, line);
+      const next = await previewPaper(selected);
+      setPreview(next);
+      fillMap(kind, next.suggestions.find((s) => s.kindId === kind)?.guessedMap);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setHeaderBusy(false);
     }
   };
 
@@ -729,6 +748,15 @@ export function PapersScreen() {
                 ? `Matches “${review.templateName}”.`
                 : 'New layout. TrueBalance guessed every column below from the headings. Check them, name it, done.'}
           </p>
+          {!fixing && (
+            <HeaderRowPicker
+              key={`${selected}:${preview.headerLine}`}
+              lines={preview.headerLines}
+              current={preview.headerLine}
+              busy={headerBusy}
+              onUse={(line) => void pickHeaderRow(line)}
+            />
+          )}
           <div className="layout-cols">
             <div className="preview-pane sheet">
               {lines.map((l) => (

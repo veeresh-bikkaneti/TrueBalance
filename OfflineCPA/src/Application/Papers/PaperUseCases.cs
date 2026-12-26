@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Application.Interfaces;
 using Application.Ledger;
+using Application.Papers.Headers;
 using Application.Papers.Model;
 using Application.Papers.Ports;
 using Application.Uploads;
@@ -30,7 +31,8 @@ public sealed record PaperSuggestionDto(string KindId, string DisplayName, bool 
 
 public sealed record PaperPreviewDto(
     IReadOnlyList<PaperLine> Lines, IReadOnlyList<PaperTableDto> Tables, IReadOnlyList<string> Warnings,
-    IReadOnlyList<PaperSuggestionDto> Suggestions, string? RowCountNotice = null);
+    IReadOnlyList<PaperSuggestionDto> Suggestions, string? RowCountNotice = null,
+    IReadOnlyList<HeaderChoice>? HeaderLines = null, int HeaderLine = -1);
 
 public sealed record PaperTableDto(IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<PaperCell>> Rows);
 
@@ -252,12 +254,13 @@ public sealed class GetPaperPreview(IPaperStore papers, IEnumerable<IPaperKind> 
         if (totalRows > take)
             rowCountNotice = $"Showing {take} of {totalRows} rows. Narrow the file or raise the row limit to see the rest.";
 
+        var (headerLines, headerLine) = table is null ? ([], -1) : HeaderPick.Choices(table);
         return new PaperPreviewDto(
             model.Lines.Take(take).ToList(),
             model.Tables.Select(t => new PaperTableDto(t.Headers, t.Rows.Take(take).ToList())).ToList(),
             model.Warnings,
             suggestions,
-            rowCountNotice);
+            rowCountNotice, headerLines, headerLine);
     }
 }
 

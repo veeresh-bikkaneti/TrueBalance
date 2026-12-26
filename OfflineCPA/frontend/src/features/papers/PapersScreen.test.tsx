@@ -255,6 +255,36 @@ describe('PapersScreen', () => {
     expect(await screen.findByText(/Added 3 to the import batch/)).toBeTruthy();
   });
 
+  it('lets the person pick the header row and guesses the columns again from it (BG-283)', async () => {
+    let picked = false;
+    const before = {
+      ...preview,
+      headerLines: [
+        { cells: ['Sample Bank of Nowhere'], canPick: false },
+        { cells: ['Buchung', 'Wofuer', 'Summe'], canPick: true },
+        { cells: ['01/02/2026', 'Sample shop', '-4.50'], canPick: true },
+      ],
+      headerLine: -1,
+    };
+    const calls = install((call) => {
+      if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'needsYou' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(picked ? { ...before, headerLine: 1 } : before);
+      if (call.url === '/api/papers/p1/header-row') {
+        picked = true;
+        return json({ id: 'p1' });
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+    expect(await screen.findByText(/We found no row that holds the column names/)).toBeTruthy();
+    expect((screen.getByLabelText('Row 1') as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText('Row 2'));
+    fireEvent.click(screen.getByRole('button', { name: 'Use this row' }));
+    expect(await screen.findByText(/We guessed row 2 holds the column names/)).toBeTruthy();
+    expect(calls.find((c) => c.url === '/api/papers/p1/header-row')?.body).toEqual({ line: 1 });
+  });
+
   it('says which rows post to an earlier year and names the count before Add (F1/BG-202)', async () => {
     const priorYearReview = {
       ...review,
