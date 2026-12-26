@@ -9,14 +9,14 @@ checked:
   OfflineCPA/src/Backend/Endpoints/VendorEndpoints.cs: 0054afc63f42671360b178471e9d2b93d1f291e4
   OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs: c450984054e681bdd8bc27c348be7cd0d5ac91e8
   OfflineCPA/src/Domain/Entities/VendorPayment.cs: 89b23be59b4cb031df1d2d0156b08ce6b83ce458
-  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: ec3f136fd8d136491911b2f58608bcceab85f01b
+  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 0b760fd160a1ca8c87eaf6cea883d4b66ad65102
   OfflineCPA/src/Application/Expenses/Expenses.cs: 8d1cbe225115585dd142ddc41a36b1d3ff054a6a
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 2eb7fb23ed48b273243ff54cc55f9a476cc4da50
   OfflineCPA/src/Infrastructure/Migrations/20261203175819_Release2.cs: 72d405f7f903a9cbd1bed424f3de7aabe4d26af8
   OfflineCPA/src/Application/Reports/BuildReport.cs: 3a2591c3b3b6c862b095a465d97259d6a72e8189
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 197180ca6729ad5c9ef8cb8b1cfe27fa853f957b
   OfflineCPA/frontend/src/features/vendors/VendorsScreen.tsx: 83009df6a19edd2aa785ab3f139de3bf0b549c5d
-  OfflineCPA/frontend/src/features/vendors/vendors.css: ce2a8d210bb9cefa965e673441040427d89cd8d4
+  OfflineCPA/frontend/src/features/vendors/vendors.css: 931e4f5a0ef02b8b194301b82984bd4d3770af26
   OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs: bad45ef1eb461e07a0adef5e61dd7de8b59791ff
 ---
 # Vendors
