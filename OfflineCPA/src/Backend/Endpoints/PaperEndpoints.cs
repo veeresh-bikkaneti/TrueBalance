@@ -30,6 +30,7 @@ public sealed class PaperEndpoints : IEndpointModule
         services.TryAddScoped<GetPaperPreview>();
         services.TryAddScoped<SetPaperKind>();
         services.TryAddScoped<SetPaperHeaderRow>();
+        services.TryAddScoped<AddSkippedLine>();
         services.TryAddScoped<SavePaperTemplate>();
         services.TryAddScoped<GetPaperReview>();
         services.TryAddScoped<AddPaper>();
@@ -85,6 +86,13 @@ public sealed class PaperEndpoints : IEndpointModule
                 var paper = await useCase.HandleAsync(id, request.Line, ct);
                 return new { paper.Id, paper.LayoutStage, paper.ReadyStage };
             })).WithName("SetPaperHeaderRow");
+
+        app.MapPost("/api/papers/{id:guid}/skipped-lines/{line:int}", (Guid id, int line, SkippedLineEntry request,
+                AddSkippedLine useCase, IPiiMasker masker, CancellationToken ct) => RunAsync(masker, async () =>
+            {
+                await useCase.HandleAsync(id, line, request, ct);
+                return new { id, line };
+            })).WithName("AddSkippedLine");
 
         app.MapPost("/api/papers/{id:guid}/template", (Guid id, TemplateRequest request, SavePaperTemplate useCase,
                 IPiiMasker masker, CancellationToken ct) => RunAsync(masker, async () =>

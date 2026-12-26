@@ -132,7 +132,15 @@ export interface ReviewDto {
   refusal?: string | null;
   alreadyAdded?: boolean;
   /** BG-215: rows the kind read but could not turn into records, with their masked text. */
-  notRead?: { row?: number; text?: string; reason?: string }[] | null;
+  notRead?: { row?: number; text?: string; reason?: string; skippedLine?: number | null }[] | null;
+}
+
+export interface NotReadLine {
+  row: number;
+  text: string;
+  reason: string;
+  /** BG-286: which skipped line this is, when a person can add it by hand; null when not. */
+  skippedLine: number | null;
 }
 
 /** The check screen's data with every list a screen reads as a real array. */
@@ -150,7 +158,7 @@ export interface Review {
   refusal: string | null;
   /** The server's own answer to "is this paper in the books or waiting to post?" */
   alreadyAdded: boolean;
-  notRead: { row: number; text: string; reason: string }[];
+  notRead: NotReadLine[];
 }
 
 /** BG-216: a saved template with what the check screen needs to correct it. */
@@ -232,6 +240,7 @@ export function normaliseReview(dto: ReviewDto | null | undefined): Review {
       row: typeof line?.row === 'number' ? line.row : 0,
       text: line?.text ?? '',
       reason: line?.reason ?? '',
+      skippedLine: typeof line?.skippedLine === 'number' ? line.skippedLine : null,
     })),
   };
 }
@@ -267,6 +276,11 @@ export const setKind = (id: string, kindId: string) =>
   api<SetKindResult>(`/papers/${id}/kind`, { method: 'POST', body: { kindId } });
 export const setHeaderRow = (id: string, line: number) =>
   api<{ id: string }>(`/papers/${id}/header-row`, { method: 'POST', body: { line } });
+export const addSkippedLine = (
+  id: string,
+  line: number,
+  body: { date: string; description: string; moneyIn: boolean; amount: number },
+) => api<{ id: string }>(`/papers/${id}/skipped-lines/${line}`, { method: 'POST', body });
 export const saveTemplate = (
   id: string,
   body: { templateId?: string; name?: string; fieldMap?: Record<string, FieldMapEntryDto | null>; options?: unknown },

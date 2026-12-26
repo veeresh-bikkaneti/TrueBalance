@@ -94,10 +94,12 @@ internal sealed class TestHost : IAsyncDisposable
         => (await GetAsync("/api/ledger/accounts")).EnumerateArray()
             .First(a => a.GetProperty("type").GetString() == type).GetProperty("accountId").GetGuid();
 
-    public async Task<Guid> UploadAsync(string csv, string fileName)
+    public Task<Guid> UploadAsync(string csv, string fileName) => UploadAsync(Encoding.UTF8.GetBytes(csv), fileName);
+
+    public async Task<Guid> UploadAsync(byte[] bytes, string fileName)
     {
         using var content = new MultipartFormDataContent();
-        var file = new ByteArrayContent(Encoding.UTF8.GetBytes(csv));
+        var file = new ByteArrayContent(bytes);
         file.Headers.ContentType = new MediaTypeHeaderValue("text/csv");
         content.Add(file, "files", fileName);
         var ids = (await Read(await _client.PostAsync("/api/papers", content), "/api/papers")).GetProperty("ids");

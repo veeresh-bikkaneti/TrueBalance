@@ -144,6 +144,10 @@ public static class Papers
     public static string SerializeModel(Model.PaperDocument document)
         => JsonSerializer.Serialize(document, ModelJsonOptions);
 
+    /// <summary>The stored paper as its kind reads it. See <see cref="LinesAsColumns"/>.</summary>
+    public static Model.PaperDocument? ModelFor(Domain.Entities.PaperRecord paper)
+        => DeserializeModel(paper.MaskedModelJson) is { } model ? LinesAsColumns.View(model, paper.KindId) : null;
+
     public static Model.PaperDocument? DeserializeModel(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return null;

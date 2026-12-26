@@ -226,17 +226,17 @@ public sealed class GetPaperPreview(IPaperStore papers, IEnumerable<IPaperKind> 
     public async Task<PaperPreviewDto> HandleAsync(Guid id, int rows, CancellationToken ct = default)
     {
         var paper = await papers.FindAsync(id, ct) ?? throw new LedgerRuleException("That paper is not in the inbox.");
-        var model = Papers.DeserializeModel(paper.MaskedModelJson)
+        var model = Papers.ModelFor(paper)
             ?? throw new LedgerRuleException("That paper could not be read.");
         var take = Math.Clamp(rows, 1, 100);
         var table = model.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault();
-        var headers = table?.Headers ?? (IReadOnlyList<string>)Array.Empty<string>();
+        var stored = Papers.DeserializeModel(paper.MaskedModelJson)!;
         var suggestions = kinds.Select(k =>
         {
-            var s = k.Score(model);
+            var s = k.Score(stored);
             return new PaperSuggestionDto(k.Id, k.DisplayName, k.Enabled, s.Score, s.Evidence, k.DestinationLabel,
                 k.Fields.Select(f => new PaperFieldDto(f.Name, f.Needed, f.Meaning, f.Type.ToString())).ToList(),
-                k.GuessMap(headers));
+                k.GuessMap(LargestHeaders(LinesAsColumns.View(stored, k.Id))));
         }).OrderByDescending(s => s.Score).ToList();
         // Two kinds that both fit means nobody is sure yet, so the screen must not say 100%.
         if (suggestions.Count(s => s.Score >= BothFitScore) > 1)
@@ -255,7 +255,7 @@ public sealed class GetPaperPreview(IPaperStore papers, IEnumerable<IPaperKind> 
         if (totalRows > take)
             rowCountNotice = $"Showing {take} of {totalRows} rows. Narrow the file or raise the row limit to see the rest.";
 
-        var (headerLines, headerLine) = table is null ? ([], -1) : HeaderPick.Choices(table);
+        var (headerLines, headerLine) = table is null or { FromLines: true } ? ([], -1) : HeaderPick.Choices(table);
         return new PaperPreviewDto(
             model.Lines.Take(take).ToList(),
             model.Tables.Select(t => new PaperTableDto(t.Headers, t.Rows.Take(take).ToList())).ToList(),
@@ -263,6 +263,9 @@ public sealed class GetPaperPreview(IPaperStore papers, IEnumerable<IPaperKind> 
             suggestions,
             rowCountNotice, headerLines, headerLine);
     }
+
+    private static IReadOnlyList<string> LargestHeaders(PaperDocument document)
+        => document.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault()?.Headers ?? Array.Empty<string>();
 }
 
 /// <summary>The person confirms the kind; a matched confirmed template skips the layout step.</summary>
@@ -276,7 +279,7 @@ public sealed class SetPaperKind(IPaperStore papers, IPaperTemplateStore templat
             ?? throw new LedgerRuleException("Pick one of the listed kinds.");
         paper.KindId = kind.Id;
         paper.IdentifyStage = PaperStageState.Done;
-        var model = Papers.DeserializeModel(paper.MaskedModelJson)
+        var model = Papers.ModelFor(paper)
             ?? throw new LedgerRuleException("That paper could not be read.");
         var table = model.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault();
         var fingerprint = table is null
@@ -310,7 +313,7 @@ public sealed class SavePaperTemplate(
         var paper = await papers.FindAsync(id, ct) ?? throw new LedgerRuleException("That paper is not in the inbox.");
         var kind = kinds.FirstOrDefault(k => k.Id == paper.KindId && k.Enabled)
             ?? throw new LedgerRuleException("Confirm what the paper is first.");
-        var model = Papers.DeserializeModel(paper.MaskedModelJson)
+        var model = Papers.ModelFor(paper)
             ?? throw new LedgerRuleException("That paper could not be read.");
         var table = model.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault()
             ?? throw new LedgerRuleException("No table was found on this paper.");
@@ -386,7 +389,7 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
                 LayoutFingerprint = template.LayoutFingerprint, FieldMapJson = template.FieldMapJson,
                 OptionsJson = (saved with { BalanceMeaning = RunningBalance.Resolve(saved.Meaning, accountType).ToString() }).ToJson()
             };
-        var checks = kind.Check(Papers.DeserializeModel(paper.MaskedModelJson)!, judged,
+        var checks = kind.Check(Papers.ModelFor(paper)!, judged,
             leftOut is { Count: > 0 } ? records.Where((_, i) => !leftOut.Contains(i)).ToList() : records, existing,
             existingExpenses, existingTrips);
         // Rows already on file are marked per row and excluded from the Add count; Add skips them.
@@ -434,7 +437,7 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
         if (paper.TemplateId is null) throw new LedgerRuleException("Match the layout first.");
         var template = await templates.FindAsync(paper.TemplateId.Value, ct)
             ?? throw new LedgerRuleException("That template is not saved.");
-        var model = Papers.DeserializeModel(paper.MaskedModelJson)
+        var model = Papers.ModelFor(paper)
             ?? throw new LedgerRuleException("That paper could not be read.");
         return (paper, kind, template, kind.BuildRecords(model, template), kind.NotRead(model, template));
     }
@@ -442,7 +445,7 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
     /// <summary>BG-241: "field: file heading" for each mapped field, so a template match can be checked by eye.</summary>
     private static IReadOnlyList<string> MappedColumns(PaperRecord paper, PaperTemplate template)
     {
-        var headers = Papers.DeserializeModel(paper.MaskedModelJson)?.Tables
+        var headers = Papers.ModelFor(paper)?.Tables
             .OrderByDescending(t => t.Rows.Count).FirstOrDefault()?.Headers;
         var columns = new List<string>();
         foreach (var (field, entry) in FieldMapEntry.ParseFieldMap(template.FieldMapJson))

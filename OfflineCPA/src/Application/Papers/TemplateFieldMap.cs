@@ -6,7 +6,8 @@ namespace Application.Papers;
 /// One row the kind could not turn into a record, with the masked text the person can recognise,
 /// so nothing is dropped silently (BG-215).
 /// </summary>
-public sealed record NotReadLine(int Row, string Text, string Reason);
+/// <param name="SkippedLine">BG-286: set on a line above the header, which a person can add by hand.</param>
+public sealed record NotReadLine(int Row, string Text, string Reason, int? SkippedLine = null);
 
 /// <summary>
 /// The one place a field map is checked before it is stored (BG-216): the same rule runs when a

@@ -127,8 +127,14 @@ public sealed class StatementKind(IPiiMasker? masker = null) : IPaperKind
         var records = new List<KindRecord>();
         var marker = Readers.PaperValues.MarkerColumn(table);
         // BG-239: the lines skipped above the header are listed too.
-        var notRead = table.SkippedAbove
-            .Select(row => new NotReadLine(row[0].Row, RowText(row), "Above the column header.")).ToList();
+        var notRead = new List<NotReadLine>();
+        for (var i = 0; i < table.SkippedAbove.Count; i++)
+        {
+            var above = table.SkippedAbove[i];
+            // BG-286: a line the person typed in is a row now; the rest can still be added by hand.
+            if (document.HandRows.FirstOrDefault(r => r.IsFor(above)) is { } typed) records.Add(ByHand(typed, options));
+            else notRead.Add(new NotReadLine(above[0].Row, RowText(above), "Above the column header.", i));
+        }
         notRead.AddRange(table.BalanceLines
             .Select(row => new NotReadLine(row[0].Row, RowText(row), "Balance line")));
         var undated = 0;
@@ -202,6 +208,21 @@ public sealed class StatementKind(IPiiMasker? masker = null) : IPaperKind
             throw new PaperReadException("A row has no readable amount.");
 
         return (records, notRead);
+    }
+
+    /// <summary>Written the way <see cref="Parse"/> reads it back, whatever the paper's own layout is.</summary>
+    private static KindRecord ByHand(HandRow row, PaperOptions options)
+    {
+        var amount = options.Layout == AmountLayout.SignedReversed ? -row.Amount : row.Amount;
+        return new KindRecord(new Dictionary<string, string>
+        {
+            ["date"] = row.Date.ToString(options.DateStyle, CultureInfo.InvariantCulture),
+            ["description"] = row.Description,
+            ["amount"] = amount.ToString(CultureInfo.InvariantCulture),
+            ["balance"] = string.Empty,
+            ["debit"] = string.Empty,
+            ["credit"] = string.Empty
+        });
     }
 
     private const string NoDate = "No readable date on this line.";

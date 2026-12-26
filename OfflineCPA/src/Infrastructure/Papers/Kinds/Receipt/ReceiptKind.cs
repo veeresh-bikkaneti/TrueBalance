@@ -14,7 +14,7 @@ namespace Infrastructure.Papers.Kinds.Receipt;
 /// </summary>
 public sealed class ReceiptKind(IPiiMasker? masker = null) : IPaperKind
 {
-    public const string KindId = "receipt";
+    public const string KindId = Application.Papers.LinesAsColumns.ReceiptKindId;
 
     public string Id => KindId;
     public string DisplayName => "Receipt";
