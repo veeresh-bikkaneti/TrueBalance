@@ -27,7 +27,7 @@ checked:
   OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs: 15667771998dcb01df2804060ea4a494a9b4638d
   OfflineCPA/frontend/src/features/papers/api.ts: 97a6e1fff11040c39f05c6bfa6df632fdd09bf10
   OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: f0a63c6aeb3b48f60e25929a5b523f0023b229c0
-  OfflineCPA/frontend/src/features/papers/papers.css: 5cdd6c6de8b4350738b1357362c052308b7d5376
+  OfflineCPA/frontend/src/features/papers/papers.css: 3ac77d779475552b0df724065274d2c67c35d222
   OfflineCPA/frontend/src/shared/checkStatus.ts: 61f6f946ee026ba1f0304008e5ce28c279fcb54c
   OfflineCPA/frontend/src/shared/postYear.ts: 9608fc35e94451b6b14e049706ed4c819af95711
   OfflineCPA/src/Domain/Entities/PaperRecord.cs: 7361e796809e7cf1b1d8d8230aa683ce523c578f
