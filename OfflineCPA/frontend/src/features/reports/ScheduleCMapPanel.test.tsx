@@ -728,3 +728,14 @@ describe('Schedule C Part IV (TD-083)', () => {
     expect(saved[0]!.body).toMatchObject({ placedInService: '2026-01-15', personalUse: true, otherVehicle: null });
   });
 });
+
+it('shows the trip-log mileage as its own row under line 9 (BG-291)', async () => {
+  const L9 = 'Schedule C line 9 — Car and truck expenses';
+  installMap([
+    ['', 'Mileage at the standard rate (from the trip log)', 'SCHC-9', L9, '', '1,450.00', 'Part II'],
+    ['', 'Subtotal', 'SCHC-9', L9, '0.00', '1,450.00', 'Part II'],
+  ]);
+  render(<ScheduleCMapPanel query="taxYear=2026" rangeReady onError={() => {}} />);
+  const row = (await screen.findByText('Mileage at the standard rate (from the trip log)')).closest('tr') as HTMLElement;
+  expect(within(row).getByText('1,450.00')).toBeTruthy();
+});
