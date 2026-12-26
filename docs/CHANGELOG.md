@@ -17,6 +17,8 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 - Throwing away an import lets go of the expenses that were waiting for its lines (BG-300).
 - An expense whose card line is imported but not posted says it is waiting, not that it is in your books (BG-300).
 - A file you uploaded but never added no longer blocks the same file under another name. Once one copy is added, the others are marked as duplicates (BG-301).
+- Threw an import away by mistake? Open its paper in the Paper inbox and add it again. The screen no longer says its rows were added when they were not (BG-301).
+- "Post anyway" now stops to ask. It names the amount and both accounts, and says the purchase will be counted twice (BG-293).
 
 ## [1.1.3] - Unreleased
 
