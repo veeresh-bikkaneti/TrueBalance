@@ -295,12 +295,12 @@ public sealed class BuildReport(
         foreach (var line in lines)
         {
             var account = accountById.GetValueOrDefault(line.AccountId);
-            var reference = string.IsNullOrWhiteSpace(line.Reference) ? null : masker.Mask(line.Reference);
+            var reference = string.IsNullOrWhiteSpace(line.Reference) ? null : masker.MaskForDisplay(line.Reference);
             rows.Add(Row(
                 line.Date.ToString("yyyy-MM-dd"),
                 line.PostedAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "before tracking",
                 numbers[line.EntryId],
-                masker.Mask(line.Memo),
+                masker.MaskForDisplay(line.Memo),
                 account?.Code ?? line.AccountId.ToString(),
                 masker.Mask(account?.Name ?? string.Empty),
                 Fmt(line.Amount > 0m ? line.Amount : 0m),

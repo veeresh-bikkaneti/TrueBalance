@@ -15,7 +15,7 @@ checked:
   OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
   OfflineCPA/src/Backend/LedgerRequests.cs: 10a690f583dfac1930f1f2cc155e834e1bb847eb
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LockGuardWalkTests.cs: e508a36a9ecddb4dc150b351715827af417242df
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 2467975313d305be30deacd047607d5eaf642769
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 3a2591c3b3b6c862b095a465d97259d6a72e8189
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 89920d143e85b0d402583c709df162b52cc30a26
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
   OfflineCPA/src/Backend/Endpoints/ApiErrors.cs: 1d51e9cbb6a3f8d738e194b95739536167072ee8

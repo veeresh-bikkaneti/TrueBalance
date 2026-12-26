@@ -15,6 +15,13 @@ public interface IPiiMasker
 {
     string Mask(string text);
 
+    /// <summary>
+    /// Mask for text on its way out of the books: a report, an export, the register. It also hides
+    /// a person who is on the vendor list only as a token. Import keeps <see cref="Mask"/>, because
+    /// matching and duplicate checks compare the text that import stored.
+    /// </summary>
+    string MaskForDisplay(string text) => Mask(text);
+
     PiiMaskingResult MaskDetailed(string text);
 
     /// <summary>

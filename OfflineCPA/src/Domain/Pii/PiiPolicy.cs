@@ -60,6 +60,11 @@ public sealed class PiiPolicy
         @"\[[A-Z]+(?:\s\*{4}\d{1,4})?\sfp:[0-9a-f]+\]",
         RegexOptions.Compiled);
 
+    private static readonly Regex NameToken = new(@"\[NAME fp:([0-9a-f]+)\]", RegexOptions.Compiled);
+
+    // One word of a name, the same shape the name-field rule reads.
+    private static readonly Regex NameWord = new(@"\p{L}[\p{L}'\-.]*", RegexOptions.Compiled);
+
     private const string UnknownTypeToken = "PII";
 
     private readonly byte[] _key;
@@ -85,7 +90,11 @@ public sealed class PiiPolicy
             .ToArray();
     }
 
-    public PiiMaskingResult Mask(string text, bool nameField = false)
+    /// <summary>
+    /// Masks one text. <paramref name="knownTokens"/> are stored name tokens: typed words whose
+    /// fingerprint matches one are masked again.
+    /// </summary>
+    public PiiMaskingResult Mask(string text, bool nameField = false, IReadOnlyList<string>? knownTokens = null)
     {
         ArgumentNullException.ThrowIfNull(text);
 
@@ -132,6 +141,14 @@ public sealed class PiiPolicy
                     continue;
                 }
 
+                candidates.Add((int.MaxValue, new PiiMatch(PiiType.PersonName, text[span.Start..span.End], span.Start, span.End - span.Start)));
+            }
+        }
+
+        foreach (var span in FingerprintSpans(text, knownTokens ?? []))
+        {
+            if (!tokenSpans.Any(t => span.Start < t.End && span.End > t.Start))
+            {
                 candidates.Add((int.MaxValue, new PiiMatch(PiiType.PersonName, text[span.Start..span.End], span.Start, span.End - span.Start)));
             }
         }
@@ -287,6 +304,45 @@ public sealed class PiiPolicy
 
         candidates.Add((int.MaxValue, new PiiMatch(PiiType.PersonName, trimmed, start, trimmed.Length)));
     }
+
+    // Runs of two or three words, the longest a name token holds. One word alone is left readable:
+    // a vendor called "Rent" would otherwise mask that word in every memo and account name.
+    private IEnumerable<(int Start, int End)> FingerprintSpans(string text, IReadOnlyList<string> tokens)
+    {
+        var known = tokens
+            .SelectMany(token => NameToken.Matches(token).Select(m => m.Groups[1].Value))
+            .ToHashSet(StringComparer.Ordinal);
+        if (known.Count == 0)
+        {
+            yield break;
+        }
+
+        var words = NameWord.Matches(text);
+        for (var first = 0; first < words.Count; first++)
+        {
+            for (var last = first + 1; last < words.Count && last < first + 3; last++)
+            {
+                var previous = words[last - 1];
+                if (!string.IsNullOrWhiteSpace(text[(previous.Index + previous.Length)..words[last].Index]))
+                {
+                    break;
+                }
+
+                var start = words[first].Index;
+                var raw = text[start..(words[last].Index + words[last].Length)];
+                foreach (var candidate in new[] { raw, raw.TrimEnd('.', '\'', '-'), Possessive.Replace(raw, string.Empty) }.Distinct())
+                {
+                    if (known.Contains(Hmac(NormalizeName(candidate))[..FingerprintTokenLength]))
+                    {
+                        yield return (start, start + candidate.Length);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    private static readonly Regex Possessive = new(@"'[sS]\.?$", RegexOptions.Compiled);
 
     private static IEnumerable<(int Start, int End)> PhraseSpans(string text, string name)
     {

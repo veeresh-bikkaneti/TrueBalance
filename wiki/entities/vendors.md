@@ -1,11 +1,11 @@
 ---
 checked:
   OfflineCPA/src/Domain/Entities/Vendor.cs: 8bf59902876b4739cd69388014e4312076637028
-  OfflineCPA/src/Application/Vendors/VendorUseCases.cs: 91d53db6607e85912da192bbbf67640953e63d69
+  OfflineCPA/src/Application/Vendors/VendorUseCases.cs: 6438d7df9796736c1cdcb761186f25777f356bf9
   OfflineCPA/src/Application/Vendors/VendorPayments.cs: 68dcbf95ec96b84db640e7da04c52db24bac3b88
   OfflineCPA/src/Application/Interfaces/ISecretCipher.cs: 556fe287dfe45e9eacdc1b9c5d89359d836cf339
   OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.SecretCipher.cs: 9d66d0f01776a392ebf0134bd3220aca81671d1f
-  OfflineCPA/src/Infrastructure/Vendors/EfVendorStore.cs: 08808d4cf313b11b0c3acd9e64bab0b32155fa99
+  OfflineCPA/src/Infrastructure/Vendors/EfVendorStore.cs: a931288bac8dfa31fc0598993444ff98993ad3df
   OfflineCPA/src/Backend/Endpoints/VendorEndpoints.cs: 0054afc63f42671360b178471e9d2b93d1f291e4
   OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs: c450984054e681bdd8bc27c348be7cd0d5ac91e8
   OfflineCPA/src/Domain/Entities/VendorPayment.cs: 89b23be59b4cb031df1d2d0156b08ce6b83ce458
@@ -13,7 +13,7 @@ checked:
   OfflineCPA/src/Application/Expenses/Expenses.cs: 8d1cbe225115585dd142ddc41a36b1d3ff054a6a
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 2eb7fb23ed48b273243ff54cc55f9a476cc4da50
   OfflineCPA/src/Infrastructure/Migrations/20261203175819_Release2.cs: 72d405f7f903a9cbd1bed424f3de7aabe4d26af8
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 2467975313d305be30deacd047607d5eaf642769
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 3a2591c3b3b6c862b095a465d97259d6a72e8189
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 197180ca6729ad5c9ef8cb8b1cfe27fa853f957b
   OfflineCPA/frontend/src/features/vendors/VendorsScreen.tsx: 83009df6a19edd2aa785ab3f139de3bf0b549c5d
   OfflineCPA/frontend/src/features/vendors/vendors.css: ce2a8d210bb9cefa965e673441040427d89cd8d4

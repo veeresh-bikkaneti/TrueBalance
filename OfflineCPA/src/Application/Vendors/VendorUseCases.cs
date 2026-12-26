@@ -180,11 +180,14 @@ public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecre
 /// A vendor name is a name field. A person is stored and shown as [NAME fp:...].
 /// The business name stays readable. A value that is already a token is left as it is.
 /// </summary>
-internal static class VendorNamePrivacy
+public static class VendorNamePrivacy
 {
     private static readonly Regex CompanyEnding = new(
         @"\S[\s,]+(inc|incorporated|corp|corporation|llc|l\.l\.c|llp|ltd|limited|company)\.?$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>A legal ending such as LLC or Inc marks a business, not a person.</summary>
+    public static bool IsCompany(string name) => CompanyEnding.IsMatch(name.Trim());
 
     public static string Show(IPiiMasker masker, string? name, string? business)
     {
@@ -202,7 +205,7 @@ internal static class VendorNamePrivacy
 
         // A legal company ending marks a business, not a person. It is still scanned for
         // other private values, just not read as a name field.
-        if (CompanyEnding.IsMatch(trimmed))
+        if (IsCompany(trimmed))
         {
             return masker.Mask(trimmed);
         }
