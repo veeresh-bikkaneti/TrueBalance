@@ -244,6 +244,76 @@ public sealed class BusinessCardPostingRouteTests : IDisposable
         Assert.Equal(card, listed.GetProperty("creditAccountId").GetGuid());
     }
 
+    // Regression: BG-300, found by blind QA on 2026-12-26.
+
+    /// <summary>Discarding an import lets go of the expense that was waiting for its line, and the charge can still reach the books once.</summary>
+    [Fact]
+    public async Task Discarding_an_import_releases_the_expense_matched_to_its_line()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var supplies = await AccountByCodeAsync(host, "5800");
+        var card = await AccountByCodeAsync(host, "2300");
+        var expenseId = await AddCardExpenseAsync(host);
+        var batch = await host.AddStatementAsync(await host.UploadAsync(CardStatementCsv, "card-jan.csv"), card);
+        await host.PutAsync($"/api/expenses/{expenseId}", new { categoryAccountId = supplies, creditAccountId = card });
+        Assert.Equal("matched", (await ExpenseAsync(host)).GetProperty("status").GetString());
+
+        await host.PostAsync($"/api/imports/{batch}/discard", new { });
+
+        var freed = await ExpenseAsync(host);
+        Assert.Equal("needsPaidWith", freed.GetProperty("status").GetString());
+        Assert.Equal(supplies, freed.GetProperty("categoryAccountId").GetGuid());
+        await host.PutAsync($"/api/expenses/{expenseId}", new { paidWith = "businessCard", creditAccountId = card });
+        Assert.True((await host.PostAsync($"/api/expenses/{expenseId}/post", new { })).GetProperty("posted").GetBoolean());
+        Assert.Equal(-75m, await CardTotalAsync(host, card));
+    }
+
+    /// <summary>Books that already hold a stuck expense from v1.1.3 heal: the line is gone, so the match is gone.</summary>
+    [Fact]
+    public async Task An_expense_left_matched_to_a_discarded_line_by_an_older_version_can_be_posted()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var supplies = await AccountByCodeAsync(host, "5800");
+        var card = await AccountByCodeAsync(host, "2300");
+        var expenseId = await AddCardExpenseAsync(host);
+        await StageCardLineAsync(host, card);
+        await host.PutAsync($"/api/expenses/{expenseId}", new { categoryAccountId = supplies, creditAccountId = card });
+        await host.WithServicesAsync(async services =>
+        {
+            var db = services.GetRequiredService<OfflineCPADbContext>();
+            db.StagedRows.Single().Discard();
+            return await db.SaveChangesAsync();
+        });
+
+        Assert.Equal("needsPaidWith", (await ExpenseAsync(host)).GetProperty("status").GetString());
+        await host.PutAsync($"/api/expenses/{expenseId}", new { paidWith = "businessCard", creditAccountId = card });
+        Assert.True((await host.PostAsync($"/api/expenses/{expenseId}/post", new { })).GetProperty("posted").GetBoolean());
+        Assert.Equal(-75m, await CardTotalAsync(host, card));
+    }
+
+    /// <summary>An imported line is not in the books until it posts, and the expense must say so.</summary>
+    [Fact]
+    public async Task An_expense_waits_for_its_card_line_until_that_line_posts()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var supplies = await AccountByCodeAsync(host, "5800");
+        var card = await AccountByCodeAsync(host, "2300");
+        var expenseId = await AddCardExpenseAsync(host);
+        var rowId = await StageCardLineAsync(host, card);
+        await host.PutAsync($"/api/expenses/{expenseId}", new { categoryAccountId = supplies, creditAccountId = card });
+
+        Assert.True((await ExpenseAsync(host)).GetProperty("waitingForCardLine").GetBoolean());
+        var note = (await host.PostAsync($"/api/expenses/{expenseId}/post", new { })).GetProperty("note").GetString()!;
+        Assert.DoesNotContain("already in your books", note, StringComparison.Ordinal);
+
+        await host.PostAsync($"/api/imports/rows/{rowId}/post", new { categoryAccountId = supplies });
+        Assert.False((await ExpenseAsync(host)).GetProperty("waitingForCardLine").GetBoolean());
+        Assert.Equal(-75m, await CardTotalAsync(host, card));
+    }
+
+    private static async Task<System.Text.Json.JsonElement> ExpenseAsync(TestHost host)
+        => (await host.GetAsync("/api/expenses")).EnumerateArray().Single();
+
     private static async Task<Guid> StageCardLineAsync(TestHost host, Guid card)
     {
         var batch = await host.AddStatementAsync(await host.UploadAsync(CardStatementCsv, "card-jan.csv"), card);

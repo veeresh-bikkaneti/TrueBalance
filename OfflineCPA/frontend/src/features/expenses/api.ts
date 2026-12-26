@@ -19,6 +19,8 @@ export interface ExpenseRow {
   creditAccountId: string | null;
   matchedStagedRowId: string | null;
   matchedEntryId: string | null;
+  /** True while the matched statement line is imported but not posted, so no money is in the books yet. */
+  waitingForCardLine?: boolean;
   personalCardChoice: PersonalCardChoice | null;
   sourcePaperId: string | null;
   status: ExpenseStatus;

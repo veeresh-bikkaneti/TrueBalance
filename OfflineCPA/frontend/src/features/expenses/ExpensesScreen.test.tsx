@@ -62,7 +62,8 @@ const accounts = [
 describe('ExpensesScreen', () => {
   it('keeps a card account picked before the category, and offers no Post on a line already in the books', async () => {
     const card = { ...rows[1], id: 'e8', paidTo: 'Paper store', paidWith: 'businessCard', categoryAccountId: null, creditAccountId: 'a3' };
-    install((call) => call.url === '/api/expenses' ? json([card, rows[0]])
+    const waiting = { ...rows[0], id: 'e9', paidTo: 'Print shop', matchedStagedRowId: 'r9', waitingForCardLine: true };
+    install((call) => call.url === '/api/expenses' ? json([card, rows[0], waiting])
       : call.url === '/api/ledger/accounts' ? json(accounts) : json({ error: 'nope' }, 400));
     render(<ExpensesScreen />);
     const row = (await screen.findByText('Paper store')).closest('tr') as HTMLElement;
@@ -71,6 +72,10 @@ describe('ExpensesScreen', () => {
     const matched = screen.getByText('Office supplies store').closest('tr') as HTMLElement;
     expect(within(matched).getByText('Matches a card line already in your books')).toBeTruthy();
     expect(within(matched).queryByRole('button', { name: 'Post' })).toBeNull();
+    // BG-300: an imported line that has not posted is not in the books.
+    const waits = screen.getByText('Print shop').closest('tr') as HTMLElement;
+    expect(within(waits).getByText('Waiting for its card line to post')).toBeTruthy();
+    expect(within(waits).queryByText(/already in your books/)).toBeNull();
   });
 
   it('says what is missing instead of ready while Post is off', async () => {

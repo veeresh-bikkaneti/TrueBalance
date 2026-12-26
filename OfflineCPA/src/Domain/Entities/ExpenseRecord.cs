@@ -93,6 +93,18 @@ public class ExpenseRecord
         RecomputeStatus();
     }
 
+    /// <summary>
+    /// BG-300: the statement line this expense was waiting for is gone, so nothing vouches for the card any
+    /// more. The person says again how it was paid; the category and the purpose stay.
+    /// </summary>
+    public void ReleaseMatch()
+    {
+        if (Status != ExpenseStatus.Matched) return;
+        (MatchedStagedRowId, MatchedEntryId, CreditAccountId) = (null, null, null);
+        PaidWith = PaidWith.NotKnown;
+        Status = ExpenseStatus.NeedsPaidWith;
+    }
+
     public void SetPurpose(string maskedPurpose)
     {
         Purpose = Clip(maskedPurpose);
