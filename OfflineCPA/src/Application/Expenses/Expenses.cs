@@ -12,7 +12,7 @@ public sealed record ExpenseDto(
     Guid Id, DateOnly Date, string PaidTo, decimal Amount, string Purpose, PaidWith PaidWith,
     bool ReceiptKept, Guid? ReceiptPaperId, Guid? CategoryAccountId, Guid? CreditAccountId, Guid? MatchedStagedRowId,
     Guid? MatchedEntryId, PersonalCardChoice? PersonalCardChoice, Guid? SourcePaperId, ExpenseStatus Status,
-    Guid? PostedEntryId);
+    Guid? PostedEntryId, bool WaitingForCardLine = false);
 
 public sealed class GetExpenses(IExpenseStore expenses, IImportStore imports, ILedgerStore ledger, IPiiMasker masker)
 {
@@ -21,9 +21,25 @@ public sealed class GetExpenses(IExpenseStore expenses, IImportStore imports, IL
     {
         var (rows, lines, list) = await TransferGuard.LoadAsync(imports, ledger, expenses, ct);
         var booked = TransferGuard.FindBookedEntries(list, rows, lines, masker);
-        return list.Select(e => booked.TryGetValue(e.Id, out var entryId)
-            ? ToDto(e) with { Status = ExpenseStatus.Matched, MatchedEntryId = entryId }
-            : ToDto(e)).ToList();
+        var onFile = rows.ToDictionary(r => r.Id);
+        return list.Select(e =>
+        {
+            if (booked.TryGetValue(e.Id, out var entryId))
+                return ToDto(e) with { Status = ExpenseStatus.Matched, MatchedEntryId = entryId };
+            if (e.Status != ExpenseStatus.Matched || e.MatchedEntryId is not null || e.MatchedStagedRowId is not { } rowId)
+                return ToDto(e);
+            // The rows on file leave out discarded ones. Older versions left an expense matched to such a line.
+            if (!onFile.TryGetValue(rowId, out var row)) e.ReleaseMatch();
+            return ToDto(e) with { WaitingForCardLine = row is { Status: not StagedRowStatus.Posted } };
+        }).ToList();
+    }
+
+    /// <summary>BG-300: lets go of a line an older version discarded without releasing the expense.</summary>
+    internal static async Task ReleaseDiscardedAsync(ExpenseRecord expense, IImportStore imports, CancellationToken ct)
+    {
+        if (expense.MatchedEntryId is null && expense.MatchedStagedRowId is { } rowId
+            && await imports.FindRowAsync(rowId, ct) is null or { Status: StagedRowStatus.Discarded })
+            expense.ReleaseMatch();
     }
 
     internal static ExpenseDto ToDto(ExpenseRecord e)
@@ -46,6 +62,7 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
             ?? throw new LedgerRuleException("That expense is not on file.");
         if (expense.Status == ExpenseStatus.Posted)
             throw new LedgerRuleException("That expense is already posted.");
+        await GetExpenses.ReleaseDiscardedAsync(expense, imports, ct);
 
         if (command.CategoryAccountId is { } accountId)
         {
@@ -165,6 +182,7 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
             ?? throw new LedgerRuleException("That expense is not on file.");
         if (expense.Status == ExpenseStatus.Posted)
             throw new LedgerRuleException("That expense is already posted.");
+        await GetExpenses.ReleaseDiscardedAsync(expense, imports, ct);
         // The statement line may have posted since this expense was last touched.
         var (rows, lines, allExpenses) = await TransferGuard.LoadAsync(imports, ledger, expenses, ct);
         var foundHere = TransferGuard.FindBookedEntries(allExpenses, rows, lines, masker).TryGetValue(expense.Id, out var bookedEntryId);
@@ -190,8 +208,11 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
                 await ExpenseTripAudit.ExpenseChangedAsync(ledger, clock, expense, ["matched card line"], ct);
                 await expenses.SaveChangesAsync(ct);
             }
-            return new PostExpenseResult(expense.Id, false, null,
-                "Matches a card line already in your books, so it posts nothing new.");
+            var waiting = expense.MatchedEntryId is null
+                && rows.Any(r => r.Id == expense.MatchedStagedRowId && r.Status != StagedRowStatus.Posted);
+            return new PostExpenseResult(expense.Id, false, null, waiting
+                ? "Its card line is imported but not posted yet. Post that line on Sort and post, and this expense is covered."
+                : "Matches a card line already in your books, so it posts nothing new.");
         }
         if (expense.PaidWith == PaidWith.NotKnown)
             throw new LedgerRuleException("Pick how this was paid first.");

@@ -255,6 +255,36 @@ describe('PapersScreen', () => {
     expect(await screen.findByText(/Added 3 to the import batch/)).toBeTruthy();
   });
 
+  it('lets the person pick the header row and guesses the columns again from it (BG-283)', async () => {
+    let picked = false;
+    const before = {
+      ...preview,
+      headerLines: [
+        { cells: ['Sample Bank of Nowhere'], canPick: false },
+        { cells: ['Buchung', 'Wofuer', 'Summe'], canPick: true },
+        { cells: ['01/02/2026', 'Sample shop', '-4.50'], canPick: true },
+      ],
+      headerLine: -1,
+    };
+    const calls = install((call) => {
+      if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'needsYou' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(picked ? { ...before, headerLine: 1 } : before);
+      if (call.url === '/api/papers/p1/header-row') {
+        picked = true;
+        return json({ id: 'p1' });
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+    expect(await screen.findByText(/We found no row that holds the column names/)).toBeTruthy();
+    expect((screen.getByLabelText('Row 1') as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText('Row 2'));
+    fireEvent.click(screen.getByRole('button', { name: 'Use this row' }));
+    expect(await screen.findByText(/We guessed row 2 holds the column names/)).toBeTruthy();
+    expect(calls.find((c) => c.url === '/api/papers/p1/header-row')?.body).toEqual({ line: 1 });
+  });
+
   it('says which rows post to an earlier year and names the count before Add (F1/BG-202)', async () => {
     const priorYearReview = {
       ...review,
@@ -723,6 +753,21 @@ describe('PapersScreen', () => {
   });
 
   // BG-190: a paper that was already added and is opened again must not offer Add again.
+  it('offers Add again on a discarded paper, even while the server asks for an account', async () => {
+    install((call) => {
+      if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'done', status: 'Ready' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url === '/api/papers/p1/review') return json({ ...review, alreadyAdded: false, refusal: 'Pick the account first.' });
+      if (call.url === '/api/ledger/accounts') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+    expect(await screen.findByText('Pick the account first.')).toBeTruthy();
+    expect(screen.queryByText(/already added/)).toBeNull();
+    expect(screen.getByRole('button', { name: review.primaryLabel })).toBeTruthy();
+  });
+
   it('does not offer Add again on a paper that was already added', async () => {
     install((call) => {
       if (call.url === '/api/papers') {
@@ -731,7 +776,7 @@ describe('PapersScreen', () => {
       if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
       // BG-190: the server's own already-added sentence, answered for a paper whose rows are on file.
       if (call.url === '/api/papers/p1/review') {
-        return json({ ...review, refusal: 'This paper was already added. Nothing was saved twice.' });
+        return json({ ...review, alreadyAdded: true, refusal: 'This paper was already added. Nothing was saved twice.' });
       }
       if (call.url === '/api/ledger/accounts') {
         return json([{ accountId: 'a1', code: '1000', name: 'Checking', type: 'asset', isActive: true, accountKind: 'bank' }]);
@@ -743,7 +788,7 @@ describe('PapersScreen', () => {
 
     // The read-only line and the server's refusal banner both draw; one match each, exact.
     expect(
-      await screen.findByText('This paper was already added. Its rows were added; nothing here adds them again.'),
+      await screen.findByText('This paper is already in Sort and post. Nothing here adds it again.'),
     ).toBeTruthy();
     expect(await screen.findByText('This paper was already added. Nothing was saved twice.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Add \d+ entries/ })).toBeNull();

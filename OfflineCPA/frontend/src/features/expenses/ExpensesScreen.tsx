@@ -221,7 +221,8 @@ export function ExpensesScreen() {
 
   /** Post and the status read the same rule, so a row can never say ready while Post is off. */
   const canPost = (r: ExpenseRow) => r.status !== 'posted' && r.status !== 'matched' && missing(r) === null;
-  const statusText = (r: ExpenseRow) => (r.status === 'readyToPost' && missing(r)) || STATUS_LABEL[r.status];
+  const statusText = (r: ExpenseRow) =>
+    r.waitingForCardLine ? 'Waiting for its card line to post' : (r.status === 'readyToPost' && missing(r)) || STATUS_LABEL[r.status];
 
   const visible = rows.filter((r) => {
     switch (filter) {

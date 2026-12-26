@@ -66,6 +66,29 @@ public class SharedHeaderRuleTests
         Assert.Equal("Pretend Bank of Nowhere", Assert.Single(Assert.Single(table.SkippedAbove)).Text);
     }
 
+    /// <summary>BG-283: any row can be picked in any format, and picking the first one again loses nothing.</summary>
+    [Theory]
+    [InlineData(".docx")]
+    [InlineData(".html")]
+    [InlineData(".txt")]
+    [InlineData(".pdf")]
+    [InlineData(".csv")]
+    public async Task A_person_can_pick_another_header_row_and_go_back(string extension)
+    {
+        var (_, table) = await Read(extension, Array.Empty<string[]>());
+        Assert.Equal(0, Application.Papers.Headers.HeaderPick.Choices(table).Current);
+
+        var moved = Application.Papers.Headers.HeaderPick.Pick(table, 1)!;
+        Assert.Equal(table.Rows[0].Select(c => c.Text), moved.Headers);
+        Assert.Equal(3, moved.Rows.Count);
+        Assert.Single(moved.SkippedAbove);
+
+        var back = Application.Papers.Headers.HeaderPick.Pick(moved, 0)!;
+        Assert.Equal(new[] { "Date", "Description", "Amount" }, back.Headers);
+        Assert.Equal(table.Rows.Select(r => string.Join("|", r.Select(c => c.Text))), back.Rows.Select(r => string.Join("|", r.Select(c => c.Text))));
+        Assert.Empty(back.SkippedAbove);
+    }
+
     [Fact]
     public async Task A_csv_that_is_only_a_header_keeps_it_as_the_header()
     {

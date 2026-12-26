@@ -59,7 +59,7 @@ public sealed class CardBalanceDiscardTests : IDisposable
             new IStatementImporter[] { new ReaderStatementImporter(new CsvPaperReader(), ".csv") }, new MaskingPiiMasker()).HandleAsync(id, Bank, account);
 
     private static Task<int> DiscardAsync(OfflineCPADbContext db, Guid id)
-        => new DiscardStagedBatch(new EfImportStore(db), new EfLedgerStore(db), new SystemClock()).HandleAsync(id);
+        => new DiscardStagedBatch(new EfImportStore(db), new EfLedgerStore(db), new EfExpenseStore(db), new SystemClock()).HandleAsync(id);
 
     private Task<Guid> PostAsync(OfflineCPADbContext db, Guid rowId)
         => new PostStagedRow(new EfImportStore(db), new EfLedgerStore(db), new EfExpenseStore(db), new SystemClock(), new EfVendorPaymentStore(db), new EfVendorStore(db))

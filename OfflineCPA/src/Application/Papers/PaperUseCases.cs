@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Application.Interfaces;
 using Application.Ledger;
+using Application.Papers.Headers;
 using Application.Papers.Model;
 using Application.Papers.Ports;
 using Application.Uploads;
@@ -30,7 +31,8 @@ public sealed record PaperSuggestionDto(string KindId, string DisplayName, bool 
 
 public sealed record PaperPreviewDto(
     IReadOnlyList<PaperLine> Lines, IReadOnlyList<PaperTableDto> Tables, IReadOnlyList<string> Warnings,
-    IReadOnlyList<PaperSuggestionDto> Suggestions, string? RowCountNotice = null);
+    IReadOnlyList<PaperSuggestionDto> Suggestions, string? RowCountNotice = null,
+    IReadOnlyList<HeaderChoice>? HeaderLines = null, int HeaderLine = -1);
 
 public sealed record PaperTableDto(IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<PaperCell>> Rows);
 
@@ -42,24 +44,24 @@ public sealed record PaperReviewDto(
     string TemplateName, bool MatchedTemplate, IReadOnlyList<KindRecord> Records,
     IReadOnlyList<PaperCheck> Checks, int AddCount, string DestinationLabel, string PrimaryLabel,
     IReadOnlyList<string?> RowNotes, string? Refusal = null, IReadOnlyList<NotReadLine>? NotRead = null,
-    Guid? TemplateId = null, IReadOnlyList<string>? MappedColumns = null);
+    Guid? TemplateId = null, IReadOnlyList<string>? MappedColumns = null, bool AlreadyAdded = false);
 
 /// <summary>
 /// Stores each dropped file in the vault through the existing upload path, then runs
 /// Read and Mask. The masked neutral model is all that is ever stored on the record;
-/// originals stay sealed in the vault. A file whose content matches an earlier inbox
-/// paper is stored but flagged Duplicate, naming the earlier file, so a second drop of
+/// originals stay sealed in the vault. A file whose content matches a paper that was
+/// already added is stored but flagged Duplicate, naming that file, so a second drop of
 /// the same paper cannot silently build a second batch.
 /// </summary>
 public sealed class IngestPapers(
-    IDocumentVault vault, IEnumerable<IPaperReader> readers, IPiiMasker masker, IPaperStore papers, IClock clock)
+    IDocumentVault vault, IEnumerable<IPaperReader> readers, IPiiMasker masker, IPaperStore papers, IClock clock,
+    IImportStore imports)
 {
     public async Task<IReadOnlyList<Guid>> HandleAsync(IReadOnlyList<PaperUpload> files, CancellationToken ct = default)
     {
         vault.EnsureUnlocked();
         var ids = new List<Guid>();
-        // Papers stored earlier in this same call: the store cannot list them before SaveChanges.
-        var ingested = new List<(string Hash, PaperRecord Paper)>();
+        var copies = new PaperCopies(papers, vault, imports);
         foreach (var file in files)
         {
             await using var content = file.Content;
@@ -78,10 +80,9 @@ public sealed class IngestPapers(
                 CreatedUtc = clock.UtcNow
             };
 
-            // The same content dropped twice is a double-posting risk: the row is still read
-            // and masked like any other, but the inbox flags it and names the earlier file.
-            var duplicateOf = await FindDuplicateAsync(papers, vault, hash, ingested, ct);
-            ingested.Add((hash, paper));
+            // Content that was already added is a double-posting risk: the row is still read
+            // and masked like any other, but the inbox flags it and names the added file.
+            var duplicateOf = await copies.FindAddedAsync(hash, except: null, ct);
             var reader = readers.FirstOrDefault(r => r.SupportsExtension(stored.Extension));
             if (reader is null || Papers.FormatFromExtension(stored.Extension) is null)
             {
@@ -128,54 +129,13 @@ public sealed class IngestPapers(
             paper.IdentifyStage = PaperStageState.NeedsYou;
             paper.Status = "Needs you";
             if (duplicateOf is not null)
-            {
-                // Flag it before anyone builds a second batch from the same content. The bool
-                // survives every later step; the status word is what the inbox shows (BG-182).
-                paper.IsDuplicate = true;
-                paper.Status = "Duplicate";
-                paper.ErrorMessage = $"Same content as {duplicateOf.FileName}.";
-            }
+                PaperCopies.Flag(paper, duplicateOf);
             await papers.AddAsync(paper, ct);
             ids.Add(paper.Id);
         }
 
         await papers.SaveChangesAsync(ct);
         return ids;
-    }
-
-    /// <summary>
-    /// The earliest earlier inbox paper whose stored content hashes the same, or null.
-    /// Each stored paper is read back through the vault and hashed; the inbox is small.
-    /// Papers from this same call are compared by the hash taken at ingest, because the
-    /// store cannot list them before SaveChanges.
-    /// </summary>
-    private static async Task<PaperRecord?> FindDuplicateAsync(
-        IPaperStore papers, IDocumentVault vault, string hash,
-        List<(string Hash, PaperRecord Paper)> ingested, CancellationToken ct)
-    {
-        var candidates = new List<(DateTime CreatedUtc, string Hash, PaperRecord Paper)>();
-        candidates.AddRange(ingested.Select(e => (e.Paper.CreatedUtc, e.Hash, e.Paper)));
-        var seen = ingested.Select(e => e.Paper.Id).ToHashSet();
-        foreach (var existing in await papers.ListAsync(ct))
-        {
-            if (seen.Contains(existing.Id))
-                continue;
-            // BG-220: a .qfx file is stored under .qfx but its format reads back as ofx, whose
-            // canonical extension is .ofx. Without the second try its bytes are never found and
-            // a second copy of the same statement gets no duplicate badge.
-            var stream = await vault.OpenReadAsync(existing.Id, Papers.ExtensionOf(existing.Format), ct)
-                         ?? (existing.Format == PaperFormat.Ofx
-                             ? await vault.OpenReadAsync(existing.Id, ".qfx", ct)
-                             : null);
-            if (stream is null)
-                continue;
-            candidates.Add((existing.CreatedUtc, Convert.ToHexString(SHA256.HashData(stream)), existing));
-        }
-
-        foreach (var candidate in candidates.OrderBy(c => c.CreatedUtc))
-            if (candidate.Hash == hash)
-                return candidate.Paper;
-        return null;
     }
 
     /// <summary>Masks every text in the neutral model, headers included. Originals stay sealed in the vault.</summary>
@@ -295,12 +255,13 @@ public sealed class GetPaperPreview(IPaperStore papers, IEnumerable<IPaperKind> 
         if (totalRows > take)
             rowCountNotice = $"Showing {take} of {totalRows} rows. Narrow the file or raise the row limit to see the rest.";
 
+        var (headerLines, headerLine) = table is null ? ([], -1) : HeaderPick.Choices(table);
         return new PaperPreviewDto(
             model.Lines.Take(take).ToList(),
             model.Tables.Select(t => new PaperTableDto(t.Headers, t.Rows.Take(take).ToList())).ToList(),
             model.Warnings,
             suggestions,
-            rowCountNotice);
+            rowCountNotice, headerLines, headerLine);
     }
 }
 
@@ -398,7 +359,7 @@ public sealed class SavePaperTemplate(
 
 public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templates, IEnumerable<IPaperKind> kinds,
     IImportStore imports, IExpenseStore expenses, IMileageLogStore mileage, ILedgerStore ledger,
-    IEnumerable<IPaperKindDestination> destinations)
+    IEnumerable<IPaperKindDestination> destinations, IDocumentVault vault)
 {
     /// <summary>
     /// BG-186: the screen passes the bank account it has picked, so this route runs the same checks
@@ -409,6 +370,7 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
         IReadOnlyCollection<int>? leftOut = null)
     {
         var (paper, kind, template, records, notRead) = await LoadAsync(id, ct);
+        await new PaperCopies(papers, vault, imports).ClearStaleFlagAsync(paper, ct);
         var existing = await AllStagedRowsAsync(imports, ct);
         var existingExpenses = await expenses.ListAsync(ct);
         var existingTrips = await mileage.ListAsync(ct);
@@ -436,12 +398,15 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
         // what that recovering Add would say, never the dead-end sentence and never silence
         // over a real refusal (a duplicate still refuses here, as it does at Add).
         string? refusal;
-        if (paper.ReadyStage == PaperStageState.Done && await ledger.FindLockedThroughAsync(ct) is null)
+        // The same question Add asks, so the screen and the route can never disagree on "already added".
+        var destination = destinations.FirstOrDefault(d => d.KindId == kind.Id);
+        var alreadyAdded = paper.ReadyStage == PaperStageState.Done
+            && (destination is null || await destination.AlreadyDeliveredAsync(paper, ct) is not null);
+        if (paper.ReadyStage == PaperStageState.Done && !alreadyAdded)
         {
-            var destination = destinations.FirstOrDefault(d => d.KindId == kind.Id);
-            refusal = destination is not null && await destination.AlreadyDeliveredAsync(paper, ct) is null
-                ? PaperAddChecks.RefusalForRecovery(paper, kind, records, bankAccountId, null)
-                : await PaperAddChecks.RefusalAsync(ledger, paper, kind, records, bankAccountId, null, ct);
+            refusal = await PaperAddChecks.LockedYearInRecordsAsync(ledger, records, ct) is { } locked
+                ? $"The books are locked through {locked}-12-31. Unlock the books first, or leave the {locked} rows out."
+                : PaperAddChecks.RefusalForRecovery(paper, kind, records, bankAccountId, null);
         }
         else
         {
@@ -457,7 +422,7 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
             kind.AddLabel(addCount),
             notes,
             refusal,
-            notRead, TemplateId: template.Id, MappedColumns: MappedColumns(paper, template));
+            notRead, TemplateId: template.Id, MappedColumns: MappedColumns(paper, template), AlreadyAdded: alreadyAdded);
     }
 
     internal async Task<(PaperRecord Paper, IPaperKind Kind, PaperTemplate Template, IReadOnlyList<KindRecord> Records,
@@ -507,7 +472,7 @@ public sealed record AddPaperResult(string Destination, Guid BatchId, int Added)
 public sealed class AddPaper(
     IPaperStore papers, IPaperTemplateStore templates, IEnumerable<IPaperKind> kinds, IImportStore imports,
     IEnumerable<IPaperKindDestination> destinations, IPiiMasker masker, IClock clock,
-    IExpenseStore expenses, IMileageLogStore mileage, ILedgerStore ledger)
+    IExpenseStore expenses, IMileageLogStore mileage, ILedgerStore ledger, IDocumentVault vault)
 {
     // BG-219: two Adds on the same paper fired back to back (a double submit) both read the
     // paper before either commits, both pass the already-added check, and both stage the rows.
@@ -531,8 +496,10 @@ public sealed class AddPaper(
 
     private async Task<AddPaperResult> AddAsync(Guid id, AddPaperRequest request, CancellationToken ct)
     {
-        var review = new GetPaperReview(papers, templates, kinds, imports, expenses, mileage, ledger, destinations);
+        var review = new GetPaperReview(papers, templates, kinds, imports, expenses, mileage, ledger, destinations, vault);
         var (paper, kind, template, records, _) = await review.LoadAsync(id, ct);
+        var copies = new PaperCopies(papers, vault, imports);
+        await copies.ClearStaleFlagAsync(paper, ct);
 
         // BG-226: refuse only when a record's own year is locked, not when any year is locked.
         // Posting into an earlier, unlocked year is allowed (the year warning asked). A record
@@ -595,6 +562,7 @@ public sealed class AddPaper(
         template.LastUsedUtc = clock.UtcNow;
         paper.ReadyStage = PaperStageState.Done;
         paper.Status = "Ready";
+        await copies.FlagWaitingCopiesAsync(paper, ct);
 
         var result = await destination.DeliverAsync(kind, paper, template, records, request.BankAccountId, skipRows, ct);
         await papers.SaveChangesAsync(ct);

@@ -59,6 +59,12 @@ export interface PaperTableDto {
   rows?: PaperCellDto[][];
 }
 
+/** One line of the file while picking the header. A line kept as one piece of text cannot name columns. */
+export interface HeaderChoice {
+  cells: string[];
+  canPick: boolean;
+}
+
 export interface PaperTable {
   headers: string[];
   rows: PaperCellDto[][];
@@ -89,6 +95,8 @@ export interface Suggestion {
 
 /** The read-back a screen draws. Any list can be missing from the wire. */
 export interface PreviewDto {
+  headerLines?: HeaderChoice[];
+  headerLine?: number;
   lines?: PaperLineDto[];
   tables?: PaperTableDto[];
   warnings?: string[];
@@ -99,6 +107,8 @@ export interface PreviewDto {
 
 /** The read-back with every list a screen reads as a real array. */
 export interface Preview {
+  headerLines: HeaderChoice[];
+  headerLine: number;
   lines: PaperLineDto[];
   tables: PaperTable[];
   warnings: string[];
@@ -120,6 +130,7 @@ export interface ReviewDto {
   rowNotes?: (string | null)[];
   /** BG-186: the sentence Add would refuse this paper with, or null when Add would go ahead. */
   refusal?: string | null;
+  alreadyAdded?: boolean;
   /** BG-215: rows the kind read but could not turn into records, with their masked text. */
   notRead?: { row?: number; text?: string; reason?: string }[] | null;
 }
@@ -137,6 +148,8 @@ export interface Review {
   primaryLabel: string;
   rowNotes: (string | null)[];
   refusal: string | null;
+  /** The server's own answer to "is this paper in the books or waiting to post?" */
+  alreadyAdded: boolean;
   notRead: { row: number; text: string; reason: string }[];
 }
 
@@ -195,6 +208,8 @@ export function normalisePreview(dto: PreviewDto | null | undefined): Preview {
     warnings: list(dto?.warnings),
     suggestions: list(dto?.suggestions).map(normaliseSuggestion),
     rowCountNotice: typeof dto?.rowCountNotice === 'string' ? dto.rowCountNotice : null,
+    headerLines: list(dto?.headerLines),
+    headerLine: typeof dto?.headerLine === 'number' ? dto.headerLine : -1,
   };
 }
 
@@ -212,6 +227,7 @@ export function normaliseReview(dto: ReviewDto | null | undefined): Review {
     primaryLabel: dto?.primaryLabel ?? '',
     rowNotes: list(dto?.rowNotes),
     refusal: typeof dto?.refusal === 'string' ? dto.refusal : null,
+    alreadyAdded: dto?.alreadyAdded === true,
     notRead: list(dto?.notRead).map((line) => ({
       row: typeof line?.row === 'number' ? line.row : 0,
       text: line?.text ?? '',
@@ -249,6 +265,8 @@ export const previewPaper = async (id: string, rows = 12) =>
   normalisePreview(await api<PreviewDto>(`/papers/${id}/preview?rows=${rows}`));
 export const setKind = (id: string, kindId: string) =>
   api<SetKindResult>(`/papers/${id}/kind`, { method: 'POST', body: { kindId } });
+export const setHeaderRow = (id: string, line: number) =>
+  api<{ id: string }>(`/papers/${id}/header-row`, { method: 'POST', body: { line } });
 export const saveTemplate = (
   id: string,
   body: { templateId?: string; name?: string; fieldMap?: Record<string, FieldMapEntryDto | null>; options?: unknown },

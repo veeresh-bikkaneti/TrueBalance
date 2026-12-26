@@ -104,7 +104,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   const [rows, setRows] = useState<RowEnvelope[] | null>(null);
   const [rowsError, setRowsError] = useState<string | null>(null);
   const [categories, setCategories] = useState<Record<string, string>>(loadSavedCategories);
-  const [anyway, setAnyway] = useState<Record<string, boolean>>({});
+  const [repeat, setRepeat] = useState<{ row: StagedRow; pairAccountId?: string } | null>(null);
   const [reviewed, setReviewed] = useState<Record<string, boolean>>({});
   const [vendors, setVendors] = useState<VendorRef[]>([]);
   const [vendorPick, setVendorPick] = useState<Record<string, string>>({});
@@ -274,7 +274,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     setDiscardError(null);
     setPostedLocal({});
     setRowError({});
-    setAnyway({});
+    setRepeat(null);
     setReviewed({});
     setVendorPick({});
     setBulkCategory('');
@@ -361,7 +361,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   // account, so the entry moves the money between your own accounts once.
   // BG-229: after a post the rows reload so every status label and count follows
   // the server, not the local guess. postAll passes skipRefresh and reloads once.
-  const post = async (row: StagedRow, categoryOverride?: string, skipRefresh = false): Promise<boolean> => {
+  const post = async (row: StagedRow, categoryOverride?: string, skipRefresh = false, confirmedTwice = false): Promise<boolean> => {
     const lines = splits[row.id];
     const category = categoryOverride ?? (lines ? lines[0]?.categoryAccountId : categories[row.id]);
     if (!category) {
@@ -374,7 +374,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     try {
       await postRow(row.id, {
         categoryAccountId: category,
-        allowDuplicate: duplicate && Boolean(anyway[row.id]),
+        allowDuplicate: duplicate && confirmedTwice,
         reviewed: needsReview && Boolean(reviewed[row.id]),
         vendorId: Number(row.amount) > 0 ? null : vendorPick[row.id] ?? suggestedVendorId(row),
         ...(lines ? { splitLines: lines.map((line) => ({ categoryAccountId: line.categoryAccountId, amount: fromCents(parseCents(line.amount) ?? 0) })) } : {}),
@@ -485,6 +485,8 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
 
   const readyOut = ready.reduce((sum, item) => sum + (Number(item.row.amount) < 0 ? -Number(item.row.amount) : 0), 0);
   const readyIn = ready.reduce((sum, item) => sum + (Number(item.row.amount) > 0 ? Number(item.row.amount) : 0), 0);
+
+  const accountNamed = (id?: string | null) => accounts.find((account) => account.accountId === id)?.name ?? 'an account';
 
   const postAll = async () => {
     setConfirmAll(false);
@@ -752,8 +754,8 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
               const splitReady = lines ? splitsAddUp(splitTotalCents, lines) : false;
               const other = item.pairRowId ? (rows ?? []).find((candidate) => candidate.row.id === item.pairRowId)?.row : undefined;
               const blocked = lines
-                ? !splitReady || (duplicate && !anyway[row.id]) || (needsReview && !reviewed[row.id]) || directionPending
-                : !category || (duplicate && !anyway[row.id]) || (needsReview && !reviewed[row.id]) || directionPending;
+                ? !splitReady || (needsReview && !reviewed[row.id]) || directionPending
+                : !category || (needsReview && !reviewed[row.id]) || directionPending;
               const categoryName = accounts.find((account) => account.accountId === category)?.name;
               return (
                 <tr key={row.id}>
@@ -855,16 +857,15 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
                         {/* BG-167: a matched transfer row still posts — against the other side's account. */}
                         <button
                           type="button"
-                          aria-label={`Post row ${row.rowNumber}`}
+                          aria-label={duplicate ? `Post anyway for row ${row.rowNumber}` : `Post row ${row.rowNumber}`}
                           disabled={
                             (!item.pairAccountId && !category) ||
-                            (duplicate && !anyway[row.id]) ||
                             (needsReview && !reviewed[row.id]) ||
                             directionPending
                           }
-                          onClick={() => void post(row, item.pairAccountId ?? undefined)}
+                          onClick={() => (duplicate ? setRepeat({ row, pairAccountId: item.pairAccountId ?? undefined }) : void post(row, item.pairAccountId ?? undefined))}
                         >
-                          Post
+                          {duplicate ? 'Post anyway' : 'Post'}
                         </button>
                         {rowError[row.id] && <Problem message={rowError[row.id]} routes={routes} />}
                       </>
@@ -878,17 +879,6 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
                               onChange={(event) => setTwice((current) => ({ ...current, [row.id]: event.target.checked }))}
                             />
                             These are two different payments
-                          </label>
-                        )}
-                        {duplicate && (
-                          <label>
-                            <input
-                              type="checkbox"
-                              aria-label={`Post anyway for row ${row.rowNumber}`}
-                              checked={Boolean(anyway[row.id])}
-                              onChange={(event) => setAnyway((current) => ({ ...current, [row.id]: event.target.checked }))}
-                            />
-                            Post anyway
                           </label>
                         )}
                         {needsReview && (
@@ -907,8 +897,8 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
                         ) : (
                           <button type="button" className="imports-quiet" aria-label={`Split row ${row.rowNumber}`} onClick={() => openSplit(row)}>Split</button>
                         )}
-                        <button type="button" aria-label={`Post row ${row.rowNumber}`} disabled={blocked} onClick={() => void post(row)}>
-                          Post
+                        <button type="button" aria-label={duplicate ? `Post anyway for row ${row.rowNumber}` : `Post row ${row.rowNumber}`} disabled={blocked} onClick={() => (duplicate ? setRepeat({ row }) : void post(row))}>
+                          {duplicate ? 'Post anyway' : 'Post'}
                         </button>
                         {rowError[row.id] && <Problem message={rowError[row.id]} routes={routes} />}
                       </>
@@ -928,6 +918,32 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
           </tfoot>
         </table>
         </div>
+      )}
+
+      {repeat && (
+        // A modal dialog sits in the top layer, so the warning cannot scroll away with the table.
+        <dialog
+          className="imports-repeat"
+          aria-labelledby="repeat-title"
+          ref={(el) => {
+            if (!el || el.open) return;
+            if (el.showModal) el.showModal();
+            else el.setAttribute('open', '');
+          }}
+          onClose={() => setRepeat(null)}
+        >
+          <h2 id="repeat-title">Post this a second time?</h2>
+          <p>
+            {`This looks like a line from an earlier import. Posting it puts ${money(Math.abs(Number(repeat.row.amount)))} in your books again, between ${accountNamed(repeat.row.bankAccountId)} and ${
+              repeat.pairAccountId ? accountNamed(repeat.pairAccountId)
+                : (splits[repeat.row.id]?.map((line) => line.categoryAccountId) ?? [categories[repeat.row.id]]).map(accountNamed).join(', ')}.`}
+          </p>
+          <p><strong>{`The ${Number(repeat.row.amount) > 0 ? 'payment' : 'purchase'} will be counted twice.`}</strong></p>
+          <div className="imports-bar">
+            <button type="button" className="imports-quiet" autoFocus onClick={() => setRepeat(null)}>Go back</button>
+            <button type="button" onClick={() => { setRepeat(null); void post(repeat.row, repeat.pairAccountId, false, true); }}>Post it twice</button>
+          </div>
+        </dialog>
       )}
 
       {staged && rows && !anyPosted && !discarded && (

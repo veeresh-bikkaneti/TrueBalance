@@ -76,7 +76,8 @@
     "1.1.0": "Privacy and vault upgrades, bank reconciliation and a cash-flow report, a layout that fits small screens, and security fixes.",
     "1.1.1": "A fix for DR/CR files read as money in, and a balance check that says when it was not checked.",
     "1.1.2": "Mileage to Schedule C line 9, 1099 details for vendors, and a fix for a card line that could be posted twice after a restart.",
-    "1.1.3": "A card charge is booked once whichever side posts first, business payees stay readable, and a light and dark switch."
+    "1.1.3": "A card charge is booked once whichever side posts first, business payees stay readable, and a light and dark switch.",
+    "1.1.4": "Throwing away an import frees its expenses, and you can pick the header row yourself."
   },
   "releaseSigns": {
     "0.1.0": "The first release for Windows, with locked entries",
@@ -85,7 +86,8 @@
     "1.1.0": "Privacy, reconciling, cash flow and small screens",
     "1.1.1": "Fixes for DR/CR files and the balance check",
     "1.1.2": "Mileage, 1099 vendors and a double-post fix",
-    "1.1.3": "Single booking of card charges, light and dark switch"
+    "1.1.3": "Single booking of card charges, light and dark switch",
+    "1.1.4": "Freed expenses and a header row picker"
   },
   "waveGoals": {
     "Wave 1 (parallel)": "The next small update is tidy, and every screen reads right.",
