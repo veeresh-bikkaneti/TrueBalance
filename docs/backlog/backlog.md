@@ -24,7 +24,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
-| Now | Shipped before these waves | every Done row on this board | 278 / 310 |
+| Now | Shipped before these waves | every Done row on this board | 278 / 313 |
 | Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | Done (PR 171) |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 9 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 3 / 3 |
@@ -35,7 +35,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 | Wave 3 (in order) | Chunk 2 Schedule C complete (BG-125 checked against IRS sources by the CPA seat) | TD-046, TD-083, TD-084, TD-086, TD-088, BG-125 | 3 / 6 |
 | Wave 3 (in order) | Chunk 3 1099 and vendors | TD-044, TD-045, TD-085 | 2 / 3 |
 | Owner decisions | Code signing and the license pick | TD-077 | 0 / 1 |
-| Later | Every row marked Later, counted not listed | Plan: Later | 3 / 24 |
+| Later | Every row marked Later, counted not listed | Plan: Later | 3 / 27 |
 | Every wave | A QA round on the Windows exe after the wave closes | — | — |
 
 TD-088 appears twice on purpose: its screen preview is approved in wave 2, and the screen itself is built inside chunk 2 in wave 3.
@@ -331,6 +331,9 @@ Something that is broken today: the app does the wrong thing, or a screen says o
 - [ ] BG-299 | Could | E5 Papers and daily flow | F5.4 Paper intake | Open | Known | The check screen says "3 lines skipped" while 4 are listed | W6 notes; not started in W7 W8, Dec 26: not started, the run reached its token reserve after BG-283. Next: build it in the W8 queue order.
 - [x] BG-300 | Should | E2 Ledger you can trust | F2.1 Posting | Done | Bookkeeper | P2: an expense says "Matches a card line already in your books" when its statement line is only imported, not posted. After that import is discarded the expense stays matched, and Post adds nothing, so the charge never reaches the books | Blind QA on fff11eb, and a route probe on Dec 26 [Tested]: import the line, pick the card on the expense, discard the import, then Post answers "posts nothing new". When the card was picked before the import, the expense stays ready and posts. Next: say "waiting for its card line" while the line is not posted, and let the expense go when its line is discarded Fixed in W8; v1.1.3 has the bug, the new tests fail on c620652 [Tested]. BusinessCardPostingRouteTests.Discarding_an_import_releases_the_expense_matched_to_its_line, .An_expense_left_matched_to_a_discarded_line_by_an_older_version_can_be_posted, .An_expense_waits_for_its_card_line_until_that_line_posts [Tested] Also fixed after blind QA case D on Dec 26: an expense matched to an unposted repeat of a posted line now reads as covered, and discarding the repeat keeps it matched.
 - [x] BG-301 | Could | E5 Papers and daily flow | F5.4 Paper intake | Done | Bookkeeper | P3: a CSV that was uploaded but never added is refused as "already added" when it is uploaded again under a new name | Blind QA on fff11eb, seen once through the API [Tested]. Next: repeat it on the screen, then say the file is waiting in the Paper inbox Fixed in W8: only an added paper counts, and adding one copy flags the copies still waiting. DuplicatePaperRouteTests.A_copy_of_a_paper_nobody_added_can_be_added_once, .A_stale_duplicate_flag_from_an_older_version_does_not_block_add [Tested] Also fixed after blind QA case E on Dec 26: discarding an import frees every copy of its paper.
+- [ ] BG-302 | Could | E5 Papers and daily flow | F5.4 Paper intake | Backlog | Bookkeeper | P2: the Sort and post badge counts thrown away batches too: it showed 6 with nothing waiting | Blind QA run 6 on build 873865b289ca, Dec 26, seen on screen [Tested]. Next: count only batches with a line still waiting · Plan: Later
+- [ ] BG-303 | Could | E5 Papers and daily flow | F5.4 Paper intake | Backlog | Bookkeeper | P2: a batch whose lines are all posted still says "ready to sort" in the Sort and post list | Blind QA run 6 on build 873865b289ca, Dec 26, seen on screen [Tested]. Next: say it is posted · Plan: Later
+- [ ] BG-304 | Could | E5 Papers and daily flow | F5.4 Paper intake | Backlog | Bookkeeper | P2: a paper already set to statement still shows "Suggested: trip-log" in the Paper inbox | Blind QA run 6 on build 873865b289ca, Dec 26, seen on screen [Tested]. Next: hide the suggestion once the person has picked a kind · Plan: Later
 <!-- Round 4 (W1h) note for round 5: the round 4 QA run (50625206630) re-checked every round 2/3 R line against the real window. The R lines that were proved only by mocked or route-level tests in PR 163 and still need a real-window screen proof in round 5: R-151 (paper preview masking), R-152/157 (mileage/amount validation messages), R-155..161 (layout at 1008x681, audit log no-GUID), R-165..167 (Post all ready, transfer post), R-173 (Home inbox count), R-182 (duplicate flag), R-183 (prior-year warning), R-186/190 (preview Add checks, no second Add). Backend halves of BG-179, BG-186, BG-190 stay on the board for v1.0.x. -->
 
 ## Tech debt

@@ -5,13 +5,13 @@ checked:
   OfflineCPA/src/Application/Papers/Model/PaperModel.cs: dde5558f5bb03fac58f63f5b87fdb6c22bfb340d
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
   OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: cf8fd2fc12869792a28aeb38119cfd627285bf03
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 6ab8b2592cc99cb786e9f9f7b51d55acf268c5f5
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 2925494ef2680cbabb2d338b6da67c71ef31868b
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: d33d3924d80437be33b70df5c3b89a97f94d536e
   OfflineCPA/src/Infrastructure/Papers/Readers/TxtPaperReader.cs: 899a434c35f51f5f54c24423d396b185b8aa855d
   OfflineCPA/src/Application/Papers/PaperCopies.cs: 90373145d4b04aeaf128f219a07c827fbbcb2dac
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: cdfff7a5be1f0b2b326e82b350cc45396a3d0175
   OfflineCPA/src/Application/Papers/Headers/HeaderPick.cs: 1094294e0893980ec7ea2d0f73ad59cc838f9998
-  OfflineCPA/src/Application/Papers/PaperUseCases.cs: a8a098ea007610c96ad5c05b03fc2fa9ffdc0e2e
+  OfflineCPA/src/Application/Papers/PaperUseCases.cs: 87be8e19c75c3025fe310a0b3b0b5f86ca60f8ad
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs: e28ef014436dca7c22ee9738f42de1bed4fa8d42
   OfflineCPA/src/Application/Papers/PaperTemplateMap.cs: d8ea1d1bd8ca163e93576f925a7ff29167110bb2
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: ac7dac968af9ad6c7ea784c95370e9dcb8abb8ce
@@ -26,8 +26,8 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs: 258794c4ec5cf802c1853d031480f4f62de52a46
   OfflineCPA/src/Application/Papers/Headers/HeaderRows.cs: 7285cfac818a381ea72232ced6dd54fb11c05ca2
   OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs: 15667771998dcb01df2804060ea4a494a9b4638d
-  OfflineCPA/frontend/src/features/papers/api.ts: 97a6e1fff11040c39f05c6bfa6df632fdd09bf10
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: f0a63c6aeb3b48f60e25929a5b523f0023b229c0
+  OfflineCPA/frontend/src/features/papers/api.ts: e3ae17d583290175a69628bbb76458556e7393cf
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 40a44a947e8bdf110dc36dfad5bb3277a0e4b203
   OfflineCPA/frontend/src/features/papers/papers.css: 3ac77d779475552b0df724065274d2c67c35d222
   OfflineCPA/frontend/src/shared/checkStatus.ts: 61f6f946ee026ba1f0304008e5ce28c279fcb54c
   OfflineCPA/frontend/src/shared/postYear.ts: 9608fc35e94451b6b14e049706ed4c819af95711
@@ -44,7 +44,7 @@ checked:
   OfflineCPA/frontend/src/shared/inboxRule.ts: 9993c3799888b577d0b6caa8c3aa0188d796f1bc
   OfflineCPA/tests/TrueBalance.Tests/Papers/TemplateFixRouteTests.cs: e9a14e490394514ec8b8f063aa463e0a2fcc2a74
   OfflineCPA/tests/TrueBalance.Tests/Papers/CardDoubleAddRouteTests.cs: 9fa442f706ef7d9987d389aa0b6445069d885a15
-  OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicatePaperRouteTests.cs: c97d1ca589ac3f16ea8b047f01434bece2d1412b
+  OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicatePaperRouteTests.cs: cab36dfd692b9e6cad821b749d8c0203db35e326
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperOptionsLayoutTests.cs: 74f076bf294d653e1e4a164466918839a43e6a77
   OfflineCPA/tests/TrueBalance.Tests/Papers/AmountLayoutRouteTests.cs: 00c9afa35287ccd0e98840d6d20d7252902d3df2
 ---
@@ -100,7 +100,7 @@ New formats go in a new reader plus one `ReaderStatementImporter` registration; 
 
 ## Readable stages
 
-The screen never trusts a list to be on the payload: `normalisePreview` and `normaliseReview` fill every list at the API boundary, so a preview with no suggestions or no table still draws instead of throwing during render (repo: OfflineCPA/frontend/src/features/papers/api.ts#L1-L154) (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L136-L148). A test opens every card in the inbox, and again with a list left out (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx#L1-L60). Every stage of the bar carries its name as text, so the bar is not colour alone, and the amount layout picker shows words while the stored code name sent to the API is unchanged (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L354-L365).
+The screen never trusts a list to be on the payload: `normalisePreview` and `normaliseReview` fill every list at the API boundary, so a preview with no suggestions or no table still draws instead of throwing during render (repo: OfflineCPA/frontend/src/features/papers/api.ts#L1-L157) (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L136-L148). A test opens every card in the inbox, and again with a list left out (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx#L1-L60). Every stage of the bar carries its name as text, so the bar is not colour alone, and the amount layout picker shows words while the stored code name sent to the API is unchanged (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L354-L365).
 
 ## Round 5 screen fixes (BG-196, BG-199, BG-200)
 
@@ -137,7 +137,7 @@ A saved template can finally be corrected: `GET /api/templates/{id}` returns the
 
 A double submit — two Add calls fired back to back — used to stage two batches, because both calls read the paper before either had saved and both passed the already-added check. `AddPaper` now holds a gate per paper (one offline process, one `SemaphoreSlim` per id), so the second Add runs after the first has saved and becomes a no-op that answers the batch the rows already live in through the destination's `AlreadyDeliveredAsync` (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L434-L470) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L481-L495) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs#L64-L77). The marked-added flag is set before the rows stage and travels in the same save the rows take — every store here shares the one scoped context — so a paper can never be marked added without its rows: one commit carries both, or neither (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L521-L533). A paper marked added whose rows are nowhere — a discarded batch, or a crash between the old two saves — stages them again: the review drops the already-added refusal when the rows are gone and the books are not locked, and the screen draws Add again instead of the read-only line, because `addedAlready` now follows the review's refusal, not the done stage alone (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L349-L368) (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L211-L228). `CardDoubleAddRouteTests` holds it on the real host from fresh books with a round 10 style card statement against the seeded 2300 credit card account: the double-submitted first add stages exactly one batch of seven (two batches on 9d769f0), an added paper whose batch was discarded can add again, and the card side gate posts every row and ties the card register to the statement balance at 0.00 (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/CardDoubleAddRouteTests.cs#L13-L142).
 
-One drop is one paper (BG-220): the drop handler and the hidden file input could both fire for the same files, so `onFiles` single-flights — a second call while one upload is in flight is dropped, and one POST makes one paper (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L303-L315). And a second copy of the same bytes always gets the duplicate badge: the scan never found a `.qfx` paper's bytes, stored under `.qfx` while the ofx format reads back as `.ofx`, so it now falls back to the qfx name before giving up (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L139-L139). `DuplicatePaperRouteTests.A_second_copy_of_the_same_qfx_bytes_gets_the_duplicate_badge` fails on 9d769f0 and passes here (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicatePaperRouteTests.cs#L166-L185).
+One drop is one paper (BG-220): the drop handler and the hidden file input could both fire for the same files, so `onFiles` single-flights — a second call while one upload is in flight is dropped, and one POST makes one paper (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L303-L315). And a second copy of the same bytes always gets the duplicate badge: the scan never found a `.qfx` paper's bytes, stored under `.qfx` while the ofx format reads back as `.ofx`, so it now falls back to the qfx name before giving up (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L139-L139). `DuplicatePaperRouteTests.A_second_copy_of_the_same_qfx_bytes_gets_the_duplicate_badge` fails on 9d769f0 and passes here (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicatePaperRouteTests.cs#L188-L207).
 
 ## Round 13 (R9b): the Amount layout pick travels as its code name (BG-245)
 
@@ -154,3 +154,7 @@ Tab-separated text needs only two tabbed lines of one width; space-aligned text 
 Only a paper that was added makes another one a duplicate. Adding a paper flags the copies still waiting, and a flag an older version set for no reason is cleared before the checks run (repo: OfflineCPA/src/Application/Papers/PaperCopies.cs#L15-L87). A paper whose import was discarded no longer counts as added, so discarding frees its copies in the same save (repo: OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs#L15-L45). This replaces the older rule above, where any earlier copy counted.
 
 A person can pick another header row before the paper is added. `HeaderPick` works on the stored masked table, so every format behaves the same and going back loses nothing (repo: OfflineCPA/src/Application/Papers/Headers/HeaderPick.cs#L24-L36).
+
+## A discarded paper can be added again on screen
+
+The review answers `AlreadyAdded` with the same delivered check that Add uses, so a refusal such as "pick the account" no longer draws the paper as added (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L403-L404).

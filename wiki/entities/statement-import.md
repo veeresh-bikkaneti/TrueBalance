@@ -21,10 +21,10 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: e1b892390d95b99c1226b2043068a7e39beec37b
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 25835bf1f6cd30fb27929f00fa426aaf4adb47fb
   OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 2666aeb57303ded0493f83a9d10d72f16588311e
-  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 1b590e0b2b01c2c28e4ddd3718134b8d6cb26ce2
+  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 5ca3af23384d4eeb9285d91e4e7a0ef271814448
   OfflineCPA/src/Application/Imports/TransferGuard.cs: 2bc3cb4029e39572e053ddda40bcb04e04c6a099
-  OfflineCPA/frontend/src/features/imports/imports.css: 781f2c5ddadb45c714e5aecf6b6ca870c2397733
-  OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: 5aa2ec9a88898545053614d200fd946655e62ef8
+  OfflineCPA/frontend/src/features/imports/imports.css: 3a6c0a568f06fba5cdc96101b3ec0abbef326d86
+  OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: 8e0b9509de073d779ee6ff384ebc22a34f2bd346
   OfflineCPA/src/Application/Reports/BuildReport.cs: 3a2591c3b3b6c862b095a465d97259d6a72e8189
   OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
   OfflineCPA/frontend/src/shared/inboxRule.ts: 9993c3799888b577d0b6caa8c3aa0188d796f1bc
@@ -107,7 +107,7 @@ The preview shows the direction as money in or money out, while the stored layou
 
 ## Round 5 screen fixes (BG-196, BG-202)
 
-The sort table wraps every text cell, including the description and the vendor name on a posted row, so a long memo or name cannot stretch the row (repo: OfflineCPA/frontend/src/features/imports/imports.css#L42-L45). A row dated in another year says so before Post: "This posts to 2025", the same notice the journal form gives (BG-183), driven by the books' tax year rather than the computer clock (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L132-L141) (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L644-L653). `SortScreen.test.tsx` covers both (repo: OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx#L757-L795).
+The sort table wraps every text cell, including the description and the vendor name on a posted row, so a long memo or name cannot stretch the row (repo: OfflineCPA/frontend/src/features/imports/imports.css#L42-L45). A row dated in another year says so before Post: "This posts to 2025", the same notice the journal form gives (BG-183), driven by the books' tax year rather than the computer clock (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L132-L141) (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L644-L653). `SortScreen.test.tsx` covers both (repo: OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx#L761-L799).
 
 ## Round 6: a duplicate row is not waiting once its twin posts (BG-205 / F2)
 
@@ -121,3 +121,7 @@ Discarding a batch puts it back to Queued with `ResetCount` raised, so the batch
 The batch words a person reads moved out of the Sort screen and into the one inbox rule, beside `isDiscardedBatch`: `BATCH_WORDS` holds the four captions, `batchState` maps a status and reset count onto them, and `batchCaption` prints "CSV, thrown away, nothing waiting" for both surfaces (repo: OfflineCPA/frontend/src/shared/inboxRule.ts#L35-L60). Sort and post reads it instead of keeping its own copy, so the two lists cannot drift again (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L13-L14). This is a rule-location cleanup: the discarded caption already read "thrown away, nothing waiting" and `SortScreen.test.tsx` proved it (repo: OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx#L63-L84).
 
 When there is no running balance to add up, the paper check "Balance adds up" answers `notChecked`, never `passed` (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L217-L218).
+
+## A repeat line asks before it posts
+
+"Post anyway" opens a modal that names the amount and both accounts and says the purchase will be counted twice (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L924-L951). The server still refuses the post without `AllowDuplicate` (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L86-L87).
