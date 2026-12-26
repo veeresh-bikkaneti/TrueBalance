@@ -4,6 +4,20 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+## [1.1.4] - Unreleased
+
+**Did you throw away an import after picking the card on an expense?** Look at Expenses after you update. In 1.1.3 and earlier that expense stayed "matched" and never reached your books. It now says "Needs paid with", so you can pick how you paid and post it.
+
+### Added
+
+- Pick the header row yourself when TrueBalance guesses the wrong one, or finds none (BG-283).
+
+### Fixed
+
+- Throwing away an import lets go of the expenses that were waiting for its lines (BG-300).
+- An expense whose card line is imported but not posted says it is waiting, not that it is in your books (BG-300).
+- A file you uploaded but never added no longer blocks the same file under another name. Once one copy is added, the others are marked as duplicates (BG-301).
+
 ## [1.1.3] - Unreleased
 
 **Do you use card statements and expense reports for the same card?** Update to this one. In 1.1.2 and earlier, a charge could be booked twice: post the statement line first, then post the same charge on Expenses. Worth a look at your books: search the ledger for the same payee and amount within three days, and reverse the extra entry.

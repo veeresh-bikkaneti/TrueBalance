@@ -100,3 +100,6 @@ Four findings from round 6 on main ed93d59, each with a test that fails on that 
 
 ## [2026-12-23] feature | The site explains the product and offers the download honestly
 - [[roadmap-site]]: page rewritten for the new addresses, the published/none/unknown release states, the framing math and the controls. The wheel walks no more, which reopens row 12 of the layout audit; the reason and the evidence per issue are in `docs/audit/site-consumer-audit-2026-12.md`.
+
+## [2026-12-26] feature | Freed expenses, honest duplicates, header row picker
+- [[paper-inbox]] and [[trips-and-expenses]]: new sections for BG-283, BG-300 and BG-301.
