@@ -71,7 +71,7 @@ public class DuplicateInboxTests
     {
         var papers = new FakePaperStore();
         return (new IngestPapers(new FakeVault(), new IPaperReader[] { new FakeReader() },
-            new MaskingPiiMasker(), papers, new FakeClock()), papers);
+            new MaskingPiiMasker(), papers, new FakeClock(), new PaperPipelineTests.FakeImportStore()), papers);
     }
 
     private static PaperUpload Upload(string csv, string fileName)

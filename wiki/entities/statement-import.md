@@ -14,7 +14,7 @@ checked:
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 03d7332c2aef2e430c6934d60733c521b2c9e45a
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: f2de78d21fb057fa9742734682bc6dc9e31f8f84
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
-  OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: cea274a61277a4f40f697d3401e1fdf3931a7654
+  OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: cdfff7a5be1f0b2b326e82b350cc45396a3d0175
   OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 0b760fd160a1ca8c87eaf6cea883d4b66ad65102
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportFlowTests.cs: 254e1cfa750bb7e60a029103df79783345d8b02e
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
@@ -22,7 +22,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 25835bf1f6cd30fb27929f00fa426aaf4adb47fb
   OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 2666aeb57303ded0493f83a9d10d72f16588311e
   OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 1b590e0b2b01c2c28e4ddd3718134b8d6cb26ce2
-  OfflineCPA/src/Application/Imports/TransferGuard.cs: a00e2ef1673d765dfc68b8d6c76fffc070e3b93c
+  OfflineCPA/src/Application/Imports/TransferGuard.cs: 2bc3cb4029e39572e053ddda40bcb04e04c6a099
   OfflineCPA/frontend/src/features/imports/imports.css: 781f2c5ddadb45c714e5aecf6b6ca870c2397733
   OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: 5aa2ec9a88898545053614d200fd946655e62ef8
   OfflineCPA/src/Application/Reports/BuildReport.cs: 3a2591c3b3b6c862b095a465d97259d6a72e8189
@@ -61,7 +61,7 @@ A balance column counts money available (previous plus amount) or an amount owed
 
 ## Discard and import again
 
-`DiscardStagedBatch` marks every row Discarded, deletes none, and re-queues the batch so the stored document can be imported with a new layout. It refuses while any posted entry from the batch has not been reversed (repo: OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs#L12-L54). Discarded rows cannot be posted, do not count as duplicates, and are listed only with `?includeDiscarded=true`, without a suggested category (repo: OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs#L38-L54).
+`DiscardStagedBatch` marks every row Discarded, deletes none, and re-queues the batch so the stored document can be imported with a new layout. It refuses while any posted entry from the batch has not been reversed (repo: OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs#L14-L67). Discarded rows cannot be posted, do not count as duplicates, and are listed only with `?includeDiscarded=true`, without a suggested category (repo: OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs#L38-L54).
 
 ## Duplicates
 
@@ -92,9 +92,9 @@ Step 5 is "Sort and post". It lists the batches waiting in the books and opens o
 Mask any new text field before it is stored or logged ([[pii-masking]]). A new format is one more `IStatementImporter` ([[uploads]]).
 
 ## A transfer reaches the books once
-The second side of a transfer is refused, and can be matched to the first entry without writing a new one. A side already filed somewhere else also blocks, until the user says these are two payments. Reversed entries don't count (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L24-L93).
+The second side of a transfer is refused, and can be matched to the first entry without writing a new one. A side already filed somewhere else also blocks, until the user says these are two payments. Reversed entries don't count (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L24-L102).
 
-A card charge reaches the books once, whichever side posts first. Both directions use one rule: the card amount is the expense amount with its sign turned, the dates are within three days, and the payee matches as typed or as either side was stored (repo: OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs#L48-L49). A statement line that repeats a posted expense is refused. An unposted expense whose line already posted is listed as matched, and Post adds nothing; one entry answers for one expense (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L72-L73).
+A card charge reaches the books once, whichever side posts first. Both directions use one rule: the card amount is the expense amount with its sign turned, the dates are within three days, and the payee matches as typed or as either side was stored (repo: OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs#L48-L49). A statement line that repeats a posted expense is refused. An unposted expense whose line already posted is listed as matched, and Post adds nothing; one entry answers for one expense (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L73-L74).
 
 A payee that ends in a business word or a legal ending stays readable; other names are masked (repo: OfflineCPA/src/Application/Vendors/VendorUseCases.cs#L191-L194).
 

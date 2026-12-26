@@ -54,13 +54,14 @@ public sealed record PaperReviewDto(
 /// the same paper cannot silently build a second batch.
 /// </summary>
 public sealed class IngestPapers(
-    IDocumentVault vault, IEnumerable<IPaperReader> readers, IPiiMasker masker, IPaperStore papers, IClock clock)
+    IDocumentVault vault, IEnumerable<IPaperReader> readers, IPiiMasker masker, IPaperStore papers, IClock clock,
+    IImportStore imports)
 {
     public async Task<IReadOnlyList<Guid>> HandleAsync(IReadOnlyList<PaperUpload> files, CancellationToken ct = default)
     {
         vault.EnsureUnlocked();
         var ids = new List<Guid>();
-        var copies = new PaperCopies(papers, vault);
+        var copies = new PaperCopies(papers, vault, imports);
         foreach (var file in files)
         {
             await using var content = file.Content;
@@ -369,7 +370,7 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
         IReadOnlyCollection<int>? leftOut = null)
     {
         var (paper, kind, template, records, notRead) = await LoadAsync(id, ct);
-        await new PaperCopies(papers, vault).ClearStaleFlagAsync(paper, ct);
+        await new PaperCopies(papers, vault, imports).ClearStaleFlagAsync(paper, ct);
         var existing = await AllStagedRowsAsync(imports, ct);
         var existingExpenses = await expenses.ListAsync(ct);
         var existingTrips = await mileage.ListAsync(ct);
@@ -494,7 +495,7 @@ public sealed class AddPaper(
     {
         var review = new GetPaperReview(papers, templates, kinds, imports, expenses, mileage, ledger, destinations, vault);
         var (paper, kind, template, records, _) = await review.LoadAsync(id, ct);
-        var copies = new PaperCopies(papers, vault);
+        var copies = new PaperCopies(papers, vault, imports);
         await copies.ClearStaleFlagAsync(paper, ct);
 
         // BG-226: refuse only when a record's own year is locked, not when any year is locked.

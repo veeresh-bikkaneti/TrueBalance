@@ -140,9 +140,10 @@ public class ExpenseRecord
         Status = ExpenseStatus.Matched;
     }
 
+    /// <summary>The posted entry covers this expense, so it no longer waits for any statement line.</summary>
     public void AttachToEntry(Guid entryId)
     {
-        MatchedEntryId = entryId;
+        (MatchedStagedRowId, MatchedEntryId) = (null, entryId);
         Status = ExpenseStatus.Matched;
     }
 

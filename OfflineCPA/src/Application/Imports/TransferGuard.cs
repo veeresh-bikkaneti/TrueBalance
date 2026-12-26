@@ -66,8 +66,9 @@ public static class TransferGuard
 
     /// <summary>
     /// The other order: live entries that already hold an unposted card expense, because its statement line
-    /// posted first. One entry answers for one expense, so two equal charges need two entries. The expense
-    /// list and Post both read this, so they can never disagree.
+    /// posted first. That includes an expense matched to an unposted repeat of that line: the repeat never needs
+    /// posting. One entry answers for one expense, so two equal charges need two entries. The expense list,
+    /// Post and Discard all read this, so they can never disagree.
     /// </summary>
     public static IReadOnlyDictionary<Guid, Guid> FindBookedEntries(IReadOnlyList<ExpenseRecord> expenses,
         IReadOnlyList<StagedRow> rows, IReadOnlyList<LedgerLine> lines, IPiiMasker? masker = null)
@@ -81,13 +82,21 @@ public static class TransferGuard
             if (expense.MatchedStagedRowId is { } rowId && entryOfRow.TryGetValue(rowId, out var fromRow)) taken.Add(fromRow);
         }
 
+        var cardOfRepeat = rows.Where(r => r.Status == StagedRowStatus.Duplicate).ToDictionary(r => r.Id, r => r.BankAccountId);
+        Guid? OpenOnCard(ExpenseRecord e) => e.Status switch
+        {
+            ExpenseStatus.Posted => null,
+            ExpenseStatus.Matched => e.MatchedEntryId is null && e.MatchedStagedRowId is { } repeatId
+                && cardOfRepeat.TryGetValue(repeatId, out var repeatCard) ? repeatCard : null,
+            _ => e.CreditAccountId
+        };
+
         var found = new Dictionary<Guid, Guid>();
-        foreach (var expense in expenses
-            .Where(e => e.PaidWith == PaidWith.BusinessCard && e.CreditAccountId is not null
-                && e.Status is not (ExpenseStatus.Posted or ExpenseStatus.Matched))
+        foreach (var expense in expenses.Where(e => e.PaidWith == PaidWith.BusinessCard)
             .OrderBy(e => e.Date).ThenBy(e => e.Id))
         {
-            var line = lines.Where(l => l.AccountId == expense.CreditAccountId && !taken.Contains(l.EntryId)
+            if (OpenOnCard(expense) is not { } card) continue;
+            var line = lines.Where(l => l.AccountId == card && !taken.Contains(l.EntryId)
                     && ExpenseMatcher.SameCardCharge(expense, l.Date, l.Amount, l.Memo, masker))
                 .OrderBy(l => Math.Abs(l.Date.DayNumber - expense.Date.DayNumber)).ThenBy(l => l.EntryId)
                 .FirstOrDefault();

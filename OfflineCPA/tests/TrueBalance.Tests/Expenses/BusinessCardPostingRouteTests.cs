@@ -311,6 +311,60 @@ public sealed class BusinessCardPostingRouteTests : IDisposable
         Assert.Equal(-75m, await CardTotalAsync(host, card));
     }
 
+    // Regression: found by blind QA (case D) on 2026-12-26.
+
+    /// <summary>
+    /// The card line is posted, then a second statement repeats it. The repeat never needs posting, so an
+    /// expense for that charge is covered already, and throwing the repeat away must not undo that.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_posted_card_line_covers_the_expense_even_when_a_later_import_repeats_it(bool askPostFirst)
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var supplies = await AccountByCodeAsync(host, "5800");
+        var card = await AccountByCodeAsync(host, "2300");
+        var rowId = await StageCardLineAsync(host, card);
+        await host.PostAsync($"/api/imports/rows/{rowId}/post", new { categoryAccountId = supplies });
+        var repeat = await host.AddStatementAsync(await host.UploadAsync(
+            CardStatementCsv + "\n01/20/2026,Print shop,-12.00\n", "card-jan-longer.csv"), card);
+        var expenseId = await AddCardExpenseAsync(host);
+        await host.PutAsync($"/api/expenses/{expenseId}", new { categoryAccountId = supplies });
+
+        Assert.False((await ExpenseAsync(host)).GetProperty("waitingForCardLine").GetBoolean());
+        if (askPostFirst)
+        {
+            var note = (await host.PostAsync($"/api/expenses/{expenseId}/post", new { })).GetProperty("note").GetString()!;
+            Assert.Contains("already in your books", note, StringComparison.Ordinal);
+        }
+
+        await host.PostAsync($"/api/imports/{repeat}/discard", new { });
+
+        Assert.Equal("matched", (await ExpenseAsync(host)).GetProperty("status").GetString());
+        Assert.False((await host.PostAsync($"/api/expenses/{expenseId}/post", new { })).GetProperty("posted").GetBoolean());
+        Assert.Equal(-75m, await CardTotalAsync(host, card));
+    }
+
+    /// <summary>A reversed line covers nothing, so an expense on its repeat keeps waiting for the repeat.</summary>
+    [Fact]
+    public async Task A_reversed_card_line_does_not_cover_an_expense_matched_to_its_repeat()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var supplies = await AccountByCodeAsync(host, "5800");
+        var card = await AccountByCodeAsync(host, "2300");
+        var rowId = await StageCardLineAsync(host, card);
+        await host.PostAsync($"/api/imports/rows/{rowId}/post", new { categoryAccountId = supplies });
+        await host.AddStatementAsync(await host.UploadAsync(
+            CardStatementCsv + "\n01/20/2026,Print shop,-12.00\n", "card-jan-longer.csv"), card);
+        var entryId = await host.WithServicesAsync(async services =>
+            (await services.GetRequiredService<ILedgerStore>().GetLedgerLinesAsync(DateOnly.MinValue, DateOnly.MaxValue)).First().EntryId);
+        await host.PostAsync($"/api/ledger/entries/{entryId}/reverse", new { reversalDate = "2026-01-09", memo = "Fake mistake" });
+        await AddCardExpenseAsync(host);
+
+        Assert.True((await ExpenseAsync(host)).GetProperty("waitingForCardLine").GetBoolean());
+    }
+
     private static async Task<System.Text.Json.JsonElement> ExpenseAsync(TestHost host)
         => (await host.GetAsync("/api/expenses")).EnumerateArray().Single();
 

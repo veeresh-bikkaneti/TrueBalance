@@ -77,7 +77,8 @@ public class PaperHeaderMaskingTests
         var bytes = Encoding.UTF8.GetBytes(content);
         var masker = new MaskingPiiMasker();
         var papers = new MemoryPaperStore();
-        var ingest = new IngestPapers(new MemoryVault(), new IPaperReader[] { reader }, masker, papers, new FakeClock());
+        var ingest = new IngestPapers(new MemoryVault(), new IPaperReader[] { reader }, masker, papers, new FakeClock(),
+            new PaperPipelineTests.FakeImportStore());
 
         var ids = await ingest.HandleAsync(
             [new PaperUpload(new MemoryStream(bytes), bytes.Length, "paper" + extension, "text/plain")]);

@@ -71,6 +71,41 @@ public sealed class DuplicatePaperRouteTests : IDisposable
             .Single(p => p.GetProperty("id").GetGuid() == id).GetProperty("status").GetString();
     }
 
+    // Regression: found by blind QA (case E) on 2026-12-26.
+
+    /// <summary>
+    /// A discarded import put nothing in the books, so its paper blocks nobody: the waiting copy is freed,
+    /// a new upload is no duplicate, and once one of them is added the rest are duplicates again.
+    /// </summary>
+    [Fact]
+    public async Task Discarding_an_import_frees_every_copy_of_its_paper()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var bank = (await host.GetAsync("/api/ledger/accounts")).EnumerateArray()
+            .First(a => a.GetProperty("code").GetString() == "1000").GetProperty("accountId").GetGuid();
+        var first = await host.UploadAsync(StatementCsv, "dup1.csv");
+        var waiting = await host.UploadAsync(StatementCsv, "dup2.csv");
+        var batch = await host.AddStatementAsync(first, bank);
+        Assert.Equal("Duplicate", await StatusAsync(waiting));
+
+        await host.PostAsync($"/api/imports/{batch}/discard", new { });
+
+        Assert.Equal("Needs you", await StatusAsync(waiting));
+        var later = await host.UploadAsync(StatementCsv, "dup3.csv");
+        Assert.Equal("Needs you", await StatusAsync(later));
+
+        await host.AddStatementAsync(later, bank);
+
+        Assert.Equal("Duplicate", await StatusAsync(waiting));
+        await host.PostAsync($"/api/papers/{waiting}/kind", new { kindId = "statement" });
+        foreach (var copy in new[] { first, waiting })
+            Assert.Equal(HttpStatusCode.BadRequest,
+                (await host.PostResponseAsync($"/api/papers/{copy}/add", new { bankAccountId = bank })).StatusCode);
+
+        async Task<string?> StatusAsync(Guid id) => (await host.GetAsync("/api/papers")).EnumerateArray()
+            .Single(p => p.GetProperty("id").GetGuid() == id).GetProperty("status").GetString();
+    }
+
     /// <summary>BG-301: a copy an older version flagged for no reason can still be added.</summary>
     [Fact]
     public async Task A_stale_duplicate_flag_from_an_older_version_does_not_block_add()

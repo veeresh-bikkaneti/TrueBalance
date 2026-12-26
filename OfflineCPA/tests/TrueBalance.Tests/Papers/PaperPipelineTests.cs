@@ -112,7 +112,7 @@ public class PaperPipelineTests
         public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
     }
 
-    private sealed class FakeImportStore : IImportStore
+    internal sealed class FakeImportStore : IImportStore
     {
         public readonly List<ImportBatch> Batches = new();
         public readonly List<StagedRow> Rows = new();
@@ -149,7 +149,7 @@ public class PaperPipelineTests
         var imports = new FakeImportStore();
         var reader = new FakeReader(".csv", _ => document);
         var kind = new StatementKind();
-        return (new IngestPapers(vault, new[] { reader }, masker, papers, new FakeClock()), papers, templates,
+        return (new IngestPapers(vault, new[] { reader }, masker, papers, new FakeClock(), imports), papers, templates,
             imports, kind, masker);
     }
 
