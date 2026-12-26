@@ -41,6 +41,13 @@ public static class ExpenseMatcher
         return a == b || a.Contains(b) || b.Contains(a);
     }
 
+    /// <summary>
+    /// The one rule for "this card line is that expense", used whichever of the two posted first.
+    /// The card side carries the charge as a credit, so its sign is the opposite of the expense amount.
+    /// </summary>
+    public static bool SameCardCharge(ExpenseRecord expense, DateOnly date, decimal cardAmount, string payee, IPiiMasker? masker)
+        => cardAmount == -expense.Amount && DateWithin(expense.Date, date) && PayeeSimilar(payee, expense.PaidTo, masker);
+
     public static bool AmountMatches(decimal expenseAmount, decimal candidateSigned)
         => Math.Abs(expenseAmount - Math.Abs(candidateSigned)) == 0m;
 

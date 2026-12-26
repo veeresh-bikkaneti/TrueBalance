@@ -556,7 +556,7 @@ public sealed class VendorPaymentTests
         await expenses.AddAsync(cash);
 
         var poster = new Application.Expenses.PostExpense(expenses, rig.Ledger, clock, masker, rig.Payments,
-            new DomainEventDispatcher(rig.Ledger), rig.Vendors);
+            new DomainEventDispatcher(rig.Ledger), rig.Vendors, new FakeImportStore());
 
         var matchedResult = await poster.HandleAsync(matched.Id, default, rig.Vendor.Id);
         Assert.False(matchedResult.Posted);
@@ -829,7 +829,7 @@ public sealed class VendorPaymentTests
         cash.SetCreditAccount(Checking().Id);
         await expenses.AddAsync(cash);
         var expensePoster = new Application.Expenses.PostExpense(expenses, rig.Ledger, clock,
-            new MaskingPiiMasker(), rig.Payments, new DomainEventDispatcher(rig.Ledger), rig.Vendors);
+            new MaskingPiiMasker(), rig.Payments, new DomainEventDispatcher(rig.Ledger), rig.Vendors, new FakeImportStore());
         await Assert.ThrowsAsync<VendorNotFoundException>(() => expensePoster.HandleAsync(cash.Id, default, Guid.NewGuid()));
         Assert.NotEqual(ExpenseStatus.Posted, cash.Status); // nothing posted
         Assert.Empty(rig.Payments.Payments);

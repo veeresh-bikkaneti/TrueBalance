@@ -57,7 +57,7 @@ public sealed class MatchedLinkSaveTests : SqliteStoreTestBase
     {
         var ledger = new EfLedgerStore(db);
         return new PostExpense(new EfExpenseStore(db), ledger, new SystemClock(), new MaskingPiiMasker(),
-            new EfVendorPaymentStore(db), new DomainEventDispatcher(ledger), new EfVendorStore(db));
+            new EfVendorPaymentStore(db), new DomainEventDispatcher(ledger), new EfVendorStore(db), new Infrastructure.Data.EfImportStore(db));
     }
 
     [Fact]

@@ -22,7 +22,7 @@ public sealed class BusinessCardPostingTests
 
     private static PostExpense Poster(IExpenseStore expenses, InMemoryLedgerStore ledger, FakeClock clock)
         => new(expenses, ledger, clock, Masker, new FakeVendorPaymentStore(), new DomainEventDispatcher(ledger),
-            new FakeVendorStore());
+            new FakeVendorStore(), new FakeImportStore());
 
     private static (InMemoryLedgerStore Ledger, Account Card, Account Supplies) LedgerWithCard()
     {

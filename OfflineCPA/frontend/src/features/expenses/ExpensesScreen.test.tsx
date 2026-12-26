@@ -60,6 +60,19 @@ const accounts = [
 ];
 
 describe('ExpensesScreen', () => {
+  it('keeps a card account picked before the category, and offers no Post on a line already in the books', async () => {
+    const card = { ...rows[1], id: 'e8', paidTo: 'Paper store', paidWith: 'businessCard', categoryAccountId: null, creditAccountId: 'a3' };
+    install((call) => call.url === '/api/expenses' ? json([card, rows[0]])
+      : call.url === '/api/ledger/accounts' ? json(accounts) : json({ error: 'nope' }, 400));
+    render(<ExpensesScreen />);
+    const row = (await screen.findByText('Paper store')).closest('tr') as HTMLElement;
+    expect((within(row).getByLabelText('Account for Paper store') as HTMLSelectElement).value).toBe('a3');
+    expect(within(row).getByText('Needs a category')).toBeTruthy();
+    const matched = screen.getByText('Office supplies store').closest('tr') as HTMLElement;
+    expect(within(matched).getByText('Matches a card line already in your books')).toBeTruthy();
+    expect(within(matched).queryByRole('button', { name: 'Post' })).toBeNull();
+  });
+
   it('says what is missing instead of ready while Post is off', async () => {
     const card = { ...rows[1], id: 'e7', paidTo: 'Paper store', paidWith: 'businessCard' };
     install((call) => json(call.url === '/api/expenses' ? [card] : call.url === '/api/ledger/accounts' ? accounts : { error: 'nope' },

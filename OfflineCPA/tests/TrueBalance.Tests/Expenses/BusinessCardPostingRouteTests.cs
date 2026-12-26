@@ -137,6 +137,123 @@ public sealed class BusinessCardPostingRouteTests : IDisposable
     public void A_closing_business_word_marks_a_business_and_a_person_stays_a_person(string name, bool business)
         => Assert.Equal(business, Application.Vendors.VendorNamePrivacy.IsCompany(name));
 
+    // Regression: W7 QA P0 and P2, found by blind QA on 2026-12-26. Report: .scratch/w7/qa/report.md
+
+    /// <summary>The same charge from an expense and from the card statement reaches the books once, whichever posts first.</summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public async Task One_card_charge_reaches_the_books_once_in_either_order(bool statementFirst, bool restartBetween)
+    {
+        Guid supplies, card, expenseId, rowId = Guid.Empty;
+        await using (var first = await TestHost.OpenAsync(_root))
+        {
+            supplies = await AccountByCodeAsync(first, "5800");
+            card = await AccountByCodeAsync(first, "2300");
+            expenseId = await AddCardExpenseAsync(first);
+            await first.PutAsync($"/api/expenses/{expenseId}", new { categoryAccountId = supplies, creditAccountId = card });
+            if (statementFirst) rowId = await StageCardLineAsync(first, card);
+            if (statementFirst) await first.PostAsync($"/api/imports/rows/{rowId}/post", new { categoryAccountId = supplies });
+            else await first.PostAsync($"/api/expenses/{expenseId}/post", new { });
+            if (!restartBetween) await PostTheOtherSideAsync(first);
+        }
+
+        if (!restartBetween) return;
+        await using var again = await TestHost.OpenFreshAsync(_root);
+        await again.PostAsync("/api/vault/unlock", new { passphrase = "fake passphrase for tests" });
+        await PostTheOtherSideAsync(again);
+
+        async Task PostTheOtherSideAsync(TestHost host)
+        {
+            if (statementFirst)
+            {
+                var listed = (await host.GetAsync("/api/expenses")).EnumerateArray().Single();
+                await host.PostResponseAsync($"/api/expenses/{expenseId}/post", new { });
+                Assert.Equal(-75m, await CardTotalAsync(host, card));
+                Assert.Equal("matched", listed.GetProperty("status").GetString());
+            }
+            else
+            {
+                var late = await StageCardLineAsync(host, card);
+                var refused = await host.PostResponseAsync($"/api/imports/rows/{late}/post", new { categoryAccountId = supplies });
+                Assert.Equal(-75m, await CardTotalAsync(host, card));
+                Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+            }
+        }
+    }
+
+    /// <summary>Two equal charges on the same day are two charges: one card line answers for one expense only.</summary>
+    [Fact]
+    public async Task One_posted_card_line_answers_for_one_of_two_equal_expenses()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var supplies = await AccountByCodeAsync(host, "5800");
+        var card = await AccountByCodeAsync(host, "2300");
+        var one = await AddCardExpenseAsync(host);
+        await host.WithServicesAsync(async services =>
+        {
+            var store = services.GetRequiredService<IExpenseStore>();
+            await store.AddAsync(Domain.Entities.ExpenseRecord.Stage(new DateOnly(2026, 1, 9), "Office shop", 75m, "More paper",
+                Domain.Enums.PaidWith.BusinessCard, false, null, DateTime.UtcNow));
+            await store.SaveChangesAsync();
+            return 0;
+        });
+        var ids = (await host.GetAsync("/api/expenses")).EnumerateArray().Select(e => e.GetProperty("id").GetGuid()).ToList();
+        Assert.Contains(one, ids);
+        foreach (var id in ids)
+            await host.PutAsync($"/api/expenses/{id}", new { categoryAccountId = supplies, creditAccountId = card });
+        var rowId = await StageCardLineAsync(host, card);
+        await host.PostAsync($"/api/imports/rows/{rowId}/post", new { categoryAccountId = supplies });
+        foreach (var id in ids) await host.PostAsync($"/api/expenses/{id}/post", new { });
+        Assert.Equal(-150m, await CardTotalAsync(host, card));
+    }
+
+    /// <summary>A reversed statement entry holds no money, so the expense must still be able to post.</summary>
+    [Fact]
+    public async Task An_expense_still_posts_when_the_matching_statement_entry_was_reversed()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var supplies = await AccountByCodeAsync(host, "5800");
+        var card = await AccountByCodeAsync(host, "2300");
+        var expenseId = await AddCardExpenseAsync(host);
+        await host.PutAsync($"/api/expenses/{expenseId}", new { categoryAccountId = supplies, creditAccountId = card });
+        var rowId = await StageCardLineAsync(host, card);
+        await host.PostAsync($"/api/imports/rows/{rowId}/post", new { categoryAccountId = supplies });
+        var entryId = await host.WithServicesAsync(async services =>
+            (await services.GetRequiredService<ILedgerStore>().GetLedgerLinesAsync(DateOnly.MinValue, DateOnly.MaxValue)).First().EntryId);
+        await host.PostAsync($"/api/ledger/entries/{entryId}/reverse", new { reversalDate = "2026-01-09", memo = "Fake mistake" });
+
+        var posted = await host.PostAsync($"/api/expenses/{expenseId}/post", new { });
+        Assert.True(posted.GetProperty("posted").GetBoolean());
+        Assert.Equal(-75m, await CardTotalAsync(host, card));
+    }
+
+    /// <summary>The card account can be picked before the category, and the pick is kept.</summary>
+    [Fact]
+    public async Task The_card_account_can_be_picked_before_the_category()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var card = await AccountByCodeAsync(host, "2300");
+        var expenseId = await AddCardExpenseAsync(host);
+        var picked = await host.PutResponseAsync($"/api/expenses/{expenseId}", new { creditAccountId = card });
+        Assert.Equal(HttpStatusCode.OK, picked.StatusCode);
+        await host.PutAsync($"/api/expenses/{expenseId}", new { categoryAccountId = await AccountByCodeAsync(host, "5800") });
+        var listed = (await host.GetAsync("/api/expenses")).EnumerateArray().Single();
+        Assert.Equal(card, listed.GetProperty("creditAccountId").GetGuid());
+    }
+
+    private static async Task<Guid> StageCardLineAsync(TestHost host, Guid card)
+    {
+        var batch = await host.AddStatementAsync(await host.UploadAsync(CardStatementCsv, "card-jan.csv"), card);
+        return (await host.GetAsync($"/api/imports/{batch}/rows")).EnumerateArray().Single().GetProperty("row").GetProperty("id").GetGuid();
+    }
+
+    private static Task<decimal> CardTotalAsync(TestHost host, Guid card) => host.WithServicesAsync(async services =>
+        (await services.GetRequiredService<ILedgerStore>().GetLedgerLinesAsync(DateOnly.MinValue, DateOnly.MaxValue))
+            .Where(l => l.AccountId == card).Sum(l => l.Amount));
+
     [Fact]
     public async Task A_business_card_expense_posts_against_the_picked_card_account()
     {
