@@ -1,5 +1,7 @@
 ---
 checked:
+  OfflineCPA/src/Application/Vendors/VendorUseCases.cs: a0bb2c6e9f4488f456c20462f8a10fdbb8b37eba
+  OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 9a2396e4c6112c11a6c0da1aef718f8daec00cf4
   OfflineCPA/frontend/src/shared/wire-enums.json: 12f1d953791cc6200d47e96dc058ae40b7d1054d
   OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 310c49927b97dd9c2e13c4393d473672cb50015a
   OfflineCPA/src/Application/Imports/ImportUseCases.cs: 3654ed8c5a82b0f110167792fbe30e14ea5f8e51
