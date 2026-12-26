@@ -8,6 +8,8 @@ checked:
   OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 6ab8b2592cc99cb786e9f9f7b51d55acf268c5f5
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: d33d3924d80437be33b70df5c3b89a97f94d536e
   OfflineCPA/src/Infrastructure/Papers/Readers/TxtPaperReader.cs: 899a434c35f51f5f54c24423d396b185b8aa855d
+  OfflineCPA/src/Application/Papers/PaperCopies.cs: 436eff73c8f938ab1503d21f4a165b7c56787cfc
+  OfflineCPA/src/Application/Papers/Headers/HeaderPick.cs: 1094294e0893980ec7ea2d0f73ad59cc838f9998
   OfflineCPA/src/Application/Papers/PaperUseCases.cs: 573f6e0069011f946feb4eb511132b883ac6fa1b
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs: a0d99ac24a2036197d8add24b9172120a41904b5
   OfflineCPA/src/Application/Papers/PaperTemplateMap.cs: d8ea1d1bd8ca163e93576f925a7ff29167110bb2
