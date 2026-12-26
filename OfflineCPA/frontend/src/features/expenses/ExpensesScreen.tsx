@@ -70,6 +70,7 @@ const accountName = (accounts: Account[], id: string | null) => {
 
 export function ExpensesScreen() {
   const [rows, setRows] = useState<ExpenseRow[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [filter, setFilter] = useState<Filter>('all');
   const [error, setError] = useState('');
@@ -92,6 +93,7 @@ export function ExpensesScreen() {
         listVendorRefs().catch(() => [] as VendorRef[]),
       ]);
       setRows(list);
+      setLoaded(true);
       setAccounts(accts);
       setVendors(vendorList);
       setError(accountsFailed ? 'Could not load your accounts, so the account pickers are empty. Reload to try again.' : '');
@@ -204,18 +206,22 @@ export function ExpensesScreen() {
   const needsPaidWith = (r: ExpenseRow) => r.status === 'needsPaidWith';
   const needsCategory = (r: ExpenseRow) => r.status !== 'posted' && !r.categoryAccountId && r.status !== 'matched';
 
-  /** Post stays off until the plain details are there and either one category is picked or the split lines add up. */
-  const canPost = (r: ExpenseRow) => {
-    const ready =
-      r.status !== 'posted' &&
-      r.status !== 'matched' &&
-      !!r.purpose &&
-      r.paidWith !== 'notKnown' &&
-      !!r.creditAccountId;
-    if (!ready) return false;
+  /** The first thing Post is still waiting for, in words; null when nothing is missing. */
+  const missing = (r: ExpenseRow): string | null => {
+    if (!r.purpose) return 'Needs a purpose';
+    if (r.paidWith === 'notKnown') return STATUS_LABEL.needsPaidWith;
+    if (!r.creditAccountId) {
+      if (r.paidWith === 'personalCard' && !r.personalCardChoice) return 'Needs a choice for the personal card';
+      return r.paidWith === 'businessCard' ? 'Needs a card account' : 'Needs an account it came out of';
+    }
     const lines = splits[r.id];
-    return lines ? splitsAddUp(toCents(r.amount), lines) : !!r.categoryAccountId;
+    if (lines) return splitsAddUp(toCents(r.amount), lines) ? null : 'Split does not add up yet';
+    return r.categoryAccountId ? null : 'Needs a category';
   };
+
+  /** Post and the status read the same rule, so a row can never say ready while Post is off. */
+  const canPost = (r: ExpenseRow) => r.status !== 'posted' && r.status !== 'matched' && missing(r) === null;
+  const statusText = (r: ExpenseRow) => (r.status === 'readyToPost' && missing(r)) || STATUS_LABEL[r.status];
 
   const visible = rows.filter((r) => {
     switch (filter) {
@@ -257,7 +263,7 @@ export function ExpensesScreen() {
             aria-pressed={filter === f}
             onClick={() => setFilter(f)}
           >
-            {f} ({counts[f]})
+            {loaded ? `${f} (${counts[f]})` : f}
           </button>
         ))}
       </div>
@@ -436,10 +442,10 @@ export function ExpensesScreen() {
               <td>
                 <span
                   className={`status-pill ${
-                    r.status === 'posted' ? 'ok' : r.status === 'matched' ? 'warn' : r.status === 'readyToPost' ? '' : 'warn'
+                    r.status === 'posted' ? 'ok' : r.status === 'matched' ? 'warn' : canPost(r) ? '' : 'warn'
                   }`}
                 >
-                  {STATUS_LABEL[r.status]}
+                  {statusText(r)}
                 </span>
               </td>
               <td>
@@ -474,7 +480,11 @@ export function ExpensesScreen() {
             );
           })}
           {visible.length === 0 && (
-            <tr><td colSpan={11} className="muted">No expenses here. Drop an expense report or a receipt into the Paper inbox.</td></tr>
+            <tr><td colSpan={11} className="muted">
+              {loaded
+                ? 'No expenses here. Drop an expense report or a receipt into the Paper inbox.'
+                : error ? 'Your expenses did not load.' : 'Loading your expenses…'}
+            </td></tr>
           )}
         </tbody>
       </table>

@@ -60,6 +60,29 @@ const accounts = [
 ];
 
 describe('ExpensesScreen', () => {
+  it('says what is missing instead of ready while Post is off', async () => {
+    const card = { ...rows[1], id: 'e7', paidTo: 'Paper store', paidWith: 'businessCard' };
+    install((call) => json(call.url === '/api/expenses' ? [card] : call.url === '/api/ledger/accounts' ? accounts : { error: 'nope' },
+      call.url === '/api/expenses' || call.url === '/api/ledger/accounts' ? 200 : 400));
+    render(<ExpensesScreen />);
+    const row = (await screen.findByText('Paper store')).closest('tr') as HTMLElement;
+    expect(within(row).getByText('Needs a card account')).toBeTruthy();
+    expect(within(row).queryByText('Ready to post')).toBeNull();
+    expect((within(row).getByRole('button', { name: 'Post' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('says it is loading, not that the list is empty, until the expenses arrive', async () => {
+    let arrive = (_: Response) => {};
+    vi.stubGlobal('fetch', vi.fn((url: string) =>
+      url === '/api/expenses' ? new Promise<Response>((resolve) => { arrive = resolve; }) : Promise.resolve(json({ error: 'nope' }, 400))));
+    render(<ExpensesScreen />);
+    expect(screen.getByText('Loading your expenses…')).toBeTruthy();
+    expect(screen.queryByText(/No expenses here/)).toBeNull();
+    expect(screen.queryByText('all (0)')).toBeNull();
+    arrive(json(rows));
+    expect(await screen.findByText('all (4)')).toBeTruthy();
+  });
+
   it('offers only active expense accounts as a category', async () => {
     install((call) => {
       if (call.url === '/api/expenses' && call.method === 'GET') return json(rows);
