@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using TrueBalance.Tests.Contract;
 
@@ -35,6 +36,64 @@ public sealed class DuplicatePaperRouteTests : IDisposable
         try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
     }
 
+    private static Task MarkAddedAsync(TestHost host, Guid paperId) => host.WithServicesAsync(async services =>
+    {
+        var store = services.GetRequiredService<Application.Papers.Ports.IPaperStore>();
+        var paper = (await store.FindAsync(paperId))!;
+        (paper.ReadyStage, paper.Status) = (Domain.Entities.PaperStageState.Done, "Ready");
+        await store.SaveChangesAsync();
+        return 0;
+    });
+
+    /// <summary>
+    /// BG-301: a file that was uploaded but never added blocks nobody. Whichever copy is added first
+    /// wins, and only then does the other one become the duplicate.
+    /// </summary>
+    [Fact]
+    public async Task A_copy_of_a_paper_nobody_added_can_be_added_once()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var bank = (await host.GetAsync("/api/ledger/accounts")).EnumerateArray()
+            .First(a => a.GetProperty("code").GetString() == "1000").GetProperty("accountId").GetGuid();
+        var first = await host.UploadAsync(StatementCsv, "january.csv");
+        var second = await host.UploadAsync(StatementCsv, "january-again.csv");
+        Assert.Equal("Needs you", await StatusAsync(second));
+
+        await host.AddStatementAsync(second, bank);
+
+        Assert.Equal("Duplicate", await StatusAsync(first));
+        await host.PostAsync($"/api/papers/{first}/kind", new { kindId = "statement" });
+        var refused = await host.PostResponseAsync($"/api/papers/{first}/add", new { bankAccountId = bank });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Single((await host.GetAsync("/api/imports")).EnumerateArray());
+
+        async Task<string?> StatusAsync(Guid id) => (await host.GetAsync("/api/papers")).EnumerateArray()
+            .Single(p => p.GetProperty("id").GetGuid() == id).GetProperty("status").GetString();
+    }
+
+    /// <summary>BG-301: a copy an older version flagged for no reason can still be added.</summary>
+    [Fact]
+    public async Task A_stale_duplicate_flag_from_an_older_version_does_not_block_add()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var bank = (await host.GetAsync("/api/ledger/accounts")).EnumerateArray()
+            .First(a => a.GetProperty("code").GetString() == "1000").GetProperty("accountId").GetGuid();
+        await host.UploadAsync(StatementCsv, "january.csv");
+        var second = await host.UploadAsync(StatementCsv, "january-again.csv");
+        await host.WithServicesAsync(async services =>
+        {
+            var store = services.GetRequiredService<Application.Papers.Ports.IPaperStore>();
+            var paper = (await store.FindAsync(second))!;
+            (paper.IsDuplicate, paper.Status, paper.ErrorMessage) = (true, "Duplicate", "Same content as january.csv.");
+            await store.SaveChangesAsync();
+            return 0;
+        });
+
+        await host.AddStatementAsync(second, bank);
+
+        Assert.Single((await host.GetAsync("/api/imports")).EnumerateArray());
+    }
+
     [Fact]
     public async Task Duplicate_paper_refused_at_add_with_already_added_message()
     {
@@ -45,6 +104,7 @@ public sealed class DuplicatePaperRouteTests : IDisposable
 
         // The same content dropped twice: the second inbox row is flagged Duplicate.
         var first = await host.UploadAsync(StatementCsv, "january.csv");
+        await MarkAddedAsync(host, first);
         var second = await host.UploadAsync(StatementCsv, "january.csv");
         var inbox = await host.GetAsync("/api/papers");
         var duplicate = inbox.EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == second);
@@ -82,12 +142,13 @@ public sealed class DuplicatePaperRouteTests : IDisposable
         await using var host = await TestHost.OpenAsync(_root);
 
         var first = await host.UploadAsync(StatementQfx, "january.qfx");
+        await MarkAddedAsync(host, first);
         var second = await host.UploadAsync(StatementQfx, "january.qfx");
 
         var inbox = await host.GetAsync("/api/papers");
         var original = inbox.EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == first);
         var duplicate = inbox.EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == second);
-        Assert.Equal("Needs you", original.GetProperty("status").GetString());
+        Assert.Equal("Ready", original.GetProperty("status").GetString());
         Assert.Equal("Duplicate", duplicate.GetProperty("status").GetString());
     }
 
@@ -106,6 +167,7 @@ public sealed class DuplicatePaperRouteTests : IDisposable
 
         // The same content dropped twice: the second inbox row is flagged Duplicate.
         var first = await host.UploadAsync(StatementCsv, "january.csv");
+        await MarkAddedAsync(host, first);
         var second = await host.UploadAsync(StatementCsv, "january.csv");
         var inbox = await host.GetAsync("/api/papers");
         Assert.Equal("Duplicate", inbox.EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == second)

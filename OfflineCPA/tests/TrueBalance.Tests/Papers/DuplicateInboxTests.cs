@@ -81,10 +81,11 @@ public class DuplicateInboxTests
     }
 
     [Fact]
-    public async Task Uploading_identical_content_twice_flags_the_second_paper_and_names_the_first()
+    public async Task Uploading_content_that_was_already_added_flags_the_second_paper_and_names_the_first()
     {
         var (ingest, papers) = Build();
         var first = await ingest.HandleAsync(new[] { Upload(CsvA, "statement.csv") });
+        papers.Records[first[0]].ReadyStage = PaperStageState.Done;
         var second = await ingest.HandleAsync(new[] { Upload(CsvA, "statement.csv") });
 
         var original = papers.Records[first[0]];
@@ -107,14 +108,13 @@ public class DuplicateInboxTests
     }
 
     [Fact]
-    public async Task Two_identical_files_in_one_drop_flag_the_second_and_name_the_first()
+    public async Task Two_identical_files_in_one_drop_both_wait_until_one_is_added()
     {
         var (ingest, papers) = Build();
         var ids = await ingest.HandleAsync(new[] { Upload(CsvA, "one.csv"), Upload(CsvA, "two.csv") });
 
         Assert.Equal("Needs you", papers.Records[ids[0]].Status);
-        Assert.Equal("Duplicate", papers.Records[ids[1]].Status);
-        Assert.Contains(papers.Records[ids[0]].FileName, papers.Records[ids[1]].ErrorMessage);
+        Assert.Equal("Needs you", papers.Records[ids[1]].Status);
     }
 
     [Fact]
