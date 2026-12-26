@@ -5,6 +5,9 @@ namespace Infrastructure.Papers.Kinds;
 /// <summary>Small parsers shared by the paper kinds. Invariant culture, decimal money, miles to one decimal.</summary>
 public static class KindParsing
 {
+    /// <summary>"1 trip", "2 trips".</summary>
+    public static string Count(int count, string noun) => $"{count} {noun}{(count == 1 ? "" : "s")}";
+
     private static readonly System.Text.RegularExpressions.Regex TotalLabel = new(
         @"^\s*(sub-?total|(grand )?totals?)\s*:?\s*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 

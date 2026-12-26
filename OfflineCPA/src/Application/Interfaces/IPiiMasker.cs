@@ -22,6 +22,12 @@ public interface IPiiMasker
     /// </summary>
     string MaskForDisplay(string text) => Mask(text);
 
+    /// <summary>
+    /// For comparing only: masks a text the way <paramref name="stored"/> was masked, so text saved
+    /// as a name token still matches the same words when today's rule leaves them readable.
+    /// </summary>
+    string MaskLike(string text, string stored) => Mask(text);
+
     PiiMaskingResult MaskDetailed(string text);
 
     /// <summary>

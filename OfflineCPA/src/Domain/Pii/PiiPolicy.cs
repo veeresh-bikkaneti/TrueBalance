@@ -16,6 +16,7 @@ public sealed class PiiPolicy
 {
     private const int FingerprintTokenLength = 16;
     private const int LongestSingleValue = 17;
+    private const int LongestComparedName = 12;
 
     private static readonly Regex UuidPattern = new(
         @"(?<![0-9a-fA-F])[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?![0-9a-fA-F])",
@@ -373,6 +374,32 @@ public sealed class PiiPolicy
     {
         using var hmac = new HMACSHA256(_key);
         return Convert.ToHexString(hmac.ComputeHash(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
+    }
+
+    /// <summary>
+    /// Masks one text, and also hides any run of words whose name token appears in
+    /// <paramref name="stored"/>. For comparing only: text saved under an older name rule holds a
+    /// token where the same text read today is plain.
+    /// </summary>
+    public string MaskLike(string text, string stored)
+    {
+        var tokens = NameToken.Matches(stored).Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
+        if (tokens.Count == 0) return Mask(text).MaskedText;
+
+        var words = Regex.Matches(text, @"\S+");
+        for (var count = Math.Min(words.Count, LongestComparedName); count > 0; count--)
+        {
+            for (var first = 0; first + count <= words.Count; first++)
+            {
+                var start = words[first].Index;
+                var end = words[first + count - 1].Index + words[first + count - 1].Length;
+                var match = new PiiMatch(PiiType.PersonName, text[start..end], start, end - start);
+                if (!tokens.Contains(FingerprintOf(match)[..FingerprintTokenLength])) continue;
+                return Mask(text[..start] + TokenFor(match) + text[end..]).MaskedText;
+            }
+        }
+
+        return Mask(text).MaskedText;
     }
 
     private string TokenFor(PiiMatch match)

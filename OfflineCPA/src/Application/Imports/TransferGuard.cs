@@ -60,8 +60,7 @@ public static class TransferGuard
             // that carries the same charge reads as the opposite sign of the expense amount.
             if (row.Amount == -expense.Amount
                 && ExpenseMatcher.DateWithin(row.Date, expense.Date)
-                && (ExpenseMatcher.PayeeSimilar(row.Description, expense.PaidTo)
-                    || (masker is not null && ExpenseMatcher.PayeeSimilar(row.Description, masker.Mask(expense.PaidTo)))))
+                && ExpenseMatcher.PayeeSimilar(row.Description, expense.PaidTo, masker))
                 return new BookedEntry(expenseEntryId, expense.CategoryAccountId ?? row.BankAccountId, FromExpense: true);
         }
         return null;

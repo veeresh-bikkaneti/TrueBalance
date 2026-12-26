@@ -69,9 +69,9 @@ public sealed class ImportStatement(
 
         // Compare with earlier batches only: identical rows inside one file are real.
         var earlier = (await store.GetAccountRowsAsync(command.BankAccountId, rows.Min(r => r.Date), rows.Max(r => r.Date), ct))
-            .Select(r => (r.Date, r.Amount, r.MatchKey))
-            .ToHashSet();
-        foreach (var row in rows.Where(r => earlier.Contains((r.Date, r.Amount, r.MatchKey))))
+            .ToLookup(r => (r.Date, r.Amount));
+        foreach (var row in rows.Where(r => earlier[(r.Date, r.Amount)]
+                     .Any(e => Application.Expenses.ExpenseMatcher.SameLine(r.Description, e, masker))))
             row.FlagDuplicate();
 
         var signed = parsed.Rows.Select(r => (r.Amount, r.Balance)).ToList();

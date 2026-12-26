@@ -134,11 +134,11 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
             ledgerLines = ledgerLines.Where(l => onCard.Contains(l.EntryId)).ToList();
         }
 
-        var row = ExpenseMatcher.MatchStagedRow(PaidWith.BusinessCard, expense.Amount, expense.Date, expense.PaidTo, stagedRows, claimedRows);
+        var row = ExpenseMatcher.MatchStagedRow(PaidWith.BusinessCard, expense.Amount, expense.Date, expense.PaidTo, stagedRows, claimedRows, masker);
         if (row is not null) expense.AttachToStagedRow(row.Id);
         else
         {
-            var line = ExpenseMatcher.MatchLedgerLine(PaidWith.BusinessCard, expense.Amount, expense.Date, expense.PaidTo, ledgerLines, claimedEntries);
+            var line = ExpenseMatcher.MatchLedgerLine(PaidWith.BusinessCard, expense.Amount, expense.Date, expense.PaidTo, ledgerLines, claimedEntries, masker);
             if (line is not null) expense.AttachToEntry(line.EntryId);
         }
     }

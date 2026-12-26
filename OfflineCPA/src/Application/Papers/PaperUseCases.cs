@@ -260,6 +260,9 @@ public sealed class SetPaperLeftOut(IPaperStore papers, ILedgerStore ledger, ICl
 
 public sealed class GetPaperPreview(IPaperStore papers, IEnumerable<IPaperKind> kinds)
 {
+    private const int BothFitScore = 60;
+    private const int UnsureScore = 90;
+
     public async Task<PaperPreviewDto> HandleAsync(Guid id, int rows, CancellationToken ct = default)
     {
         var paper = await papers.FindAsync(id, ct) ?? throw new LedgerRuleException("That paper is not in the inbox.");
@@ -275,6 +278,9 @@ public sealed class GetPaperPreview(IPaperStore papers, IEnumerable<IPaperKind> 
                 k.Fields.Select(f => new PaperFieldDto(f.Name, f.Needed, f.Meaning, f.Type.ToString())).ToList(),
                 k.GuessMap(headers));
         }).OrderByDescending(s => s.Score).ToList();
+        // Two kinds that both fit means nobody is sure yet, so the screen must not say 100%.
+        if (suggestions.Count(s => s.Score >= BothFitScore) > 1)
+            suggestions = suggestions.Select(s => s with { Score = Math.Min(s.Score, UnsureScore) }).ToList();
         if (paper.SuggestedKindId is null && suggestions.Count > 0)
         {
             paper.SuggestedKindId = suggestions[0].KindId;
@@ -397,8 +403,10 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
     /// <summary>
     /// BG-186: the screen passes the bank account it has picked, so this route runs the same checks
     /// Add runs and hands back Add's own refusal sentence instead of letting a doomed paper look Ready.
+    /// Rows the person left out are not checked; Add never writes them.
     /// </summary>
-    public async Task<PaperReviewDto> HandleAsync(Guid id, Guid? bankAccountId = null, CancellationToken ct = default)
+    public async Task<PaperReviewDto> HandleAsync(Guid id, Guid? bankAccountId = null, CancellationToken ct = default,
+        IReadOnlyCollection<int>? leftOut = null)
     {
         var (paper, kind, template, records, notRead) = await LoadAsync(id, ct);
         var existing = await AllStagedRowsAsync(imports, ct);
@@ -416,7 +424,8 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
                 LayoutFingerprint = template.LayoutFingerprint, FieldMapJson = template.FieldMapJson,
                 OptionsJson = (saved with { BalanceMeaning = RunningBalance.Resolve(saved.Meaning, accountType).ToString() }).ToJson()
             };
-        var checks = kind.Check(Papers.DeserializeModel(paper.MaskedModelJson)!, judged, records, existing,
+        var checks = kind.Check(Papers.DeserializeModel(paper.MaskedModelJson)!, judged,
+            leftOut is { Count: > 0 } ? records.Where((_, i) => !leftOut.Contains(i)).ToList() : records, existing,
             existingExpenses, existingTrips);
         // Rows already on file are marked per row and excluded from the Add count; Add skips them.
         var notes = kind.DuplicateNotes(template, records, existingExpenses, existingTrips);

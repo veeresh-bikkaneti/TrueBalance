@@ -186,8 +186,16 @@ public static class VendorNamePrivacy
         @"\S[\s,]+(inc|incorporated|corp|corporation|llc|l\.l\.c|llp|ltd|limited|company)\.?$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    /// <summary>A legal ending such as LLC or Inc marks a business, not a person.</summary>
-    public static bool IsCompany(string name) => CompanyEnding.IsMatch(name.Trim());
+    // The word must end the name, or sit just before a store number. "Store manager Pat Example" is a person.
+    // Words that are also surnames (Baker, Cook, Banks) stay off this list.
+    private static readonly Regex BusinessEnding = new(
+        @"(?:^|[\s,&])(co|shops?|stores?|supply|supplies|services?|markets?|bakery|cafe|restaurant|pharmacy|hardware"
+        + @"|insurance|rentals?|solutions|associates|studios?|depot|center|centre)\.?(?:\s+#?\s*\d{1,6})?$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>A legal ending such as LLC, or a closing business word such as shop, marks a business, not a person.</summary>
+    public static bool IsCompany(string name)
+        => CompanyEnding.IsMatch(name.Trim()) || BusinessEnding.IsMatch(name.Trim());
 
     public static string Show(IPiiMasker masker, string? name, string? business)
     {

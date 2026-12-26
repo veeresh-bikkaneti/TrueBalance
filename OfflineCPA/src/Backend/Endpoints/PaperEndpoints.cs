@@ -88,9 +88,9 @@ public sealed class PaperEndpoints : IEndpointModule
 
         // BG-186: the screen passes the bank account it has picked, so the check screen runs the
         // same checks Add runs and says Add's own sentence when the paper would be refused.
-        app.MapGet("/api/papers/{id:guid}/review", (Guid id, Guid? bankAccountId, GetPaperReview useCase,
+        app.MapGet("/api/papers/{id:guid}/review", (Guid id, Guid? bankAccountId, int[]? leftOut, GetPaperReview useCase,
                 IPiiMasker masker, CancellationToken ct)
-            => RunAsync(masker, () => useCase.HandleAsync(id, bankAccountId, ct))).WithName("GetPaperReview");
+            => RunAsync(masker, () => useCase.HandleAsync(id, bankAccountId, ct, leftOut))).WithName("GetPaperReview");
 
         app.MapPost("/api/papers/{id:guid}/add", (Guid id, AddPaperRequest request, AddPaper useCase, IPiiMasker masker,
                 CancellationToken ct) => RunAsync(masker, () => useCase.HandleAsync(id, request, ct)))
