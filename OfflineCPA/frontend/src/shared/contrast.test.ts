@@ -136,4 +136,17 @@ describe('app theme contrast', () => {
       }
     }
   });
+
+  // BG-287: the edge of a field is what shows where to type, so it needs 3:1 (WCAG 1.4.11).
+  it('keeps field borders at 3:1 or better on the backgrounds they sit on, in light and dark', () => {
+    for (const { label, body } of THEMES) {
+      const tokens = declarations(body);
+      for (const background of ['bg', 'bg2', 'surface', 'surface2']) {
+        expect.soft(tokens.field, `${label}: theme.css has no --field`).toBeDefined();
+        if (tokens.field === undefined) continue;
+        const ratio = contrastRatio(tokens.field, tokens[background]);
+        expect.soft(ratio, `${label}: --field on --${background} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
 });

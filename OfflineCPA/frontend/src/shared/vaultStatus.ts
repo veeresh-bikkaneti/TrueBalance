@@ -8,6 +8,8 @@ export interface VaultStatus {
   rollbackIncomplete: boolean;
   /** False until the first status read resolves. */
   loaded: boolean;
+  /** True while a finished restore still shows its receipt: the books are locked, but the shell waits to move the person. */
+  keepScreen?: boolean;
 }
 
 const locked: VaultStatus = { created: false, unlocked: false, rollbackIncomplete: false, loaded: false };
@@ -51,11 +53,11 @@ function track(run: Promise<void>): Promise<void> {
 }
 
 /** Reads status again. A vault call uses this so the seal matches the books. */
-export function refreshVaultStatus(): Promise<void> {
+export function refreshVaultStatus(options: { keepScreen?: boolean } = {}): Promise<void> {
   const ticket = ++generation;
   return api<VaultStatus>('/vault/status')
     .then((next) => {
-      if (ticket === generation) emit({ created: next.created, unlocked: next.unlocked, rollbackIncomplete: next.rollbackIncomplete ?? false, loaded: true });
+      if (ticket === generation) emit({ created: next.created, unlocked: next.unlocked, rollbackIncomplete: next.rollbackIncomplete ?? false, loaded: true, keepScreen: options.keepScreen ?? false });
     })
     .catch(() => {
       // A failed read leaves the last state. The seal stays locked until a read works.

@@ -15,7 +15,7 @@
 .vendor-field input, .vendor-field select {
   font: inherit;
   padding: 7px 10px;
-  border: 1px solid var(--lineStrong);
+  border: 1px solid var(--field);
   border-radius: var(--r-btn);
   background: var(--surface);
   color: var(--ink);
@@ -76,7 +76,7 @@
   font: inherit;
   font-size: 0.875rem;
   padding: 5px 8px;
-  border: 1px solid var(--lineStrong);
+  border: 1px solid var(--field);
   border-radius: var(--r-btn);
   background: var(--surface);
   color: var(--ink);

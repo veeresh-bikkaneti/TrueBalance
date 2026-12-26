@@ -138,6 +138,8 @@ describe('BackupsTab', () => {
     fireEvent.click(confirmButton);
 
     expect(await screen.findByText(/Restored, and the balances match the backup/)).toBeTruthy();
+    // The header reads this status, so it says locked as soon as the restore is done.
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url) === '/api/vault/status')).toBe(true);
     expect(screen.getByRole('link', { name: 'Unlock my books' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Then make a new recovery code' })).toBeTruthy();
   });

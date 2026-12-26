@@ -9,7 +9,7 @@
 .imports select, .imports input[type="text"] {
   font: inherit;
   padding: 7px 10px;
-  border: 1px solid var(--lineStrong);
+  border: 1px solid var(--field);
   border-radius: var(--r-btn);
   background: var(--surface);
   color: var(--ink);

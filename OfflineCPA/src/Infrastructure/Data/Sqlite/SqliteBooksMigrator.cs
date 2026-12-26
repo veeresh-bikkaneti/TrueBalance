@@ -14,18 +14,29 @@ namespace Infrastructure.Data.Sqlite;
 /// /books/settings together on launch) saw "migrated", skipped the lock and
 /// queried a database whose tables did not exist yet — SQLite "no such table"
 /// surfaced as a 500 on the setup screen. _migrating guards the recursive
-/// Configure -> EnsureMigrated -> CreateScope -> DbContext call on the same
-/// thread; a different thread blocks on _gate until the migration completes.
+/// Configure -> EnsureMigrated -> CreateScope -> DbContext call. It flows with the
+/// work, not the thread: seeding runs on a worker while this thread holds _gate, and
+/// a masked log line there loads names from the books, which comes back here. A thread
+/// flag made that worker wait on _gate forever. Any other caller still blocks on _gate
+/// until the migration completes.
 /// </summary>
 public sealed class SqliteBooksMigrator
 {
     private readonly object _gate = new();
     private volatile bool _migrated;
-    private bool _migrating;
+    private readonly AsyncLocal<bool> _migrating = new();
 
     public void EnsureMigrated(IServiceProvider provider)
     {
         if (_migrated)
+        {
+            return;
+        }
+
+        // Our own recursion: Configure calls EnsureMigrated, which resolves the
+        // DbContext, whose Configure calls EnsureMigrated again. Let that inner call
+        // through so the context can construct; the migration runs on it below.
+        if (_migrating.Value)
         {
             return;
         }
@@ -37,15 +48,7 @@ public sealed class SqliteBooksMigrator
                 return;
             }
 
-            // Same-thread recursion: Configure calls EnsureMigrated, which resolves the
-            // DbContext, whose Configure calls EnsureMigrated again. Let that inner call
-            // through so the context can construct; the migration runs on it below.
-            if (_migrating)
-            {
-                return;
-            }
-
-            _migrating = true;
+            _migrating.Value = true;
             try
             {
                 using var scope = provider.CreateScope();
@@ -64,7 +67,7 @@ public sealed class SqliteBooksMigrator
             }
             finally
             {
-                _migrating = false;
+                _migrating.Value = false;
             }
         }
     }

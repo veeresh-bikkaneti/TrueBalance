@@ -94,6 +94,45 @@ public sealed class BusinessCardPostingRouteTests : IDisposable
         Assert.Contains(audit, a => a.JournalEntryId == entryId);
     }
 
+    /// <summary>BG-292: after a restart import masks a payee the books know, and the guard still has to see it.</summary>
+    [Fact]
+    public async Task A_card_line_that_arrives_after_a_restart_is_still_seen_as_the_posted_expense()
+    {
+        Guid entryId, card, supplies;
+        await using (var first = await TestHost.OpenAsync(_root))
+        {
+            supplies = await AccountByCodeAsync(first, "5800");
+            card = await AccountByCodeAsync(first, "2300");
+            var expenseId = await AddCardExpenseAsync(first);
+            await first.PutAsync($"/api/expenses/{expenseId}", new { categoryAccountId = supplies, creditAccountId = card });
+            entryId = (await first.PostAsync($"/api/expenses/{expenseId}/post", new { })).GetProperty("entryId").GetGuid();
+        }
+
+        await using var host = await TestHost.OpenFreshAsync(_root);
+        await host.PostAsync("/api/vault/unlock", new { passphrase = "fake passphrase for tests" });
+        var paper = await host.UploadAsync(CardStatementCsv, "card-jan.csv");
+        await host.PostAsync($"/api/papers/{paper}/kind", new { kindId = "statement" });
+        await host.PostAsync($"/api/papers/{paper}/template", new
+        {
+            templateId = (Guid?)null,
+            name = "Fake card layout",
+            fieldMap = new Dictionary<string, object?>
+            {
+                ["date"] = new { column = 0 },
+                ["description"] = new { column = 1 },
+                ["amount"] = new { column = 2 }
+            },
+            options = (object?)null
+        });
+        var batchId = (await host.PostAsync($"/api/papers/{paper}/add", new { bankAccountId = card })).GetProperty("batchId").GetGuid();
+        var row = (await host.GetAsync($"/api/imports/{batchId}/rows")).EnumerateArray().Single();
+
+        Assert.Equal(entryId.ToString(), row.GetProperty("bookedEntryId").ToString());
+        var refused = await host.PostResponseAsync($"/api/imports/rows/{row.GetProperty("row").GetProperty("id").GetGuid()}/post",
+            new { categoryAccountId = supplies });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+    }
+
     [Fact]
     public async Task A_later_card_statement_line_is_handled_once_not_posted_twice()
     {

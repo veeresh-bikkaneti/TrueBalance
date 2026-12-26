@@ -30,7 +30,7 @@ public sealed class SplitStagedRow(IImportStore store, ILedgerStore ledger, IExp
         if (!allowSecondTransfer)
         {
             var (rows, booked, allExpenses) = await TransferGuard.LoadAsync(store, ledger, expenses, ct);
-            TransferGuard.EnsureFirstSide(row, lines.Select(l => l.CategoryAccountId).ToHashSet(), rows, booked, allExpenses);
+            TransferGuard.EnsureFirstSide(row, lines.Select(l => l.CategoryAccountId).ToHashSet(), rows, booked, allExpenses, masker);
         }
         await ledger.EnsureOpenForDateAsync(row.Date, ct);
         var period = await ledger.ForDateAsync(row.Date, ct);

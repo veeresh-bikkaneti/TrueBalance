@@ -8,10 +8,10 @@ checked:
   OfflineCPA/frontend/src/shared/route.ts: 87723a8ce17fddb0e249c41fe9e7df24af493c8f
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
   OfflineCPA/frontend/src/features/setup/route.tsx: e1c9cebe250ad44d7e38250a6d435dce28e3ed32
-  OfflineCPA/frontend/src/shared/theme.css: cf9883d539d3b3d21c0b17dcbdc2d0c468f99ec4
+  OfflineCPA/frontend/src/shared/theme.css: e6714491603db0483154458b4b5e2a20c527987a
   OfflineCPA/frontend/scripts/layout-check.mjs: 44d49cc02189f50db556299f23419a624150d58e
   OfflineCPA/frontend/package.json: b3948f1ff9656cedda584e60252503f9a938dc8e
-  OfflineCPA/frontend/src/shell/Shell.tsx: 96f14fa938aecb4f5814bf3ea1e475007cdd958f
+  OfflineCPA/frontend/src/shell/Shell.tsx: 040e98255af77ee45e522d684e994c26162b8779
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
   OfflineCPA/frontend/src/features/vault/route.tsx: d2d4a626710aa9d7eb1e7109f710e5004465a948
   OfflineCPA/frontend/src/features/setup/SetupScreen.tsx: d4886bcba53c31fba42696221d518d3726901e95
@@ -34,14 +34,14 @@ checked:
   OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: aecf7bdb1b0b3167266d02a2ef2d9ee675d59809
   OfflineCPA/src/Application/Reports/BuildReport.cs: 3a2591c3b3b6c862b095a465d97259d6a72e8189
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 9c9fa0c900f80780fc026e4b5198520365a349d0
-  OfflineCPA/frontend/src/shared/contrast.test.ts: 643b09b336b5d80a65fcce9802abb7478a4b0a16
+  OfflineCPA/frontend/src/shared/contrast.test.ts: fb97942dfbf7b05ff918355f5c260d7a71873432
   OfflineCPA/frontend/src/features/home/Home.test.tsx: a5a11daf12b35e60cded04efd4f0620b577cdffb
   OfflineCPA/src/Application/Backups/BackupStatus.cs: 7025f55e0c38dab54895b3ed883ea4ec3fdadd2c
   OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs: 31ea03beda28e8bd982559225a1c8bfc76aacd4f
   OfflineCPA/frontend/src/features/reports/ReportsScreen.test.tsx: 0598bfcaf5b19ff8f93648995ae3e86d4e0b1561
   OfflineCPA/frontend/src/shared/steps.ts: 570b046090af0c94c7faa29000ce8c164089aed5
   docs/mockups/setup-wizard.html: 97b889fb461b41ec564b15647ac8a3be7264f1ad
-  OfflineCPA/frontend/src/shell/Shell.test.tsx: f292ed0939adcfbd2b5303186cc232967928cb44
+  OfflineCPA/frontend/src/shell/Shell.test.tsx: ec04943864b3e67a7e64e134853de2b15597ba89
   OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: f4daa6a7e305aa7d4e90f8a7b13ced337b5b2919
   OfflineCPA/frontend/src/features/reports/CloseTabLeaveOut.test.tsx: 0deef4e225dbda3ddac596b353fea57da187b420
 ---
@@ -61,7 +61,7 @@ Make a folder. Shared files and the shell stay as they are. A folder with one sc
 
 ## Shell
 
-Narrow windows follow [[layout-breakpoints]]: 768px for tables that scroll inside their own box, and 860px for the Menu drawer (repo: OfflineCPA/frontend/src/shared/theme.css#L27-L29) (repo: OfflineCPA/frontend/src/shared/theme.css#L135-L154). `npm run test:layout` loads every screen at five widths and fails on overflow, overlap, a target under 44px, or text under 14px (repo: OfflineCPA/frontend/scripts/layout-check.mjs#L1-L7) (repo: OfflineCPA/frontend/package.json#L11).
+Narrow windows follow [[layout-breakpoints]]: 768px for tables that scroll inside their own box, and 860px for the Menu drawer (repo: OfflineCPA/frontend/src/shared/theme.css#L28-L30) (repo: OfflineCPA/frontend/src/shared/theme.css#L136-L155). `npm run test:layout` loads every screen at five widths and fails on overflow, overlap, a target under 44px, or text under 14px (repo: OfflineCPA/frontend/scripts/layout-check.mjs#L1-L7) (repo: OfflineCPA/frontend/package.json#L11).
 
 `Shell` draws the modern app window: a title bar with the app mark, the business name and year, an offline chip and the Books lock chip, then a 212px left menu built from the routes (`section` main or setup, `icon`, optional `badge`) and the work canvas with step pills, a Fraunces page heading and a sticky action bar (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L58-L192). The Settings network tab states only what is measured: TrueBalance never sends your books anywhere, and the Windows web component that draws this window may send Microsoft its own diagnostic data (repo: OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx#L72-L72); the full wording is on [[windows-app]]. First-run order holds: the lowest-order setup route (Books) until the books are created, and the lock route while they are locked. The lock route also stays reachable while no vault exists yet, because setup is one path that ends on the passphrase and recovery-code step, and that step now sits right after Books in the flow (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L76-L88) (repo: OfflineCPA/frontend/src/features/vault/route.tsx#L6-L14). The Books step asks for an optional business name, as the approved setup mockup draws it, and the summary reads it back (repo: OfflineCPA/frontend/src/features/setup/SetupScreen.tsx#L140-L170). The look is in `shared/theme.css` per `docs/design/app-theme.md`; motion runs only when reduced motion is not requested. The Paper inbox screen and the pipeline behind it are in [[paper-inbox]]. Addresses look like `#/accounts`, read by `useHashPath`, so there is no router library and no server fallback to set up (repo: OfflineCPA/frontend/src/shell/useHashPath.ts#L1-L9).
 

@@ -78,7 +78,7 @@
 .field-row:focus-within,.field-row:hover{border-color:var(--fcol,var(--accent))}
 .fcol-sq{width:12px;height:12px;border-radius:4px;background:var(--fcol,var(--accent))}
 .field-row label,.review-step label,.tpl-edit{display:flex;flex-direction:column;gap:3px;font-size:.875rem;color:var(--ink2)}
-.field-row select,.field-row input,.review-step select,.tpl-edit input{border:1px solid var(--line);border-radius:var(--r-btn);background:var(--surface);color:var(--ink);padding:5px 8px;font:inherit;font-size:.875rem;max-width:100%;min-width:0}
+.field-row select,.field-row input,.review-step select,.tpl-edit input{border:1px solid var(--field);border-radius:var(--r-btn);background:var(--surface);color:var(--ink);padding:5px 8px;font:inherit;font-size:.875rem;max-width:100%;min-width:0}
 
 .check-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;margin-bottom:14px}
 .check-card{border:1px solid var(--line);border-top:3px solid var(--ok);border-radius:var(--r-btn);background:var(--surface);padding:10px 12px}

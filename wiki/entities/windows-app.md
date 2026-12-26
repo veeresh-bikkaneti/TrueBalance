@@ -12,7 +12,7 @@ checked:
   docs/trust.md: fed29a42e81c59f9a747a726b00be0b81a128dab
   OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
   OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs: f588863068c9f44dfb92edabd91bdfc5d228d235
-  OfflineCPA/frontend/src/shell/Shell.tsx: 96f14fa938aecb4f5814bf3ea1e475007cdd958f
+  OfflineCPA/frontend/src/shell/Shell.tsx: 040e98255af77ee45e522d684e994c26162b8779
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
   OfflineCPA/src/Desktop/SelfTestRunner.cs: 86acdc371fdc7ff4f7f5285b94352f3d50dd02aa
   OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: addce7a70ab2e81d250aa257b67c0ecdc4322df6

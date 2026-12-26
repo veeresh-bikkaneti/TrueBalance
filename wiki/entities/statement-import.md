@@ -5,23 +5,23 @@ checked:
   OfflineCPA/src/Application/Imports/ImportUseCases.cs: 2873cdc5bafd184d1adda1ec21919e9264b9052b
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Domain/Entities/StagedRow.cs: fb4e163c021c4a4943ca447903f65e2e8edfac43
-  OfflineCPA/src/Application/Imports/ImportReview.cs: 4886936a912eeb55333b2a73919f5096c710292e
-  OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: cec2e0cfc679e14ee4411f2652971d7d38a8f633
+  OfflineCPA/src/Application/Imports/ImportReview.cs: 29c659ee9b49bd816f52919cf4ca1bc592ac5f4e
+  OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: 59f72c3a9ff39f1905e12ddca8382203aa8f2088
   OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: fef850d264092573bf6da191ab2ebd1c5ba1a2e3
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: a3758dc12794a51e3e095566b723ab69e39ff5e8
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 879bc605c58598bc990bce16ed319aa0a2722ab7
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: f2de78d21fb057fa9742734682bc6dc9e31f8f84
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: 05d1968589c9e9fbbce4a99cc5316a406f19063e
-  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: ec3f136fd8d136491911b2f58608bcceab85f01b
+  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 0b760fd160a1ca8c87eaf6cea883d4b66ad65102
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportFlowTests.cs: 254e1cfa750bb7e60a029103df79783345d8b02e
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 436e14b08f956a2cd28ccf290afcc334e0ab297b
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 25835bf1f6cd30fb27929f00fa426aaf4adb47fb
   OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 2666aeb57303ded0493f83a9d10d72f16588311e
   OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 1b590e0b2b01c2c28e4ddd3718134b8d6cb26ce2
-  OfflineCPA/src/Application/Imports/TransferGuard.cs: e45db209b1235101c57b7cbe7e15018aee324430
-  OfflineCPA/frontend/src/features/imports/imports.css: e547f817fedbe72980ae9cc42240b2b41d5f7ed2
+  OfflineCPA/src/Application/Imports/TransferGuard.cs: efd086c6369f9e922544525c4fe9eb1348b0f9af
+  OfflineCPA/frontend/src/features/imports/imports.css: 781f2c5ddadb45c714e5aecf6b6ca870c2397733
   OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: 5aa2ec9a88898545053614d200fd946655e62ef8
   OfflineCPA/src/Application/Reports/BuildReport.cs: 3a2591c3b3b6c862b095a465d97259d6a72e8189
   OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
@@ -90,7 +90,9 @@ Step 5 is "Sort and post". It lists the batches waiting in the books and opens o
 Mask any new text field before it is stored or logged ([[pii-masking]]). A new format is one more `IStatementImporter` ([[uploads]]).
 
 ## A transfer reaches the books once
-The second side of a transfer is refused, and can be matched to the first entry without writing a new one. A side already filed somewhere else also blocks, until the user says these are two payments. Reversed entries don't count (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L24-L90).
+The second side of a transfer is refused, and can be matched to the first entry without writing a new one. A side already filed somewhere else also blocks, until the user says these are two payments. Reversed entries don't count (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L24-L93).
+
+A card line that repeats a posted expense is refused the same way. Import masks a payee the books already know, so the guard compares the line with the payee as typed and as import would store it (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L63-L64).
 
 A released row loses its entry and category and is flagged as a duplicate again if an earlier batch holds the same date, amount and text (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L74-L82).
 

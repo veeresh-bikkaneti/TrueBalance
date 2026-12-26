@@ -4,7 +4,7 @@
 .tpl-actions{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
 .tpl-list .tpl-edit{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
 .tpl-list .tpl-edit input{min-width:0;max-width:100%;flex:1 1 12rem}
-.tpl-edit input{border:1px solid var(--line);border-radius:var(--r-btn);background:var(--surface);color:var(--ink);padding:5px 8px;font:inherit}
+.tpl-edit input{border:1px solid var(--field);border-radius:var(--r-btn);background:var(--surface);color:var(--ink);padding:5px 8px;font:inherit}
 .error-line{color:var(--bad)}
 .muted{color:var(--muted)}
 .btn-danger{background:var(--bad);color:var(--badInk)}

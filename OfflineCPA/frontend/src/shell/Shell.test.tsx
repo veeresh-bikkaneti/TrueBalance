@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Route } from '../shared/route';
 
-import { resetVaultStatusForTests } from '../shared/vaultStatus';
+import { refreshVaultStatus, resetVaultStatusForTests } from '../shared/vaultStatus';
 
 import { Shell } from './Shell';
 
@@ -405,5 +405,29 @@ describe('BG-222 the business name in the window title', () => {
 
     await waitFor(() => expect(document.title).toBe('TrueBalance'));
     expect(screen.queryByText(/· 20\d\d/)).toBeNull();
+  });
+
+  it('says locked after a restore but leaves the receipt up until the person moves on', async () => {
+    let unlocked = true;
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(
+      JSON.stringify(String(url).endsWith('/vault/status') ? { created: true, unlocked, rollbackIncomplete: false } : { kinds: [], current: null }),
+      { status: 200 },
+    )));
+    window.location.hash = '#/settings';
+    render(<Shell routes={[
+      route('#/home', 'Home', 1, 'main'),
+      route('#/books', 'Books', 2, 'setup'),
+      route('#/lock', 'Lock', 3, 'setup', undefined, { lockScreen: true }),
+      route('#/settings', 'Settings', 4, 'setup'),
+    ]} />);
+    await screen.findByText('Books unlocked');
+
+    unlocked = false;
+    await act(() => refreshVaultStatus({ keepScreen: true }));
+    expect(screen.getByText('Books locked')).toBeTruthy();
+    expect(window.location.hash).toBe('#/settings');
+
+    await act(() => refreshVaultStatus());
+    await waitFor(() => expect(window.location.hash).toBe('#/lock'));
   });
 });

@@ -11,7 +11,8 @@
 :root{
   color-scheme:light;
   --bg:#eef1f5; --bg2:#e3e8ef; --surface:#ffffff; --surface2:#f6f8fb;
-  --line:#dfe4ec; --lineStrong:#c9d1dd;
+  --line:#dfe4ec; --lineStrong:#c9d1dd; --field:#748197;
+  /* --field edges anything a person types in or picks from: 3:1 on every background (WCAG 1.4.11). */
   /* Text tokens reach 4.5:1 on every background they sit on, in both schemes; contrast.test.ts holds them there. */
   --ink:#0f1b2b; --ink2:#41506a; --muted:#5b687a;
   --accent:#1858ff; --accentInk:#ffffff; --accentSoft:#e6edff;
@@ -32,7 +33,7 @@
   :root:not([data-theme="light"]){
     color-scheme:dark;
     --bg:#0a0f17; --bg2:#0f1622; --surface:#121a26; --surface2:#172131;
-    --line:#223047; --lineStrong:#2e3f5a;
+    --line:#223047; --lineStrong:#2e3f5a; --field:#66789a;
     --ink:#e7edf6; --ink2:#b4c0d3; --muted:#8392a9;
     --accent:#6f97ff; --accentInk:#06122e; --accentSoft:#18264a;
     --ok:#3fcf9f; --okSoft:#0f2b23;
@@ -45,7 +46,7 @@
 :root[data-theme="dark"]{
   color-scheme:dark;
   --bg:#0a0f17; --bg2:#0f1622; --surface:#121a26; --surface2:#172131;
-  --line:#223047; --lineStrong:#2e3f5a;
+  --line:#223047; --lineStrong:#2e3f5a; --field:#66789a;
   --ink:#e7edf6; --ink2:#b4c0d3; --muted:#8392a9;
   --accent:#6f97ff; --accentInk:#06122e; --accentSoft:#18264a;
   --ok:#3fcf9f; --okSoft:#0f2b23;
@@ -124,7 +125,7 @@ a{color:var(--accent)}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 button,input,select,textarea,summary{font:inherit}
 summary{display:flex;align-items:center;min-height:44px}
-input:not([type="checkbox"]):not([type="radio"]),select,textarea{min-height:44px}
+input:not([type="checkbox"]):not([type="radio"]),select,textarea{min-height:44px;border:1px solid var(--field)}
 label:has(input[type="checkbox"]),label:has(input[type="radio"]){display:inline-flex;align-items:center;gap:8px;min-height:44px}
 /* A checkbox alone in a table cell still needs a full-size target. */
 .tick{min-width:44px;justify-content:center}
