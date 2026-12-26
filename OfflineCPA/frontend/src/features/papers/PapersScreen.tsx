@@ -255,10 +255,10 @@ export function PapersScreen() {
       else if (row.ready === 'needsYou' || row.ready === 'done' || row.status === 'Ready') {
         const next = await reviewPaper(row.id, pickedAccountId);
         setReview(next);
-        // BG-219: a paper marked added whose rows are gone is recoverable — the server leaves
-        // the refusal off and Add stages the rows again — so only a real refusal, not the done
-        // stage alone, draws the review read-only.
-        setAddedAlready(row.ready === 'done' && next.refusal !== null);
+        // BG-219: a paper marked added whose rows are gone is recoverable — Add stages
+        // the rows again. A refusal can also just mean "pick an account", so only the server's own
+        // already-added answer draws the review read-only.
+        setAddedAlready(next.alreadyAdded);
         setStep('review');
         void loadAccounts();
       }
@@ -1072,7 +1072,7 @@ export function PapersScreen() {
             </p>
           )}
           {addedAlready ? (
-            <p className="ok-line">This paper was already added. Its rows were added; nothing here adds them again.</p>
+            <p className="ok-line">This paper is already in Sort and post. Nothing here adds it again.</p>
           ) : (
             <button
               type="button"

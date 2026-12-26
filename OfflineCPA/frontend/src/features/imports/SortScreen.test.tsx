@@ -190,10 +190,10 @@ describe('SortScreen', () => {
   it('blocks a duplicate until Post anyway, then posts that override', async () => {
     const calls = install((call) => {
       if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
-      if (call.url === '/api/ledger/accounts') return json([account]);
+      if (call.url === '/api/ledger/accounts') return json([account, { ...account, accountId: 'bank-9', name: 'Everyday card' }]);
       if (call.url === '/api/imports/batch-1/rows') {
         return json([{
-          row: { id: 'row-9', rowNumber: 2, date: '2024-11-26', description: 'Coffee', amount: -4.5, balance: null, status: 'duplicate', isExperimental: false, balanceCheckFailed: false },
+          row: { id: 'row-9', bankAccountId: 'bank-9', rowNumber: 2, date: '2024-11-26', description: 'Coffee', amount: -4.5, balance: null, status: 'duplicate', isExperimental: false, balanceCheckFailed: false },
           suggestedCategoryAccountId: account.accountId,
         }]);
       }
@@ -204,11 +204,15 @@ describe('SortScreen', () => {
     render(<SortScreen routes={routes} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
     expect(await screen.findByText('Looks like a line from an earlier import')).toBeTruthy();
-    const post = screen.getByRole('button', { name: 'Post row 2' }) as HTMLButtonElement;
-    expect(post.disabled).toBe(true);
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Post anyway for row 2' }));
-    expect(post.disabled).toBe(false);
-    fireEvent.click(post);
+    const open = () => fireEvent.click(screen.getByRole('button', { name: 'Post anyway for row 2' }));
+    open();
+    const words = screen.getByRole('dialog').textContent ?? '';
+    for (const word of ['4.50', 'Everyday card', account.name, 'will be counted twice']) expect(words).toContain(word);
+    fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(calls.some((call) => call.url.endsWith('/post'))).toBe(false);
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Post it twice' }));
 
     await waitFor(() => expect(calls.some((call) => call.url === '/api/imports/rows/row-9/post')).toBe(true));
     expect(calls.find((call) => call.url.endsWith('/post'))?.body).toEqual({

@@ -44,7 +44,7 @@ public sealed record PaperReviewDto(
     string TemplateName, bool MatchedTemplate, IReadOnlyList<KindRecord> Records,
     IReadOnlyList<PaperCheck> Checks, int AddCount, string DestinationLabel, string PrimaryLabel,
     IReadOnlyList<string?> RowNotes, string? Refusal = null, IReadOnlyList<NotReadLine>? NotRead = null,
-    Guid? TemplateId = null, IReadOnlyList<string>? MappedColumns = null);
+    Guid? TemplateId = null, IReadOnlyList<string>? MappedColumns = null, bool AlreadyAdded = false);
 
 /// <summary>
 /// Stores each dropped file in the vault through the existing upload path, then runs
@@ -398,12 +398,15 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
         // what that recovering Add would say, never the dead-end sentence and never silence
         // over a real refusal (a duplicate still refuses here, as it does at Add).
         string? refusal;
-        if (paper.ReadyStage == PaperStageState.Done && await ledger.FindLockedThroughAsync(ct) is null)
+        // The same question Add asks, so the screen and the route can never disagree on "already added".
+        var destination = destinations.FirstOrDefault(d => d.KindId == kind.Id);
+        var alreadyAdded = paper.ReadyStage == PaperStageState.Done
+            && (destination is null || await destination.AlreadyDeliveredAsync(paper, ct) is not null);
+        if (paper.ReadyStage == PaperStageState.Done && !alreadyAdded)
         {
-            var destination = destinations.FirstOrDefault(d => d.KindId == kind.Id);
-            refusal = destination is not null && await destination.AlreadyDeliveredAsync(paper, ct) is null
-                ? PaperAddChecks.RefusalForRecovery(paper, kind, records, bankAccountId, null)
-                : await PaperAddChecks.RefusalAsync(ledger, paper, kind, records, bankAccountId, null, ct);
+            refusal = await PaperAddChecks.LockedYearInRecordsAsync(ledger, records, ct) is { } locked
+                ? $"The books are locked through {locked}-12-31. Unlock the books first, or leave the {locked} rows out."
+                : PaperAddChecks.RefusalForRecovery(paper, kind, records, bankAccountId, null);
         }
         else
         {
@@ -419,7 +422,7 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
             kind.AddLabel(addCount),
             notes,
             refusal,
-            notRead, TemplateId: template.Id, MappedColumns: MappedColumns(paper, template));
+            notRead, TemplateId: template.Id, MappedColumns: MappedColumns(paper, template), AlreadyAdded: alreadyAdded);
     }
 
     internal async Task<(PaperRecord Paper, IPaperKind Kind, PaperTemplate Template, IReadOnlyList<KindRecord> Records,

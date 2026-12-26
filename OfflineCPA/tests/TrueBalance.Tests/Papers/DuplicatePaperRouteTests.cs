@@ -78,6 +78,25 @@ public sealed class DuplicatePaperRouteTests : IDisposable
     /// a new upload is no duplicate, and once one of them is added the rest are duplicates again.
     /// </summary>
     [Fact]
+    public async Task A_repeat_line_posts_only_with_the_confirm_flag()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var accounts = (await host.GetAsync("/api/ledger/accounts")).EnumerateArray().ToList();
+        Guid Account(string start) => accounts.First(a => a.GetProperty("code").GetString()!.StartsWith(start, StringComparison.Ordinal))
+            .GetProperty("accountId").GetGuid();
+        await host.AddStatementAsync(await host.UploadAsync(StatementCsv, "one.csv"), Account("1000"));
+        var batch = await host.AddStatementAsync(await host.UploadAsync(StatementCsv + "\n", "two.csv"), Account("1000"));
+        var row = (await host.GetAsync($"/api/imports/{batch}/rows")).EnumerateArray().First().GetProperty("row");
+        Assert.Equal("duplicate", row.GetProperty("status").GetString(), ignoreCase: true);
+        var url = $"/api/imports/rows/{row.GetProperty("id").GetGuid()}/post";
+
+        var refused = await host.PostResponseAsync(url, new { categoryAccountId = Account("5") });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        var posted = await host.PostResponseAsync(url, new { categoryAccountId = Account("5"), allowDuplicate = true });
+        Assert.True(posted.IsSuccessStatusCode, await TestHost.BodyAsync(posted));
+    }
+
+    [Fact]
     public async Task Discarding_an_import_frees_every_copy_of_its_paper()
     {
         await using var host = await TestHost.OpenAsync(_root);
@@ -88,8 +107,11 @@ public sealed class DuplicatePaperRouteTests : IDisposable
         var batch = await host.AddStatementAsync(first, bank);
         Assert.Equal("Duplicate", await StatusAsync(waiting));
 
+        Assert.True((await host.GetAsync($"/api/papers/{first}/review")).GetProperty("alreadyAdded").GetBoolean());
         await host.PostAsync($"/api/imports/{batch}/discard", new { });
 
+        // Nothing of the original is in the books now, even while no account is picked.
+        Assert.False((await host.GetAsync($"/api/papers/{first}/review")).GetProperty("alreadyAdded").GetBoolean());
         Assert.Equal("Needs you", await StatusAsync(waiting));
         var later = await host.UploadAsync(StatementCsv, "dup3.csv");
         Assert.Equal("Needs you", await StatusAsync(later));

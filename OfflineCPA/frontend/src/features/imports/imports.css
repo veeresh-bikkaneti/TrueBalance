@@ -48,3 +48,5 @@
 .imports-split-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
 /* BG-202: the year a prior-year row posts to, named before Post. */
 .imports-year { color: var(--warn); background: var(--warnSoft); border-radius: 4px; padding: 0 4px; font-size: 0.875rem; margin-top: 2px; display: inline-block; }
+.imports-repeat { width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--lineStrong); }
+.imports-repeat::backdrop { background: rgb(0 0 0 / 0.5); }

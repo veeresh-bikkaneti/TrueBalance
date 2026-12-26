@@ -130,6 +130,7 @@ export interface ReviewDto {
   rowNotes?: (string | null)[];
   /** BG-186: the sentence Add would refuse this paper with, or null when Add would go ahead. */
   refusal?: string | null;
+  alreadyAdded?: boolean;
   /** BG-215: rows the kind read but could not turn into records, with their masked text. */
   notRead?: { row?: number; text?: string; reason?: string }[] | null;
 }
@@ -147,6 +148,8 @@ export interface Review {
   primaryLabel: string;
   rowNotes: (string | null)[];
   refusal: string | null;
+  /** The server's own answer to "is this paper in the books or waiting to post?" */
+  alreadyAdded: boolean;
   notRead: { row: number; text: string; reason: string }[];
 }
 
@@ -224,6 +227,7 @@ export function normaliseReview(dto: ReviewDto | null | undefined): Review {
     primaryLabel: dto?.primaryLabel ?? '',
     rowNotes: list(dto?.rowNotes),
     refusal: typeof dto?.refusal === 'string' ? dto.refusal : null,
+    alreadyAdded: dto?.alreadyAdded === true,
     notRead: list(dto?.notRead).map((line) => ({
       row: typeof line?.row === 'number' ? line.row : 0,
       text: line?.text ?? '',
