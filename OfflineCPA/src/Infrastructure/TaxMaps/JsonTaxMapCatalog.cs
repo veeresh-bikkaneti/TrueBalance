@@ -48,6 +48,23 @@ public sealed class JsonTaxMapCatalog(string directory) : ITaxMapCatalog
         return true;
     }
 
+    public IReadOnlyList<MileageRate> MileageRates(int taxYear)
+    {
+        var path = Path.Combine(directory, "years", $"{taxYear}.json");
+        if (!File.Exists(path))
+        {
+            return [];
+        }
+
+        using var year = JsonDocument.Parse(File.ReadAllText(path));
+        return year.RootElement.TryGetProperty("mileageRates", out var rates)
+            ? rates.EnumerateArray().Select(r => new MileageRate(
+                DateOnly.Parse(r.GetProperty("from").GetString()!, System.Globalization.CultureInfo.InvariantCulture),
+                DateOnly.Parse(r.GetProperty("to").GetString()!, System.Globalization.CultureInfo.InvariantCulture),
+                r.GetProperty("rate").GetDecimal())).ToList()
+            : [];
+    }
+
     private IEnumerable<TaxMap> Load()
     {
         foreach (var file in Directory.GetFiles(directory, "*.json"))

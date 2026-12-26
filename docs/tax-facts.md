@@ -88,3 +88,15 @@ Checked 2026-12-12. Schedule C line numbers are from the 2026 form and its 2026 
 | Household categories (not a tax form) | HH-PERSONAL | Needs source. Not an IRS form line. | none | 2026 | needs source |
 | Household categories (not a tax form) | HH-GIFTS | Needs source. Not an IRS form line. | none | 2026 | needs source |
 | Household categories (not a tax form) | HH-MISC | Needs source. Not an IRS form line. | none | 2026 | needs source |
+
+Check before your CPA list (TD-086):
+
+- Own health insurance is not a line 14 or 15 expense; may go on Schedule 1, line 17: https://www.irs.gov/instructions/i1040sc [Moderate 1/1]
+- Sales tax on the seller: collected tax in line 1, tax paid on line 23: https://www.irs.gov/instructions/i1040sc [Moderate 1/1]
+- Business gifts deductible up to $25 per person per tax year: https://www.irs.gov/publications/p463 [Moderate 1/1]
+- Items lasting more than 12 months: only part may count this year: https://www.irs.gov/instructions/i1040sc [Moderate 1/1]
+
+- 2026 business standard mileage rate: 72.5 cents a mile Jan 1 to Jun 30, 76 cents Jul 1 to Dec 31. https://www.irs.gov/tax-professionals/standard-mileage-rates [Moderate 2/2]
+
+- Schedule C line 9 with the standard mileage rate: add business parking fees and tolls; do not also deduct actual car expenses. [Moderate 1/1] https://www.irs.gov/instructions/i1040sc (read through a page summary; confirm the wording on the page). Recordkeeping help, not tax advice.
+- 1099 summary (TD-044, TD-045): $2,000 limit for 2026; payments to corporations (including LLCs taxed as one) are left out except to attorneys; card payments go on Form 1099-K. [1099-MISC/NEC instructions](https://www.irs.gov/instructions/i1099mec) [Moderate 1/1]. Recordkeeping help, not tax advice.

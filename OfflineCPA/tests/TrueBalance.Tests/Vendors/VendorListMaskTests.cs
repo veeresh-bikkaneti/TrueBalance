@@ -40,6 +40,20 @@ public sealed class VendorListMaskTests
         Assert.DoesNotContain("Jamie Cole", store.Vendors.Single(vendor => vendor.Id == legacy.Id).Name, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("Bravo Corp", true)]
+    [InlineData("Harbor Supply, Inc.", true)]
+    [InlineData("Quill & Finch LLC", true)]
+    [InlineData("Sam Rivera", false)]
+    public async Task A_company_name_stays_readable_and_a_person_stays_a_token(string name, bool readable)
+    {
+        var use = new VendorUseCases(new FakeVendorStore(), new MaskingPiiMasker(), new UnusedCipher(), new FixedSettings("Northwind Studio"));
+
+        var added = await use.AddAsync(name, false, null, null);
+
+        Assert.Equal(readable, added.Name == name);
+    }
+
     private sealed class FixedSettings(string business) : IBookSettingsStore
     {
         public Task<BookSettings?> GetAsync(CancellationToken cancellationToken = default)

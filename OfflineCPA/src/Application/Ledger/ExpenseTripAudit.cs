@@ -48,6 +48,21 @@ public static class ExpenseTripAudit
             $"trip on {Date(trip.Date)} of {Miles(trip.Miles)} miles{FromPaper(trip.SourcePaperId, " by hand")}", ct);
     }
 
+    /// <summary>BG-146: audit row for a changed trip. The date and miles only, never free text.</summary>
+    public static async Task TripChangedAsync(ILedgerStore ledger, IClock clock, MileageLogEntry trip, CancellationToken ct = default)
+    {
+        var period = await ledger.FindPeriodForDateAsync(trip.Date, ct);
+        await AppendAsync(ledger, LedgerAction.TripChanged, clock, null, period?.Id,
+            $"trip changed: now {Date(trip.Date)}, {Miles(trip.Miles)} miles", ct);
+    }
+
+    /// <summary>Audit row for typed Schedule C answers. The part and year only, never the typed values.</summary>
+    public static async Task TaxAnswersSavedAsync(ILedgerStore ledger, IClock clock, string part, int year, CancellationToken ct = default)
+    {
+        var period = await ledger.FindPeriodForDateAsync(new DateOnly(year, 12, 31), ct);
+        await AppendAsync(ledger, LedgerAction.TaxAnswersSaved, clock, null, period?.Id, $"Schedule C {part} answers saved for {year}", ct);
+    }
+
     /// <summary>BG-187: audit row for a deleted trip. The date and miles only, never free text.</summary>
     public static async Task TripDeletedAsync(ILedgerStore ledger, IClock clock, MileageLogEntry trip, CancellationToken ct = default)
     {

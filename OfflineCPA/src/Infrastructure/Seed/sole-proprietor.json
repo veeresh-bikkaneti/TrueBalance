@@ -11,6 +11,7 @@
     { "code": "5000", "name": "Cost of Goods Sold", "type": "Expense", "taxLineId": "SCHC-COGS" },
     { "code": "5100", "name": "Advertising", "type": "Expense", "taxLineId": "SCHC-8" },
     { "code": "5200", "name": "Car and Truck Expenses", "type": "Expense", "taxLineId": "SCHC-9" },
+    { "code": "5210", "name": "Parking and Tolls", "type": "Expense", "taxLineId": "SCHC-9", "description": "Business parking fees and tolls. Added to line 9 on top of the mileage rate." },
     { "code": "5300", "name": "Contract Labor", "type": "Expense", "taxLineId": "SCHC-11" },
     { "code": "5400", "name": "Depreciation", "type": "Expense", "taxLineId": "SCHC-13" },
     { "code": "5500", "name": "Insurance", "type": "Expense", "taxLineId": "SCHC-15" },

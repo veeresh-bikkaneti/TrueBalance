@@ -334,6 +334,9 @@ namespace Infrastructure.Migrations
                     b.Property<decimal>("EndOdometer")
                         .HasColumnType("numeric(10,1)");
 
+                    b.Property<bool>("IsCommuting")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsPersonal")
                         .HasColumnType("boolean");
 
@@ -689,14 +692,45 @@ namespace Infrastructure.Migrations
                     b.ToTable("Transactions");
                 });
 
+            modelBuilder.Entity("Domain.Entities.VehicleAnswers", b =>
+                {
+                    b.Property<int>("TaxYear")
+                        .HasColumnType("integer");
+
+                    b.Property<bool?>("Evidence")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("OtherVehicle")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("PersonalUse")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("PlacedInService")
+                        .HasColumnType("date");
+
+                    b.Property<bool?>("WrittenEvidence")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("TaxYear");
+
+                    b.ToTable("VehicleAnswers");
+                });
+
             modelBuilder.Entity("Domain.Entities.Vendor", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("BusinessType")
+                        .HasColumnType("integer");
+
                     b.Property<byte[]>("EncryptedTaxId")
                         .HasColumnType("bytea");
+
+                    b.Property<bool>("IsAttorney")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("Issue1099")
                         .HasColumnType("boolean");
@@ -705,6 +739,9 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(400)
                         .HasColumnType("character varying(400)");
+
+                    b.Property<int>("PaymentKind")
+                        .HasColumnType("integer");
 
                     b.Property<string>("TaxIdFingerprint")
                         .HasMaxLength(64)
@@ -717,6 +754,9 @@ namespace Infrastructure.Migrations
                     b.Property<string>("TaxIdLastFour")
                         .HasMaxLength(4)
                         .HasColumnType("character varying(4)");
+
+                    b.Property<DateOnly?>("W9ReceivedOn")
+                        .HasColumnType("date");
 
                     b.HasKey("Id");
 
