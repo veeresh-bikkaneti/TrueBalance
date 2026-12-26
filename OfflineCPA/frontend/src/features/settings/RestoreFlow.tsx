@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { ApiError } from '../../shared/api';
+import { refreshVaultStatus } from '../../shared/vaultStatus';
 
 import {
   confirmRestore,
@@ -144,12 +145,21 @@ export function RestoreFlow({
       );
       setDone(result);
       setStep(3);
+      // A restore locks the books, so the header has to say so while this receipt is up.
+      void refreshVaultStatus({ keepScreen: true });
     } catch (caught) {
       setError(errorText(caught));
     } finally {
       setBusy(false);
     }
   };
+
+  // Leaving the receipt lets the shell take the person to the lock screen.
+  const finished = done !== null;
+  useEffect(() => {
+    if (!finished) return undefined;
+    return () => void refreshVaultStatus();
+  }, [finished]);
 
   const compare = opened?.compare;
   const reopenNames = compare?.lockedPeriodsToReopen ?? [];

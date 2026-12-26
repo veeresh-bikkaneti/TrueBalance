@@ -55,7 +55,7 @@
 .backups-tip{background:var(--surface2);border:1px solid var(--line);border-radius:var(--r-panel);padding:10px 14px;margin:0;display:grid;gap:8px}
 .backups-danger{background:var(--badSoft);color:var(--bad);border:1px solid var(--bad);border-radius:var(--r-panel);padding:10px 14px;margin:0}
 .backups-field{display:grid;gap:6px;font-size:.875rem;color:var(--ink2)}
-.backups-field input,.backups-field select{font:inherit;padding:7px 10px;border:1px solid var(--lineStrong);border-radius:var(--r-btn);background:var(--surface);color:var(--ink)}
+.backups-field input,.backups-field select{font:inherit;padding:7px 10px;border:1px solid var(--field);border-radius:var(--r-btn);background:var(--surface);color:var(--ink)}
 .backups-field fieldset{border:1px solid var(--line);border-radius:var(--r-btn);display:grid;gap:6px;padding:10px 12px}
 .backups-field legend{font-size:.875rem;color:var(--muted);padding:0 6px}
 .backups-dimmed{opacity:.55}

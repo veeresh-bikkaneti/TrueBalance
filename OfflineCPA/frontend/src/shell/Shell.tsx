@@ -97,7 +97,7 @@ export function Shell({ routes }: { routes: readonly Route[] }) {
     // or the passphrase could never be set and setup could never finish.
     if (!books.created && current?.path !== booksRoute.path && current?.path !== lockRoute?.path) {
       window.location.hash = booksRoute.path;
-    } else if (books.created && !books.unlocked && current?.path !== lockRoute?.path) {
+    } else if (books.created && !books.unlocked && !books.keepScreen && current?.path !== lockRoute?.path) {
       window.location.hash = lockRoute?.path;
     }
   }, [books, booksRoute, lockRoute, current]);
