@@ -26,3 +26,18 @@ it('overrides the computer setting, remembers the choice, and lets System take o
   fireEvent.click(screen.getByLabelText('System'));
   expect(document.documentElement.dataset.theme).toBeUndefined();
 });
+
+it('names the phone-width button after the current choice, opens on click and closes on Escape', () => {
+  render(<ThemeToggle />);
+  const button = screen.getByRole('button', { name: 'Theme: System' });
+  expect(button.getAttribute('aria-expanded')).toBe('false');
+
+  fireEvent.click(button);
+  expect(button.getAttribute('aria-expanded')).toBe('true');
+  fireEvent.click(screen.getByLabelText('Dark'));
+  expect(screen.getByRole('button', { name: 'Theme: Dark' })).toBe(button);
+
+  fireEvent.keyDown(screen.getByLabelText('Dark'), { key: 'Escape' });
+  expect(button.getAttribute('aria-expanded')).toBe('false');
+  expect(document.activeElement).toBe(button);
+});

@@ -165,3 +165,13 @@ export function ExpensesIcon(props: IconProps) {
     </svg>
   );
 }
+
+/** The theme button: a circle, half filled. */
+export function ThemeIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" />
+    </svg>
+  );
+}
