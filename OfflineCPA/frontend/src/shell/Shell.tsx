@@ -1,3 +1,4 @@
+import { ThemeToggle } from './ThemeToggle';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { api } from '../shared/api';
@@ -144,6 +145,7 @@ export function Shell({ routes }: { routes: readonly Route[] }) {
             {books.unlocked ? 'Books unlocked' : 'Books locked'}
           </span>
         </div>
+        <ThemeToggle />
         <button type="button" className="menu-btn" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
           Menu
         </button>
