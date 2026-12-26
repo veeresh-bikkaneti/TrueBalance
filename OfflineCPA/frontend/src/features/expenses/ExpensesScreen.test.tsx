@@ -72,7 +72,7 @@ describe('ExpensesScreen', () => {
   });
 
   it('says it is loading, not that the list is empty, until the expenses arrive', async () => {
-    let arrive = (_: Response) => {};
+    let arrive: (response: Response) => void = () => {};
     vi.stubGlobal('fetch', vi.fn((url: string) =>
       url === '/api/expenses' ? new Promise<Response>((resolve) => { arrive = resolve; }) : Promise.resolve(json({ error: 'nope' }, 400))));
     render(<ExpensesScreen />);
