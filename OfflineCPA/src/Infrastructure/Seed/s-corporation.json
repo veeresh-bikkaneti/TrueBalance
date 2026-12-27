@@ -27,7 +27,7 @@
     { "code": "6200", "name": "Other Deductions", "type": "Expense", "taxLineId": "1120S-20" },
     { "code": "6300", "name": "Meals (50% Deductible)", "type": "Expense", "taxLineId": "1120S-20", "isMeals": true, "movable": true, "description": "Note for your CPA: meals are generally limited to 50% (IRS Publication 463)" },
     { "code": "6400", "name": "Travel", "type": "Expense", "taxLineId": "1120S-20", "movable": true },
-    { "code": "1300", "name": "Loans to Shareholders", "type": "Asset", "taxLineId": "SCHL-7" },
+    { "code": "1300", "name": "Loans to Shareholders", "type": "Asset", "taxLineId": "SCHL-7", "kind": "notSure" },
     { "code": "2210", "name": "Federal Income Tax Withholding Payable", "type": "Liability", "kind": "payrollLiability", "taxLineId": "SCHL-18", "description": "Federal income tax withheld and not yet paid" },
     { "code": "2220", "name": "State Income Tax Withholding Payable", "type": "Liability", "kind": "payrollLiability", "taxLineId": "SCHL-18", "description": "State income tax withheld and not yet paid" },
     { "code": "2230", "name": "Social Security Tax Payable", "type": "Liability", "kind": "payrollLiability", "taxLineId": "SCHL-18", "description": "Social Security tax withheld or owed and not yet paid" },

@@ -160,7 +160,7 @@ public sealed class SCorporationBooksRouteTests : IDisposable
             .ToDictionary(a => a.GetProperty("code").GetString()!);
 
         Assert.Equal("creditCard", accounts[cardCode].GetProperty("accountKind").GetString());
-        Assert.NotEqual("loan", accounts["1300"].GetProperty("accountKind").GetString());
+        Assert.Equal("notSure", accounts["1300"].GetProperty("accountKind").GetString());
     }
 
     [Fact]

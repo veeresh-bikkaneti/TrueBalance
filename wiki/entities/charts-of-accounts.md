@@ -19,7 +19,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Charts/BookSettingsTests.cs: a90f2be4e91f78688bfb4ab1018727595d76ba75
   OfflineCPA/src/Domain/Entities/Account.cs: 84f47caca3b2f73d24467ce1023cd3f96e367e13
   OfflineCPA/frontend/src/features/ledger/format.ts: c399063c789748ad786f79e136ece259ecd685a1
-  OfflineCPA/src/Infrastructure/Seed/s-corporation.json: 9b07e25ec921b67121f6e5ae416a798c8edee5db
+  OfflineCPA/src/Infrastructure/Seed/s-corporation.json: 79ddd4f204c62107599d4dbf18f1a3e26cc6f554
   OfflineCPA/src/Application/Reports/BuildReport.cs: f12e39abfe1df80ddf1b35c35f5f15c332893b09
 ---
 # Charts of accounts
