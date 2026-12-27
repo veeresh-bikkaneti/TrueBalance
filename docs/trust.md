@@ -6,7 +6,7 @@ TrueBalance is recordkeeping support only. It is not tax or legal advice.
 
 ## What TrueBalance does
 
-TrueBalance is a bookkeeping app for small businesses and households. It keeps double-entry books that must balance, imports bank and card statements, and turns what you post into reports and a yearly packet a CPA can use to prepare tax returns. It runs on your Windows PC.
+TrueBalance is a bookkeeping app for small businesses and households. It keeps double-entry books that must balance, imports bank and card statements, and turns what you post into reports and a yearly packet a CPA can use to prepare tax returns. It runs on your Windows PC. The books are cash basis. There are no invoices, bills or aging reports for now. Choosing "accrual" only changes the label stated on reports and the CPA packet; it changes no number.
 
 Test: LedgerTests.Balanced_entry_posts
 

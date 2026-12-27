@@ -6,6 +6,8 @@ TrueBalance is a free, open-source bookkeeping app for small businesses and hous
 
 The first release is one Windows app. Your books stay on your PC, in one folder (`%LOCALAPPDATA%\TrueBalance`); the books file is encrypted and opens only with your passphrase once it is set; the app's own code makes no web calls (a test scans the source for web clients and another watches for open sockets) and registers no AI assistant. If that is all you need, read the short version for non-technical readers: [docs/trust.md](docs/trust.md). It also explains the Windows warning on first run, how to check your download, and how to remove everything.
 
+**Scope:** the books are cash basis. There are no invoices, bills or aging reports for now. "Accrual" is only a label on reports and the CPA packet; it changes no number.
+
 **Current state:** the shipping app is the Windows exe described in the walkthrough. The board and the open pull requests say what is in flight. Read the plan before the code:
 
 - [AGENTS.md](AGENTS.md) — working rules, start here
