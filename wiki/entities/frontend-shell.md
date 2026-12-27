@@ -32,7 +32,7 @@ checked:
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: c836baec0a4b47e0a03c3aaa17d8a5f1eb05e219
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/frontend/src/features/reconcile/route.tsx: 9d1c413329a616807489766db81b86e140e1067e
-  OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: 17df9172a99551c24a86332956f547158f1529e7
+  OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: 0cd15a6d6fee3a46aee3accedd38af4f1716bf08
   OfflineCPA/src/Application/Reports/BuildReport.cs: b7611efc0561f3c6de5eff9c64d09dd8165e0175
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 9c9fa0c900f80780fc026e4b5198520365a349d0
   OfflineCPA/frontend/src/shared/contrast.test.ts: 1859a01994bfc812af97caf0d3327cad9369f6d6
@@ -88,7 +88,7 @@ The Ledger screen is a main-menu route at `/ledger`, order 35, with its own char
 
 ## Planned, not built
 
-ADR 0003 (accepted) names the target screens: setup wizard, transactions, reconcile, reports, and settings / network log (repo: docs/adr/0003-clean-architecture-ports-adapters.md#L15). Reports has a screen (repo: OfflineCPA/frontend/src/features/reports/route.tsx#L5-L12), and so does Reconcile: a main-menu route at `/reconcile`, order 36, that reconciles one account to a statement and, since BG-237, offers an Undo reconciliation button while the statement period's newest marker is a finish (repo: OfflineCPA/frontend/src/features/reconcile/route.tsx#L5-L13) (repo: OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx#L313-L317). Transactions and the settings / network log screen are still planned. The old one-screen dashboard is gone; its backend routes are untouched.
+ADR 0003 (accepted) names the target screens: setup wizard, transactions, reconcile, reports, and settings / network log (repo: docs/adr/0003-clean-architecture-ports-adapters.md#L15). Reports has a screen (repo: OfflineCPA/frontend/src/features/reports/route.tsx#L5-L12), and so does Reconcile: a main-menu route at `/reconcile`, order 36, that reconciles one account to a statement and, since BG-237, offers an Undo reconciliation button while the statement period's newest marker is a finish (repo: OfflineCPA/frontend/src/features/reconcile/route.tsx#L5-L13) (repo: OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx#L314-L318). Transactions and the settings / network log screen are still planned. The old one-screen dashboard is gone; its backend routes are untouched.
 
 ## Change it safely
 

@@ -44,7 +44,7 @@ checked:
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: c836baec0a4b47e0a03c3aaa17d8a5f1eb05e219
   OfflineCPA/src/Backend/Endpoints/ReconcileEndpoints.cs: 00fe4f2268479763ff4be0f87c7fd4ef8aade6a3
   OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs: e34ede6a6b7091243140bf64c6ebce8b5636551d
-  OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: 17df9172a99551c24a86332956f547158f1529e7
+  OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: 0cd15a6d6fee3a46aee3accedd38af4f1716bf08
   OfflineCPA/frontend/src/features/reconcile/api.ts: cdc1f451575a692a2e99345d3c74a715043403c4
   OfflineCPA/tests/TrueBalance.Tests/Reconciliation/ReconcileRouteTests.cs: 42e2ef104e021c91e7aeb9683d504f9f61836c76
   OfflineCPA/tests/TrueBalance.Tests/Reconciliation/ReconcileAccountTests.cs: 9f65822eb5184e2881649dd11afb09ed94baf9c7
@@ -126,7 +126,7 @@ BG-237 made undo reachable. `GET /api/reconcile/accounts/{accountId}/status?thro
 
 The same newest-marker read protects entries: `EnsureEntryEditableAsync` refuses changes to an entry dated in a period whose newest marker is a finish, and BG-237 wired it into `POST /api/ledger/entries/{id}/reverse`, so a reconciled-period entry cannot be reversed until an undo lifts the block and a later finish raises it again (repo: OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs#L125-L150) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L39-L50).
 
-The screen reads the status next to the worksheet and shows an "Undo reconciliation" button exactly while the statement period is reconciled: a successful undo hides it, a successful finish shows it again, and a refusal shows the server's plain sentence (repo: OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx#L92-L98) (repo: OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx#L161-L180) (repo: OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx#L313-L317) (repo: OfflineCPA/frontend/src/features/reconcile/api.ts#L88-L99). Endpoint proof lives in `ReconcileRouteTests` — the nothing-to-undo refusal, finish/undo/re-finish over the wire with the audit row, and undo lifting the reverse block — and the use-case facts in `ReconcileAccountTests` (repo: OfflineCPA/tests/TrueBalance.Tests/Reconciliation/ReconcileRouteTests.cs#L64-L134) (repo: OfflineCPA/tests/TrueBalance.Tests/Reconciliation/ReconcileAccountTests.cs#L381-L460).
+The screen reads the status next to the worksheet and shows an "Undo reconciliation" button exactly while the statement period is reconciled: a successful undo hides it, a successful finish shows it again, and a refusal shows the server's plain sentence (repo: OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx#L93-L99) (repo: OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx#L162-L181) (repo: OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx#L314-L318) (repo: OfflineCPA/frontend/src/features/reconcile/api.ts#L88-L99). Endpoint proof lives in `ReconcileRouteTests` — the nothing-to-undo refusal, finish/undo/re-finish over the wire with the audit row, and undo lifting the reverse block — and the use-case facts in `ReconcileAccountTests` (repo: OfflineCPA/tests/TrueBalance.Tests/Reconciliation/ReconcileRouteTests.cs#L64-L134) (repo: OfflineCPA/tests/TrueBalance.Tests/Reconciliation/ReconcileAccountTests.cs#L381-L460).
 
 ## Change it safely
 
