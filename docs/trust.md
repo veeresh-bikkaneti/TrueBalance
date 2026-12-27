@@ -50,7 +50,7 @@ Test: VaultRecoveryTests.Recovery_sets_a_new_passphrase_and_every_file_still_ope
 ## What is masked, tokenized, or sealed
 
 - Masked [Tested]: personal details are masked before anything reaches the app's own log file or an error message; the log writer runs through the masking redaction provider (`OfflineCPA/src/Backend/Program.cs`).
-- Tokenized: tax IDs and account numbers are never shown in full. Screens show only the kind and the last four digits, and what is stored is a fingerprint made with the masking key, not the number (`OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs`).
+- Tokenized: tax IDs and account numbers found in imported text are replaced by a token that keeps the last four digits and a fingerprint made with the masking key, not the number. Vendor tax IDs are different: TrueBalance keeps only the last four digits and the date you received the W-9. It keeps no full ID and no fingerprint of it. The full ID stays on your signed paper W-9, which you keep for four years. Backups made before this version may still hold the older sealed ID. Your preparer needs the full number from the W-9.
 - Sealed: documents you upload are encrypted in the vault under a data key wrapped by your passphrase (`docs/adr/0006-encrypted-sqlite-default-store.md`, the vault key wrapping).
 - The masking key itself is protected the same Windows way (DPAPI) in the Windows app, so a copied data folder cannot be used to work tokens back into numbers. In Docker/server mode it stays a plain key file on the server.
 
