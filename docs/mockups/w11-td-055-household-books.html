@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrueBalance mockup: Household books</title>
+<link rel="stylesheet" href="w11.css">
+</head>
+<body>
+<div class="app">
+<header class="titlebar">
+  <span class="brand">TrueBalance</span>
+  <div class="chips"><span class="chip flag">Mockup, not built</span><span class="chip">Sample data only</span></div>
+</header>
+<nav class="menu" aria-label="Mockups"><a href="w11-index.html">All W11 mockups</a><a href="w11-td-037-shareholder-register.html">Shareholder register</a><a href="w11-td-038-estimated-tax-payments.html">Estimated tax payments</a><a href="w11-td-039-fixed-asset-register.html">Fixed-asset register</a><a href="w11-td-040-home-office-reimbursement.html">Home office and reimbursements</a><a href="w11-td-043-received-1099s.html">1099s received</a><a href="w11-td-055-household-books.html" aria-current="page">Household books</a><a href="w11-td-094-category-rules.html">Category rules and recurring entries</a></nav>
+<main class="canvas">
+  <div><h1>Household books</h1><p class="lede">Household books ask only what a household needs: no business purpose and no 1099 steps.</p></div>
+  <p class="note warn">Mockup, not built. Nothing here saves. TrueBalance is for recordkeeping only, not tax advice.</p>
+  <section class="panel"><h2>What these books are for</h2><div class="fields"><label class="field">Books type<select><option>Household</option><option>Sole proprietor</option><option>S corporation</option></select></label></div><p class="note ">Household hides business purpose, the 1099 vendors page and 1099 questions. Entries already saved are kept.</p><div class="row"><button type="button" class="btn primary">Save books type</button></div></section>
+  <section class="panel"><h2>Add an expense (household)</h2><div class="fields"><label class="field">Date<input type="date" value="2026-12-20"></label><label class="field">Paid to<input type="text" value="Example Store"></label><label class="field">Amount<input type="text" value="82.40"></label><label class="field">Category<select><option>Groceries</option><option>Utilities</option><option>Medical</option><option>Giving</option></select></label><label class="field">Paid with<select><option>Debit card</option><option>Cash</option><option>Check</option></select></label><label class="field">Came out of<select><option>Household checking</option></select></label></div><div class="row"><button type="button" class="btn primary">Save expense</button><button type="button" class="btn">Attach receipt</button></div><table><caption>Recent household expenses</caption><thead><tr><th scope="col">Date</th><th scope="col">Paid to</th><th scope="col">Category</th><th scope="col" class=num>Amount</th><th scope="col">Receipt</th></tr></thead><tbody><tr><td data-label="Date">2026-12-18</td><td data-label="Paid to">Example Utility</td><td data-label="Category">Utilities</td><td data-label="Amount" class=num>$96.10</td><td data-label="Receipt">Attached</td></tr><tr><td data-label="Date">2026-12-14</td><td data-label="Paid to">Example Pharmacy</td><td data-label="Category">Medical</td><td data-label="Amount" class=num>$22.75</td><td data-label="Receipt">Attached</td></tr><tr><td data-label="Date">2026-12-12</td><td data-label="Paid to">Example Store</td><td data-label="Category">Groceries</td><td data-label="Amount" class=num>$64.30</td><td data-label="Receipt">None</td></tr></tbody></table></section>
+  <section class="panel"><h2>Left out of household books</h2><table><caption>Compared with business books</caption><thead><tr><th scope="col">Step</th><th scope="col">Business</th><th scope="col">Household</th></tr></thead><tbody><tr><td data-label="Step">Business purpose</td><td data-label="Business">Asked</td><td data-label="Household">Not asked</td></tr><tr><td data-label="Step">1099 vendors page</td><td data-label="Business">Shown</td><td data-label="Household">Hidden</td></tr><tr><td data-label="Step">1099 question on payments</td><td data-label="Business">Asked</td><td data-label="Household">Not asked</td></tr></tbody></table></section><p class="footnote">Board row TD-055.</p>
+</main>
+</div>
+</body>
+</html>
