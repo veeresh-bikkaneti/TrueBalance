@@ -33,7 +33,7 @@ public static class ImportEndpoints
             var result = new List<object>(batches.Count);
             foreach (var batch in batches)
             {
-                string? sourceName = null;
+                var sourceName = batch.FileName;
                 var paper = await papers.FindAsync(batch.DocumentId, ct);
                 if (paper is not null)
                     sourceName = paper.FileName;

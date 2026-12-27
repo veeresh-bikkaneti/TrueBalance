@@ -14,13 +14,10 @@ import {
   type OpenRestoreResult,
   type RestoreCompare,
 } from './api';
+import { appDateTime } from '../../shared/dates';
 
 function errorText(error: unknown): string {
   return error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
-}
-
-function formatDate(utc: string): string {
-  return new Date(utc).toLocaleString();
 }
 
 function money(amount: number): string {
@@ -72,7 +69,7 @@ function removalBanner(compare: RestoreCompare): string {
   const names = compare.lockedPeriodsToReopen ?? [];
   const lockTimes = compare.periods
     .filter((p) => p.lockedInCurrent && names.includes(p.name) && p.lockedAtUtc)
-    .map((p) => `${p.name} (locked ${formatDate(p.lockedAtUtc!)})`);
+    .map((p) => `${p.name} (locked ${appDateTime(p.lockedAtUtc!)})`);
   const unlockClause =
     compare.touchesLockedPeriods && names.length > 0
       ? `This restore will unlock ${lockTimes.length > 0 ? lockTimes.join(', ') : names.join(', ')} and `
@@ -112,7 +109,7 @@ export function RestoreFlow({
   const [reason, setReason] = useState('');
   const [done, setDone] = useState<ConfirmRestoreResult | null>(null);
 
-  const madeDate = file ? formatDate(file.madeAtUtc) : null;
+  const madeDate = file ? appDateTime(file.madeAtUtc) : null;
   const noBooksYet = opened?.noBooksYet ?? false;
 
   const open = async () => {
@@ -330,7 +327,7 @@ export function RestoreFlow({
                       <td>{p.name}</td>
                       <td>
                         {p.lockedInCurrent
-                          ? `Locked ${p.lockedAtUtc ? formatDate(p.lockedAtUtc) : 'lock time not recorded'}`
+                          ? `Locked ${p.lockedAtUtc ? appDateTime(p.lockedAtUtc) : 'lock time not recorded'}`
                           : 'Not locked'}
                       </td>
                       <td>{p.lockedInBackup ? 'Locked' : 'Not locked'}</td>
@@ -444,7 +441,7 @@ export function RestoreFlow({
             {done.lockedPeriods.filter((p) => p.isLocked).map((p) => p.name).join(', ') || 'none'}
           </p>
           <p className="settings-line">
-            Change history: &quot;Restored backup from {formatDate(done.backupMadeAtUtc)}&quot; added
+            Change history: &quot;Restored backup from {appDateTime(done.backupMadeAtUtc)}&quot; added
             {done.reopenedLockedPeriods && done.reopenedPeriodNames?.length
               ? `, reopening ${done.reopenedPeriodNames.join(', ')}`
               : ''}
@@ -457,7 +454,7 @@ export function RestoreFlow({
             </p>
           )}
           <p className="settings-line">
-            Its recovery code is the one from {formatDate(done.backupMadeAtUtc)}; make a new one after you unlock.
+            Its recovery code is the one from {appDateTime(done.backupMadeAtUtc)}; make a new one after you unlock.
           </p>
 
           {done.broughtUpToDate && (

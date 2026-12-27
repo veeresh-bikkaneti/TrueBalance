@@ -12,7 +12,7 @@ checked:
   docs/trust.md: fed29a42e81c59f9a747a726b00be0b81a128dab
   OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
   OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs: f588863068c9f44dfb92edabd91bdfc5d228d235
-  OfflineCPA/frontend/src/shell/Shell.tsx: 79e4493f5cf803f930cec50a7c751786acab6ca3
+  OfflineCPA/frontend/src/shell/Shell.tsx: 34a711cf05499199ce1e8b81ef74bb7996e167b5
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
   OfflineCPA/src/Desktop/SelfTestRunner.cs: 86acdc371fdc7ff4f7f5285b94352f3d50dd02aa
   OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: addce7a70ab2e81d250aa257b67c0ecdc4322df6
@@ -49,7 +49,7 @@ WebView2's user data folder lives under the data folder. Dev tools, the default 
 
 ## The offline claim says only what is measured (BG-135)
 
-The shell chip reads "Offline · books stay on this PC" (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L117-L120). What that claim covers is stated, not implied: the app's own code is loopback-only, while the Microsoft WebView2 runtime that draws the window may send Microsoft its own diagnostic data — `docs/trust.md` says exactly this (repo: docs/trust.md#L64-L67), and the Settings network tab repeats it (repo: OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx#L72-L72). `DesktopStoreTests.Reputation_checking_is_off_before_the_first_navigation` guards the settings order, so reputation checking is off before the first navigation (repo: OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs#L248-L262).
+The shell chip reads "Offline · books stay on this PC" (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L124-L127). What that claim covers is stated, not implied: the app's own code is loopback-only, while the Microsoft WebView2 runtime that draws the window may send Microsoft its own diagnostic data — `docs/trust.md` says exactly this (repo: docs/trust.md#L64-L67), and the Settings network tab repeats it (repo: OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx#L72-L72). `DesktopStoreTests.Reputation_checking_is_off_before_the_first_navigation` guards the settings order, so reputation checking is off before the first navigation (repo: OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs#L248-L262).
 
 ## Self-test
 

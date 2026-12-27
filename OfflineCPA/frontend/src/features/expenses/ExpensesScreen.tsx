@@ -25,9 +25,13 @@ import {
 } from '../../shared/splits';
 
 import './expenses.css';
+import { appDate } from '../../shared/dates';
 
 const errorText = (error: unknown) =>
   error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
+
+/** TD-073: IRS Pub 463, documentary evidence: not needed when an expense other than lodging is under $75. */
+const RECEIPT_FROM = 75;
 
 type Filter = 'all' | 'needs a category' | 'needs paid with' | 'no receipt' | 'matched' | 'posted';
 
@@ -295,7 +299,7 @@ export function ExpensesScreen() {
             );
             return (
             <tr key={r.id}>
-              <td className="mono">{r.date}</td>
+              <td className="mono">{appDate(r.date)}</td>
               <td>{r.paidTo}</td>
               <td className="mono">{r.amount.toFixed(2)}</td>
               <td>
@@ -372,6 +376,12 @@ export function ExpensesScreen() {
               </td>
               <td>
                 <span className={`status-pill ${r.receiptKept ? 'ok' : 'warn'}`}>{r.receiptKept ? 'kept' : 'no'}</span>
+                {!r.receiptKept && Number(r.amount) >= RECEIPT_FROM && (
+                  <small style={{ display: 'block' }}>
+                    Find the receipt. The IRS asks for one from $75 on travel, gifts and car costs, and for any hotel stay (
+                    <a className="help-link" href="https://www.irs.gov/publications/p463" target="_blank" rel="noreferrer">Pub 463</a>).
+                  </small>
+                )}
               </td>
               <td>
                 {lines ? (

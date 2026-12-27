@@ -24,6 +24,13 @@ interface BooksSettings {
 /** "Sole proprietor · 2026" in the title bar, once the books exist. Empty until a read succeeds. */
 function useBooksMeta(unlocked: boolean): string | null {
   const [meta, setMeta] = useState<string | null>(null);
+  const [changes, setChanges] = useState(0);
+  // BG-147: setup says when it has written the books, so the name shows without a reload.
+  useEffect(() => {
+    const onChange = () => setChanges((count) => count + 1);
+    window.addEventListener('books-changed', onChange);
+    return () => window.removeEventListener('books-changed', onChange);
+  }, []);
   useEffect(() => {
     let active = true;
     api<BooksSettings>('/books/settings')
@@ -55,7 +62,7 @@ function useBooksMeta(unlocked: boolean): string | null {
     };
     // BG-130: re-read when the books unlock, because that is when setup has just written the
     // business name: the title bar shows it without asking the person to restart the app.
-  }, [unlocked]);
+  }, [unlocked, changes]);
   return meta;
 }
 
@@ -202,7 +209,7 @@ export function Shell({ routes }: { routes: readonly Route[] }) {
             </a>
           )}
           <div className="action-right">
-            <span className="kbd-hints mono">Tab moves · Enter opens · Esc back</span>
+            <span className="kbd-hints mono">Tab moves · Enter opens{back ? ' · Esc back' : ''}</span>
             {continueTo && (
               // BG-210: a real button, so keyboard and role-based navigation reach the
               // last setup step. As an anchor it was clickable but had no button role.

@@ -1069,7 +1069,7 @@ describe('PapersScreen, the fixes v1.0.2 lands', () => {
     render(<PapersScreen />);
     fireEvent.click(await screen.findByText('ready.csv'));
 
-    expect(await screen.findByText('Lines not read')).toBeTruthy();
+    expect(await screen.findByText(/^\d+ lines? not read$/)).toBeTruthy();
     expect(screen.getByText(/Totals \| \| -500.00/)).toBeTruthy();
   });
 
@@ -1128,7 +1128,7 @@ describe('PapersScreen, the fixes v1.0.2 lands', () => {
     const view = render(<PapersScreen />);
     fireEvent.click(await screen.findByText('ready.csv'));
     await waitFor(() => expect(view.container.querySelector('.check-cards')).toBeTruthy());
-    const remove = () => screen.queryByRole('button', { name: 'Remove typed line, 5 Jan, 42.10' });
+    const remove = () => screen.queryByRole('button', { name: 'Remove typed line, Jan 5 2026, 42.10' });
     if (alreadyAdded) {
       expect(remove()).toBeNull();
       return;

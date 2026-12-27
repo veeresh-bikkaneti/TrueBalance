@@ -7,6 +7,7 @@ import { addTrip, deleteTrip, getMileage, updateTrip, type MileageTrip, type Mil
 import { useBookTaxYear } from '../../shared/useBookTaxYear';
 
 import './mileage.css';
+import { appDate } from '../../shared/dates';
 
 const errorText = (error: unknown) =>
   error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
@@ -37,7 +38,6 @@ function parseNonNegative2Decimals(raw: string): { ok: true; value: number } | {
 }
 
 const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const shortDay = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 /** The Mileage log: trips by month for a picked year, totals in total and by vehicle, and a manual "Add a trip" form. */
 export function MileageScreen() {
@@ -227,7 +227,7 @@ export function MileageScreen() {
                   </tr>
                   {trips.map((t) => (
                     <tr key={t.id} className={t.tripType === 'Business' ? '' : 'personal-row'}>
-                      <td className="mono">{t.date}</td>
+                      <td className="mono">{appDate(t.date)}</td>
                       <td className="mileage-wrap">{t.destination}</td>
                       <td className="mileage-purpose">{t.purpose}</td>
                       <td>{t.tripType === 'Business' ? 'Business' : <span className="status-pill warn">{t.tripType}</span>}</td>
@@ -279,7 +279,7 @@ export function MileageScreen() {
             <tbody>
               {data.windows.map((w) => (
                 <tr key={w.from}>
-                  <td>{shortDay(w.from)} to {shortDay(w.to)}</td>
+                  <td>{appDate(w.from)} to {appDate(w.to)}</td>
                   <td className="mono">{w.miles.toFixed(1)}</td>
                   <td className="mono">${w.rate}</td>
                   <td className="mono">${money(w.amount)}</td>
@@ -296,7 +296,7 @@ export function MileageScreen() {
       {deleting && (
         <div className="mileage-box confirm-box" role="group" aria-label="Confirm delete">
           <p>
-            Delete this trip? {deleting.date} · {deleting.destination} · {deleting.miles.toFixed(1)} miles
+            Delete this trip? {appDate(deleting.date)} · {deleting.destination} · {deleting.miles.toFixed(1)} miles
             in the {deleting.vehicle}. The trip leaves the log and an audit row records the delete.
           </p>
           <div className="row-bar">

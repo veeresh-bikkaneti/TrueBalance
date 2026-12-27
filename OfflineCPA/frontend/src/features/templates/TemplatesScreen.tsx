@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, api } from '../../shared/api';
 import './templates.css';
+import { appDate } from '../../shared/dates';
 
 interface TemplateRow {
   id: string;
@@ -29,7 +30,7 @@ export function TemplatesScreen() {
 
   const refresh = useCallback(async () => {
     try {
-      setTemplates(await api<TemplateRow[]>('/templates?kind=statement'));
+      setTemplates(await api<TemplateRow[]>('/templates'));
       setError('');
     } catch (err) {
       setError(errorText(err));
@@ -82,7 +83,7 @@ export function TemplatesScreen() {
             )}
             <span className="muted">
               {t.kindId} · {t.format} · read {t.timesUsed} times
-              {t.lastUsedUtc ? ` · last ${t.lastUsedUtc.slice(0, 10)}` : ''}
+              {t.lastUsedUtc ? ` · last ${appDate(t.lastUsedUtc)}` : ''}
             </span>
             <span className="tpl-actions">
               {editing === t.id ? null : (
@@ -98,6 +99,7 @@ export function TemplatesScreen() {
                   Rename
                 </button>
               )}
+              {t.kindId === 'statement' && (
               <button
                 type="button"
                 className="btn btn-quiet"
@@ -108,6 +110,7 @@ export function TemplatesScreen() {
               >
                 Fix columns
               </button>
+              )}
               {confirmDelete === t.id ? (
                 <button type="button" className="btn btn-danger" onClick={() => void remove(t.id)}>
                   Confirm delete

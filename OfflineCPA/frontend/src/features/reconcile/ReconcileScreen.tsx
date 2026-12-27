@@ -16,6 +16,7 @@ import {
   type ReconcileLine,
   type ReconciliationResult,
 } from './api';
+import { appDate } from '../../shared/dates';
 
 const errorText = (error: unknown) =>
   error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
@@ -198,12 +199,12 @@ export function ReconcileScreen() {
       )}
       {finished && (
         <p role="status" className="ok-line">
-          Reconciled {finished.accountName} through {finished.statementEndDate}: difference {formatMoney(toCents(finished.difference))}.
+          Reconciled {finished.accountName} through {appDate(finished.statementEndDate)}: difference {formatMoney(toCents(finished.difference))}.
         </p>
       )}
       {undone && (
         <p role="status" className="ok-line">
-          Reconciliation through {undone} undone.
+          Reconciliation through {appDate(undone)} undone.
         </p>
       )}
 
@@ -290,7 +291,7 @@ export function ReconcileScreen() {
                       />
                     </label>
                   </td>
-                  <td className="mono">{line.date}</td>
+                  <td className="mono">{appDate(line.date)}</td>
                   <td>{line.memo}</td>
                   <td className="num">{formatMoney(toCents(line.amount))}</td>
                 </tr>

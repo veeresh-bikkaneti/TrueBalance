@@ -4,6 +4,21 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+## [1.2.2] - Unreleased
+
+### Added
+
+- Sort and post now tells you when a category is a suggestion, and why: you used it last time for this payee (TD-072).
+- An expense of $75 or more with no receipt now says to find it, with the IRS page that asks for one (TD-073).
+
+### Fixed
+
+- A file that didn't come through the Paper inbox now shows its name on Sort and post (BG-267).
+- On the check screen, every count matches the lines listed under it (BG-299).
+- Saved trip log, receipt and expense templates now show under Templates (BG-163).
+- Dates on the screens read one way, like "Jan 5 2026" (BG-147).
+- In a very short window the top and bottom bars scroll away instead of covering your buttons, and your business name shows right after setup (BG-147).
+
 ## [1.2.1] - Unreleased
 
 ### Added

@@ -10,7 +10,7 @@ checked:
   OfflineCPA/src/Application/Expenses/Expenses.cs: a925431d59be1c3fec1bdc5daefc481ccddeb80c
   OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 9a2396e4c6112c11a6c0da1aef718f8daec00cf4
   OfflineCPA/src/Domain/Entities/ExpenseRecord.cs: d28a8ec8dd51144aff2257d646d50d8fa76b0951
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 6fe61e6fdb44620a2f2c1d4117cbefc08900a60b
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 41f04fe5c0dbde28b0d15e660a52ab052c3676e3
   OfflineCPA/src/Application/Reports/BuildReport.cs: b7611efc0561f3c6de5eff9c64d09dd8165e0175
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 197180ca6729ad5c9ef8cb8b1cfe27fa853f957b
   OfflineCPA/src/Application/Mileage/MileageLog.cs: 12bfffd519dcfe3a5cd75afd10cc093deaa00bfb
@@ -18,12 +18,12 @@ checked:
   OfflineCPA/src/Infrastructure/Papers/Kinds/Trip/TripDestination.cs: 5e79a152ce0460d1f78bfd091f859d3c577495d3
   OfflineCPA/tests/TrueBalance.Tests/Papers/MileageYearTests.cs: db69fffb3aaa2c4e9db9fd90bebd57e638c21a30
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 5f745037829d60b42870dbda1309029f363a8375
-  OfflineCPA/frontend/src/features/expenses/ExpensesScreen.tsx: 9e2126a95dde54412c4cb843fa87923c5215940b
+  OfflineCPA/frontend/src/features/expenses/ExpensesScreen.tsx: 4944a26d0854825f43774719c7d35073e0171cc4
   OfflineCPA/src/Application/Ledger/PostSplitEntry.cs: 71ce4dcedebf06f4205110dde552fa65f74f824c
   OfflineCPA/frontend/src/shared/splits.ts: fa11841cde4477a291c3f958eaf7a9e7ef81f74c
-  OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx: c34cf3308c86b750ef6fbf35f287110d50edbd81
+  OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx: 771b8f8ae6dec7d292a57afb2dbb8e0a8e3c4574
   OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs: c281b52745cb54a02760a7243f5611686e0b940f
-  OfflineCPA/frontend/src/features/mileage/MileageScreen.test.tsx: c4c944129d6b94b45bc22d7f90f765f00e607200
+  OfflineCPA/frontend/src/features/mileage/MileageScreen.test.tsx: 2389b8b7690f26b6bcb92d74aae410c9f8753256
   OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs: 258794c4ec5cf802c1853d031480f4f62de52a46
 ---
 
@@ -44,7 +44,7 @@ Trip logs, expense reports and receipts enter through the M5 paper inbox pipelin
 ## Stores, endpoints, screens
 
 - `ExpenseRecord` (date, paid to, amount, purpose, paid with, receipt kept, receipt paper id, category account id, credit account id, matched staged row / entry ids, personal-card choice, source paper id, status, posted entry id) is stored through `IExpenseStore`/`EfExpenseStore` (repo: OfflineCPA/src/Domain/Entities/ExpenseRecord.cs#L1-L20). Routes: `GET/POST /api/mileage`, `GET /api/expenses`, `PUT /api/expenses/{id}`, `POST /api/expenses/{id}/post`, and `GET /api/ledger/accounts` (the whole chart with type and active flag, for the pickers) (repo: OfflineCPA/src/Backend/Endpoints/MileageEndpoints.cs#L20-L45, OfflineCPA/src/Backend/Endpoints/ExpenseEndpoints.cs#L15-L35, OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L107-L110). One migration per store, `TripsAndExpenses`, adds the mileage columns and the `Expenses` table including `CreditAccountId` (repo: OfflineCPA/src/Infrastructure/Migrations/20261203124912_TripsAndExpenses.cs#L1-L20, OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261203125100_TripsAndExpenses.cs#L1-L20).
-- Screens: `features/mileage/` (table by month, year picker, business and total miles in total and by vehicle, personal trips marked "Personal", manual "Add a trip" form with the same rules) and `features/expenses/` (filters including "needs paid with", inline category picking (active expense accounts only, and the server refuses any other type), a paid-with picker, the two personal-card choices, a "came out of" account picker filtered by type, Post) follow `docs/design/app-theme.md`; the papers check screen renders one column per kind field, per-row "Already in…" notes, and for trip rows without a purpose a side-by-side "Leave this trip out" choice, and only asks for a bank account for statements (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L586-L676).
+- Screens: `features/mileage/` (table by month, year picker, business and total miles in total and by vehicle, personal trips marked "Personal", manual "Add a trip" form with the same rules) and `features/expenses/` (filters including "needs paid with", inline category picking (active expense accounts only, and the server refuses any other type), a paid-with picker, the two personal-card choices, a "came out of" account picker filtered by type, Post) follow `docs/design/app-theme.md`; the papers check screen renders one column per kind field, per-row "Already in…" notes, and for trip rows without a purpose a side-by-side "Leave this trip out" choice, and only asks for a bank account for statements (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L592-L682).
 
 ## Reports
 
@@ -68,7 +68,7 @@ Creating an expense writes `ExpenseCreated` (13), editing one writes `ExpenseCha
 
 ## Splits
 
-An expense can be filed under more than one category. Each row carries a split editor and Post is offered only when the lines add up to the expense (repo: OfflineCPA/frontend/src/features/expenses/ExpensesScreen.tsx#L397-L417). The backend posts one entry: one debit line per category and one credit line for the whole amount (repo: OfflineCPA/src/Application/Expenses/Expenses.cs#L217-L241). The entry is built in the ledger namespace (repo: OfflineCPA/src/Application/Ledger/PostSplitEntry.cs#L1-L33), because only ledger namespaces may hold a period or a posting and `LedgerArchitectureTests` rejects the rest. The split maths is shared with the statement sorter (repo: OfflineCPA/frontend/src/shared/splits.ts#L1-L52).
+An expense can be filed under more than one category. Each row carries a split editor and Post is offered only when the lines add up to the expense (repo: OfflineCPA/frontend/src/features/expenses/ExpensesScreen.tsx#L407-L427). The backend posts one entry: one debit line per category and one credit line for the whole amount (repo: OfflineCPA/src/Application/Expenses/Expenses.cs#L217-L241). The entry is built in the ledger namespace (repo: OfflineCPA/src/Application/Ledger/PostSplitEntry.cs#L1-L33), because only ledger namespaces may hold a period or a posting and `LedgerArchitectureTests` rejects the rest. The split maths is shared with the statement sorter (repo: OfflineCPA/frontend/src/shared/splits.ts#L1-L52).
 
 The posted entry keeps the full detail. The expense row keeps its first category only; persisting the per-line split needs a new table and is not built.
 
@@ -76,7 +76,7 @@ The posted entry keeps the full detail. The expense row keeps its first category
 
 A saved trip can be changed: `PUT /api/mileage/{id}` checks the year lock on the old and new dates and writes a TripChanged audit row (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L105-L124).
 
-Each trip row carries a Delete control; it opens a confirm step under the log that names the trip and says an audit row records the delete, and nothing is sent until the person confirms (repo: OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx#L209-L230) (repo: OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx#L249-L295). A locked year refuses the delete through `EnsureOpenForDateAsync`, and the screen shows the server's sentence with the trip still in the log; the delete is audited as `PostRefused` "trip on <date> of <miles> miles deleted" (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L126-L138) (repo: OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs#L66-L72). `MileageScreen.test.tsx` holds the confirm step and the lock refusal; `MileageDeleteRouteTests` holds the route (repo: OfflineCPA/frontend/src/features/mileage/MileageScreen.test.tsx#L131-L175).
+Each trip row carries a Delete control; it opens a confirm step under the log that names the trip and says an audit row records the delete, and nothing is sent until the person confirms (repo: OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx#L209-L229) (repo: OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx#L249-L295). A locked year refuses the delete through `EnsureOpenForDateAsync`, and the screen shows the server's sentence with the trip still in the log; the delete is audited as `PostRefused` "trip on <date> of <miles> miles deleted" (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L126-L138) (repo: OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs#L66-L72). `MileageScreen.test.tsx` holds the confirm step and the lock refusal; `MileageDeleteRouteTests` holds the route (repo: OfflineCPA/frontend/src/features/mileage/MileageScreen.test.tsx#L131-L175).
 
 ## Two port defaults the trip and expense kinds keep (v1.0.2)
 

@@ -133,7 +133,7 @@ describe('ReconcileScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Finish reconciliation' }));
 
     const status = await screen.findByRole('status');
-    expect(status.textContent).toContain('Reconciled Checking through 2026-06-30');
+    expect(status.textContent).toContain('Reconciled Checking through Jun 30 2026');
     const finish = calls.find((call) => call.url === '/api/reconcile/accounts/a1/finish');
     expect(finish?.method).toBe('POST');
     expect(JSON.parse(finish?.body ?? '')).toEqual({
@@ -206,7 +206,7 @@ describe('ReconcileScreen', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Undo reconciliation' }));
 
     const status = await screen.findByRole('status');
-    expect(status.textContent).toContain('Reconciliation through 2026-06-30 undone.');
+    expect(status.textContent).toContain('Reconciliation through Jun 30 2026 undone.');
     expect(screen.queryByRole('button', { name: 'Undo reconciliation' })).toBeNull();
 
     const undo = calls.find((call) => call.url === '/api/reconcile/accounts/a1/undo');
@@ -218,7 +218,7 @@ describe('ReconcileScreen', () => {
     fireEvent.click(screen.getByLabelText('Cleared 2026-06-10 Supplies'));
     fireEvent.click(screen.getByRole('button', { name: 'Finish reconciliation' }));
 
-    await screen.findByText(/Reconciled Checking through 2026-06-30/);
+    await screen.findByText(/Reconciled Checking through Jun 30 2026/);
     expect(await screen.findByRole('button', { name: 'Undo reconciliation' })).toBeTruthy();
   });
 
