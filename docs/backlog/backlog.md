@@ -24,7 +24,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
-| Now | Shipped before these waves | every Done row on this board | 281 / 314 |
+| Now | Shipped before these waves | every Done row on this board | 281 / 315 |
 | Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | Done (PR 171) |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 9 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 3 / 3 |
@@ -34,7 +34,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 | Wave 1 (parallel) | Small windows before v1.1.0 | BG-256, BG-257, BG-258, BG-259, BG-260, BG-261, BG-262 | 7 / 7 |
 | Wave 3 (in order) | Chunk 2 Schedule C complete (BG-125 checked against IRS sources by the CPA seat) | TD-046, TD-083, TD-084, TD-086, TD-088, BG-125 | 3 / 6 |
 | Wave 3 (in order) | Chunk 3 1099 and vendors | TD-044, TD-045, TD-085 | 2 / 3 |
-| Owner decisions | Code signing and the license pick | TD-077 | 1 / 1 |
+| Owner decisions | Code signing and the license pick | TD-077, TD-092 | 1 / 2 |
 | Later | Every row marked Later, counted not listed | Plan: Later | 3 / 28 |
 | Every wave | A QA round on the Windows exe after the wave closes | — | — |
 
@@ -416,5 +416,6 @@ Missing screens, missing features, weak tests and stale docs: nothing is broken,
 - [x] TD-089 | Should | E1 Trust and release | F1.2 One store, encrypted | Done | Architect | Confirm what the database file's first 16 bytes hold under the encryption library's default cipher. Round 10 read them as all zeros; decide whether that is the expected layout or a fixed salt, with sources tagged | QA round 10, run 50701743849 [Tested] · Fixed as a measurement in `feat/r9b-qa13-fixes` (PR 187): a fresh books file starts `696793002C7D416ADCF9B66152F445AE`, not the plaintext `SQLite format 3`. Cipher unchanged. Test: `The_books_file_does_not_start_with_the_plaintext_sqlite_header`. Fails on 5fa33d5: no (characterization; the header was already not plaintext). Vote: approach A.
 - [ ] TD-090 | Could | E6 Quality and docs | F6.2 Docs that match main | Backlog | Known | Some app pictures on Home show screens newer than the 1.0.1 draft; retake them from the published build when the next version ships | site/roadmap/public/shots, docs/audit/site-consumer-audit-2026-12.md · Plan: Later
 - [ ] TD-091 | Should | E6 Quality and docs | F6.2 Docs that match main | Backlog | Architect | The exe ships fonts and libraries, but their full license texts are not beside the download, only named in the repo's NOTICE | W9, Dec 26 [Inferred]: the MIT and OFL terms ask for the text with each copy. Next: attach the texts to the release · Plan: Later
+- [ ] TD-092 | Should | E6 Quality and docs | F6.2 Docs that match main | Backlog | Owner | Decide on code signing: the exe is not signed, so Windows warns on first run | README and docs/trust.md say so. Listed as an owner decision with no row of its own until W9, Dec 26. Next: Veeresh decides
 
 Note: books created before PR 161 read every balance-sheet account as "not sure" because the migration doesn't fill the kind in. If your test books show that, it's this, not a new bug.
