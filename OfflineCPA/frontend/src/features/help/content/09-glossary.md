@@ -6,13 +6,11 @@ Plain words for the terms you'll see in the app.
 
 **Books**: everything TrueBalance keeps for you: the ledger, your papers, your settings. They live in one encrypted file on your PC.
 
-**Cash basis**: how TrueBalance records your books. Your books are cash basis. There are no invoices, bills or aging reports for now.
-
 **CPA packet**: the bundle of 12 reports a CPA or preparer can use. It holds no raw personal details.
 
 **Data key**: the random key that actually locks your files. Your passphrase and your recovery code each lock that key, so either one can open your books.
 
-**Double-entry**: every entry in the books has equal debits and credits. The books have to balance, or TrueBalance won't post it.
+**Balanced entry**: a posting whose debits and credits are equal. TrueBalance won't post an entry that doesn't balance.
 
 **Lock**: closes the books until the passphrase is typed again. Locking a month or a year is different: that stops new posts to that period.
 

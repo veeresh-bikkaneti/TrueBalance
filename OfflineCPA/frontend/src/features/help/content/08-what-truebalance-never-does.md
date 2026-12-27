@@ -14,7 +14,8 @@ Trust is easier to give when someone tells you exactly what they don't do. So he
 
 - Your books file is encrypted as a whole.
 - Documents you upload are sealed in the vault, under a key your passphrase protects.
-- A vendor's tax ID is kept as its last four digits only, along with the date you received the W-9. TrueBalance keeps no full tax ID.
+- A vendor's tax ID is kept as its last four digits only, along with the date you received the W-9. TrueBalance keeps no full tax ID. The full number stays on the signed W-9 you received.
+- Backups made before this version may still hold an older sealed copy of a full tax ID. Keep those backups as carefully as your passphrase.
 
 ## The honest exception
 

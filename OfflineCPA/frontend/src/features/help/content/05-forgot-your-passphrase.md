@@ -28,4 +28,4 @@ So make the code today, while everything still opens.
 
 ## One honest limit
 
-A new passphrase or a new code doesn't change the key that actually locks your files. If someone kept an old copy of the vault file, plus the passphrase or code that opened that copy, they could still get in. If you think that might have happened, make a new code, and keep old copies of your books in a safe place.
+A new passphrase or a new code doesn't change the key that actually locks your files. If someone kept an old copy of the vault file, plus the passphrase or code that opened that copy, they could still get in. If you think that might have happened, make a new code, and keep old copies of your files somewhere only you can reach.

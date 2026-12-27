@@ -24,9 +24,11 @@ If you changed your recovery code after making the backup, the newer code may no
 
 ## Restoring
 
-Restoring replaces what's in your books with the backup. Before anything is replaced, TrueBalance saves a **safety copy** of your books as they are now, on this computer. If you restore by mistake, that safety copy is how you get back.
+Restoring replaces what's in your books with the backup. Before you press restore, TrueBalance compares the backup with your books and lists what the restore would remove: entries, documents, mileage trips, expenses and vendors added after the backup. You can download a CSV list of the removed entries.
 
-Read the warning in the restore screen carefully. Any posted lines made after the backup are not in the restored books. Restore only when you're sure.
+Before anything is replaced, TrueBalance saves a **safety copy** of your books as they are now, on this computer. If the safety copy can't be saved, nothing is changed. The change history written after the backup is kept in your books.
+
+Read the warning in the restore screen carefully. If you have given reports to your preparer for those periods, they may no longer match your books. Restore only when you're sure.
 
 After a restore, your books are restored and locked. Open them with the same passphrase or recovery code, then make a new recovery code.
 
@@ -34,4 +36,4 @@ After a restore, your books are restored and locked. Open them with the same pas
 
 - Back up once a week, and before you close the year.
 - Keep at least one copy on a different drive or in a different place from this PC.
-- Test-open a backup now and then so you know the passphrase still matches.
+- Keep the passphrase or recovery code that matches each backup. Don't test a backup by restoring it: a restore replaces your books.

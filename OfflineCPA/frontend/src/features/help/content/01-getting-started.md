@@ -4,11 +4,11 @@ Welcome! TrueBalance keeps your books on your own PC. No cloud, no account, no w
 
 ## 1. Open TrueBalance
 
-The first time you run the program, Windows may show a blue SmartScreen warning. That's normal for a free program that isn't code-signed yet. If you want to double-check your download first, the "Check your download" article shows how.
+The first time you run the program, Windows may show a SmartScreen warning. That's normal for a free program that isn't code-signed yet. If you want to double-check your download first, the "Check your download" article shows how.
 
 ## 2. Set up your books
 
-Setup walks you through the steps. Take your time with each one. Nothing is locked until you say so.
+Setup walks you through the steps, one at a time.
 
 ## 3. Lock your books with a passphrase
 

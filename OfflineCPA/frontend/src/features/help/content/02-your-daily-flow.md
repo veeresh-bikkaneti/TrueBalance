@@ -22,7 +22,7 @@ If you're going to get the same kind of file every month, save it as a **templat
 
 ## Step 3: Check the paper, then add it
 
-When a paper's checks show it's ready, add it. Adding a paper does not mean it's already in your books. Its lines move on to the sorting step.
+When a paper's checks show it's ready, press **Add**. For a bank or card statement, Add stages its lines for **Sort and post**. They are not in your books yet. Receipts and expense papers go to your expenses instead.
 
 ## Step 4: Sort and post
 
