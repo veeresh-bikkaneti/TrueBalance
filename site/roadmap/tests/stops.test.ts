@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import mission from '../src/content/mission.json';
 import { parseBoard, parseReleases, type Release } from '../src/data/parseBacklog';
 import { buildStops, destinationOf, overall, type Mission } from '../src/data/stops';
-import { releaseKind, releaseLine } from '../src/data/wording';
+import { releaseKind, releaseLine, upcoming } from '../src/data/wording';
 import { rollUp } from '../src/data/features';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -53,7 +53,9 @@ describe('the road, in the order the owner told', () => {
 
   it('words the upcoming waves as goals, never as chunks with counts', () => {
     const next = stops.filter((stop) => stop.kind === 'next');
-    expect(next.length).toBeGreaterThanOrEqual(3);
+    // One stop per wave that still has open rows; the count falls as the board closes.
+    expect(next.length).toBeGreaterThan(0);
+    expect(next).toHaveLength(upcoming(board, mission as Mission).length);
     for (const stop of next) {
       expect(visible(stop)).not.toMatch(ticketId);
       expect(visible(stop)).not.toMatch(rowCount);

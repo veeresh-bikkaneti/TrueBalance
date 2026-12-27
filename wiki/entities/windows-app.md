@@ -9,7 +9,7 @@ checked:
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   OfflineCPA/src/Desktop/Core/AppArgs.cs: 4a9e760f08cc09f4f4baff6e684d015158ad4113
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
-  docs/trust.md: 5ad846620eccb6a5ddfe4b1d4b93f356ce0ee269
+  docs/trust.md: 0650f0554a2769456a4db970ef9341ab3a763334
   OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
   OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs: f588863068c9f44dfb92edabd91bdfc5d228d235
   OfflineCPA/frontend/src/shell/Shell.tsx: 34a711cf05499199ce1e8b81ef74bb7996e167b5
