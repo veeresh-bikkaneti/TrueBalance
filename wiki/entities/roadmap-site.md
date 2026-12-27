@@ -6,7 +6,7 @@ checked:
   site/roadmap/src/ui/DownloadAction.tsx: 1b882d21e538f7cdb533f0502c97f01a71ed77a1
   site/roadmap/src/data/wording.ts: ec0a558f85b854e452da518768e4cc948732e32f
   site/roadmap/src/data/features.ts: 41dceb7b6beb148f6c227696b01572c4f6108728
-  site/roadmap/src/data/boardChart.ts: 60acfe3a58aa349ce1e652097923ce8187c41922
+  site/roadmap/src/data/boardChart.ts: cd0e0066687dfd33ccf23ba55bed9813f70be75a
   site/roadmap/tests/boardChart.test.ts: c0769fbe8220363a09085fc4b687270ce2516d90
   .github/workflows/ci.yml: e53c64207f6b8827f6c14bf62860530f7e93c1eb
   site/roadmap/src/data/stops.ts: 7a0723b5cb73cc8a0b1f45b911197ce614df0db6
@@ -63,6 +63,6 @@ npm run build   # rewrites the generated paths in ../../docs/
 
 ## Progress cards on the Board
 
-- One counting rule feeds the cards and the Roadmap: whole board is `overall`, launch scope is `delivery` (Plan: Later left out), and open rows stack by kind and severity (repo: site/roadmap/src/data/boardChart.ts#L99-L116).
-- The Board draws two life meters, a stacked histogram and a screen-reader table above both views (repo: site/roadmap/src/ui/Progress.tsx#L19-L96).
+- One counting rule feeds the cards and the Roadmap: whole board is `overall`, launch scope is `delivery` (Plan: Later left out), and open rows stack by kind and severity (repo: site/roadmap/src/data/boardChart.ts#L99-L127).
+- The Tech view draws two life meters, a stacked histogram and a screen-reader table (repo: site/roadmap/src/ui/Progress.tsx#L19-L96). The Product view leads with one release meter, then the destination and open work grouped Ship, Polish, After launch (repo: site/roadmap/src/ui/ReleaseStory.tsx#L1-L60).
 - When GitHub cannot be read, the copy shipped with the site is dated from its `Last-Modified` header, with no extra request (repo: site/roadmap/src/data/loadSite.ts#L309-L323).
