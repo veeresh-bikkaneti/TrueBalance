@@ -70,10 +70,12 @@ public class JsonChartOfAccountsSeeder : IChartOfAccountsSeeder
             {
                 CatchUp(chart, held, seedAccount);
                 // A movable account takes the next free code when a person's own account holds this one.
-                if (!seedAccount.Movable || existing.Values.Any(a => a.Name == seedAccount.Name)) continue;
+                if (!seedAccount.Movable) continue;
                 while (existing.ContainsKey(code))
                     code = (int.Parse(code, CultureInfo.InvariantCulture) + 1).ToString(CultureInfo.InvariantCulture);
             }
+            // A name the books already use, the user's or ours, never gets a second account.
+            if (existing.Values.Any(a => string.Equals(a.Name, seedAccount.Name, StringComparison.OrdinalIgnoreCase))) continue;
 
             if (!Enum.TryParse<AccountType>(seedAccount.Type, out var accountType))
             {

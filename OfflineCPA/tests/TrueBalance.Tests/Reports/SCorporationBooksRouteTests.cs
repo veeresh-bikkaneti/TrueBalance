@@ -137,6 +137,48 @@ public sealed class SCorporationBooksRouteTests : IDisposable
         }
     }
 
+    // The card pickers need one, and a shareholder loan owed to the company is not a "loan" taken out.
+    [Theory]
+    [InlineData("new", "2300")]
+    [InlineData("older", "2300")]
+    [InlineData("own 2300", "2301")]
+    public async Task There_is_a_credit_card_account_and_the_shareholder_loan_has_no_loan_kind(string books, string cardCode)
+    {
+        if (books != "new")
+        {
+            await OlderBooksAsync(async db =>
+            {
+                var card = await db.Accounts.SingleAsync(a => a.Code == "2300");
+                if (books == "older") db.Accounts.Remove(card);
+                else { card.Name = "Sample own account"; card.Kind = null; }
+                db.Accounts.Remove(await db.Accounts.SingleAsync(a => a.Code == "1300"));
+            });
+        }
+
+        await using var host = books == "new" ? await NewBooksAsync() : await ReopenAsync();
+        var accounts = (await host.GetAsync("/api/ledger/accounts")).EnumerateArray()
+            .ToDictionary(a => a.GetProperty("code").GetString()!);
+
+        Assert.Equal("creditCard", accounts[cardCode].GetProperty("accountKind").GetString());
+        Assert.NotEqual("loan", accounts["1300"].GetProperty("accountKind").GetString());
+    }
+
+    [Fact]
+    public async Task An_older_book_does_not_get_a_second_account_under_a_name_the_user_has()
+    {
+        await OlderBooksAsync(async db =>
+        {
+            var stock = await db.Accounts.SingleAsync(a => a.Code == "1200");
+            stock.Code = "1250";
+        });
+
+        await using var host = await ReopenAsync();
+
+        var codes = (await host.GetAsync("/api/ledger/accounts")).EnumerateArray()
+            .Where(a => a.GetProperty("name").GetString() == "Inventory").Select(a => a.GetProperty("code").GetString());
+        Assert.Equal(new[] { "1250" }, codes);
+    }
+
     private async Task<TestHost> NewBooksAsync()
     {
         var host = await TestHost.OpenFreshAsync(_root);
