@@ -3,10 +3,11 @@ import { boardChart, KIND_LABEL, type Bar } from '../data/boardChart';
 import { rollUp } from '../data/features';
 import type { Loaded } from '../data/loadSite';
 import { prettyDate } from '../data/stops';
-import { deliverySentence, releaseKind, releaseLine, upcoming } from '../data/wording';
+import { releaseKind, releaseLine, upcoming } from '../data/wording';
 import { Footer, Header, useView } from '../shell/shell';
 import { siteUrl } from '../shell/site';
 import { mission, useSiteData } from '../shell/useSiteData';
+import { Progress } from '../ui/Progress';
 
 const STATUSES = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
 const SEVS = ['Must', 'Should', 'Could'] as const;
@@ -31,7 +32,16 @@ export function BoardPage() {
 
 function BoardBody({ data }: { data: Loaded }) {
   const { tech } = useView();
-  return tech ? <TechBoard data={data} /> : <ProductBoard data={data} />;
+  // The heading and the cards sit above the view switch, so the bars fill once and not per view.
+  return (
+    <>
+      <section className="masthead">
+        <h1 className="masthead__title">{tech ? 'Features, bugs and tech debt' : 'How the project is going'}</h1>
+      </section>
+      <Progress data={data} />
+      {tech ? <TechBoard data={data} /> : <ProductBoard data={data} />}
+    </>
+  );
 }
 
 // Two releases can share a day, so the higher version number breaks the tie.
@@ -42,20 +52,8 @@ function ProductBoard({ data }: { data: Loaded }) {
   const features = rollUp(mission.worksToday, data.board, mission.stillImproving);
   const works = features.filter((feature) => feature.status === 'Works today').map((feature) => feature.title);
   const releases = data.releases.slice().sort(byNewest);
-  const { delivery } = boardChart(data.board);
   return (
     <>
-      <section className="masthead">
-        <h1 className="masthead__title">How the project is going</h1>
-      </section>
-
-      <section className="meter" aria-label={`Delivery: ${delivery.percent}% of the planned rows are done`}>
-        <div className="meter__bar" aria-hidden="true">
-          <span style={{ width: `${delivery.percent}%` }} />
-        </div>
-        <p className="meter__text">{deliverySentence(data.board)}</p>
-      </section>
-
       <p className="lede summary">
         {works.length ? `Works today: ${works.map((title) => title.charAt(0).toLowerCase() + title.slice(1)).join('; ')}.` : 'Nothing is ready for use yet.'}{' '}
         <a href={siteUrl('features/')}>See the feature map</a>
@@ -118,11 +116,6 @@ function TechBoard({ data }: { data: Loaded }) {
 
   return (
     <>
-      <section className="masthead">
-        <h1 className="masthead__title">Features, bugs and tech debt</h1>
-      </section>
-      <p className="lede summary">{deliverySentence(data.board)}</p>
-
       <div className="facts">
         <div className="fact">
           <h2 className="fact__title">Latest release</h2>

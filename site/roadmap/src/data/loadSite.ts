@@ -17,7 +17,8 @@ import { fromRoot, rootFrom } from './root';
 export type SourceKind = 'github' | 'cache' | 'bundled';
 
 /** Where a piece of data came from, so the page can stamp "as of" honestly. */
-export type Source = { kind: SourceKind; url: string; asOf: string; stale: boolean };
+/** `builtOn` is set only for the copy shipped with the site: the day it was published, or ''. */
+export type Source = { kind: SourceKind; url: string; asOf: string; stale: boolean; builtOn?: string };
 
 export type Pull = {
   number: number;
@@ -305,9 +306,21 @@ export async function loadSiteData(io: Io = defaultIo()): Promise<Loaded> {
   let boardSource = board.source;
   // The bundled copy next to the page: same text, shipped with the build.
   if (!parsed || !parsed.rows.length) {
-    const copy = await fetchText(bundledUrl(BUNDLED_BOARD), 'tb.board.bundled', io).catch(() => ({ body: null, source: board.source }));
+    // Pages dates the copy with Last-Modified, read off the request this page makes anyway.
+    let modified = '';
+    const dated: Io = {
+      ...io,
+      fetch: async (...args) => {
+        const response = await io.fetch(...args);
+        modified = response.headers.get('last-modified') ?? modified;
+        return response;
+      },
+    };
+    const copy = await fetchText(bundledUrl(BUNDLED_BOARD), 'tb.board.bundled', dated).catch(() => ({ body: null, source: board.source }));
     parsed = copy.body ? parseBoard(copy.body) : null;
-    if (parsed?.rows.length) boardSource = { ...copy.source, stale: true };
+    const day = Date.parse(modified);
+    const builtOn = Number.isNaN(day) ? '' : new Date(day).toISOString().slice(0, 10);
+    if (parsed?.rows.length) boardSource = { ...copy.source, stale: true, builtOn };
   }
   if (!parsed || !parsed.rows.length) {
     throw new Error('the board did not load, from GitHub or from the bundled copy');

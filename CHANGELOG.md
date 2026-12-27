@@ -4,6 +4,10 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+### Added
+
+- The project Board page now opens with two progress bars and a chart of what is left, counted from the live board.
+
 ## [1.1.4] - Unreleased
 
 **Did you throw away an import after picking the card on an expense?** Look at Expenses after you update. In 1.1.3 and earlier that expense stayed "matched" and never reached your books. It now says "Needs paid with", so you can pick how you paid and post it.
