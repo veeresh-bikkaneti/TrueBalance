@@ -1,6 +1,7 @@
 ---
 checked:
   OfflineCPA/src/Application/Ledger/AccountKinds.cs: 2fd8600009017dd70c4ae145f68644e0354dae29
+  OfflineCPA/tests/TrueBalance.Tests/Reports/CostOfGoodsRouteTests.cs: 8cf8048f4231223227524f8ce2f92f8c01a7a575
   OfflineCPA/src/Application/Reports/CostOfGoods.cs: 29791c3a755cbebdfe2a1a39584193a2de0ec60a
   OfflineCPA/src/Domain/Entities/CostOfGoodsAnswers.cs: f358e42e338c4ada1cbcd488cbbd1bebadeffa75
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 83629e75cb778954866069bc386908cfd85c7604
