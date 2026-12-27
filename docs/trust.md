@@ -78,13 +78,15 @@ Test: NoRawHttpClientTests.The_pdf_library_references_no_network_assemblies
 
 ## Windows will warn you when you run it
 
-The download is not signed with a certificate Windows recognizes. Windows shows a SmartScreen warning for a downloaded program it does not know: an unsigned file starts with zero reputation, so a warning on first run is expected, not a sign of a problem [High 2/2 — https://learn.microsoft.com/en-us/windows/security/operating-system-security/virus-and-threat-protection/microsoft-defender-smartscreen/ and https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation].
+The exe is unsigned: it carries no code-signing certificate. Windows shows a SmartScreen warning for a downloaded program it does not know: an unsigned file starts with zero reputation, so a warning on first run is expected, not a sign of a problem [High 2/2 — https://learn.microsoft.com/en-us/windows/security/operating-system-security/virus-and-threat-protection/microsoft-defender-smartscreen/ and https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation].
+
+Smart App Control on Windows 11 may block an unsigned file, with no "Run anyway" button [Moderate 1/1 — Microsoft says it blocks unknown, unsigned code by default: https://learn.microsoft.com/windows/apps/develop/smart-app-control/overview]. A checksum from the same release page catches a damaged download, not a replaced release.
 
 How to check your download:
 
 1. On the release page for the version, open the file named `SHA256SUMS`. It has one line for `TrueBalance.exe` and one for `TrueBalance.zip`. Each line is a SHA-256 number, two spaces, then the file name. A release is a draft until the owner publishes it, so check it before you download.
 2. On your PC, open PowerShell in the folder with the download and run `Get-FileHash TrueBalance.exe -Algorithm SHA256`. It prints the file's SHA-256 hash [Moderate 1/1 — https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash].
-3. Compare the two numbers. PowerShell prints capital letters and `SHA256SUMS` uses small ones, so compare ignoring case. If they match, you have the file the release build produced. [Inferred] Nothing in the repo runs this comparison for you; it is a manual step.
+3. Compare the two numbers. PowerShell prints capital letters and `SHA256SUMS` uses small ones, so compare ignoring case. If they match, your file is the one that `SHA256SUMS` describes, undamaged. A match does not prove who built the file or that the release was not replaced. [Inferred] Nothing in the repo runs this comparison for you; it is a manual step.
 
 Test: DesktopStoreTests.Desktop_source_has_no_HttpClient_except_the_self_test
 

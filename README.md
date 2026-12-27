@@ -24,7 +24,17 @@ The first release is one Windows app. Your books stay on your PC, in one folder 
 
 ### The Windows app (end users)
 
-Download `TrueBalance.exe` and `SHA256SUMS` from the [Releases page](https://github.com/veeresh-bikkaneti/TrueBalance/releases) (a release only appears there once the owner publishes it). The exe is not signed, so Windows shows a SmartScreen warning on first run: check the download against `SHA256SUMS` first, then choose "More info" and "Run anyway". [docs/trust.md](docs/trust.md) walks through both, step by step.
+Download `TrueBalance.exe` and `SHA256SUMS` from the [Releases page](https://github.com/veeresh-bikkaneti/TrueBalance/releases) (a release only appears there once the owner publishes it). The exe is unsigned. A SHA-256 checksum file, `SHA256SUMS`, is beside each release. Check your download first: open PowerShell in the download folder, run
+
+```
+Get-FileHash TrueBalance.exe -Algorithm SHA256
+```
+
+and compare the hash with the `TrueBalance.exe` line in `SHA256SUMS`, ignoring letter case.
+
+Smart App Control on Windows 11 may block an unsigned file, with no "Run anyway" button. A checksum from the same release page catches a damaged download, not a replaced release.
+
+Where Windows shows a SmartScreen warning instead, choose "More info" and "Run anyway". [docs/trust.md](docs/trust.md) explains both.
 
 ### Older prototype (not the shipping path)
 
