@@ -8,6 +8,7 @@ import { Footer, Header, useView } from '../shell/shell';
 import { siteUrl } from '../shell/site';
 import { mission, useSiteData } from '../shell/useSiteData';
 import { Progress } from '../ui/Progress';
+import { Destination, OpenWork, ReleaseMeter } from '../ui/ReleaseStory';
 
 const STATUSES = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
 const SEVS = ['Must', 'Should', 'Could'] as const;
@@ -38,8 +39,14 @@ function BoardBody({ data }: { data: Loaded }) {
       <section className="masthead">
         <h1 className="masthead__title">{tech ? 'Features, bugs and tech debt' : 'How the project is going'}</h1>
       </section>
-      <Progress data={data} />
-      {tech ? <TechBoard data={data} /> : <ProductBoard data={data} />}
+      {tech ? (
+        <>
+          <Progress data={data} />
+          <TechBoard data={data} />
+        </>
+      ) : (
+        <ProductBoard data={data} />
+      )}
     </>
   );
 }
@@ -54,12 +61,25 @@ function ProductBoard({ data }: { data: Loaded }) {
   const releases = data.releases.slice().sort(byNewest);
   return (
     <>
-      <p className="lede summary">
-        {works.length ? `Works today: ${works.map((title) => title.charAt(0).toLowerCase() + title.slice(1)).join('; ')}.` : 'Nothing is ready for use yet.'}{' '}
+      <ReleaseMeter data={data} />
+
+      <h2 className="sec">Works today</h2>
+      {works.length ? (
+        <ul className="bento">
+          {works.map((title) => (
+            <li key={title} className="bento__card">
+              {title}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="sub">Nothing is ready for use yet.</p>
+      )}
+      <p>
         <a href={siteUrl('features/')}>See the feature map</a>
       </p>
 
-      <h2 className="sec">Versions so far</h2>
+      <h2 className="sec">Milestones reached</h2>
       <div className="releases">
         {releases.map((release) => (
           <article key={release.version} className="panel">
@@ -84,6 +104,9 @@ function ProductBoard({ data }: { data: Loaded }) {
       ) : (
         <p className="sub">Nothing is planned yet.</p>
       )}
+
+      <Destination />
+      <OpenWork data={data} />
     </>
   );
 }

@@ -61,7 +61,7 @@ describe('the pages, in Product view', () => {
     expect(container.querySelector('h1')?.textContent).toBe('How the project is going');
     const text = container.textContent ?? '';
     expect(text).toMatch(/\d+% of the work planned for now is done/);
-    expect(text).toContain('Works today:');
+    expect(text).toContain('Works today');
     expect(container.querySelector('a[href*="features/"]')).not.toBeNull();
     expect(text).toContain('Built, not yet published');
     expect(text).not.toMatch(/\d+ marked Later/);

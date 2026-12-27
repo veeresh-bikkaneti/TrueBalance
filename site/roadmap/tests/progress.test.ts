@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { progress } from '../src/data/boardChart';
+import { openGroups, progress } from '../src/data/boardChart';
 import { parseBoard } from '../src/data/parseBacklog';
 
 const row = (box: string, id: string, sev: string, status: string, evidence = 'x') =>
@@ -23,6 +23,13 @@ describe('progress', () => {
   });
   it('leaves Plan: Later rows out of launch scope', () => {
     expect(counted.launch).toMatchObject({ done: 2, total: 6, percent: 33, left: 4 });
+  });
+  it('groups open work for buyers as Ship, Polish and After launch', () => {
+    expect(openGroups(board)).toEqual([
+      { label: 'Ship', total: 1 },
+      { label: 'Polish', total: 3 },
+      { label: 'After launch', total: 1 },
+    ]);
   });
   it('stacks every open row by kind and severity, Later included', () => {
     expect(counted.open).toEqual([

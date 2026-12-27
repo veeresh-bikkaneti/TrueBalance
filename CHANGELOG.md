@@ -4,6 +4,8 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+- The project Board page now opens with one "of the way to release" meter, what works today and what is still open.
+
 ### Added
 
 - The project Board page now opens with two progress bars and a chart of what is left, counted from the live board.
