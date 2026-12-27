@@ -10,7 +10,7 @@ Drag a file into the **Paper inbox**. TrueBalance accepts these kinds of files:
 - Statements and other documents as **PDF**
 - Photos or scans as **PNG**, **JPG** or **JPEG**
 
-The file is stored in your encrypted vault, and TrueBalance reads it on this PC. Your original stays sealed in the vault.
+The file is stored in your encrypted vault, and TrueBalance reads it on this PC. Your original stays sealed in the vault until you purge it. **Settings**, then **Purge**, permanently deletes stored originals for a year you've locked (a file that a kept receipt or a waiting line still uses is left alone). Your posted numbers stay, but purged files can't be recovered, so read "How long to keep records" in the year-end article first.
 
 If you drop the same file twice, the second copy is flagged as a duplicate and names the file it matches. That's the app keeping you from counting a statement twice.
 

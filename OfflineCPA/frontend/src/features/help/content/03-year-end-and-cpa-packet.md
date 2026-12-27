@@ -28,5 +28,19 @@ Give the packet to your CPA, or to whoever prepares your returns. They decide wh
 3. The year is closed.
 4. A fresh backup is made (see "Backups and restore").
 5. The packet is made and sent to your preparer.
+6. If you paid contractors who may need a Form 1099-NEC, your preparer has their full tax IDs from the signed W-9s. Send those separately, by a secure route, and early. TrueBalance keeps only the last four digits, and the copy filed with the IRS can't use a shortened number. Form 1099-NEC is due January 31, or the next business day when that falls on a weekend or legal holiday ([IRS instructions](https://www.irs.gov/instructions/i1099mec), revision 12/2026) [High 1/1].
+
+## How long to keep records
+
+The IRS says it depends on what happened ([How long should I keep records?](https://www.irs.gov/businesses/small-businesses-self-employed/how-long-should-i-keep-records), page updated June 30, 2026) [Moderate 1/1]:
+
+- **3 years** in the ordinary case.
+- **3 years** from filing, or **2 years** from paying, whichever is later, if you claim a credit or refund after filing.
+- **6 years** if you leave out income that is more than 25% of the gross income on your return.
+- **7 years** if you claim a loss from worthless securities or a bad debt.
+- **At least 4 years** for employment tax records, after the tax is due or paid, whichever is later.
+- **Indefinitely** if you don't file a return, or file a fraudulent one.
+
+Records about property are kept until that period ends for the year you dispose of the property. Think about this before you purge originals or throw out paper, and keep a copy of what matters somewhere that doesn't depend on your passphrase. Your preparer can tell you which case is yours.
 
 TrueBalance is recordkeeping support only. It is not tax advice or legal advice. Questions about what to file belong with a CPA or another qualified professional.
