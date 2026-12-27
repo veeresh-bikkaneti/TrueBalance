@@ -316,6 +316,9 @@ public sealed class BuildReport(
         return rows;
     }
 
+    private static bool IsWholeTaxYear(ReportQuery query) =>
+        query.Range.From == new DateOnly(query.TaxYear, 1, 1) && query.Range.To == new DateOnly(query.TaxYear, 12, 31);
+
     private async Task<ReportData> TaxLineSummaryAsync(
         ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines, CancellationToken ct)
     {
@@ -360,6 +363,14 @@ public sealed class BuildReport(
         if (unmappedExpenses != 0m)
             rows.Add(Row(string.Empty, "Expenses not on a tax line (not deductible until mapped)", Fmt(unmappedExpenses)));
         rows.Add(Row(string.Empty, "Net income (tax lines only)", Fmt(totalIncome - totalExpenses)));
+        // TD-084: the CPA packet carries this report and not the Schedule C map, so Part III is named here too.
+        if (costOfGoods is not null && IsWholeTaxYear(query) && map?.LineOrder.Contains(CostOfGoodsLine) == true
+            && await costOfGoods.GetAsync(query.TaxYear, ct) is { Adjustment: not 0m } partThree)
+        {
+            rows.Add(Row(CostOfGoodsLine, "Line 4 after Part III (typed inventory and costs added; not posted)",
+                Fmt(byLine.GetValueOrDefault(CostOfGoodsLine).Deductible + partThree.Adjustment)));
+            rows.Add(Row(string.Empty, "Net income after Part III (tax lines only)", Fmt(totalIncome - totalExpenses - partThree.Adjustment)));
+        }
         return new ReportData("tax-lines", "Tax-line summary", PeriodLabel(query),
             Cols("Line", "Label", "Amount"), rows);
     }
@@ -567,9 +578,8 @@ public sealed class BuildReport(
         }
         var line3 = FormLine("SCHC-1") - FormLine("SCHC-2");
         // TD-084: Part III is a whole-year figure, so a month or quarter report leaves it out.
-        var wholeYear = query.Range.From == new DateOnly(query.TaxYear, 1, 1) && query.Range.To == new DateOnly(query.TaxYear, 12, 31);
         var saved = costOfGoods is null ? null : await costOfGoods.GetAsync(query.TaxYear, ct);
-        var partThree = wholeYear && partOneInOrder.Contains(CostOfGoodsLine) ? saved : null;
+        var partThree = IsWholeTaxYear(query) && partOneInOrder.Contains(CostOfGoodsLine) ? saved : null;
         var inventoryChange = partThree?.Adjustment ?? 0m;
         var line4 = FormLine(CostOfGoodsLine) + inventoryChange;
         var line5 = line3 - line4;

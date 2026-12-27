@@ -43,6 +43,12 @@ public sealed class CostOfGoodsRouteTests : IDisposable
         Assert.Equal("0.00", rows.Single(r => r[3] == "Difference")[4]);
         Assert.Equal(before.GetRawText(), (await host.GetAsync("/api/ledger/balances")).GetRawText());
 
+        // The CPA packet carries this report and not the map, so it has to name the line 4 to file.
+        async Task<string[]?> PacketLineAsync(string more) => Rows(await host.GetAsync($"/api/reports/tax-lines?taxYear=2026{more}&format=json"))
+            .SingleOrDefault(r => r[1].StartsWith("Line 4 after Part III", StringComparison.Ordinal));
+        Assert.Equal("12000.00", Plain((await PacketLineAsync(""))![2]));
+        Assert.Null(await PacketLineAsync("&quarter=1"));
+
         // A quarter keeps to the posted books: whole-year inventory does not belong in it.
         Assert.Equal("9500.00", Plain((await MapAsync(host, "&quarter=1")).Single(r => r[1] == "Subtotal" && r[2] == "SCHC-COGS")[5]));
         var next = await host.GetAsync("/api/reports/cost-of-goods?year=2027");
