@@ -44,7 +44,7 @@ public sealed class GetTemplateFix(IPaperStore papers, IPaperTemplateStore templ
         foreach (var paper in (await papers.ListAsync(ct)).OrderByDescending(p => p.CreatedUtc))
         {
             if (paper.KindId != template.KindId || paper.Format != template.Format) continue;
-            var table = Papers.DeserializeModel(paper.MaskedModelJson)?.Tables
+            var table = Papers.ModelFor(paper)?.Tables
                 .OrderByDescending(t => t.Rows.Count).FirstOrDefault();
             if (table is null) continue;
             if (!string.Equals(PapersFingerprint.Compute(paper.Format, table), template.LayoutFingerprint,
@@ -85,7 +85,7 @@ public sealed class UpdateTemplate(IPaperStore papers, IPaperTemplateStore templ
 
             var paper = await papers.FindAsync(newest.Id, ct)
                 ?? throw new LedgerRuleException("That paper is not in the inbox.");
-            var table = Papers.DeserializeModel(paper.MaskedModelJson)?.Tables
+            var table = Papers.ModelFor(paper)?.Tables
                 .OrderByDescending(t => t.Rows.Count).FirstOrDefault()
                 ?? throw new LedgerRuleException("No table was found on this paper.");
 

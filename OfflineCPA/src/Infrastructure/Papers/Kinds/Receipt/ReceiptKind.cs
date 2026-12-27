@@ -1,3 +1,4 @@
+using Domain.Enums;
 using Application.Interfaces;
 using Application.Papers;
 using Application.Papers.Model;
@@ -14,7 +15,7 @@ namespace Infrastructure.Papers.Kinds.Receipt;
 /// </summary>
 public sealed class ReceiptKind(IPiiMasker? masker = null) : IPaperKind
 {
-    public const string KindId = "receipt";
+    public const string KindId = Application.Papers.LinesAsColumns.ReceiptKindId;
 
     public string Id => KindId;
     public string DisplayName => "Receipt";
@@ -104,7 +105,8 @@ public sealed class ReceiptKind(IPiiMasker? masker = null) : IPaperKind
 
     public IReadOnlyList<PaperCheck> Check(PaperDocument document, PaperTemplate template,
         IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows,
-        IReadOnlyList<ExpenseRecord>? existingExpenses = null, IReadOnlyList<MileageLogEntry>? existingTrips = null)
+        IReadOnlyList<ExpenseRecord>? existingExpenses = null, IReadOnlyList<MileageLogEntry>? existingTrips = null,
+        AccountType? account = null)
     {
         var options = PaperOptions.Parse(template.OptionsJson);
         var parsed = records.Select(r => Parse(r, options)).ToList();

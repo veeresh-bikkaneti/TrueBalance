@@ -106,3 +106,10 @@
 .header-picker tr.pick td{background:var(--okSoft);font-weight:600}
 .header-picker .picker-actions{display:flex;flex-wrap:wrap;gap:8px}
 .header-picker .banner.warn{background:var(--warnSoft);border:1px solid var(--warn)}
+
+/* BG-286: skipped lines a person can add by hand. */
+.skipped-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 0; }
+.skipped-line > span { min-width: 0; overflow-wrap: anywhere; }
+.skipped-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; padding: 8px 0 12px; }
+.skipped-form label { display: grid; gap: 4px; }
+.skipped-form > p, .skipped-form > .picker-actions { grid-column: 1 / -1; }

@@ -1,3 +1,4 @@
+using Domain.Enums;
 using Application.Papers.Model;
 using Domain.Entities;
 
@@ -29,7 +30,12 @@ public enum PaperCheckStatus
 }
 
 /// <summary>One check result. A warning never silently drops a row.</summary>
-public sealed record PaperCheck(string Title, PaperCheckStatus Status, string Detail);
+public sealed record PaperCheck(string Title, PaperCheckStatus Status, string Detail)
+{
+    /// <summary>Add refuses with this check's own sentence, so the screen says it first.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool BlocksAdd { get; init; }
+}
 
 /// <summary>
 /// Port for one kind of paper (statement, receipt, trip log, expense report).
@@ -89,7 +95,8 @@ public interface IPaperKind
     /// Existing expenses and trips (when given) feed the "already on file" checks for the expense and trip kinds.</summary>
     IReadOnlyList<PaperCheck> Check(PaperDocument document, PaperTemplate template,
         IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows,
-        IReadOnlyList<ExpenseRecord>? existingExpenses = null, IReadOnlyList<MileageLogEntry>? existingTrips = null);
+        IReadOnlyList<ExpenseRecord>? existingExpenses = null, IReadOnlyList<MileageLogEntry>? existingTrips = null,
+        AccountType? account = null);
 
     /// <summary>
     /// BG-186: what this kind refuses at Add that the check screen cannot fix by typing, as the exact

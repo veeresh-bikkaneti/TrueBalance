@@ -6,6 +6,7 @@ import { isUnimportedPaper } from '../../shared/inboxRule';
 import { yearNotice } from '../../shared/postYear';
 import { useBookTaxYear } from '../../shared/useBookTaxYear';
 import { HeaderRowPicker } from './HeaderRowPicker';
+import { SkippedLines, type TypedLine } from './SkippedLines';
 import {
   STAGES,
   STAGE_LABELS,
@@ -18,6 +19,8 @@ import {
   saveTemplate,
   setHeaderRow,
   setKind,
+  addSkippedLine,
+  removeSkippedLine,
   setPaperLeftOut,
   uploadPapers,
   type FieldMapEntryDto,
@@ -361,11 +364,29 @@ export function PapersScreen() {
         setStep('review');
         void loadAccounts();
       } else {
+        // BG-280: a receipt's lines become its columns once the kind is known, so the paper is read again.
+        setPreview(await previewPaper(selected));
         if (mapKind.current !== kind) fillMap(kind, suggestions.find((s) => s.kindId === kind)?.guessedMap);
         setStep('layout');
       }
     } catch (err) {
       setError(errorText(err));
+    }
+  };
+
+  /** BG-286: the typed line becomes a row to check, so every check is asked again. */
+  const changeByHand = async (change: (id: string) => Promise<unknown>): Promise<boolean> => {
+    if (!selected) return false;
+    setHeaderBusy(true);
+    try {
+      await change(selected);
+      setReview(await reviewPaper(selected, accountId || undefined));
+      return true;
+    } catch (err) {
+      setError(errorText(err));
+      return false;
+    } finally {
+      setHeaderBusy(false);
     }
   };
 
@@ -455,6 +476,8 @@ export function PapersScreen() {
   const tables = preview?.tables ?? [];
   const records = review?.records ?? [];
   const checks = review?.checks ?? [];
+  // The reader's count of skipped lines goes only when the hand list covers every one of them.
+  const handListed = addedAlready || !review ? 0 : review.handLines.length + review.notRead.filter((l) => l.skippedLine !== null).length;
   const notChecked = checks.filter((c) => c.status === 'notChecked').length;
   const rowNotes = review?.rowNotes ?? [];
   // F1/BG-202: a row whose date is outside the books' tax year says so before Add, in the same
@@ -901,14 +924,23 @@ export function PapersScreen() {
 
       {step === 'review' && review && (!review.matchedTemplate || addedAlready || accepted.has(selected ?? '')) && (
         <div className="review-step">
-          {preview?.warnings.map((w) => (
+          {preview?.warnings.filter((w) => !/above the header w(as|ere) skipped/.test(w) || parseInt(w, 10) > handListed).map((w) => (
             <p key={w} className="muted">{w}</p>
           ))}
-          {review.notRead.length > 0 && (
+          {!addedAlready && (
+            <SkippedLines
+              lines={review.notRead.filter((l) => l.skippedLine !== null)}
+              typed={review.handLines}
+              busy={headerBusy}
+              onAdd={(line, typed: TypedLine) => changeByHand((id) => addSkippedLine(id, line, typed))}
+              onRemove={(line) => void changeByHand((id) => removeSkippedLine(id, line))}
+            />
+          )}
+          {review.notRead.some((l) => addedAlready || l.skippedLine === null) && (
             <div className="not-read panel-card">
               <strong>Lines not read</strong>
               <ul>
-                {review.notRead.map((line) => (
+                {review.notRead.filter((l) => addedAlready || l.skippedLine === null).map((line) => (
                   <li key={`${line.row}:${line.text}`}>
                     <span className="mono muted">Line {line.row}</span> {line.text}
                     <span className="muted"> — {line.reason}</span>

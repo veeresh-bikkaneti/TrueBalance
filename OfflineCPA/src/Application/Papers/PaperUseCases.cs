@@ -44,7 +44,8 @@ public sealed record PaperReviewDto(
     string TemplateName, bool MatchedTemplate, IReadOnlyList<KindRecord> Records,
     IReadOnlyList<PaperCheck> Checks, int AddCount, string DestinationLabel, string PrimaryLabel,
     IReadOnlyList<string?> RowNotes, string? Refusal = null, IReadOnlyList<NotReadLine>? NotRead = null,
-    Guid? TemplateId = null, IReadOnlyList<string>? MappedColumns = null, bool AlreadyAdded = false);
+    Guid? TemplateId = null, IReadOnlyList<string>? MappedColumns = null, bool AlreadyAdded = false,
+    IReadOnlyList<HandLine>? HandLines = null);
 
 /// <summary>
 /// Stores each dropped file in the vault through the existing upload path, then runs
@@ -226,17 +227,17 @@ public sealed class GetPaperPreview(IPaperStore papers, IEnumerable<IPaperKind> 
     public async Task<PaperPreviewDto> HandleAsync(Guid id, int rows, CancellationToken ct = default)
     {
         var paper = await papers.FindAsync(id, ct) ?? throw new LedgerRuleException("That paper is not in the inbox.");
-        var model = Papers.DeserializeModel(paper.MaskedModelJson)
+        var model = Papers.ModelFor(paper)
             ?? throw new LedgerRuleException("That paper could not be read.");
         var take = Math.Clamp(rows, 1, 100);
         var table = model.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault();
-        var headers = table?.Headers ?? (IReadOnlyList<string>)Array.Empty<string>();
+        var stored = Papers.DeserializeModel(paper.MaskedModelJson)!;
         var suggestions = kinds.Select(k =>
         {
-            var s = k.Score(model);
+            var s = k.Score(stored);
             return new PaperSuggestionDto(k.Id, k.DisplayName, k.Enabled, s.Score, s.Evidence, k.DestinationLabel,
                 k.Fields.Select(f => new PaperFieldDto(f.Name, f.Needed, f.Meaning, f.Type.ToString())).ToList(),
-                k.GuessMap(headers));
+                k.GuessMap(LargestHeaders(LinesAsColumns.View(stored, k.Id))));
         }).OrderByDescending(s => s.Score).ToList();
         // Two kinds that both fit means nobody is sure yet, so the screen must not say 100%.
         if (suggestions.Count(s => s.Score >= BothFitScore) > 1)
@@ -255,7 +256,7 @@ public sealed class GetPaperPreview(IPaperStore papers, IEnumerable<IPaperKind> 
         if (totalRows > take)
             rowCountNotice = $"Showing {take} of {totalRows} rows. Narrow the file or raise the row limit to see the rest.";
 
-        var (headerLines, headerLine) = table is null ? ([], -1) : HeaderPick.Choices(table);
+        var (headerLines, headerLine) = table is null or { FromLines: true } ? ([], -1) : HeaderPick.Choices(table);
         return new PaperPreviewDto(
             model.Lines.Take(take).ToList(),
             model.Tables.Select(t => new PaperTableDto(t.Headers, t.Rows.Take(take).ToList())).ToList(),
@@ -263,6 +264,9 @@ public sealed class GetPaperPreview(IPaperStore papers, IEnumerable<IPaperKind> 
             suggestions,
             rowCountNotice, headerLines, headerLine);
     }
+
+    private static IReadOnlyList<string> LargestHeaders(PaperDocument document)
+        => document.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault()?.Headers ?? Array.Empty<string>();
 }
 
 /// <summary>The person confirms the kind; a matched confirmed template skips the layout step.</summary>
@@ -276,13 +280,14 @@ public sealed class SetPaperKind(IPaperStore papers, IPaperTemplateStore templat
             ?? throw new LedgerRuleException("Pick one of the listed kinds.");
         paper.KindId = kind.Id;
         paper.IdentifyStage = PaperStageState.Done;
-        var model = Papers.DeserializeModel(paper.MaskedModelJson)
+        var model = Papers.ModelFor(paper)
             ?? throw new LedgerRuleException("That paper could not be read.");
         var table = model.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault();
         var fingerprint = table is null
             ? PapersFingerprint.ComputeHeaderless(paper.Format, 0)
             : PapersFingerprint.Compute(paper.Format, table);
-        var template = await templates.FindByFingerprintAsync(kind.Id, paper.Format, fingerprint, ct);
+        var template = table is not null && LinesAsColumns.HasUnnamedLine(table) ? null
+            : await templates.FindByFingerprintAsync(kind.Id, paper.Format, fingerprint, ct);
         if (template is { LayoutConfirmed: true })
         {
             paper.TemplateId = template.Id;
@@ -310,7 +315,7 @@ public sealed class SavePaperTemplate(
         var paper = await papers.FindAsync(id, ct) ?? throw new LedgerRuleException("That paper is not in the inbox.");
         var kind = kinds.FirstOrDefault(k => k.Id == paper.KindId && k.Enabled)
             ?? throw new LedgerRuleException("Confirm what the paper is first.");
-        var model = Papers.DeserializeModel(paper.MaskedModelJson)
+        var model = Papers.ModelFor(paper)
             ?? throw new LedgerRuleException("That paper could not be read.");
         var table = model.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault()
             ?? throw new LedgerRuleException("No table was found on this paper.");
@@ -374,21 +379,11 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
         var existing = await AllStagedRowsAsync(imports, ct);
         var existingExpenses = await expenses.ListAsync(ct);
         var existingTrips = await mileage.ListAsync(ct);
-        // With an account picked, the balance is judged the way Add will judge it: a bank balance
-        // must move with the signs, not "either way round".
-        var judged = template;
-        var saved = PaperOptions.Parse(template.OptionsJson);
-        if (bankAccountId is { } accountId && saved.Meaning == BalanceMeaning.FromAccountType
-            && await imports.FindAccountTypeAsync(accountId, ct) is { } accountType)
-            judged = new PaperTemplate
-            {
-                Name = template.Name, KindId = template.KindId, Format = template.Format,
-                LayoutFingerprint = template.LayoutFingerprint, FieldMapJson = template.FieldMapJson,
-                OptionsJson = (saved with { BalanceMeaning = RunningBalance.Resolve(saved.Meaning, accountType).ToString() }).ToJson()
-            };
-        var checks = kind.Check(Papers.DeserializeModel(paper.MaskedModelJson)!, judged,
+        // The balances are judged the way Add will judge them, so nothing is judged until an account is picked.
+        AccountType? account = bankAccountId is { } accountId ? await imports.FindAccountTypeAsync(accountId, ct) : null;
+        var checks = kind.Check(Papers.ModelFor(paper)!, template,
             leftOut is { Count: > 0 } ? records.Where((_, i) => !leftOut.Contains(i)).ToList() : records, existing,
-            existingExpenses, existingTrips);
+            existingExpenses, existingTrips, account);
         // Rows already on file are marked per row and excluded from the Add count; Add skips them.
         var notes = kind.DuplicateNotes(template, records, existingExpenses, existingTrips);
         var addCount = records.Count - notes.Count(n => n is not null);
@@ -412,6 +407,7 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
         {
             refusal = await PaperAddChecks.RefusalAsync(ledger, paper, kind, records, bankAccountId, null, ct);
         }
+        refusal ??= checks.FirstOrDefault(c => c.BlocksAdd)?.Detail;
         return new PaperReviewDto(
             template.Name,
             template.TimesUsed > 0,
@@ -422,7 +418,8 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
             kind.AddLabel(addCount),
             notes,
             refusal,
-            notRead, TemplateId: template.Id, MappedColumns: MappedColumns(paper, template), AlreadyAdded: alreadyAdded);
+            notRead, TemplateId: template.Id, MappedColumns: MappedColumns(paper, template), AlreadyAdded: alreadyAdded,
+            HandLines: alreadyAdded || paper.KindId != "statement" ? [] : AddSkippedLine.Typed(Papers.ModelFor(paper)!));
     }
 
     internal async Task<(PaperRecord Paper, IPaperKind Kind, PaperTemplate Template, IReadOnlyList<KindRecord> Records,
@@ -434,7 +431,7 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
         if (paper.TemplateId is null) throw new LedgerRuleException("Match the layout first.");
         var template = await templates.FindAsync(paper.TemplateId.Value, ct)
             ?? throw new LedgerRuleException("That template is not saved.");
-        var model = Papers.DeserializeModel(paper.MaskedModelJson)
+        var model = Papers.ModelFor(paper)
             ?? throw new LedgerRuleException("That paper could not be read.");
         return (paper, kind, template, kind.BuildRecords(model, template), kind.NotRead(model, template));
     }
@@ -442,7 +439,7 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
     /// <summary>BG-241: "field: file heading" for each mapped field, so a template match can be checked by eye.</summary>
     private static IReadOnlyList<string> MappedColumns(PaperRecord paper, PaperTemplate template)
     {
-        var headers = Papers.DeserializeModel(paper.MaskedModelJson)?.Tables
+        var headers = Papers.ModelFor(paper)?.Tables
             .OrderByDescending(t => t.Rows.Count).FirstOrDefault()?.Headers;
         var columns = new List<string>();
         foreach (var (field, entry) in FieldMapEntry.ParseFieldMap(template.FieldMapJson))

@@ -6,7 +6,7 @@ namespace TrueBalance.Tests.Papers;
 /// BG-159 round 3, through the real HTTP host from fresh seeded books: a consistent card CSV
 /// (charges and payments, rising balance column — the card-jan-2026.csv shape) must not draw a
 /// false "Balance adds up" warning at review. A card balance runs opposite to a bank balance, so
-/// the check passes when either direction holds (RunningBalance.CheckEitherDirection).
+/// the check waits for the account, then passes on the card.
 /// </summary>
 public sealed class CardBalanceRouteTests : IDisposable
 {
@@ -48,12 +48,15 @@ public sealed class CardBalanceRouteTests : IDisposable
         });
 
         // The balance check runs at review, before the bank pick, so the account kind is not
-        // known yet and both directions must be tried.
+        // known yet: this could be a swapped bank file, so it is not checked and never a warning.
         var review = await host.GetAsync($"/api/papers/{paper}/review");
         var checks = review.GetProperty("checks").EnumerateArray().ToList();
         var balance = checks.Single(c => c.GetProperty("title").GetString() == "Balance adds up");
 
-        Assert.Equal("passed", balance.GetProperty("status").GetString());
+        Assert.Equal("notChecked", balance.GetProperty("status").GetString());
+        var card = await host.FirstAccountAsync("liability");
+        Assert.Equal("passed", (await host.GetAsync($"/api/papers/{paper}/review?bankAccountId={card}")).GetProperty("checks")
+            .EnumerateArray().Single(c => c.GetProperty("title").GetString() == "Balance adds up").GetProperty("status").GetString());
         Assert.DoesNotContain(checks, c =>
             c.GetProperty("title").GetString() == "Balance adds up"
             && c.GetProperty("status").GetString() == "warning");

@@ -77,7 +77,8 @@
     "1.1.1": "A fix for DR/CR files read as money in, and a balance check that says when it was not checked.",
     "1.1.2": "Mileage to Schedule C line 9, 1099 details for vendors, and a fix for a card line that could be posted twice after a restart.",
     "1.1.3": "A card charge is booked once whichever side posts first, business payees stay readable, and a light and dark switch.",
-    "1.1.4": "Throwing away an import frees its expenses, and you can pick the header row yourself."
+    "1.1.4": "Throwing away an import frees its expenses, and you can pick the header row yourself.",
+    "1.2.0": "Plain text receipts can be read, a skipped line can be typed in by hand, and the code has an Apache 2.0 license."
   },
   "releaseSigns": {
     "0.1.0": "The first release for Windows, with locked entries",
@@ -87,13 +88,14 @@
     "1.1.1": "Fixes for DR/CR files and the balance check",
     "1.1.2": "Mileage, 1099 vendors and a double-post fix",
     "1.1.3": "Single booking of card charges, light and dark switch",
-    "1.1.4": "Freed expenses and a header row picker"
+    "1.1.4": "Freed expenses and a header row picker",
+    "1.2.0": "Plain receipts, lines by hand and a license"
   },
   "waveGoals": {
     "Wave 1 (parallel)": "The next small update is tidy, and every screen reads right.",
     "Wave 2 (parallel)": "Your CPA packet, complete: books and reports in one place, and the vault that protects them.",
     "Wave 3 (in order)": "Schedule C down to every line, and 1099s and vendors handled.",
-    "Owner decisions": "A few choices still to make, like code signing and the license.",
+    "Owner decisions": "A choice still to make: signing the app, so Windows trusts it on first run.",
     "Later": "Work set aside for later."
   },
   "waveDetails": {
@@ -107,7 +109,7 @@
     "Wave 1 (parallel)": "Small fixes and layout polish",
     "Wave 2 (parallel)": "Reports, privacy and the vault for your CPA",
     "Wave 3 (in order)": "Schedule C fully covered, and 1099 vendors",
-    "Owner decisions": "The license and code signing are being chosen",
+    "Owner decisions": "Code signing is being decided",
     "Later": "Work set aside for later"
   },
   "stillImproving": {

@@ -46,3 +46,7 @@ The frontend builds with `npm ci && npm run build` in `OfflineCPA/frontend`. See
 ## Contributing
 
 One spec, one draft PR, built in the order in `docs/specs/prompts/INDEX.md`. See [AGENTS.md](AGENTS.md) for the working rules.
+
+## License
+
+Apache License 2.0: use it, change it, share it, and keep the notices. The full text is in [LICENSE](LICENSE). The fonts and libraries we lean on keep their own licenses, listed in [NOTICE](NOTICE).

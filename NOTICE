@@ -1,0 +1,36 @@
+TrueBalance
+Copyright 2026 veeresh-bikkaneti
+
+Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+TrueBalance stands on other people's work. Each part below keeps its own
+license and its own copyright; the Apache License above does not replace them.
+
+Fonts in the app and on the roadmap site (SIL Open Font License 1.1,
+https://openfontlicense.org)
+  Fraunces    Copyright 2020 The Fraunces Project Authors
+              (https://github.com/undercasetype/Fraunces)
+  Geist       Copyright 2024 The Geist Project Authors
+              (https://github.com/vercel/geist-font)
+  Geist Mono  Copyright 2024 The Geist Project Authors
+              (https://github.com/vercel/geist-font)
+
+Screens and roadmap site, with the packages they bring along (MIT License)
+  react, react-dom                      https://github.com/facebook/react
+  three                                 https://github.com/mrdoob/three.js
+  @react-three/fiber, @react-three/drei https://github.com/pmndrs
+
+.NET packages in the Windows app
+  MIT License
+    .NET runtime, and the Microsoft.* and System.* packages not named below
+    AngleSharp, ClosedXML, ClosedXML.Parser, DocumentFormat.OpenXml,
+    DocumentFormat.OpenXml.Framework, ExcelNumberFormat, RBush.Signed,
+    SQLite3MC.PCLRaw.bundle, SQLite3MC.PCLRaw.lib, SQLite3MC.PCLRaw.provider,
+    Swashbuckle.AspNetCore, Swashbuckle.AspNetCore.Swagger,
+    Swashbuckle.AspNetCore.SwaggerGen, Swashbuckle.AspNetCore.SwaggerUI
+  Apache License 2.0
+    PdfPig, SixLabors.Fonts, SQLitePCLRaw.core
+  PostgreSQL License
+    Npgsql, Npgsql.EntityFrameworkCore.PostgreSQL
+  Microsoft WebView2 SDK license (LICENSE.txt in the package)
+    Microsoft.Web.WebView2

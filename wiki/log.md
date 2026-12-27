@@ -103,3 +103,9 @@ Four findings from round 6 on main ed93d59, each with a test that fails on that 
 
 ## [2026-12-26] feature | Freed expenses, honest duplicates, header row picker
 - [[paper-inbox]] and [[trips-and-expenses]]: new sections for BG-283, BG-300 and BG-301.
+
+## [2026-12-26] feature | Plain receipts, lines added by hand, a license
+- [[paper-inbox]]: new section for BG-280 and BG-286. LICENSE and NOTICE added (TD-077).
+
+## [2026-12-27] fix | Swapped signs are refused on both statement routes
+- [[statement-import]]: new section for BG-309. [[paper-inbox]] and [[trips-and-expenses]]: line numbers refreshed.

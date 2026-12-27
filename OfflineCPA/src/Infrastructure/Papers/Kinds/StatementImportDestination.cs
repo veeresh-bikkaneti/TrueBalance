@@ -28,11 +28,16 @@ public sealed class StatementImportDestination(IImportStore imports, IPiiMasker?
             throw new LedgerRuleException("The bank account does not exist.");
 
         var options = PaperOptions.Parse(template.OptionsJson);
+        var parsed = records.Select(r => StatementKind.Parse(r, options)).ToList();
+        // Checked before anything is staged: swapped signs would turn a sale into an expense.
+        var reading = SignReader.Read(parsed.Select(r => (r.Amount, r.Balance)).ToList(), options.Meaning,
+            await imports.FindAccountTypeAsync(bankAccountId.Value, ct));
+        if (reading.SignsSwapped) throw new LedgerRuleException(StatementKind.SwappedSentence);
+
         var extension = Application.Papers.Papers.ExtensionOf(paper.Format);
         var batch = ImportBatch.Queue(paper.Id, extension, DateTime.UtcNow);
         await imports.AddBatchAsync(batch, ct);
 
-        var parsed = records.Select(r => StatementKind.Parse(r, options)).ToList();
         var rows = parsed.Select((r, i) => StagedRow.Stage(batch, bankAccountId.Value, i + 1, r.Date,
             r.Description, r.Amount, r.Balance, isExperimental: false)).ToList();
 
@@ -47,15 +52,8 @@ public sealed class StatementImportDestination(IImportStore imports, IPiiMasker?
             if (existing[(row.Date, row.Amount)].Any(e => Application.Expenses.ExpenseMatcher.SameLine(row.Description, e, masker)))
                 row.FlagDuplicate();
 
-        var meaning = RunningBalance.Resolve(options.Meaning,
-            await imports.FindAccountTypeAsync(bankAccountId.Value, ct));
-        var check = RunningBalance.Check(parsed.Select(r => (r.Amount, r.Balance)).ToList(), meaning);
-        var other = meaning == BalanceMeaning.Owed ? BalanceMeaning.Available : BalanceMeaning.Owed;
-        batch.RecordBalanceCheck(check, meaning,
-            check == Domain.Enums.BalanceCheck.Failed
-            && RunningBalance.Check(parsed.Select(r => (r.Amount, r.Balance)).ToList(), other)
-                == Domain.Enums.BalanceCheck.Passed);
-        if (check == Domain.Enums.BalanceCheck.Failed) rows.ForEach(r => r.FlagBalanceFailed());
+        batch.RecordBalanceCheck(reading.Check, reading.Meaning, reading.SignsSwapped);
+        if (reading.Check == BalanceCheck.Failed) rows.ForEach(r => r.FlagBalanceFailed());
 
         await imports.AddRowsAsync(rows, ct);
         batch.MarkStaged();

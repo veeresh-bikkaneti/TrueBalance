@@ -1,6 +1,7 @@
 {
   "name": "truebalance-roadmap",
   "private": true,
+  "license": "Apache-2.0",
   "version": "0.1.0",
   "type": "module",
   "description": "The TrueBalance roadmap page: a winding road of stops read from docs/backlog/backlog.md.",

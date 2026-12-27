@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PapersScreen } from './PapersScreen';
+import swappedPicked from './fixtures/review-swapped-account-1000.json';
+import swappedNoAccount from './fixtures/review-swapped-no-account.json';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -167,6 +169,26 @@ describe('PapersScreen', () => {
     expect(pill.className).toBe('status-pill neutral');
     expect(pill.parentElement?.className).toBe('check-card neutral');
     expect(screen.getByText('1 check did not run. Look at those yourself.')).toBeTruthy();
+  });
+
+  it('says "not checked" until an account is picked, then warns about swapped signs', async () => {
+    // Both reviews were captured from the running app, so this test can't drift into a made-up answer.
+    install((call) => {
+      if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' }]);
+      if (call.url === '/api/ledger/accounts') return json([{ accountId: 'a1', code: '1000', name: 'Checking', type: 'asset', isActive: true, accountKind: 'bank' }]);
+      if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
+      if (call.url.startsWith('/api/papers/p1/review')) return json(call.url.includes('bankAccountId=a1') ? swappedPicked : swappedNoAccount);
+      return json([]);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('statement.csv'));
+    const card = async () => (await screen.findByText('Balance adds up')).closest('.check-card')?.textContent;
+    expect(await card()).toContain('not checked');
+    expect(await card()).not.toContain('passed');
+
+    fireEvent.change(await screen.findByLabelText('Bank account'), { target: { value: 'a1' } });
+    await waitFor(async () => expect(await card()).toContain('The signs look swapped for this account'));
+    expect(await card()).toContain('warning');
   });
 
   it('renders the inbox stages from the API and the batch counts', async () => {
@@ -1049,6 +1071,71 @@ describe('PapersScreen, the fixes v1.0.2 lands', () => {
 
     expect(await screen.findByText('Lines not read')).toBeTruthy();
     expect(screen.getByText(/Totals \| \| -500.00/)).toBeTruthy();
+  });
+
+  it.each([
+    ['no line is listed, as on a trip log', [], [], true],
+    ['the lines can be added by hand', [{ row: 1, text: 'Deposit 5.00', reason: 'Above the column header.', skippedLine: 0 }], [], false],
+    ['every line was typed in', [], [{ line: 0, date: '2025-12-31', description: 'Deposit', amount: 5 }], false],
+  ])('says lines were skipped unless the hand list does: %s (BG-286)', async (_, notRead, handLines, shown) => {
+    const warning = '1 line above the header was skipped.';
+    install((call) => {
+      if (call.url === '/api/papers') return json([readyPaper]);
+      if (call.url.startsWith('/api/papers/p3/preview')) return json({ ...preview, warnings: [warning] });
+      if (call.url.startsWith('/api/papers/p3/review')) return json({ ...review, matchedTemplate: false, notRead, handLines });
+      if (call.url === '/api/ledger/accounts') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+    const view = render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('ready.csv'));
+    await waitFor(() => expect(view.container.querySelector('.check-cards')).toBeTruthy());
+    expect([...view.container.querySelectorAll('.review-step > p.muted')].some((p) => p.textContent === warning)).toBe(shown);
+  });
+
+  it('keeps the warning when the hand list covers only some of the skipped lines (BG-307)', async () => {
+    const warning = '3 lines above the header were skipped.';
+    install((call) => {
+      if (call.url === '/api/papers') return json([readyPaper]);
+      if (call.url.startsWith('/api/papers/p3/preview')) return json({ ...preview, warnings: [warning] });
+      if (call.url.startsWith('/api/papers/p3/review'))
+        return json({
+          ...review,
+          matchedTemplate: false,
+          notRead: [{ row: 1, text: 'Deposit 5.00', reason: 'Above the column header.', skippedLine: 0 }],
+        });
+      if (call.url === '/api/ledger/accounts') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+    render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('ready.csv'));
+    expect(await screen.findByText('1 line above the header was skipped.')).toBeTruthy();
+    expect(screen.getByText(warning)).toBeTruthy();
+  });
+
+  it.each([false, true])('offers Remove for a typed line only before Add (already added: %s)', async (alreadyAdded) => {
+    let handLines = [{ line: 0, date: '2026-01-05', description: 'Deposit', amount: 42.1 }];
+    const calls = install((call) => {
+      if (call.method === 'DELETE') {
+        handLines = [];
+        return json({ id: 'p3', line: 0 });
+      }
+      if (call.url === '/api/papers') return json([readyPaper]);
+      if (call.url.startsWith('/api/papers/p3/preview')) return json(preview);
+      if (call.url.startsWith('/api/papers/p3/review')) return json({ ...review, matchedTemplate: false, alreadyAdded, handLines });
+      if (call.url === '/api/ledger/accounts') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+    const view = render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('ready.csv'));
+    await waitFor(() => expect(view.container.querySelector('.check-cards')).toBeTruthy());
+    const remove = () => screen.queryByRole('button', { name: 'Remove typed line, 5 Jan, 42.10' });
+    if (alreadyAdded) {
+      expect(remove()).toBeNull();
+      return;
+    }
+    fireEvent.click(remove()!);
+    await waitFor(() => expect(remove()).toBeNull());
+    expect(calls.some((c) => c.method === 'DELETE' && c.url === '/api/papers/p3/skipped-lines/0')).toBe(true);
   });
 
   it('opens a saved template for correction from the papers route (BG-216)', async () => {
