@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { boardChart } from '../src/data/boardChart';
+import { boardChart, donutSlices, openGroups } from '../src/data/boardChart';
 import { parseBoard } from '../src/data/parseBacklog';
 
 // Built from a variable on purpose: a literal inside `new URL(..., import.meta.url)` is rewritten
@@ -130,5 +130,15 @@ describe('the board chart, counted from the live rows', () => {
     const open = board.rows.filter((row) => row.kind === 'BG' && !row.done);
     expect(chart.openBugs.map((bug) => bug.severity)).toEqual(['Must', 'Should', 'Could']);
     expect(chart.openBugs.reduce((sum, bug) => sum + bug.open, 0)).toBe(open.length);
+  });
+});
+
+describe('donut slices', () => {
+  it('add up to the board done and open counts', () => {
+    const [done, ...open] = donutSlices(board);
+    expect([done.label, ...open.map((slice) => slice.label)]).toEqual(['Done', 'Ship', 'Polish', 'After launch']);
+    expect(done.total).toBe(board.done);
+    expect(open).toEqual(openGroups(board));
+    expect(open.reduce((sum, slice) => sum + slice.total, 0)).toBe(board.total - board.done);
   });
 });
