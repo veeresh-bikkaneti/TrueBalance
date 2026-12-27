@@ -16,7 +16,7 @@ checked:
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
-  OfflineCPA/frontend/package.json: b3948f1ff9656cedda584e60252503f9a938dc8e
+  OfflineCPA/frontend/package.json: 5160b3797e640f87e27f6f7cdcf2cd16aa92cfb2
 ---
 # Knowledge Base Overview
 
@@ -40,4 +40,4 @@ Read [[index]], then the module page, then only the files that page cites. The `
 
 ## Test dependencies
 
-`axe-core` is a frontend dev dependency and runs inside the existing vitest run, with no network call at test time (repo: OfflineCPA/frontend/package.json#L1-L40).
+`axe-core` is a frontend dev dependency and runs inside the existing vitest run, with no network call at test time (repo: OfflineCPA/frontend/package.json#L1-L41).

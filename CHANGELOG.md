@@ -4,6 +4,17 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+## [1.2.0] - Unreleased
+
+### Added
+
+- TrueBalance now has a real open-source license: Apache 2.0. The fonts and libraries we lean on are listed in NOTICE (TD-077).
+- A dated line above a statement's table was skipped? Press "Add by hand" on the check screen and type it in. It goes through the same repeat check as every other line, so it can't sneak into your books twice (BG-286).
+
+### Fixed
+
+- A receipt that is only lines of text, with no columns, can now be read. Pick which line is the shop, the day and the total (BG-280).
+
 ## [1.1.4] - Unreleased
 
 **Did you throw away an import after picking the card on an expense?** Look at Expenses after you update. In 1.1.3 and earlier that expense stayed "matched" and never reached your books. It now says "Needs paid with", so you can pick how you paid and post it.
