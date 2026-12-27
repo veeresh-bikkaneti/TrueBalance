@@ -591,7 +591,7 @@ public sealed class BuildReport(
         ExcludedRow("Credit card balances - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.CreditCard));
         ExcludedRow("Bills you owe - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.Payable));
         ExcludedRow("Payroll liabilities - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.PayrollLiability));
-        ExcludedRow("Sales tax collected from buyers - not income or expense", excluded.Where(a => KindOf(a) == AccountKind.SalesTaxPayable));
+        ExcludedRow("Sales tax imposed on the buyer and collected - not income or expense", excluded.Where(a => KindOf(a) == AccountKind.SalesTaxPayable));
         // Credit-side growth on a loan is money received; debit-side is principal repaid.
         ExcludedRow("Loan money received", excluded.Where(a => KindOf(a) == AccountKind.Loan && balances[a.Id] < 0m));
         ExcludedRow("Loan principal", excluded.Where(a => KindOf(a) == AccountKind.Loan && balances[a.Id] > 0m));

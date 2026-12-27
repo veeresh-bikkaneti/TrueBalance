@@ -329,7 +329,7 @@ describe('ScheduleCMapPanel', () => {
     expect(list.getByText('Ticks are not saved and change no totals.', { exact: false })).toBeTruthy();
     expect(list.queryByText(/Personal charges/)).toBeNull();
     // TD-041: the two kinds of sales tax are treated differently, so the hint names both.
-    expect(list.getByText(/charged to the buyer.*2260 Sales Tax Payable.*as the seller.*line 23/)).toBeTruthy();
+    expect(list.getByText(/imposed on the buyer.*2260 Sales Tax Payable.*as the seller.*line 23.*allowed to keep is income \(Schedule C line 6\)/)).toBeTruthy();
   });
 
   it('renders the sections from the API rows', async () => {

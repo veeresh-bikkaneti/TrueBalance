@@ -8,7 +8,7 @@ namespace TrueBalance.Tests.Reports;
 /// <summary>TD-041, through the real HTTP host: tax charged to the buyer is owed, never income or expense.</summary>
 public sealed class SalesTaxRouteTests : IDisposable
 {
-    private const string Excluded = "Sales tax collected from buyers - not income or expense";
+    private const string Excluded = "Sales tax imposed on the buyer and collected - not income or expense";
     private readonly string _root = Path.Combine(Path.GetTempPath(), "truebalance-salestax", Guid.NewGuid().ToString("N"));
 
     public SalesTaxRouteTests() => Directory.CreateDirectory(_root);

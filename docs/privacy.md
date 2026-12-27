@@ -19,7 +19,7 @@ Free-text journal memos pass through the same masking before they are saved.
 
 ## Vendor tax IDs
 
-TrueBalance keeps only the last four digits of a vendor tax ID and the date you received the W-9. It keeps no full ID and no fingerprint of it. The full ID stays on your signed paper W-9, which you keep for four years. Backups made before this version may still hold the older sealed ID. Your preparer needs the full number from the W-9.
+TrueBalance keeps only the last four digits of a vendor tax ID and the date you received the W-9. It keeps no full ID and no fingerprint of it. The full ID stays on your signed paper W-9, which you keep for four years [Moderate 1/1: https://www.irs.gov/businesses/small-businesses-self-employed/forms-and-associated-taxes-for-independent-contractors]. Backups made before this version may still hold the older sealed ID. Your preparer needs the full number from the W-9.
 
 ## What never leaves the machine
 

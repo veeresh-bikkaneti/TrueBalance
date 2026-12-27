@@ -31,7 +31,7 @@
     { "code": "2230", "name": "Social Security Tax Payable", "type": "Liability", "kind": "payrollLiability", "taxLineId": "SCHC-NONE", "description": "Social Security tax withheld or owed and not yet paid. Not a Schedule C line." },
     { "code": "2240", "name": "Medicare Tax Payable", "type": "Liability", "kind": "payrollLiability", "taxLineId": "SCHC-NONE", "description": "Medicare tax withheld or owed and not yet paid. Not a Schedule C line." },
     { "code": "2250", "name": "Unemployment Tax Payable", "type": "Liability", "kind": "payrollLiability", "taxLineId": "SCHC-NONE", "description": "Unemployment tax owed and not yet paid. Not a Schedule C line." },
-    { "code": "2260", "name": "Sales Tax Payable", "type": "Liability", "kind": "salesTaxPayable", "taxLineId": "SCHC-NONE", "description": "Sales tax charged to buyers and not yet sent in. Not a Schedule C line." },
+    { "code": "2260", "name": "Sales Tax Payable", "type": "Liability", "kind": "salesTaxPayable", "taxLineId": "SCHC-NONE", "description": "Sales tax imposed on the buyer, collected and not yet sent in. Not a Schedule C line." },
     { "code": "3200", "name": "Owner Draws", "type": "Equity", "kind": "ownerDraws", "taxLineId": "SCHC-NONE", "description": "Owner draws. Not a Schedule C line." },
     { "code": "3300", "name": "Owner Contributions", "type": "Equity", "kind": "ownerContributions", "taxLineId": "SCHC-NONE", "description": "Owner contributions. Not a Schedule C line." },
     { "code": "6300", "name": "Commissions and Fees", "type": "Expense", "taxLineId": "SCHC-10" },

@@ -32,7 +32,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 | Wave 2 (parallel) | A clear picture of every screen before it is built: TD-088 mockup OKed Dec 23 with two changes: kinds that fit the account type; plain-words helper lines | mockup | Done |
 | Wave 2 (parallel) | Paper cards that read at a glance | BG-131 | 1 / 1 |
 | Wave 1 (parallel) | Small windows before v1.1.0 | BG-256, BG-257, BG-258, BG-259, BG-260, BG-261, BG-262 | 7 / 7 |
-| Wave 3 (in order) | Chunk 2 Schedule C complete (BG-125 checked against IRS sources by the CPA seat) | TD-046, TD-083, TD-084, TD-086, TD-088, BG-125 | 6 / 6 |
+| Wave 3 (in order) | Chunk 2 Schedule C complete (BG-125 mapped as our own reading) | TD-046, TD-083, TD-084, TD-086, TD-088, BG-125 | 6 / 6 |
 | Wave 3 (in order) | Chunk 3 1099 and vendors | TD-044, TD-045, TD-085 | 3 / 3 |
 | Owner decisions | Code signing and the license pick | TD-077, TD-092 | 2 / 2 |
 | Later | Every row marked Later, counted not listed | Plan: Later | 22 / 44 |

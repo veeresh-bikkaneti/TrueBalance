@@ -93,6 +93,7 @@ Check before your CPA list (TD-086):
 
 - Own health insurance is not a line 14 or 15 expense; may go on Schedule 1, line 17: https://www.irs.gov/instructions/i1040sc [Moderate 1/1]
 - Sales tax on the seller: collected tax in line 1, tax paid on line 23: https://www.irs.gov/instructions/i1040sc [Moderate 1/1]
+- A share of sales tax you are allowed to keep is income (Schedule C line 6): https://www.irs.gov/instructions/i1040sc [Moderate 1/1]
 - Business gifts deductible up to $25 per person per tax year: https://www.irs.gov/publications/p463 [Moderate 1/1]
 - Items lasting more than 12 months: only part may count this year: https://www.irs.gov/instructions/i1040sc [Moderate 1/1]
 

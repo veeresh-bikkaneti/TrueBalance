@@ -21,7 +21,7 @@ const WORDS: Record<string, { label: string; help: string }> = {
   creditCard: { label: 'Credit card', help: 'What you owe on a business card' },
   payable: { label: 'Payable', help: 'Bills that came in and are not paid yet' },
   payrollLiability: { label: 'Payroll liability', help: 'Money held back from paychecks, still to be sent in' },
-  salesTaxPayable: { label: 'Sales tax payable', help: 'Sales tax you charged buyers, still to be sent in' },
+  salesTaxPayable: { label: 'Sales tax payable', help: 'Sales tax imposed on the buyer that you collected, still to be sent in' },
   loan: { label: 'Loan', help: 'Borrowed money you pay back over time' },
   ownerDraws: { label: 'Owner draws', help: 'Money you took out for yourself' },
   ownerContributions: { label: 'Owner contributions', help: 'Your own money, put into the business' },

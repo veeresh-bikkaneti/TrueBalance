@@ -8,7 +8,7 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ### Added
 
-- A 2260 Sales Tax Payable account on business books. Split a deposit and the tax you collected from the buyer stays out of sales (TD-041).
+- A 2260 Sales Tax Payable account on business books. Split a deposit and sales tax imposed on the buyer stays out of sales (TD-041).
 - A 1200 Inventory account on business books. Once it is used, Schedule C Part III lines 35 and 41 come from it; figures you typed earlier are kept but ignored, past years too (TD-042).
 - S corporation books have Meals (counted at half) and Travel accounts, and every account has a kind, so the cash-basis unpaid warning now works there.
 - Full license texts ship beside the download and in the app folder (TD-091).
