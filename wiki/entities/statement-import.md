@@ -4,21 +4,21 @@ checked:
   OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 9a2396e4c6112c11a6c0da1aef718f8daec00cf4
   OfflineCPA/frontend/src/shared/wire-enums.json: 12f1d953791cc6200d47e96dc058ae40b7d1054d
   OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 310c49927b97dd9c2e13c4393d473672cb50015a
-  OfflineCPA/src/Application/Imports/ImportUseCases.cs: 3654ed8c5a82b0f110167792fbe30e14ea5f8e51
+  OfflineCPA/src/Application/Imports/ImportUseCases.cs: 9141efc676c0ca29211529b025ace0ac1bfdad13
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Domain/Entities/StagedRow.cs: fb4e163c021c4a4943ca447903f65e2e8edfac43
   OfflineCPA/src/Application/Imports/ImportReview.cs: 29c659ee9b49bd816f52919cf4ca1bc592ac5f4e
   OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: 59f72c3a9ff39f1905e12ddca8382203aa8f2088
   OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: fef850d264092573bf6da191ab2ebd1c5ba1a2e3
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: d4d6f1e5c276a650a915e5946da58a5e6486f2d9
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: cd41a4f590f2f8da8e49dcdc82481322d90fb379
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 03d7332c2aef2e430c6934d60733c521b2c9e45a
-  OfflineCPA/src/Domain/Ledger/RunningBalance.cs: f6b450afb71a0f999a7c3465836396cbecf34a45
+  OfflineCPA/src/Domain/Ledger/RunningBalance.cs: 9c42ea552b496331a2beaa7c8ea89264c174c97f
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: cdfff7a5be1f0b2b326e82b350cc45396a3d0175
   OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 0b760fd160a1ca8c87eaf6cea883d4b66ad65102
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportFlowTests.cs: 254e1cfa750bb7e60a029103df79783345d8b02e
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
-  OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: e1b892390d95b99c1226b2043068a7e39beec37b
+  OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 5ba8a23d210cc1f6100075fc79f24b25afd4cfd9
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: 25835bf1f6cd30fb27929f00fa426aaf4adb47fb
   OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 2666aeb57303ded0493f83a9d10d72f16588311e
   OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 5ca3af23384d4eeb9285d91e4e7a0ef271814448
@@ -49,15 +49,15 @@ Import and preview refuse with "Unlock the books first." while the vault is lock
 
 ## Sign layouts
 
-A CSV file never decides its own signs. The bank profile holds one of four layouts and a confirmed flag, and `ImportStatement` refuses an unconfirmed CSV batch before parsing it; a layout sent with the request is saved as confirmed (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L99-L123). `SaveCsvProfile` validates and masks the columns and takes any confirmation back (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L133-L200). `PreviewCsvLayout` proposes a layout and writes nothing (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L209-L288).
+A CSV file never decides its own signs. The bank profile holds one of four layouts and a confirmed flag, and `ImportStatement` refuses an unconfirmed CSV batch before parsing it; a layout sent with the request is saved as confirmed (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L99-L123). `SaveCsvProfile` validates and masks the columns and takes any confirmation back (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L133-L200). `PreviewCsvLayout` proposes a layout and writes nothing (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L209-L289).
 
 A statement can only be added when a bank account is picked, and that is the one statement check the check screen cannot fix by typing, so the paper inbox runs it before Add is offered: the sentence lives once, in `StatementKind.NoBankAccountSentence`, and both the destination's refusal and the review's `refusal` field use it (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L17-L23) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs#L20-L30). See [[paper-inbox]] for the shared validator.
 
-The running balance is checked in both file orders; lines at the top without a balance are left out, and any later row without one, or a file that fits both signs, means not available (repo: OfflineCPA/src/Domain/Ledger/RunningBalance.cs#L5-L40). A failed check makes every row of the batch need review before posting (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L60-L72).
+The running balance is checked in both file orders; lines at the top without a balance are left out, and any later row without one, or a file that fits both signs, means not available (repo: OfflineCPA/src/Domain/Ledger/RunningBalance.cs#L5-L43). A failed check makes every row of the batch need review before posting (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L60-L72).
 
 ## Balance meaning
 
-A balance column counts money available (previous plus amount) or an amount owed (previous minus amount). The meaning is confirmed with the sign layout and saved on the profile, and a later confirmation that omits it keeps the saved one; `FromAccountType` reads a liability account, such as a credit card, as owed (repo: OfflineCPA/src/Domain/Ledger/RunningBalance.cs#L5-L40). When the check fails but the other meaning would pass, the batch reason says so. That is the same arithmetic as reversed signs, so the reason names both (repo: OfflineCPA/src/Domain/Entities/ImportBatch.cs#L38-L52). The preview takes an optional `bankAccountId`; without one it reads the balance as available and says so (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L209-L288).
+A balance column counts money available (previous plus amount) or an amount owed (previous minus amount). The meaning is confirmed with the sign layout and saved on the profile, and a later confirmation that omits it keeps the saved one; `FromAccountType` reads a liability account, such as a credit card, as owed (repo: OfflineCPA/src/Domain/Ledger/RunningBalance.cs#L5-L43). When the check fails but the other meaning would pass, the batch reason says so. That is the same arithmetic as reversed signs, so the reason names both (repo: OfflineCPA/src/Domain/Entities/ImportBatch.cs#L38-L52). The preview takes an optional `bankAccountId`; without one it reads the balance as available and says so (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L209-L289).
 
 ## Discard and import again
 
@@ -75,7 +75,7 @@ A row is flagged when an earlier batch on the same account has the same date, am
 
 `ImportFlowTests` covers signs and decimals, duplicates, single posting, and parse errors (repo: OfflineCPA/tests/TrueBalance.Tests/Imports/ImportFlowTests.cs#L58-L170). `ImportNoLeakTests` runs fake values through the real importers (repo: OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs#L14-L19). They use the EF in-memory provider, so Postgres behavior is not covered.
 
-`CardBalanceDiscardTests` covers balance meaning and discard (repo: OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs#L66-L199). `SignLayoutTests` covers the layouts, preview, refusal and balance check (repo: OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs#L17-L60).
+`CardBalanceDiscardTests` covers balance meaning and discard (repo: OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs#L66-L218). `SignLayoutTests` covers the layouts, preview, refusal and balance check (repo: OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs#L17-L60).
 
 `MoneyPathTests` walks the whole money path end to end over HTTP on the real host: a CSV paper lands in the inbox with the camelCase stages the screen compares, previews, adds to a staged batch, posts every clean row (what Post all does), lands in the bank register, and the trial balance balances (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs#L6-L11) (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs#L29-L29).
 

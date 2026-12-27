@@ -260,7 +260,8 @@ public sealed class PreviewCsvLayout(
         if (check == BalanceCheck.Failed && saved == BalanceMeaning.FromAccountType && accountType is null)
         {
             var otherMeaning = meaning == BalanceMeaning.Owed ? BalanceMeaning.Available : BalanceMeaning.Owed;
-            if (Check(parsed, otherMeaning) == BalanceCheck.Passed)
+            // Not failed is enough: with lines at the top that have no balance, a fit can never say passed.
+            if (Check(parsed, otherMeaning) != BalanceCheck.Failed)
                 check = BalanceCheck.NotAvailable;
         }
 

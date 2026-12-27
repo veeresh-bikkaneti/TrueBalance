@@ -286,7 +286,8 @@ public sealed class SetPaperKind(IPaperStore papers, IPaperTemplateStore templat
         var fingerprint = table is null
             ? PapersFingerprint.ComputeHeaderless(paper.Format, 0)
             : PapersFingerprint.Compute(paper.Format, table);
-        var template = await templates.FindByFingerprintAsync(kind.Id, paper.Format, fingerprint, ct);
+        var template = table is not null && LinesAsColumns.HasUnnamedLine(table) ? null
+            : await templates.FindByFingerprintAsync(kind.Id, paper.Format, fingerprint, ct);
         if (template is { LayoutConfirmed: true })
         {
             paper.TemplateId = template.Id;

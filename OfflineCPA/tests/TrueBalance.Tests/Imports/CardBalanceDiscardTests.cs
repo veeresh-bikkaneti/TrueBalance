@@ -113,6 +113,25 @@ public sealed class CardBalanceDiscardTests : IDisposable
     }
 
     [Fact]
+    public async Task Rows_at_the_top_with_no_balance_can_fail_the_check_but_never_pass_it()
+    {
+        using var db = NewDb();
+        const string csv = "date,description,amount,balance\n2026-06-14,pending,-5,\n2026-06-15,a,-10,110\n2026-06-16,b,-25,135\n";
+        var right = await QueueAsync(db, csv);
+        var card = await PreviewAsync(db, right, _card.Id);
+        var unknown = await PreviewAsync(db, right, null);
+        await ImportAsync(db, right);
+        var wrong = await QueueAsync(db, csv);
+        await ImportAsync(db, wrong, new ConfirmedLayout(AmountLayout.Signed, BalanceMeaning: BalanceMeaning.Available));
+
+        Assert.Equal(BalanceCheck.NotAvailable, card.BalanceCheck);
+        Assert.False(card.BalanceBacksIt);
+        Assert.Equal(BalanceCheck.NotAvailable, unknown.BalanceCheck);
+        Assert.Equal(BalanceCheck.NotAvailable, db.ImportBatches.Single(b => b.Id == right).BalanceCheck);
+        Assert.Equal(BalanceCheck.Failed, db.ImportBatches.Single(b => b.Id == wrong).BalanceCheck);
+    }
+
+    [Fact]
     public async Task Discard_requeues_the_batch_and_a_new_layout_stages_fresh_rows()
     {
         using var db = NewDb();

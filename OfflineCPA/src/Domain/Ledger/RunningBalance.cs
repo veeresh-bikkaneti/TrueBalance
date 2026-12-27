@@ -15,14 +15,17 @@ public static class RunningBalance
     /// <summary>
     /// BG-286: lines at the top with no balance (one typed in by hand, say) sit outside the printed
     /// chain. They are left out, so they can never hide a printed balance that does not add up.
+    /// Nothing proves those lines either, so <see cref="Check"/> can fail with them but never pass.
     /// </summary>
-    private static List<(decimal Amount, decimal? Balance)> Printed(IReadOnlyList<(decimal Amount, decimal? Balance)> rows)
+    public static List<(decimal Amount, decimal? Balance)> Printed(IReadOnlyList<(decimal Amount, decimal? Balance)> rows)
         => rows.SkipWhile(r => r.Balance is null).ToList();
 
     /// <param name="meaning">Already resolved: Available or Owed.</param>
     public static BalanceCheck Check(IReadOnlyList<(decimal Amount, decimal? Balance)> rows, BalanceMeaning meaning)
     {
+        var unproven = rows.Count;
         rows = Printed(rows);
+        unproven -= rows.Count;
         if (rows.Count < 2 || rows.Any(r => r.Balance is null)) return BalanceCheck.NotAvailable;
         var direction = meaning switch
         {
@@ -35,7 +38,7 @@ public static class RunningBalance
             .All(i => rows[i - step].Balance + direction * sign * rows[i].Amount == rows[i].Balance);
         if (!Holds(1, 1) && !Holds(-1, 1)) return BalanceCheck.Failed;
         // If the opposite signs fit too (two equal fees, say), the balance proves nothing.
-        return Holds(1, -1) || Holds(-1, -1) ? BalanceCheck.NotAvailable : BalanceCheck.Passed;
+        return unproven > 0 || Holds(1, -1) || Holds(-1, -1) ? BalanceCheck.NotAvailable : BalanceCheck.Passed;
     }
 
     /// <summary>
@@ -47,7 +50,6 @@ public static class RunningBalance
     /// </summary>
     public static BalanceCheck CheckEitherDirection(IReadOnlyList<(decimal Amount, decimal? Balance)> rows)
     {
-        rows = Printed(rows);
         if (rows.Count < 2 || rows.Any(r => r.Balance is null)) return BalanceCheck.NotAvailable;
         var available = Check(rows, BalanceMeaning.Available);
         var owed = Check(rows, BalanceMeaning.Owed);

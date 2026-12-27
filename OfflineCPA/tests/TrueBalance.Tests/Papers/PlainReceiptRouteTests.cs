@@ -43,6 +43,21 @@ public sealed class PlainReceiptRouteTests : IDisposable
         AssertOneExpense((await RunAsync(pdf, "pdf")).Expenses);
     }
 
+    [Theory]
+    [InlineData("Pretend Corner Shop\nReceipt\n01/05/2026\n3.25\n4.00\n7.25", "Sample Bakery\nReceipt\n01/06/2026\n9.00\n10.00\n1.00", false)]
+    [InlineData("Merchant: Pretend Corner Shop\nDate: 01/05/2026\nTotal: 7.25", "Merchant: Sample Bakery\nDate: 01/06/2026\nTotal: 9.00", true)]
+    public async Task A_saved_layout_fits_another_receipt_only_when_every_line_has_its_own_label(string first, string second, bool fits)
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        await RunAsync(host, Encoding.UTF8.GetBytes(first), "txt");
+        var paper = await host.UploadAsync(Encoding.UTF8.GetBytes(second), "next.txt");
+
+        var answer = await host.PostAsync($"/api/papers/{paper}/kind", new { kindId = "receipt" });
+
+        Assert.Equal(fits, answer.GetProperty("templateId").ValueKind == JsonValueKind.String);
+        Assert.Equal(fits ? "done" : "needsYou", answer.GetProperty("layoutStage").GetString(), ignoreCase: true);
+    }
+
     private static string[] Headers(JsonElement preview) => preview.GetProperty("tables")[0].GetProperty("headers")
         .EnumerateArray().Select(h => h.GetString()!).ToArray();
 
@@ -59,6 +74,11 @@ public sealed class PlainReceiptRouteTests : IDisposable
     private async Task<(JsonElement Preview, JsonElement Expenses)> RunAsync(byte[] bytes, string format)
     {
         await using var host = await TestHost.OpenAsync(_root);
+        return await RunAsync(host, bytes, format);
+    }
+
+    private static async Task<(JsonElement Preview, JsonElement Expenses)> RunAsync(TestHost host, byte[] bytes, string format)
+    {
         var paper = await host.UploadAsync(bytes, "till." + format);
         await host.PostAsync($"/api/papers/{paper}/kind", new { kindId = "receipt" });
         var preview = await host.GetAsync($"/api/papers/{paper}/preview?rows=50");

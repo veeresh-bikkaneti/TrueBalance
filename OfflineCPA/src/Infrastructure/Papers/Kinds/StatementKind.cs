@@ -263,7 +263,8 @@ public sealed class StatementKind(IPiiMasker? masker = null) : IPaperKind
         // BG-159: when the template does not fix the meaning (FromAccountType) and the
         // account kind is not yet known at preview time, try both directions. A card
         // balance runs opposite to a bank balance; a consistent card CSV must not warn.
-        var signed = rows.Select(r => (r.Amount, r.Balance)).ToList();
+        // Judged on the printed lines alone; the ones with no balance are named in the sentence below.
+        var signed = RunningBalance.Printed(rows.Select(r => (r.Amount, r.Balance)).ToList());
         var balance = options.Meaning == BalanceMeaning.FromAccountType
             ? RunningBalance.CheckEitherDirection(signed)
             : RunningBalance.Check(signed, RunningBalance.Resolve(options.Meaning, null));

@@ -33,6 +33,12 @@ public static partial class LinesAsColumns
         return document with { Tables = new[] { new PaperTable(headers, new[] { cells }, document.Lines[0].Page) { FromLines = true } } };
     }
 
+    /// <summary>
+    /// True when a line had no label of its own. "Line 6" is a total on one receipt and tax on the next, so a
+    /// saved layout is never picked for such a paper; the person maps it.
+    /// </summary>
+    public static bool HasUnnamedLine(PaperTable table) => table.FromLines && table.Headers.Any(h => Unnamed().IsMatch(h));
+
     /// <summary>A day in one cell and a plain number in another: the table really has one record per row.</summary>
     private static bool HoldsRecord(IReadOnlyList<PaperCell> row)
         => row.Any(c => Day().IsMatch(c.Text)) && row.Any(c => !Day().IsMatch(c.Text) && Number().IsMatch(c.Text));
@@ -60,6 +66,9 @@ public static partial class LinesAsColumns
     }
 
     private const string DayText = @"(\d{1,4}[/.\-]\d{1,2}[/.\-]\d{1,4}|\d{1,2} \p{L}{3,9}\.? \d{4}|\d{1,2}-\p{L}{3,9}-(?:\d{4}|\d{2})|\p{L}{3,9}\.? \d{1,2},? \d{4})";
+
+    [GeneratedRegex(@"^Line \d+( \(\d+\))?$")]
+    private static partial Regex Unnamed();
 
     [GeneratedRegex("^" + DayText + @"\b")]
     private static partial Regex Day();
