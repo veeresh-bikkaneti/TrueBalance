@@ -4,6 +4,8 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+- The app now grows with a wide window instead of stopping at 1180 pixels, and headings and spacing scale with it.
+
 ## [1.2.1] - Unreleased
 
 ### Added
