@@ -107,3 +107,39 @@ The owner OKs a redrawn mockup showing the "Every screen" Musts 1 to 4, plus: 03
 3. Which fixed-asset fields do you need, and is per-year business use enough for listed property?
 4. How should the owner's health insurance (more than 2%) and distributions out of proportion be recorded?
 5. For a 1099-K, do you want reconciling lines in the app or only a note?
+
+## Re-check after redraw (commit e84121a)
+AI review. Read the pages and the 1280 px screenshots; 390 px, keyboard and screen reader were not checked.
+**Musts: 23 done, 5 partly, 0 not done.** TD-040 and TD-055 are no longer Redo.
+
+| Screen | Done | Partly, and the fix |
+|---|---|---|
+| Every screen 1-4 | 1, 2, 3, 4 | None. Edit states show only some fields. |
+| TD-037 | 2, 3 | 1: no way to add a dated change for an existing owner; Edit looks like it overwrites. Add "Change ownership" with all owners on one date. |
+| TD-038 | 3, 4 | 1: "A shareholder" never asks which one. Add a name list. 2: says the payment is "never an expense", including "The company". Limit that to an owner's tax and say what company tax posts to. |
+| TD-039 | 1, 2, 3 | None. The S corp fixed-asset account is still a build task (F18). |
+| TD-040 | 1, 2, 4 | 3: "New expense" has no category or liability account, so it cannot post. Sample entry uses Loans from Shareholders even for an employee. |
+| TD-043 | 1, 2, 3 | None. |
+| TD-055 | 1, 2, 3, 4 | None. "Debit or bank" is a new code value (F16). |
+| TD-094 | 1, 3 | 2: says purpose and 1099 checks run, but "Review and post" has no purpose field. |
+
+**New or misapplied tax claims**
+1. TD-039 warning: the camera was bought in 2024 and is at 45% in 2026. A later-year drop is about recapture (paying back depreciation), not losing section 179 up front (/instructions/i4562, /instructions/i1040sc). Say "may have to report recapture. Ask your preparer." [High 2/2]
+2. TD-038 "never an expense" is not in the Ledger and is too broad for a company's own tax. [Inferred]
+3. Not in the Ledger: recovery period and convention choices (standard Form 4562 terms), "Extension payment counts toward no quarter" [Inferred], daycare or storage exception (checked in /publications/p587).
+
+**Unclear for a busy user**
+1. Add-forms are open by default, under an "Add" button that repeats them. Start them closed. Pay me back shows four blue buttons.
+2. "Money posts once" plus an always-visible "Entry already in books" list: show the list only after that choice. Drop the question when nothing posts (personal account, overpayment).
+3. TD-043: with "Choose one", all four form types' boxes show at once. Show none until a form is picked.
+4. TD-037 "Wages paid" has no entry field or stated source. TD-038 "What Save does" is one dense block; show only the line that applies.
+5. TD-039 shows a note for developers ("The chart has none today") in sole proprietor books.
+6. The menu lists Shareholder register and Pay me back in sole proprietor books. The app should hide them by books type.
+
+**Too long or cluttered (screenshots)**
+1. Worst: TD-055, 3916 px. Each expense becomes a ten-line card even on a 1280 px desktop, about five screens for five items. Keep a table row there.
+2. TD-043 (3374), TD-040 Pay me back (3130) and TD-039 (3045) stack list, link or add forms and states on one page. Closed forms fix most of it.
+3. Row buttons wrap to two or three lines on TD-043, Pay me back and TD-094. Keep one button plus "Edit".
+4. About a third of each page is "Screen states, shown for review". That is not part of the built screen.
+
+**Before the OK:** fix the five "partly" rows, the camera warning and TD-055's card layout. The rest can be fixed during the build.
