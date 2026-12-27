@@ -5,7 +5,7 @@ checked:
   OfflineCPA/src/Domain/Enums/AccountKind.cs: 790c9fc92ab6bf6c168e0d1b03134df2dd45d58e
   OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json: 8c221529789c7137b977156d66e2078fff89a6a2
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 2eb7fb23ed48b273243ff54cc55f9a476cc4da50
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 4b67d8741f0057498e796dd1a44daa469639a433
   OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs: 50156483e1c36ea94e29d2f4287a16f70a0825a5
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8a351de64725b58cff525a71018ef6916fcc4aaf
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: c415dfe5da0a6f06d4afd1ac843063e72b8964bf
@@ -20,7 +20,7 @@ checked:
   OfflineCPA/src/Domain/Entities/Account.cs: 84f47caca3b2f73d24467ce1023cd3f96e367e13
   OfflineCPA/frontend/src/features/ledger/format.ts: c399063c789748ad786f79e136ece259ecd685a1
   OfflineCPA/src/Infrastructure/Seed/s-corporation.json: 6913ae7c5284a7d347d1de2397378c05c7f684a8
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 3a2591c3b3b6c862b095a465d97259d6a72e8189
+  OfflineCPA/src/Application/Reports/BuildReport.cs: d72893de30458a1555a120dbc2fff23d0d7ec4f1
 ---
 # Charts of accounts
 
@@ -28,7 +28,7 @@ Three seed files ship with the app: `household.json`, `sole-proprietor.json`, an
 
 ## Seeder and route
 
-`JsonChartOfAccountsSeeder` loads `Seed/<kind>.json` from `ContentFolder.Root`, which is the program folder by default and, in the desktop app, the folder where the exe unpacked its embedded copy at start (repo: OfflineCPA/src/Infrastructure/Services/ContentFolder.cs#L1-L11) with a case-insensitive JSON reader (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L30-L42). `SeedAsync` takes the tax year from the book settings. For a new set of books it takes the year given, which must have a map, or the newest map when none is given. It refuses a year with no map, and a second year for books already set up, before anything is written. It skips codes that already exist, refuses a line ID that the map does not have and an account kind that is not in `AccountKind`, and writes the book settings once (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L1-L159). Account codes are unique in the database (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L32-L37).
+`JsonChartOfAccountsSeeder` loads `Seed/<kind>.json` from `ContentFolder.Root`, which is the program folder by default and, in the desktop app, the folder where the exe unpacked its embedded copy at start (repo: OfflineCPA/src/Infrastructure/Services/ContentFolder.cs#L1-L11) with a case-insensitive JSON reader (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L30-L42). `SeedAsync` takes the tax year from the book settings. For a new set of books it takes the year given, which must have a map, or the newest map when none is given. It refuses a year with no map, and a second year for books already set up, before anything is written. It skips codes that already exist, refuses a line ID that the map does not have and an account kind that is not in `AccountKind`, and writes the book settings once (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L1-L159). Account codes are unique in the database (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L33-L38).
 
 When book settings already exist, the next open adds seed codes that are missing and does not rewrite an account row or a posted entry. SQLite does that after migrate, and skips it when there are no settings yet (repo: OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs#L45-L51). Postgres does the same just after its startup migrate (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L235-L251).
 
@@ -55,4 +55,4 @@ Add an account in the JSON file and extend `ChartSeedTests` if the shape changes
 The s-corporation seed carries `1510 Accumulated Depreciation`, a contra asset, so the depreciation template has both accounts it needs (repo: OfflineCPA/src/Infrastructure/Seed/s-corporation.json#L1-L37). The owner contribution and depreciation templates now exist for the s-corporation chart as well as the sole-proprietor one (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L81-L111). Account 5630 still has no 1120-S line and stays mapped to none.
 
 ## Starting balances (TD-087)
-Sole-proprietor `3000 Owner Equity` carries `"kind": "startingBalances"` in the seed, and `AccountKind.StartingBalances` is appended after `NotSure` on purpose because the kind is stored as its ordinal (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L7-L7) (repo: OfflineCPA/src/Domain/Enums/AccountKind.cs#L1-L22). The Schedule C left-out list labels it "Starting balances you entered - not income", apart from the not-sure catch-all (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L508-L518).
+Sole-proprietor `3000 Owner Equity` carries `"kind": "startingBalances"` in the seed, and `AccountKind.StartingBalances` is appended after `NotSure` on purpose because the kind is stored as its ordinal (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L7-L7) (repo: OfflineCPA/src/Domain/Enums/AccountKind.cs#L1-L22). The Schedule C left-out list labels it "Starting balances you entered - not income", apart from the not-sure catch-all (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L512-L522).

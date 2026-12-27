@@ -4,6 +4,18 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+## [1.2.1] - Unreleased
+
+### Added
+
+- Keep goods to sell? Type your inventory, labor and materials under Schedule C Part III. TrueBalance adds your posted purchases, works out cost of goods sold and carries it to line 4. Nothing you type there is posted to your books (TD-084).
+- Tell TrueBalance what an account you added really holds, like a loan or equipment, so your year-end reports stop saying "Not sure what this is". You only see kinds that fit, each with a plain explanation (TD-088).
+
+### Fixed
+
+- The Sort and post badge now counts only batches that still need you, and a finished batch says "posted, nothing left to sort" (BG-302, BG-303).
+- The Paper inbox shows the kind you picked instead of an old suggestion (BG-304).
+
 ## [1.2.0] - Unreleased
 
 ### Added

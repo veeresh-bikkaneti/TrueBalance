@@ -109,3 +109,6 @@ Four findings from round 6 on main ed93d59, each with a test that fails on that 
 
 ## [2026-12-27] fix | Swapped signs are refused on both statement routes
 - [[statement-import]]: new section for BG-309. [[paper-inbox]] and [[trips-and-expenses]]: line numbers refreshed.
+
+## [2026-12-27] feature | Cost of goods sold and account kinds
+- [[ledger]]: new sections for TD-084 and TD-088. Other pages: line numbers refreshed.
