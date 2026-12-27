@@ -192,6 +192,28 @@ public sealed class SCorporationBooksRouteTests : IDisposable
         Assert.Equal(before, (await host.GetAsync("/api/books/settings")).GetProperty("current").GetRawText());
     }
 
+    [Theory]
+    [InlineData("sole-proprietor", true)]
+    [InlineData("s-corporation", false)]
+    public async Task The_cpa_packet_holds_the_chart_of_accounts_and_the_schedule_c_map_only_where_filed(string kind, bool scheduleC)
+    {
+        await using var host = await TestHost.OpenFreshAsync(_root);
+        await host.PostAsync("/api/books/setup", new { kind });
+        await host.PostAsync("/api/vault/setup", new { passphrase = Passphrase });
+
+        var bytes = await host.WithServicesAsync(s => s.GetRequiredService<Application.Interfaces.ICpaPacketExporter>().BuildPacketAsync(2026));
+
+        using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(bytes), System.IO.Compression.ZipArchiveMode.Read);
+        var names = zip.Entries.Select(e => e.FullName).ToList();
+        Assert.Contains("chart-of-accounts.xlsx", names);
+        using var reader = new StreamReader(zip.GetEntry("chart-of-accounts.csv")!.Open());
+        var csv = await reader.ReadToEndAsync();
+        Assert.StartsWith("Code,Name,Type,Tax line,Status", csv, StringComparison.Ordinal);
+        Assert.Contains("\n1000,", csv, StringComparison.Ordinal);
+        Assert.Equal(scheduleC, names.Contains("schedule-c-map.csv"));
+        Assert.Equal(scheduleC, names.Contains("schedule-c-map.xlsx"));
+    }
+
     private async Task<TestHost> NewBooksAsync()
     {
         var host = await TestHost.OpenFreshAsync(_root);
