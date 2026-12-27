@@ -18,9 +18,6 @@ public class CostOfGoodsAnswers
     public decimal OtherCosts { get; set; }
     public decimal ClosingInventory { get; set; }
 
-    /// <summary>What lines 35, 37, 38, 39 and 41 add to the posted purchases to reach line 42.</summary>
-    public decimal Adjustment => OpeningInventory + Labor + Materials + OtherCosts - ClosingInventory;
-
     public void EnsureValid()
     {
         foreach (var amount in new[] { OpeningInventory, Labor, Materials, OtherCosts, ClosingInventory })

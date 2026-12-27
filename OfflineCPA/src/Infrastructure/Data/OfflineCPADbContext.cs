@@ -69,7 +69,6 @@ public class OfflineCPADbContext : DbContext
         {
             entity.HasKey(e => e.TaxYear);
             entity.Property(e => e.TaxYear).ValueGeneratedNever();
-            entity.Ignore(e => e.Adjustment);
             entity.Property(e => e.OpeningInventory).HasColumnType("numeric(18,2)");
             entity.Property(e => e.Labor).HasColumnType("numeric(18,2)");
             entity.Property(e => e.Materials).HasColumnType("numeric(18,2)");

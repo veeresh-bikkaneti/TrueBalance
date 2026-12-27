@@ -13,6 +13,8 @@ interface CostOfGoods {
   materials: number;
   otherCosts: number;
   closingInventory: number;
+  line40: number;
+  line42: number;
 }
 
 type Amount = 'openingInventory' | 'labor' | 'materials' | 'otherCosts' | 'closingInventory';
@@ -49,11 +51,15 @@ export function CostOfGoodsPartThree({ year, onSaved }: { year: number; onSaved:
   const [info, setInfo] = useState<CostOfGoods | null>(null);
   const [typed, setTyped] = useState<Record<Amount, string>>({ openingInventory: '', labor: '', materials: '', otherCosts: '', closingInventory: '' });
   const [status, setStatus] = useState('');
+  const [reads, setReads] = useState(0);
+
+  useEffect(() => {
+    setInfo(null);
+    setStatus('');
+  }, [year]);
 
   useEffect(() => {
     let active = true;
-    setInfo(null);
-    setStatus('');
     api<CostOfGoods>(`/reports/cost-of-goods?year=${year}`)
       .then((data) => {
         if (!active || typeof data.purchases !== 'number') return;
@@ -70,7 +76,7 @@ export function CostOfGoodsPartThree({ year, onSaved }: { year: number; onSaved:
     return () => {
       active = false;
     };
-  }, [year]);
+  }, [year, reads]);
 
   if (info === null) return status === '' ? null : <p aria-live="polite">{status}</p>;
   if (!info.applies) return null;
@@ -78,8 +84,8 @@ export function CostOfGoodsPartThree({ year, onSaved }: { year: number; onSaved:
   const bad = FIELDS.filter((field) => cents(typed[field.key]) === null);
   const of = (key: Amount) => cents(typed[key]) ?? 0;
   const purchases = Math.round(info.purchases * 100);
-  const line40 = of('openingInventory') + purchases + of('labor') + of('materials') + of('otherCosts');
-  const line42 = line40 - of('closingInventory');
+  // Lines 40 and 42 come from the server, so they match the report. Unsaved boxes say so.
+  const unsaved = FIELDS.some((field) => cents(typed[field.key]) !== Math.round(info[field.key] * 100));
 
   const save = () => {
     setStatus('');
@@ -91,6 +97,7 @@ export function CostOfGoodsPartThree({ year, onSaved }: { year: number; onSaved:
     api(`/reports/cost-of-goods?year=${year}`, { method: 'PUT', body })
       .then(() => {
         setStatus('Part III saved.');
+        setReads((count) => count + 1);
         onSaved();
       })
       .catch((error: unknown) => setStatus(error instanceof ApiError ? error.message : 'Part III was not saved.'));
@@ -138,8 +145,10 @@ export function CostOfGoodsPartThree({ year, onSaved }: { year: number; onSaved:
         </div>
       ))}
       <p>
-        Line 40 (35 through 39): {dollars(line40)} · Line 42 (40 minus 41): {dollars(line42)} · goes to line 4: {dollars(line42)}
+        Line 40 (35 through 39): {dollars(Math.round(info.line40 * 100))} · Line 42 (40 minus 41):{' '}
+        {dollars(Math.round(info.line42 * 100))} · goes to line 4: {dollars(Math.round(info.line42 * 100))}
       </p>
+      {unsaved && <p className="reports-note">Save to update line 42.</p>}
       <p className="reports-note">
         The typed amounts are saved for this tax year and are not posted. Type only costs you did not post anywhere else, or
         they count twice.

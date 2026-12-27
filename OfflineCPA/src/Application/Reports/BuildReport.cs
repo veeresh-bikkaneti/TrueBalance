@@ -365,11 +365,15 @@ public sealed class BuildReport(
         rows.Add(Row(string.Empty, "Net income (tax lines only)", Fmt(totalIncome - totalExpenses)));
         // TD-084: the CPA packet carries this report and not the Schedule C map, so Part III is named here too.
         if (costOfGoods is not null && IsWholeTaxYear(query) && map?.LineOrder.Contains(CostOfGoodsLine) == true
-            && await costOfGoods.GetAsync(query.TaxYear, ct) is { Adjustment: not 0m } partThree)
+            && await costOfGoods.GetAsync(query.TaxYear, ct) is { } typed)
         {
-            rows.Add(Row(CostOfGoodsLine, "Line 4 after Part III (typed inventory and costs added; not posted)",
-                Fmt(byLine.GetValueOrDefault(CostOfGoodsLine).Deductible + partThree.Adjustment)));
-            rows.Add(Row(string.Empty, "Net income after Part III (tax lines only)", Fmt(totalIncome - totalExpenses - partThree.Adjustment)));
+            var posted = byLine.GetValueOrDefault(CostOfGoodsLine).Deductible;
+            var line42 = CostOfGoodsLines.From(posted, typed).Line42;
+            if (line42 != posted)
+            {
+                rows.Add(Row(CostOfGoodsLine, "Line 4 after Part III (typed inventory and costs added; not posted)", Fmt(line42)));
+                rows.Add(Row(string.Empty, "Net income after Part III (tax lines only)", Fmt(totalIncome - totalExpenses - (line42 - posted))));
+            }
         }
         return new ReportData("tax-lines", "Tax-line summary", PeriodLabel(query),
             Cols("Line", "Label", "Amount"), rows);
@@ -580,8 +584,9 @@ public sealed class BuildReport(
         // TD-084: Part III is a whole-year figure, so a month or quarter report leaves it out.
         var saved = costOfGoods is null ? null : await costOfGoods.GetAsync(query.TaxYear, ct);
         var partThree = IsWholeTaxYear(query) && partOneInOrder.Contains(CostOfGoodsLine) ? saved : null;
-        var inventoryChange = partThree?.Adjustment ?? 0m;
-        var line4 = FormLine(CostOfGoodsLine) + inventoryChange;
+        var postedCosts = FormLine(CostOfGoodsLine);
+        var line4 = partThree is null ? postedCosts : CostOfGoodsLines.From(postedCosts, partThree).Line42;
+        var inventoryChange = line4 - postedCosts;
         var line5 = line3 - line4;
         var line7 = line5 + FormLine("SCHC-6");
         void ComputedRow(string lineId, string label, decimal amount) =>
