@@ -523,6 +523,23 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
   // prior year can be locked from the screen. The selector below lists every year
   // the periods know about plus the tax year and defaults to the tax year.
   const [selectedYear, setSelectedYear] = useState(year);
+  // TD-104: asked for when the confirm step opens. A warning only; a failed read shows the error.
+  const [unreconciled, setUnreconciled] = useState<readonly { code: string; name: string }[]>([]);
+  useEffect(() => {
+    setUnreconciled([]);
+    if (!confirmClose) return;
+    let active = true;
+    api<{ code: string; name: string }[]>(`/reconcile/unreconciled?through=${selectedYear}-12-31`)
+      .then((list) => {
+        if (active && Array.isArray(list)) setUnreconciled(list);
+      })
+      .catch((err: unknown) => {
+        if (active) onError(errorText(err));
+      });
+    return () => {
+      active = false;
+    };
+  }, [confirmClose, selectedYear, onError]);
 
   const refresh = useCallback(() => {
     Promise.all([
@@ -737,6 +754,12 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
       {confirmClose ? (
         <div className="reports-block">
           <p>This locks all 12 months of {selectedYear}. Locked months refuse new posts.</p>
+          {unreconciled.length > 0 && (
+            <p className="reports-warn" role="alert">
+              Not reconciled through the end of {selectedYear}: {unreconciled.map((a) => `${a.code} ${a.name}`).join(', ')}.{' '}
+              <a href="#/reconcile">Reconcile first</a>, or confirm to lock anyway.
+            </p>
+          )}
           <p>
             <button type="button" className="btn btn-primary" disabled={busy || unimportedPapers.length > 0} onClick={() => void lock()}>
               Confirm

@@ -185,6 +185,9 @@ describe('ReportsScreen', () => {
       if (call.url.includes('/api/books/settings')) return settings();
       if (call.url.includes('format=json')) return emptyReport();
       if (call.url.includes('/api/ledger/periods')) return json([]);
+      if (call.url.includes('/api/reconcile/unreconciled?through=2026-12-31')) {
+        return json([{ code: '1000', name: 'Operating Checking' }]);
+      }
       if (call.url.includes('/api/ledger/years/2026/close')) {
         return json({ year: 2026, periodsLocked: 12, unpostedStagedRows: 0 });
       }
@@ -201,6 +204,8 @@ describe('ReportsScreen', () => {
     expect(calls.some((call) => call.url.includes('/close'))).toBe(false);
     expect(await screen.findByText(/This locks all 12 months of 2026/)).toBeTruthy();
     expect(screen.getByText(/Locked months refuse new posts/)).toBeTruthy();
+    expect(await screen.findByText(/Not reconciled through the end of 2026: 1000 Operating Checking\./)).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Confirm' }) as HTMLButtonElement).disabled).toBe(false);
 
     // Cancel backs out and still calls nothing.
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));

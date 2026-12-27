@@ -177,6 +177,31 @@ public sealed class SCorporationBooksRouteTests : IDisposable
         Assert.Equal("100.00", (await TaxLinesAsync(host)).Single(r => r[0] == "1120S-20")[2]);
     }
 
+    // TD-104: warn before a lock. Nothing posted means nothing to reconcile.
+    [Fact]
+    public async Task Unreconciled_bank_and_card_accounts_are_listed_through_a_date()
+    {
+        await using var host = await NewBooksAsync();
+        async Task<string[]> CodesAsync(string through) => (await host.GetAsync($"/api/reconcile/unreconciled?through={through}"))
+            .EnumerateArray().Select(a => a.GetProperty("code").GetString()!).ToArray();
+        Assert.Empty(await CodesAsync("2026-12-31"));
+
+        await PostAsync(host, "5630", "1000", 100m); // dated 2026-02-10
+        Assert.Equal(["1000"], await CodesAsync("2026-12-31"));
+
+        var cash = (await host.GetAsync("/api/ledger/accounts")).EnumerateArray()
+            .Single(a => a.GetProperty("code").GetString() == "1000").GetProperty("accountId").GetGuid();
+        var lines = (await host.GetAsync($"/api/reconcile/accounts/{cash}/lines?through=2026-02-28")).GetProperty("lines");
+        await host.PostAsync($"/api/reconcile/accounts/{cash}/finish", new
+        {
+            statementEndDate = "2026-02-28",
+            statementEndingBalance = -100m,
+            clearedEntryIds = lines.EnumerateArray().Select(l => l.GetProperty("entryId").GetGuid()).ToArray()
+        });
+        // Nothing moved after the statement, so the year end is covered.
+        Assert.Empty(await CodesAsync("2026-12-31"));
+    }
+
     // The card pickers need one, and a shareholder loan owed to the company is not a "loan" taken out.
     [Theory]
     [InlineData("new", "2300")]
