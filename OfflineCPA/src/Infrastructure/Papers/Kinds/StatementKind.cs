@@ -216,7 +216,7 @@ public sealed class StatementKind(IPiiMasker? masker = null) : IPaperKind
         var amount = options.Layout == AmountLayout.SignedReversed ? -row.Amount : row.Amount;
         return new KindRecord(new Dictionary<string, string>
         {
-            ["date"] = row.Date.ToString(options.DateStyle, CultureInfo.InvariantCulture),
+            ["date"] = row.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             ["description"] = row.Description,
             ["amount"] = amount.ToString(CultureInfo.InvariantCulture),
             ["balance"] = string.Empty,
@@ -295,6 +295,9 @@ public sealed class StatementKind(IPiiMasker? masker = null) : IPaperKind
                 if (hasDate && hasAmount) lineCount++;
             }
         }
+        // BG-286: a skipped line typed in by hand is a line with a date and an amount too.
+        lineCount += document.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault()?
+            .SkippedAbove.Count(line => document.HandRows.Any(r => r.IsFor(line))) ?? 0;
         // A row the reader skipped is missing from both counts, so matching counts alone prove nothing.
         // Preamble and total lines are listed for the reader, but they are not transactions we missed.
         var skipped = NotRead(document, template).Count(n => n.Reason is NoDate or NoAmount);

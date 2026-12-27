@@ -35,6 +35,9 @@ public sealed class SkippedLineRouteTests : IDisposable
         var review = await ReviewAsync(host, paper);
         Assert.Empty(Skipped(review));
         Assert.Equal(3, review.GetProperty("records").GetArrayLength());
+        var read = review.GetProperty("checks").EnumerateArray().Single(c => c.GetProperty("title").GetString() == "Every line read");
+        Assert.Equal("passed", read.GetProperty("status").GetString(), ignoreCase: true);
+        Assert.Contains("\"2025-12-31\"", review.GetProperty("records").GetRawText());
         Assert.Equal(HttpStatusCode.BadRequest, (await host.PostResponseAsync($"/api/papers/{paper}/skipped-lines/0", Typed)).StatusCode);
 
         var rows = await RowsAsync(host, await AddAsync(host, paper));
