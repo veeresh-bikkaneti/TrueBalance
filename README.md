@@ -49,4 +49,4 @@ One spec, one draft PR, built in the order in `docs/specs/prompts/INDEX.md`. See
 
 ## License
 
-Apache License 2.0: use it, change it, share it, and keep the notices. The full text is in [LICENSE](LICENSE). The fonts and libraries we lean on keep their own licenses, listed in [NOTICE](NOTICE).
+Apache License 2.0: use it, change it, share it, and keep the notices. The full text is in [LICENSE](LICENSE). The fonts and libraries we lean on keep their own licenses, listed in [NOTICE](NOTICE). Their full license texts are in [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt), which ships beside the download.

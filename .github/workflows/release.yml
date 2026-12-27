@@ -129,7 +129,11 @@ jobs:
           $exe = "OfflineCPA/src/Desktop/bin/Release/net8.0-windows/win-x64/publish/TrueBalance.exe"
           New-Item -ItemType Directory -Force -Path release | Out-Null
           Copy-Item $exe release/TrueBalance.exe
-          Compress-Archive -Path release/TrueBalance.exe -DestinationPath release/TrueBalance.zip
+          # The license texts travel with the download: as release assets and inside the zip.
+          foreach ($name in @("LICENSE", "NOTICE", "THIRD-PARTY-LICENSES.txt")) {
+            Copy-Item (Join-Path (Split-Path $exe) $name) "release/$name"
+          }
+          Compress-Archive -Path release/TrueBalance.exe, release/LICENSE, release/NOTICE, release/THIRD-PARTY-LICENSES.txt -DestinationPath release/TrueBalance.zip
           $sums = ""
           foreach ($name in @("TrueBalance.exe", "TrueBalance.zip")) {
             $hash = (Get-FileHash -Algorithm SHA256 -Path "release/$name").Hash.ToLowerInvariant()
@@ -146,6 +150,9 @@ jobs:
             release/TrueBalance.exe.sha256
             release/TrueBalance.zip.sha256
             release/SHA256SUMS
+            release/LICENSE
+            release/NOTICE
+            release/THIRD-PARTY-LICENSES.txt
           if-no-files-found: error
       - name: Create a draft GitHub release with the files and SHA256SUMS
         shell: pwsh
@@ -153,4 +160,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           APP_VERSION: ${{ steps.version.outputs.version }}
         run: |
-          gh release create "$env:GITHUB_REF_NAME" --draft --verify-tag --title "TrueBalance $env:APP_VERSION" --notes-file "$env:RUNNER_TEMP/release-notes.md" release/TrueBalance.exe release/TrueBalance.zip release/SHA256SUMS
+          gh release create "$env:GITHUB_REF_NAME" --draft --verify-tag --title "TrueBalance $env:APP_VERSION" --notes-file "$env:RUNNER_TEMP/release-notes.md" release/TrueBalance.exe release/TrueBalance.zip release/SHA256SUMS release/LICENSE release/NOTICE release/THIRD-PARTY-LICENSES.txt
