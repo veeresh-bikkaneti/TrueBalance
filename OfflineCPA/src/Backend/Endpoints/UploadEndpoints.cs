@@ -45,7 +45,7 @@ public static class UploadEndpoints
 
             if (importers.Any(i => i.SupportsExtension(stored.Extension)))
             {
-                var batchId = await queue.HandleAsync(stored.Id, stored.Extension, cancellationToken);
+                var batchId = await queue.HandleAsync(stored.Id, stored.Extension, cancellationToken, file.FileName);
                 return Results.Ok(new { message = "File stored locally and queued for import.", id = stored.Id, importBatchId = batchId });
             }
 

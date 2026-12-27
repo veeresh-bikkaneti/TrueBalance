@@ -477,7 +477,13 @@ export function PapersScreen() {
   const records = review?.records ?? [];
   const checks = review?.checks ?? [];
   // The reader's count of skipped lines goes only when the hand list covers every one of them.
-  const handListed = addedAlready || !review ? 0 : review.handLines.length + review.notRead.filter((l) => l.skippedLine !== null).length;
+  const handListed = review ? review.handLines.length + review.notRead.filter((l) => l.skippedLine !== null).length : 0;
+  // BG-299: each list carries its own count, so a number never disagrees with the lines under it.
+  const notReadLists = [
+    { title: 'above the header, skipped', lines: addedAlready ? (review?.notRead ?? []).filter((l) => l.skippedLine !== null) : [] },
+    { title: 'balance only, not a transaction', lines: (review?.notRead ?? []).filter((l) => l.skippedLine === null && l.reason === 'Balance line') },
+    { title: 'not read', lines: (review?.notRead ?? []).filter((l) => l.skippedLine === null && l.reason !== 'Balance line') },
+  ].filter((list) => list.lines.length > 0);
   const notChecked = checks.filter((c) => c.status === 'notChecked').length;
   const rowNotes = review?.rowNotes ?? [];
   // F1/BG-202: a row whose date is outside the books' tax year says so before Add, in the same
@@ -936,11 +942,11 @@ export function PapersScreen() {
               onRemove={(line) => void changeByHand((id) => removeSkippedLine(id, line))}
             />
           )}
-          {review.notRead.some((l) => addedAlready || l.skippedLine === null) && (
-            <div className="not-read panel-card">
-              <strong>Lines not read</strong>
+          {notReadLists.map((list) => (
+            <div key={list.title} className="not-read panel-card">
+              <strong>{list.lines.length === 1 ? '1 line' : `${list.lines.length} lines`} {list.title}</strong>
               <ul>
-                {review.notRead.filter((l) => addedAlready || l.skippedLine === null).map((line) => (
+                {list.lines.map((line) => (
                   <li key={`${line.row}:${line.text}`}>
                     <span className="mono muted">Line {line.row}</span> {line.text}
                     <span className="muted"> — {line.reason}</span>
@@ -948,7 +954,7 @@ export function PapersScreen() {
                 ))}
               </ul>
             </div>
-          )}
+          ))}
           {notChecked > 0 && (
             <p className="muted">
               {notChecked === 1 ? '1 check' : `${notChecked} checks`} did not run. Look at those yourself.

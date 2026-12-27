@@ -128,6 +128,7 @@ function SetupForm({ routes, kinds, onSetUp }: { routes: readonly Route[]; kinds
       const name = businessName.trim();
       const body = year === undefined ? { kind, businessName: name } : { kind, taxYear: year, businessName: name };
       await api('/books/setup', { method: 'POST', body });
+      window.dispatchEvent(new Event('books-changed'));
       onSetUp(await api<BookSettings>('/books/settings'));
     } catch (failure) {
       setError(errorText(failure));

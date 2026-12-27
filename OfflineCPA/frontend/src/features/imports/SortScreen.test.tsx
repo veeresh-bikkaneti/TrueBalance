@@ -502,7 +502,7 @@ describe('Post all', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Preview the layout' }));
 
     const preview = await screen.findByRole('list', { name: 'Layout preview' });
-    expect(within(preview).getByText(/2026-01-05 Coffee money out 4.50/)).toBeTruthy();
+    expect(within(preview).getByText(/Jan 5 2026 Coffee money out 4.50/)).toBeTruthy();
 
     // No code name reaches a person: not the layout, not the direction, not a trip log tag.
     const shown = document.body.textContent ?? '';
@@ -838,7 +838,7 @@ describe('BG-202 a prior-year row names the year it posts to', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
 
     const flag = await screen.findByText('This posts to 2025');
-    expect(flag.closest('tr')?.textContent).toContain('2025-12-20');
+    expect(flag.closest('tr')?.textContent).toContain('Dec 20 2025');
     // The 2026 row posts where the books are, so it says nothing.
     expect(screen.queryByText('This posts to 2026')).toBeNull();
   });

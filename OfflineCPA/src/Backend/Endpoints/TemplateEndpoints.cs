@@ -29,11 +29,18 @@ public sealed class TemplateEndpoints : IEndpointModule
 
     public void Map(IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/templates", async (string? kind, [FromServices] IPaperTemplateStore store, CancellationToken ct)
-            => Results.Ok((await store.ListByKindAsync(kind ?? "statement", ct))
+        app.MapGet("/api/templates", async (string? kind, [FromServices] IPaperTemplateStore store,
+                [FromServices] IEnumerable<IPaperKind> kinds, CancellationToken ct) =>
+        {
+            // BG-163: no kind means every kind, so a saved trip log or receipt template shows up too.
+            var saved = new List<PaperTemplate>();
+            foreach (var id in kind is null ? kinds.Select(k => k.Id) : [kind])
+                saved.AddRange(await store.ListByKindAsync(id, ct));
+            return Results.Ok(saved
                 .Select(t => new TemplateRow(t.Id, t.Name, t.KindId, t.Format, t.TimesUsed,
                     t.LastUsedUtc, t.LayoutConfirmed))
-                .OrderByDescending(t => t.LastUsedUtc).ToList())).WithName("GetTemplates");
+                .OrderByDescending(t => t.LastUsedUtc).ToList());
+        }).WithName("GetTemplates");
 
         app.MapGet("/api/templates/{id:guid}", async (Guid id, [FromServices] GetTemplateFix fix, CancellationToken ct)
             => Results.Ok(await fix.HandleAsync(id, ct))).WithName("GetTemplate");

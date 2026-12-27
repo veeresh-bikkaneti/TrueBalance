@@ -53,7 +53,7 @@ describe('MileageScreen', () => {
     render(<MileageScreen />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Edit trip on 2026-01-03' }));
-    expect(screen.getByRole('cell', { name: 'Jan 1 to Jun 30' })).toBeTruthy();
+    expect(screen.getByRole('cell', { name: 'Jan 1 2026 to Jun 30 2026' })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Trip type'), { target: { value: 'Commuting' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 

@@ -16,6 +16,7 @@ import {
 } from './api';
 
 import { RestoreFlow } from './RestoreFlow';
+import { appDateTime } from '../../shared/dates';
 
 function errorText(error: unknown): string {
   return error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
@@ -25,10 +26,6 @@ function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function formatDate(utc: string): string {
-  return new Date(utc).toLocaleString();
 }
 
 function pillClass(status: string): string {
@@ -197,7 +194,7 @@ export function BackupsTab() {
               <tbody>
                 {files.map((file) => (
                   <tr key={file.fileName} className={file.usable ? undefined : 'backups-dimmed'}>
-                    <td>{formatDate(file.madeAtUtc)}</td>
+                    <td>{appDateTime(file.madeAtUtc)}</td>
                     <td className="mono">
                       {file.fileName}
                       {file.isSafetyCopy ? ' (safety copy)' : ''}
@@ -207,7 +204,7 @@ export function BackupsTab() {
                     <td>
                       <span className={pillClass(file.checkStatus)}>
                         {file.checkStatus}
-                        {file.checkedAtUtc ? ` ${formatDate(file.checkedAtUtc)}` : ''}
+                        {file.checkedAtUtc ? ` ${appDateTime(file.checkedAtUtc)}` : ''}
                       </span>
                     </td>
                     <td>
@@ -270,7 +267,7 @@ export function BackupsTab() {
           <h3>How backups are locked</h3>
           <p className="settings-line">
             Last backup:{' '}
-            {status?.lastBackupAtUtc ? formatDate(status.lastBackupAtUtc) : 'none yet'}
+            {status?.lastBackupAtUtc ? appDateTime(status.lastBackupAtUtc) : 'none yet'}
           </p>
           <label className="backups-field">
             <span>Remind me after</span>

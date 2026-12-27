@@ -6,11 +6,13 @@ using Domain.Ledger;
 
 namespace Application.Imports;
 
-public sealed class QueueImport(IImportStore store, IClock clock)
+public sealed class QueueImport(IImportStore store, IClock clock, IPiiMasker? masker = null)
 {
-    public async Task<Guid> HandleAsync(Guid documentId, string extension, CancellationToken ct = default)
+    public async Task<Guid> HandleAsync(Guid documentId, string extension, CancellationToken ct = default, string? fileName = null)
     {
-        var batch = ImportBatch.Queue(documentId, extension, clock.UtcNow);
+        // No masker, no name: a raw file name can hold a person's name or an account number.
+        var name = fileName is null ? null : masker?.Mask(Path.GetFileName(fileName));
+        var batch = ImportBatch.Queue(documentId, extension, clock.UtcNow, name is { Length: > 260 } ? name[..260] : name);
         await store.AddBatchAsync(batch, ct);
         await store.SaveChangesAsync(ct);
         return batch.Id;

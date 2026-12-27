@@ -31,6 +31,7 @@ import {
 } from './api';
 
 import './vendors.css';
+import { appDate } from '../../shared/dates';
 
 function errorText(error: unknown): string {
   return error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
@@ -370,7 +371,7 @@ function LinkedPaymentsPanel({ vendor, onClose }: { vendor: Vendor1099Row; onClo
           <tbody>
             {vendor.payments.map((item) => (
               <tr key={item.entryId}>
-                <td>{String(item.date).slice(0, 10)}{item.reversed ? ' (Reversed)' : ''}</td>
+                <td>{appDate(String(item.date))}{item.reversed ? ' (Reversed)' : ''}</td>
                 <td className="num">{item.amount.toFixed(2)}</td>
                 <td>
                   <select
@@ -473,7 +474,7 @@ function LinkPaymentsPanel({ vendor, year, onClose }: { vendor: Vendor1099Row; y
                     onChange={(event) => setChecked((current) => ({ ...current, [item.entryId]: event.target.checked }))}
                   />
                 </td>
-                <td>{String(item.date).slice(0, 10)}</td>
+                <td>{appDate(String(item.date))}</td>
                 <td>{item.reversed ? 'Reversed' : item.memo}</td>
                 <td className="num">{item.amount.toFixed(2)}</td>
                 <td>

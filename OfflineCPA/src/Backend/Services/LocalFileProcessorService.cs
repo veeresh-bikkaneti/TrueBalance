@@ -109,7 +109,7 @@ public class LocalFileProcessorService : BackgroundService
                         stored = await vault.SaveAsync(content, content.Length, Path.GetFileName(file), null, stoppingToken);
                     }
 
-                    await queue.HandleAsync(stored.Id, stored.Extension, stoppingToken);
+                    await queue.HandleAsync(stored.Id, stored.Extension, stoppingToken, Path.GetFileName(file));
                 }
                 catch
                 {

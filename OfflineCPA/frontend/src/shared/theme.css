@@ -186,3 +186,6 @@ label:has(input[type="checkbox"]),label:has(input[type="radio"]){display:inline-
 
 /* Text a screen reader reads but the eye does not: labels for colour bars and action columns. */
 .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* BG-147: in a very short window the bars scroll away instead of covering the controls. */
+@media (max-height:420px){.titlebar,.menu,.actionbar{position:static}}

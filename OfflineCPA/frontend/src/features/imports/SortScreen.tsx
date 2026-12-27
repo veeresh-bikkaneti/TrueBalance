@@ -38,6 +38,7 @@ import {
 import { listVendorRefs, vendorMatchesPayee, type VendorRef } from '../../shared/vendors';
 
 import './imports.css';
+import { appDate } from '../../shared/dates';
 
 type RowState = 'pending' | 'duplicate' | 'posted' | 'discarded' | 'other';
 
@@ -558,7 +559,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
               <span>
                 {batch.sourceName ? `${batch.sourceName} · ` : ''}
                 {batchCaption(batch.extension, batch.status, batch.resetCount, batch.waiting)}
-                {batch.createdAtUtc ? `, added ${batch.createdAtUtc.slice(0, 10)}` : ''}
+                {batch.createdAtUtc ? `, added ${appDate(batch.createdAtUtc)}` : ''}
               </span>
               <button type="button" onClick={() => void open(batch)}>Open {extLabel(batch.extension)} batch</button>
               {batch.failureReason && <Problem message={batch.failureReason} routes={routes} />}
@@ -630,7 +631,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
             <ul className="imports-preview" aria-label="Layout preview">
               {preview.rows.map((row, index) => (
                 <li key={`${row.date}-${index}`}>
-                  {row.date} {row.description}
+                  {appDate(String(row.date))} {row.description}
                   {directionWords(row.direction) ? ` ${directionWords(row.direction)}` : ''} {money(row.amount)}
                 </li>
               ))}
@@ -760,7 +761,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
               return (
                 <tr key={row.id}>
                   <td>
-                    {String(row.date).slice(0, 10)}
+                    {appDate(String(row.date))}
                     {/* BG-202: a row dated in another year posts into that year, so it says so
                         before Post, the same way the journal entry form does (BG-183). */}
                     {postYear(row.date) !== null && (
@@ -803,6 +804,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
                         <p className="imports-note">Left to split: {money(fromCents(leftCents))}</p>
                       </div>
                     ) : posted ? (categoryName ?? '-') : (
+                      <>
                       <select
                         aria-label={`Category for row ${row.rowNumber}`}
                         value={category}
@@ -813,6 +815,10 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
                           <option key={account.accountId} value={account.accountId}>{account.code} {account.name}</option>
                         ))}
                       </select>
+                      {category !== '' && category === rows?.find((item) => item.row.id === row.id)?.suggestedCategoryAccountId && (
+                        <p className="imports-note">Suggested: the category you used last time for this payee.</p>
+                      )}
+                      </>
                     )}
                   </td>
                   <td className={posted ? 'imports-text' : undefined}>

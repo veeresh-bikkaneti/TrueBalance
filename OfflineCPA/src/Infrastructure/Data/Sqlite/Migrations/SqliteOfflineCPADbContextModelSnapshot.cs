@@ -245,6 +245,10 @@ namespace Infrastructure.Data.Sqlite.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("FileName")
+                        .HasMaxLength(260)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("LastResetAtUtc")
                         .HasColumnType("TEXT");
 

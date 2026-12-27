@@ -5,7 +5,7 @@ namespace Domain.Entities;
 
 /// <summary>
 /// One stored statement waiting to be parsed. Queued -> Staged or Failed; discarding takes a Staged
-/// batch back to Queued. No file name or path.
+/// batch back to Queued. The file name is kept masked, never a path.
 /// </summary>
 public class ImportBatch
 {
@@ -16,6 +16,8 @@ public class ImportBatch
     public Guid Id { get; private set; } = Guid.NewGuid();
     public Guid DocumentId { get; private set; }
     public string Extension { get; private set; } = string.Empty;
+    /// <summary>BG-267: the masked name of a file that never went through the Paper inbox. Null on older batches.</summary>
+    public string? FileName { get; private set; }
     public ImportBatchStatus Status { get; private set; } = ImportBatchStatus.Queued;
     public string? FailureReason { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
@@ -26,8 +28,8 @@ public class ImportBatch
     public int ResetCount { get; private set; }
     public DateTime? LastResetAtUtc { get; private set; }
 
-    public static ImportBatch Queue(Guid documentId, string extension, DateTime nowUtc)
-        => new() { DocumentId = documentId, Extension = extension.ToLowerInvariant(), CreatedAtUtc = nowUtc };
+    public static ImportBatch Queue(Guid documentId, string extension, DateTime nowUtc, string? maskedFileName = null)
+        => new() { DocumentId = documentId, FileName = maskedFileName, Extension = extension.ToLowerInvariant(), CreatedAtUtc = nowUtc };
 
     /// <summary>A Failed batch may be tried again, for example after fixing a column mapping.</summary>
     public void EnsureImportable()

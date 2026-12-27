@@ -57,6 +57,8 @@ public class OfflineCPADbContext : DbContext
             entity.Property(e => e.AccountingBasis).HasMaxLength(10).HasDefaultValue("cash");
         });
 
+        modelBuilder.Entity<ImportBatch>().Property(b => b.FileName).HasMaxLength(260);
+
         modelBuilder.Entity<VehicleAnswers>(entity =>
         {
             entity.HasKey(e => e.TaxYear);
