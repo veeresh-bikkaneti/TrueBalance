@@ -44,7 +44,7 @@ Checked 2026-12-12. Schedule C line numbers are from the 2026 form and its 2026 
 | Form 1120-S | 1120S-9 | Line 9: Repairs and maintenance | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Form 1120-S | 1120S-10 | Line 10: Bad debts | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Form 1120-S | 1120S-11 | Line 11: Rents | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
-| Form 1120-S | 1120S-12 | Line 12: Taxes and licenses. The 2026 draft labels the line taxes and licenses. The 2025 instructions say to enter taxes paid or incurred in the trade or business and not to deduct taxes that are not imposed on the corporation. Those instructions do not name Social Security, Medicare, or unemployment. | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
+| Form 1120-S | 1120S-12 | Line 12: Taxes and licenses. The 2026 draft labels the line taxes and licenses. The 2025 instructions say to enter taxes paid or incurred in the trade or business and not to deduct taxes that are not imposed on the corporation. Those instructions do not name Social Security, Medicare, or unemployment. Account 5630 (employer payroll taxes) is mapped here as [Inferred], on the owner's decision, see https://www.irs.gov/instructions/i1120s ; a CPA confirms. | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Form 1120-S | 1120S-13 | Line 13: Interest | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Form 1120-S | 1120S-14 | Line 14: Depreciation from Form 4562 not claimed elsewhere | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Form 1120-S | 1120S-15 | Line 15: Depletion (do not deduct oil and gas depletion) | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
@@ -53,7 +53,7 @@ Checked 2026-12-12. Schedule C line numbers are from the 2026 form and its 2026 
 | Form 1120-S | 1120S-18 | Line 18: Employee benefit programs | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Form 1120-S | 1120S-19 | Line 19: Energy efficient commercial buildings deduction | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Form 1120-S | 1120S-20 | Line 20: Other deductions | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
-| Form 1120-S | 1120S-NONE | Needs source. Account 5630 (employer payroll taxes) has no line. The 2025 instructions for line 12 cover taxes paid or incurred in the trade or business but do not name Social Security, Medicare, or unemployment tax. A CPA picks the line. | https://www.irs.gov/pub/irs-pdf/i1120s.pdf | 2025 | needs source |
+| Form 1120-S | 1120S-NONE | No line chosen. Account 1510 (accumulated depreciation) uses this. | https://www.irs.gov/pub/irs-pdf/i1120s.pdf | 2025 | needs source |
 | Form 1120-S | SCHL-1 | Schedule L line 1: Cash | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Form 1120-S | SCHL-2A | Schedule L line 2a: Trade notes and accounts receivable | https://www.irs.gov/pub/irs-dft/f1120s--dft.pdf | 2026 | [Moderate 1/1] |
 | Form 1120-S | SCHL-3 | Schedule L line 3: Inventories | https://www.irs.gov/pub/irs-pdf/f1120s.pdf | 2025 | [Moderate 1/1] |

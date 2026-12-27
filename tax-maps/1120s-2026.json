@@ -4,6 +4,9 @@
   "chart": "s-corporation",
   "revision": "Line numbers checked against Form 1120-S (2025), the revision on irs.gov. The 2026 form was not available to check.",
   "sources": ["https://www.irs.gov/pub/irs-pdf/f1120s.pdf", "https://www.irs.gov/instructions/i1120s"],
+  "accountNotes": {
+    "5630": "[Inferred] Employer payroll taxes on line 12. The instructions cover taxes paid or incurred in the business but do not name these taxes. A CPA confirms. https://www.irs.gov/instructions/i1120s"
+  },
   "lines": [
     { "id": "1120S-1A", "label": "Line 1a: Gross receipts or sales", "confidence": "[Moderate 1/1]" },
     { "id": "1120S-1B", "label": "Line 1b: Returns and allowances", "confidence": "[Moderate 1/1]" },
@@ -77,6 +80,6 @@
     "2260": "SCHL-18",
     "2400": "SCHL-19",
     "3300": "SCHK-16D",
-    "5630": "1120S-NONE"
+    "5630": "1120S-12"
   }
 }

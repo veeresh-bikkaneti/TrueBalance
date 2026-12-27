@@ -59,16 +59,14 @@ public class JsonChartOfAccountsSeeder : IChartOfAccountsSeeder
         // The year is checked before anything is written, so a refused year changes nothing.
         var year = ResolveYear(chart, settings, taxYear);
         var map = _maps.Find(chart, year);
-        var existingCodes = (await _db.Accounts
-            .Select(a => a.Code)
-            .ToListAsync(cancellationToken))
-            .ToHashSet();
+        var existing = (await _db.Accounts.ToListAsync(cancellationToken)).ToDictionary(a => a.Code);
 
         var added = 0;
         foreach (var seedAccount in seed.Accounts)
         {
-            if (existingCodes.Contains(seedAccount.Code))
+            if (existing.TryGetValue(seedAccount.Code, out var held))
             {
+                CatchUp(held, seedAccount);
                 continue;
             }
 
@@ -92,7 +90,7 @@ public class JsonChartOfAccountsSeeder : IChartOfAccountsSeeder
                 throw new InvalidOperationException($"Seed account '{seedAccount.Code}' has unknown tax line '{seedAccount.TaxLineId}'.");
             }
 
-            _db.Accounts.Add(new Account
+            var account = new Account
             {
                 Code = seedAccount.Code,
                 Name = seedAccount.Name,
@@ -101,8 +99,9 @@ public class JsonChartOfAccountsSeeder : IChartOfAccountsSeeder
                 TaxLineId = seedAccount.TaxLineId,
                 IsMeals = seedAccount.IsMeals,
                 Description = seedAccount.Description
-            });
-            existingCodes.Add(seedAccount.Code);
+            };
+            _db.Accounts.Add(account);
+            existing.Add(account.Code, account);
             added++;
         }
 
@@ -113,6 +112,17 @@ public class JsonChartOfAccountsSeeder : IChartOfAccountsSeeder
 
         await _db.SaveChangesAsync(cancellationToken);
         return added;
+    }
+
+    /// <summary>
+    /// What an older book's built-in account is missing. Only an account still under its seeded name
+    /// is touched, so a person's own account on the same code is left alone.
+    /// </summary>
+    private static void CatchUp(Account held, SeedAccount seed)
+    {
+        if (held.Name != seed.Name) return;
+        // BG-125: a seeded account that had no line gets the one chosen since. A line a person chose stays.
+        if (held.TaxLineId == "1120S-NONE") held.TaxLineId = seed.TaxLineId;
     }
 
     /// <summary>
