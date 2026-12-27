@@ -89,6 +89,7 @@ th{font-size:14px;color:var(--muted);font-weight:600}
 .theme-switch label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
 
 /* ---- stage and frames ---- */
+.page,.section,.frame{grid-template-columns:minmax(0,1fr)}
 .stage{display:flex;flex-wrap:wrap;gap:32px 28px;align-items:flex-start;justify-content:center;min-width:0}
 .frame{margin:0;display:grid;gap:12px;justify-items:center;max-width:100%;min-width:0}
 .frame figcaption{font-family:var(--font-mono);font-size:14px;color:var(--muted);text-align:center}
