@@ -19,6 +19,8 @@ interface CostOfGoods {
   line42: number;
   /** Set when an inventory account owns lines 35 and 41; the typed ones are kept but not used. */
   inventoryAccounts: string | null;
+  /** The same year-end count warnings the report carries. */
+  warnings: string[];
 }
 
 type Amount = 'openingInventory' | 'labor' | 'materials' | 'otherCosts' | 'closingInventory';
@@ -152,7 +154,7 @@ export function CostOfGoodsPartThree({ year, onSaved }: { year: number; onSaved:
           ) : (
             <>
               <p className="reports-note" id={field.hint ? `scm-${field.key}-hint` : undefined}>
-                From account {accounts}; post your year-end count.
+                From account {accounts}; post your year-end count against Cost of Goods Sold (5000).
               </p>
               {info[field.key] !== 0 && info[field.key] !== held[field.key] && (
                 <p className="reports-note">
@@ -174,8 +176,11 @@ export function CostOfGoodsPartThree({ year, onSaved }: { year: number; onSaved:
       </p>
       {unsaved && <p className="reports-note">Save to update line 42.</p>}
       {accounts !== null && info.line35 !== 0 && info.line35 === info.line41 && (
-        <p className="reports-note">Start and end inventory are the same. Post your year-end count.</p>
+        <p className="reports-note">Start and end inventory are the same. Post your year-end count against Cost of Goods Sold (5000).</p>
       )}
+      {info.warnings?.map((warning) => (
+        <p key={warning} className="reports-note">{warning}</p>
+      ))}
       <p className="reports-note">
         The typed amounts are saved for this tax year and are not posted. Type only costs you did not post anywhere else, or
         they count twice.

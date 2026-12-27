@@ -63,8 +63,8 @@ public sealed class InventoryCostOfGoodsRouteTests : IDisposable
         Assert.Contains(warnings, w => w.Contains("999.00 for line 35", StringComparison.Ordinal) && w.Contains("4500.00", StringComparison.Ordinal));
         Assert.Contains(warnings, w => w.Contains("111.00 for line 41", StringComparison.Ordinal) && w.Contains("3000.00", StringComparison.Ordinal));
         Assert.DoesNotContain(warnings, w => w.Contains(CountHint, StringComparison.Ordinal));
-        var packet = await host.PostRawAsync("/api/exports/cpa-packet", new { taxYear = 2026 });
-        using var zip = new ZipArchive(await packet.Content.ReadAsStreamAsync());
+        var saved = await host.PostAsync("/api/exports/cpa-packet", new { taxYear = 2026 });
+        using var zip = ZipFile.OpenRead(saved.GetProperty("savedTo").GetString()!);
         using var readme = new StreamReader(zip.Entries.Single(e => e.Name.StartsWith("README", StringComparison.OrdinalIgnoreCase)).Open());
         Assert.Contains("999.00 for line 35", await readme.ReadToEndAsync());
     }

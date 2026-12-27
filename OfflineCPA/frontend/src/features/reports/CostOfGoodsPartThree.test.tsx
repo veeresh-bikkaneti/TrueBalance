@@ -6,7 +6,7 @@ import { CostOfGoodsPartThree } from './CostOfGoodsPartThree';
 // The shape GET /api/reports/cost-of-goods answers (CostOfGoodsRouteTests).
 const saved = {
   year: 2026, applies: true, purchases: 9500, method: null, methodChanged: null,
-  openingInventory: 0, labor: 0, materials: 0, otherCosts: 0, closingInventory: 0, line35: 0, line40: 9500, line41: 0, line42: 9500, inventoryAccounts: null,
+  openingInventory: 0, labor: 0, materials: 0, otherCosts: 0, closingInventory: 0, line35: 0, line40: 9500, line41: 0, line42: 9500, inventoryAccounts: null, warnings: [] as string[],
 };
 const calls: { method: string; body: unknown }[] = [];
 const install = (answer: object) =>
@@ -79,7 +79,7 @@ it('shows lines 35 and 41 from the inventory account, read-only, and keeps the t
   const opening = (await screen.findByLabelText('Line 35 · Inventory at start of year')) as HTMLInputElement;
   const closing = screen.getByLabelText('Line 41 · Inventory at end of year') as HTMLInputElement;
   expect([opening.value, opening.readOnly, closing.value, closing.readOnly]).toEqual(['4500.00', true, '3000.00', true]);
-  expect(screen.getAllByText('From account 1200; post your year-end count.')).toHaveLength(2);
+  expect(screen.getAllByText('From account 1200; post your year-end count against Cost of Goods Sold (5000).')).toHaveLength(2);
   expect(screen.getByText('You typed $999.00 for line 35. The report uses the account instead.')).toBeTruthy();
   expect(screen.queryByText(/Start and end inventory are the same/)).toBeNull();
   expect(screen.queryByText('Save to update line 42.')).toBeNull();
@@ -92,5 +92,12 @@ it('shows lines 35 and 41 from the inventory account, read-only, and keeps the t
 it('asks for the year-end count when the account starts and ends the year alike', async () => {
   install({ ...saved, line35: 4000, line41: 4000, inventoryAccounts: '1200' });
   render(<CostOfGoodsPartThree year={2026} onSaved={() => {}} />);
-  expect(await screen.findByText('Start and end inventory are the same. Post your year-end count.')).toBeTruthy();
+  expect(await screen.findByText('Start and end inventory are the same. Post your year-end count against Cost of Goods Sold (5000).')).toBeTruthy();
+});
+
+it("shows the server's inventory warnings", async () => {
+  const warning = 'Cost of goods sold is 0.00 while inventory grew. If you sold goods, post your year-end count against Cost of Goods Sold (5000).';
+  install({ ...saved, line35: 0, line41: 9500, line42: 0, inventoryAccounts: '1200', warnings: [warning] });
+  render(<CostOfGoodsPartThree year={2026} onSaved={() => {}} />);
+  expect(await screen.findByText(warning)).toBeTruthy();
 });
