@@ -59,3 +59,67 @@ th{color:var(--muted);font-weight:700}
   .app{grid-template-columns:minmax(0,1fr)}
   .menu{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
 }
+
+/* redraw */
+.menu p{font-size:.875rem;color:var(--muted);font-weight:700;padding:10px 12px 2px;grid-column:1/-1}
+.yr{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--ink2);flex:none}
+.yr select{width:auto}
+h3{font-size:1.02rem;margin:0}
+.head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.btn.sm{padding:8px 12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:9px;padding:12px;display:grid;gap:10px;align-content:start;min-width:0}
+dl{margin:0;display:grid;gap:0}
+dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+dt{color:var(--muted)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+details{border:1px solid var(--line);border-radius:9px;min-width:0}
+summary{display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 12px;font-weight:700;cursor:pointer}
+summary::before{content:"+";width:14px;color:var(--accent)}
+details[open]>summary::before{content:"\2212"}
+.in{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:0 12px 12px}
+fieldset{border:0;padding:0;margin:0;min-width:0;display:grid;gap:6px}
+legend{font-size:.9rem;color:var(--ink2);padding:0 0 4px}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choice{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--field);border-radius:9px;font-size:.9rem}
+.choice::before{content:"";flex:none;width:14px;height:14px;border:2px solid var(--field);border-radius:50%}
+.choice.box::before{border-radius:3px}
+.choice:has(:checked){background:var(--accentSoft);border-color:var(--accent)}
+.choice:has(:checked)::before{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 2px var(--surface)}
+.choice:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.choice input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.states{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.state{border:2px dashed var(--lineStrong);border-radius:12px;padding:12px;display:grid;gap:10px;align-content:start;background:var(--surface);min-width:0;container-type:inline-size}
+.err{color:var(--bad);font-weight:700;font-size:.9rem}
+[aria-invalid=true]{border:2px solid var(--bad)}
+.pill{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:999px;font-weight:700;font-size:.875rem;background:var(--surface2);color:var(--ink2)}
+.pill.ok{background:var(--okSoft);color:var(--ok)}
+.pill.warn{background:var(--warnSoft);color:var(--warn)}
+.big{font-family:var(--font-display);font-size:2rem;font-weight:600;line-height:1.1}
+.receipt{color:var(--warn);font-weight:700}
+td .row{justify-content:flex-end}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tab-b{display:none}
+.wrapx:has(#tab-r:checked) .tab-a{display:none}
+.wrapx:has(#tab-r:checked) .tab-b{display:grid}
+.disposal{display:none}
+.asset:has(option[value=sold]:checked) .disposal{display:grid}
+.boxes:has(option[value=nec]:checked) fieldset:not(.nec),.boxes:has(option[value=misc]:checked) fieldset:not(.misc),.boxes:has(option[value=k]:checked) fieldset:not(.k),.boxes:has(option[value=int]:checked) fieldset:not(.int){display:none}
+.app{--bad:#c13529}
+@media (prefers-color-scheme:dark){.app{--bad:#ff7d6e}}
+/* The Expenses table has more columns, so it turns into cards earlier. */
+.wide{container-type:inline-size;min-width:0}
+.wide td select{min-width:0}
+.stack{display:grid;gap:6px;justify-items:end;min-width:0}
+.wide td .stack{flex:0 1 62%}
+.wide td .stack select{max-width:100%}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.wide th,.wide td{padding:8px 4px}
+@container (max-width:1180px){
+  .wide table,.wide caption,.wide tbody,.wide tr,.wide td{display:block}
+  .wide thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .wide tr{border:1px solid var(--line);border-radius:9px;margin-bottom:10px;padding:4px 10px}
+  .wide td{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:right;padding:6px 0}
+  .wide td::before{content:attr(data-label);color:var(--muted);text-align:left}
+  .wide td select{max-width:62%}
+}
+@media (max-width:420px){ td[data-label]{flex-wrap:wrap} }
