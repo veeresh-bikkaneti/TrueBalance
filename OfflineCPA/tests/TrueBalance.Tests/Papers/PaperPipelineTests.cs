@@ -250,8 +250,9 @@ public class PaperPipelineTests
         var template = StatementTemplate(good);
         var goodRecords = kind.BuildRecords(good, template);
         var badRecords = kind.BuildRecords(bad, template);
-        var goodChecks = kind.Check(good, template, goodRecords, Array.Empty<StagedRow>());
-        var badChecks = kind.Check(bad, template, badRecords, Array.Empty<StagedRow>());
+        var goodChecks = kind.Check(good, template, goodRecords, Array.Empty<StagedRow>(), account: AccountType.Asset);
+        var badChecks = kind.Check(bad, template, badRecords, Array.Empty<StagedRow>(), account: AccountType.Asset);
+        Assert.Equal(PaperCheckStatus.NotChecked, kind.Check(good, template, goodRecords, Array.Empty<StagedRow>())[0].Status);
         Assert.Equal(PaperCheckStatus.Passed, goodChecks[0].Status);
         Assert.Equal(PaperCheckStatus.Warning, badChecks[0].Status);
     }

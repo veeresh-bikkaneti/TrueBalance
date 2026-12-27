@@ -28,6 +28,10 @@ public sealed record ImportStatementCommand(
 public sealed class ImportStatement(
     IImportStore store, IDocumentVault vault, IEnumerable<IStatementImporter> importers, IPiiMasker masker)
 {
+    public const string SwappedSentence =
+        "The signs look swapped for this account: the balances only add up with money in and money out turned around. "
+        + "Change how this bank signs amounts, or pick the account this file belongs to.";
+
     /// <summary>Parses one queued batch into staged rows. Nothing here touches the ledger.</summary>
     /// <returns>The number of staged rows.</returns>
     public async Task<int> HandleAsync(ImportStatementCommand command, CancellationToken ct = default)
@@ -64,6 +68,10 @@ public sealed class ImportStatement(
         if (parsed.Rows.Count == 0)
             return await FailAsync(batch, "No statement rows were found.", ct);
 
+        // A layout saved for this bank may not fit this file. Checked before anything is stored.
+        var reading = SignReader.Read(parsed.Rows.Select(r => (r.Amount, r.Balance)).ToList(), meaning, accountType);
+        if (reading.SignsSwapped) throw new LedgerRuleException(SwappedSentence);
+
         var rows = parsed.Rows.Select(r => StagedRow.Stage(batch, command.BankAccountId, r.RowNumber, r.Date,
             masker.Mask(r.Description), r.Amount, r.Balance, parsed.IsExperimental)).ToList();
 
@@ -74,13 +82,8 @@ public sealed class ImportStatement(
                      .Any(e => Application.Expenses.ExpenseMatcher.SameLine(r.Description, e, masker))))
             row.FlagDuplicate();
 
-        var signed = parsed.Rows.Select(r => (r.Amount, r.Balance)).ToList();
-        var used = RunningBalance.Resolve(meaning, accountType);
-        var check = RunningBalance.Check(signed, used);
-        var other = used == BalanceMeaning.Owed ? BalanceMeaning.Available : BalanceMeaning.Owed;
-        batch.RecordBalanceCheck(check, used,
-            check == BalanceCheck.Failed && RunningBalance.Check(signed, other) == BalanceCheck.Passed);
-        if (check == BalanceCheck.Failed) rows.ForEach(r => r.FlagBalanceFailed());
+        batch.RecordBalanceCheck(reading.Check, reading.Meaning, reading.SignsSwapped);
+        if (reading.Check == BalanceCheck.Failed) rows.ForEach(r => r.FlagBalanceFailed());
 
         await store.AddRowsAsync(rows, ct);
         batch.MarkStaged();
@@ -232,15 +235,14 @@ public sealed class PreviewCsvLayout(
                 ?? throw new LedgerRuleException("The bank account does not exist.")
             : null;
         var saved = confirmed ? profile!.BalanceMeaning : BalanceMeaning.FromAccountType;
-        var meaning = RunningBalance.Resolve(saved, accountType);
         var note = saved == BalanceMeaning.FromAccountType && accountType is null
             ? "No bank account was given, so the balance was read as money available."
             : null;
 
         var parsed = await ParseAsync(batch, map, ct);
-        var check = Check(parsed, meaning);
+        var reading = SignReader.Read(Signed(parsed), saved, accountType);
         var applied = parsed.AppliedMap!;
-        if (!confirmed && check == BalanceCheck.Failed && applied.AmountLayout != AmountLayout.Indicator)
+        if (!confirmed && !reading.Fits && applied.AmountLayout != AmountLayout.Indicator)
         {
             var other = await ParseAsync(batch, applied.AmountLayout switch
             {
@@ -249,36 +251,20 @@ public sealed class PreviewCsvLayout(
                 _ => applied with { AmountLayout = AmountLayout.Signed }
             }, ct);
             // BG-305: the printed balances pick the signs; lines above them with no balance keep the check unproven.
-            if (RunningBalance.Check(RunningBalance.Printed(Signed(other)), meaning) == BalanceCheck.Passed)
-                (parsed, check, applied) = (other, Check(other, meaning), other.AppliedMap!);
-        }
-
-        // BG-159: with no account picked the balance meaning is a guess (Available). A credit-card
-        // CSV with a rising balance reads as Owed. After the layout fallback has had its chance,
-        // if the guessed meaning still fails but the other passes, report NotAvailable instead of
-        // Failed — the balance cannot be verified until the person picks the account, and a false
-        // "does not add up" warning must not appear for a valid card statement.
-        if (check == BalanceCheck.Failed && saved == BalanceMeaning.FromAccountType && accountType is null)
-        {
-            var otherMeaning = meaning == BalanceMeaning.Owed ? BalanceMeaning.Available : BalanceMeaning.Owed;
-            // Not failed is enough: with lines at the top that have no balance, a fit can never say passed.
-            if (Check(parsed, otherMeaning) != BalanceCheck.Failed)
-                check = BalanceCheck.NotAvailable;
+            var turned = SignReader.Read(Signed(other), saved, accountType);
+            if (turned.PrintedProven) (parsed, reading, applied) = (other, turned, other.AppliedMap!);
         }
 
         return new CsvLayoutPreview(
             new ConfirmedLayout(applied.AmountLayout!.Value, applied.DebitsCarryMinus, applied.IndicatorColumn,
                 applied.MoneyInMarker, applied.MoneyOutMarker, saved),
-            check,
-            check == BalanceCheck.Passed,
+            reading.Check,
+            reading.Check == BalanceCheck.Passed,
             parsed.Rows.Take(3).Select(r => new PreviewRow(r.Date, masker.Mask(r.Description),
                 r.Amount < 0m ? "MoneyOut" : "MoneyIn", Math.Abs(r.Amount))).ToList(),
-            meaning,
+            reading.Meaning,
             note);
     }
-
-    private static BalanceCheck Check(ParsedStatement parsed, BalanceMeaning meaning)
-        => RunningBalance.Check(Signed(parsed), meaning);
 
     private static List<(decimal Amount, decimal? Balance)> Signed(ParsedStatement parsed)
         => parsed.Rows.Select(r => (r.Amount, r.Balance)).ToList();

@@ -1,3 +1,4 @@
+using Domain.Enums;
 using Application.Papers;
 using Application.Papers.Model;
 using Application.Papers.Ports;
@@ -98,7 +99,8 @@ public sealed class TripLogKind : IPaperKind
 
     public IReadOnlyList<PaperCheck> Check(PaperDocument document, PaperTemplate template,
         IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows,
-        IReadOnlyList<ExpenseRecord>? existingExpenses = null, IReadOnlyList<MileageLogEntry>? existingTrips = null)
+        IReadOnlyList<ExpenseRecord>? existingExpenses = null, IReadOnlyList<MileageLogEntry>? existingTrips = null,
+        AccountType? account = null)
     {
         var options = PaperOptions.Parse(template.OptionsJson);
         var trips = records.Select(r => Parse(r, options)).ToList();

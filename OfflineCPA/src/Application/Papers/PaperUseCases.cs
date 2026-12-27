@@ -379,21 +379,11 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
         var existing = await AllStagedRowsAsync(imports, ct);
         var existingExpenses = await expenses.ListAsync(ct);
         var existingTrips = await mileage.ListAsync(ct);
-        // With an account picked, the balance is judged the way Add will judge it: a bank balance
-        // must move with the signs, not "either way round".
-        var judged = template;
-        var saved = PaperOptions.Parse(template.OptionsJson);
-        if (bankAccountId is { } accountId && saved.Meaning == BalanceMeaning.FromAccountType
-            && await imports.FindAccountTypeAsync(accountId, ct) is { } accountType)
-            judged = new PaperTemplate
-            {
-                Name = template.Name, KindId = template.KindId, Format = template.Format,
-                LayoutFingerprint = template.LayoutFingerprint, FieldMapJson = template.FieldMapJson,
-                OptionsJson = (saved with { BalanceMeaning = RunningBalance.Resolve(saved.Meaning, accountType).ToString() }).ToJson()
-            };
-        var checks = kind.Check(Papers.ModelFor(paper)!, judged,
+        // The balances are judged the way Add will judge them, so nothing is judged until an account is picked.
+        AccountType? account = bankAccountId is { } accountId ? await imports.FindAccountTypeAsync(accountId, ct) : null;
+        var checks = kind.Check(Papers.ModelFor(paper)!, template,
             leftOut is { Count: > 0 } ? records.Where((_, i) => !leftOut.Contains(i)).ToList() : records, existing,
-            existingExpenses, existingTrips);
+            existingExpenses, existingTrips, account);
         // Rows already on file are marked per row and excluded from the Add count; Add skips them.
         var notes = kind.DuplicateNotes(template, records, existingExpenses, existingTrips);
         var addCount = records.Count - notes.Count(n => n is not null);
@@ -417,6 +407,7 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
         {
             refusal = await PaperAddChecks.RefusalAsync(ledger, paper, kind, records, bankAccountId, null, ct);
         }
+        refusal ??= checks.FirstOrDefault(c => c.BlocksAdd)?.Detail;
         return new PaperReviewDto(
             template.Name,
             template.TimesUsed > 0,

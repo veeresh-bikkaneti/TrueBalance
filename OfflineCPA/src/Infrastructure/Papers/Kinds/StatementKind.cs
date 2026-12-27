@@ -225,6 +225,10 @@ public sealed class StatementKind(IPiiMasker? masker = null) : IPaperKind
         });
     }
 
+    public const string SwappedSentence =
+        "The signs look swapped for this account: the balances only add up with money in and money out turned around. "
+        + "Change how amounts are read on the map step, or pick the account this paper belongs to.";
+
     private const string NoDate = "No readable date on this line.";
     private const string NoAmount = "No readable amount on this line.";
 
@@ -252,7 +256,8 @@ public sealed class StatementKind(IPiiMasker? masker = null) : IPaperKind
 
     public IReadOnlyList<PaperCheck> Check(PaperDocument document, PaperTemplate template,
         IReadOnlyList<KindRecord> records, IReadOnlyList<StagedRow> existingRows,
-        IReadOnlyList<ExpenseRecord>? existingExpenses = null, IReadOnlyList<MileageLogEntry>? existingTrips = null)
+        IReadOnlyList<ExpenseRecord>? existingExpenses = null, IReadOnlyList<MileageLogEntry>? existingTrips = null,
+        AccountType? account = null)
     {
         var options = PaperOptions.Parse(template.OptionsJson);
         var rows = records.Select(r => Parse(r, options)).ToList();
@@ -260,22 +265,20 @@ public sealed class StatementKind(IPiiMasker? masker = null) : IPaperKind
         var checks = new List<PaperCheck>();
 
         // Balance adds up: opening plus charges minus payments equals closing.
-        // BG-159: when the template does not fix the meaning (FromAccountType) and the
-        // account kind is not yet known at preview time, try both directions. A card
-        // balance runs opposite to a bank balance; a consistent card CSV must not warn.
-        // Judged on the printed lines alone; the ones with no balance are named in the sentence below.
-        var signed = RunningBalance.Printed(rows.Select(r => (r.Amount, r.Balance)).ToList());
-        var balance = options.Meaning == BalanceMeaning.FromAccountType
-            ? RunningBalance.CheckEitherDirection(signed)
-            : RunningBalance.Check(signed, RunningBalance.Resolve(options.Meaning, null));
-        var noBalance = rows.TakeWhile(r => r.Balance is null).Count();
-        checks.Add(balance switch
+        // The same reader Add and the import route use.
+        var reading = SignReader.Read(rows.Select(r => (r.Amount, r.Balance)).ToList(), options.Meaning, account);
+        checks.Add(reading switch
         {
-            BalanceCheck.Passed => new PaperCheck("Balance adds up", PaperCheckStatus.Passed,
-                "The running balance matches the amounts." + (noBalance == 0 ? string.Empty
-                    : $" {KindParsing.Count(noBalance, "line")} {(noBalance == 1 ? "has" : "have")} no balance, so check {(noBalance == 1 ? "it" : "them")} by hand.")),
-            BalanceCheck.Failed => new PaperCheck("Balance adds up", PaperCheckStatus.Warning,
+            _ when account is null && rows.Any(r => r.Balance is not null) => new PaperCheck("Balance adds up", PaperCheckStatus.NotChecked,
+                "Pick the account this paper belongs to, and we check the balances against it."),
+            { Check: BalanceCheck.Passed } => new PaperCheck("Balance adds up", PaperCheckStatus.Passed,
+                "The running balance matches the amounts."),
+            { Check: BalanceCheck.Failed, SignsSwapped: true } => new PaperCheck("Balance adds up", PaperCheckStatus.Warning,
+                SwappedSentence) { BlocksAdd = true },
+            { Check: BalanceCheck.Failed } => new PaperCheck("Balance adds up", PaperCheckStatus.Warning,
                 "The running balance does not match these amounts. Review each row before adding."),
+            { PrintedProven: true } => new PaperCheck("Balance adds up", PaperCheckStatus.NotChecked,
+                $"{KindParsing.Count(reading.Unproven, "line")} at the top {(reading.Unproven == 1 ? "has no balance, so it was" : "have no balance, so they were")} not checked. The lines below add up."),
             _ => new PaperCheck("Balance adds up", PaperCheckStatus.NotChecked,
                 "No running balance on this paper, so this was not checked.")
         });

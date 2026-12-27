@@ -97,7 +97,7 @@ public sealed class SignLayoutTests : IDisposable
         var preview = await PreviewAsync(db, id);
 
         Assert.Equal(AmountLayout.SignedReversed, preview.Layout.AmountLayout);
-        Assert.True(preview.BalanceBacksIt);
+        Assert.False(preview.BalanceBacksIt); // no account picked, so nothing is called proven yet
         Assert.Equal(new[] { "MoneyOut", "MoneyIn", "MoneyOut" }, preview.Rows.Select(r => r.Direction));
         Assert.Equal(new[] { 5m, 7m, 2m }, preview.Rows.Select(r => r.Amount));
         using var check = NewDb();
@@ -167,11 +167,10 @@ public sealed class SignLayoutTests : IDisposable
     public async Task Failed_balance_check_blocks_posting_without_review()
     {
         using var db = NewDb();
-        await ImportAsync(db, "date,description,amount,balance\n2026-06-15,a,-10,110\n2026-06-16,b,5,105\n");
+        await ImportAsync(db, "date,description,amount,balance\n2026-06-15,a,-10,110\n2026-06-16,b,5,200\n");
         var rows = db.StagedRows.ToList();
 
-        Assert.Equal("The running balance does not match these amounts. The balance column reads as an amount owed, " +
-            "or the signs are reversed. Check this bank's sign layout and balance meaning. Review each row before posting.",
+        Assert.Equal("The running balance does not match these amounts. Review each row before posting.",
             db.ImportBatches.Single().BalanceReason);
         foreach (var row in rows)
             Assert.Throws<LedgerRuleException>(() => row.EnsureCanPost(false, reviewed: false));

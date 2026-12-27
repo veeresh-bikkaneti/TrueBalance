@@ -128,13 +128,9 @@ public sealed class ApplyStagedAmountDirection(IImportStore imports, IPaperStore
         var template = paper?.TemplateId is { } templateId ? await templates.FindAsync(templateId, ct) : null;
         var options = template is null ? PaperOptions.Default : PaperOptions.Parse(template.OptionsJson);
         var accountType = rows.Count > 0 ? await imports.FindAccountTypeAsync(rows[0].BankAccountId, ct) : null;
-        var meaning = RunningBalance.Resolve(options.Meaning, accountType);
-        var signed = rows.Select(r => (r.Amount, r.Balance)).ToList();
-        var check = RunningBalance.Check(signed, meaning);
-        var other1 = meaning == BalanceMeaning.Owed ? BalanceMeaning.Available : BalanceMeaning.Owed;
-        batch.RecordBalanceCheck(check, meaning,
-            check == BalanceCheck.Failed && RunningBalance.Check(signed, other1) == BalanceCheck.Passed);
+        var reading = SignReader.Read(rows.Select(r => (r.Amount, r.Balance)).ToList(), options.Meaning, accountType);
+        batch.RecordBalanceCheck(reading.Check, reading.Meaning, reading.SignsSwapped);
         foreach (var row in rows)
-            row.SetBalanceCheckFailed(check == BalanceCheck.Failed);
+            row.SetBalanceCheckFailed(reading.Check == BalanceCheck.Failed);
     }
 }
