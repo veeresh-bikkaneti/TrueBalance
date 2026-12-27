@@ -4,16 +4,19 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+## [1.2.3] - Unreleased
+
+### Changed
+
+- The app now grows with a wide window instead of stopping at 1180 pixels, and headings and spacing scale with it.
+- The project Board page now opens with one "of the way to release" meter, what works today and what is still open.
+
 ## [1.2.2] - Unreleased
 
 ### Added
 
 - Sort and post now tells you when a category is a suggestion, and why: you used it last time for this payee (TD-072).
 - An expense of $75 or more with no receipt now says to find it, with the IRS page that asks for one (TD-073).
-
-### Changed
-
-- The app now grows with a wide window instead of stopping at 1180 pixels, and headings and spacing scale with it.
 
 ### Fixed
 

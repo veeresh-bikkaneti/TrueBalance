@@ -94,3 +94,34 @@ function waveBars(board: Board): Bar[] {
     return bar(label, rows);
   });
 }
+
+/** Open rows of one kind, split by severity: one column of the histogram. */
+export type OpenStack = { kind: string; label: string; total: number; stack: Record<string, number> };
+
+/** Open rows in buyer words: what must land to ship, what gets polish, and what waits for later. */
+export function openGroups(board: Board): { label: string; total: number }[] {
+  const open = board.rows.filter((row) => !row.done);
+  const count = (label: string, keep: (row: Board['rows'][number]) => boolean) => ({ label, total: open.filter(keep).length });
+  return [
+    count('Ship', (row) => !row.later && row.severity === 'Must'),
+    count('Polish', (row) => !row.later && row.severity !== 'Must'),
+    count('After launch', (row) => row.later),
+  ];
+}
+
+/**
+ * Everything the progress cards draw. The whole-board figure is the same `overall` the Roadmap page
+ * reads, and launch scope is the same `delivery` the plain-words sentence reads: one rule each.
+ */
+export function progress(board: Board) {
+  const { delivery } = boardChart(board);
+  return {
+    whole: overall(board),
+    launch: { ...delivery, left: delivery.total - delivery.done },
+    open: ['BG', 'TD', 'FT'].map((kind): OpenStack => {
+      const rows = board.rows.filter((row) => row.kind === kind && !row.done);
+      const stack = Object.fromEntries(SEVERITIES.map((sev) => [sev, rows.filter((row) => row.severity === sev).length]));
+      return { kind, label: KIND_LABEL[kind], total: rows.length, stack };
+    }),
+  };
+}
