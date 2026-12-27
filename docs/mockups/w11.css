@@ -146,3 +146,18 @@ td .row .btn{white-space:nowrap;padding:8px 10px}
 .exp summary strong{font-variant-numeric:tabular-nums;text-align:right}
 .exp summary .pill{justify-self:start}
 @container (max-width:620px){.exp summary{grid-template-columns:14px minmax(0,1fr) auto}.exp summary .pill,.exp summary .d{grid-column:2/-1}}
+
+@container (max-width:620px){.exp summary>span:not(.d):not(.pill){grid-column:2}.exp summary .d{grid-column:2/-1}}
+@media (max-width:300px){
+  .app{padding:0 6px 16px}.panel,.state{padding:8px}.card,.in{padding-left:6px;padding-right:6px}.menu{padding:4px}
+  dl div,.exp summary,summary,.choice,.chips,.yr,.head{flex-wrap:wrap}
+  h1,h2,h3,.big,.stat strong{overflow-wrap:anywhere}h1{font-size:1.3rem}
+  .btn{padding:8px;max-width:100%}.chip{padding:6px 8px}
+  .exp summary{grid-template-columns:14px minmax(0,1fr)}.exp summary strong,.exp summary>span:not(.d):not(.pill),.exp summary .d,.exp summary .pill{grid-column:2;text-align:left}
+  td[data-label],.wide td{flex-wrap:wrap}td .row{justify-content:flex-start}
+  fieldset .choices{display:grid;grid-template-columns:minmax(0,1fr)}
+}
+.statename,.vehicle,.years{display:none}
+.pay:has(option[value=state]:checked) .statename{display:grid}
+.asset:has(option[value=vehicle]:checked) .vehicle{display:grid}
+.asset:has(option[value=other]:checked) .years{display:grid}
