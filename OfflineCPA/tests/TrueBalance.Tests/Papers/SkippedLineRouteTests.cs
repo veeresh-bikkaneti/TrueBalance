@@ -102,6 +102,32 @@ public sealed class SkippedLineRouteTests : IDisposable
     }
 
     [Fact]
+    public async Task A_mistyped_line_is_taken_back_and_typed_again_until_the_paper_is_added()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var paper = await PaperAsync(host);
+        var route = $"/api/papers/{paper}/skipped-lines/0";
+        Assert.Equal(HttpStatusCode.BadRequest, (await host.DeleteResponseAsync(route)).StatusCode);
+        await host.PostAsync(route, new { date = "2025-12-31", description = "Carried in deposit", moneyIn = true, amount = 2500m });
+
+        var typed = Assert.Single((await ReviewAsync(host, paper)).GetProperty("handLines").EnumerateArray());
+        Assert.Equal(0, typed.GetProperty("line").GetInt32());
+        Assert.Equal(2500m, typed.GetProperty("amount").GetDecimal());
+        Assert.Equal(HttpStatusCode.OK, (await host.DeleteResponseAsync(route)).StatusCode);
+
+        var review = await ReviewAsync(host, paper);
+        Assert.Single(Skipped(review));
+        Assert.Empty(review.GetProperty("handLines").EnumerateArray());
+        Assert.Equal(2, review.GetProperty("records").GetArrayLength());
+
+        await host.PostAsync(route, Typed);
+        var rows = await RowsAsync(host, await AddAsync(host, paper));
+        Assert.Equal(new[] { -4.50m, 200m, 250m }, rows.Select(r => r.GetProperty("amount").GetDecimal()).Order());
+        Assert.Equal(HttpStatusCode.BadRequest, (await host.DeleteResponseAsync(route)).StatusCode);
+        Assert.Empty((await ReviewAsync(host, paper)).GetProperty("handLines").EnumerateArray());
+    }
+
+    [Fact]
     public async Task Nothing_missing_is_guessed_and_a_wrong_line_is_refused()
     {
         await using var host = await TestHost.OpenAsync(_root);

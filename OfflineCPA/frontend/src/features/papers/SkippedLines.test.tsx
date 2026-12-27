@@ -14,7 +14,7 @@ describe('SkippedLines (BG-286)', () => {
 
   it('fills in the words only, and adds what the person typed', async () => {
     const onAdd = vi.fn().mockResolvedValue(true);
-    render(<SkippedLines lines={lines} busy={false} onAdd={onAdd} />);
+    render(<SkippedLines lines={lines} busy={false} onAdd={onAdd} typed={[]} onRemove={vi.fn()} />);
     expect(screen.getByText('2 lines above the header were skipped.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Add by hand: Carried in/ }));
 
@@ -32,6 +32,16 @@ describe('SkippedLines (BG-286)', () => {
     fireEvent.click(add);
     expect(onAdd).toHaveBeenCalledWith(0, { date: '2025-12-31', description: 'Carried in deposit', moneyIn: true, amount: 250 });
     await vi.waitFor(() => expect(screen.queryByLabelText('Amount')).toBeNull());
+  });
+
+  it('lists what was typed, and takes it back', () => {
+    const onRemove = vi.fn();
+    const typed = [{ line: 3, date: '2025-12-31', description: 'Carried in deposit', amount: -2500 }];
+    render(<SkippedLines lines={[]} busy={false} onAdd={vi.fn()} typed={typed} onRemove={onRemove} />);
+    expect(screen.queryByText(/above the header/)).toBeNull();
+    expect(screen.getByText(/2025-12-31 Carried in deposit, money out 2,?500\.00/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove: Carried in deposit' }));
+    expect(onRemove).toHaveBeenCalledWith(3);
   });
 
   it('keeps mask tokens in the words', () => {

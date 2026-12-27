@@ -44,7 +44,8 @@ public sealed record PaperReviewDto(
     string TemplateName, bool MatchedTemplate, IReadOnlyList<KindRecord> Records,
     IReadOnlyList<PaperCheck> Checks, int AddCount, string DestinationLabel, string PrimaryLabel,
     IReadOnlyList<string?> RowNotes, string? Refusal = null, IReadOnlyList<NotReadLine>? NotRead = null,
-    Guid? TemplateId = null, IReadOnlyList<string>? MappedColumns = null, bool AlreadyAdded = false);
+    Guid? TemplateId = null, IReadOnlyList<string>? MappedColumns = null, bool AlreadyAdded = false,
+    IReadOnlyList<HandLine>? HandLines = null);
 
 /// <summary>
 /// Stores each dropped file in the vault through the existing upload path, then runs
@@ -425,7 +426,8 @@ public sealed class GetPaperReview(IPaperStore papers, IPaperTemplateStore templ
             kind.AddLabel(addCount),
             notes,
             refusal,
-            notRead, TemplateId: template.Id, MappedColumns: MappedColumns(paper, template), AlreadyAdded: alreadyAdded);
+            notRead, TemplateId: template.Id, MappedColumns: MappedColumns(paper, template), AlreadyAdded: alreadyAdded,
+            HandLines: alreadyAdded || paper.KindId != "statement" ? [] : AddSkippedLine.Typed(Papers.ModelFor(paper)!));
     }
 
     internal async Task<(PaperRecord Paper, IPaperKind Kind, PaperTemplate Template, IReadOnlyList<KindRecord> Records,

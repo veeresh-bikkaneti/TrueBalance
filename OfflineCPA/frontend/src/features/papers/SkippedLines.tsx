@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { NotReadLine } from './api';
+import { money } from '../../shared/splits';
+import type { HandLine, NotReadLine } from './api';
 import { wordsOf } from './skippedWords';
 
 export interface TypedLine {
@@ -14,16 +15,18 @@ interface Props {
   busy: boolean;
   /** Resolves true once the row is in the list to check. */
   onAdd: (line: number, typed: TypedLine) => Promise<boolean>;
+  typed: HandLine[];
+  onRemove: (line: number) => void;
 }
 
 /** BG-286: a line above the header, added by hand as drawn in docs/mockups/w5-toggle-and-picker.html. */
-export function SkippedLines({ lines, busy, onAdd }: Props) {
+export function SkippedLines({ lines, busy, onAdd, typed, onRemove }: Props) {
   const [open, setOpen] = useState<number | null>(null);
   const [date, setDate] = useState('');
   const [description, setDescription] = useState('');
   const [way, setWay] = useState('');
   const [amount, setAmount] = useState('');
-  if (lines.length === 0) return null;
+  if (lines.length === 0 && typed.length === 0) return null;
 
   const start = (line: NotReadLine) => {
     setOpen(line.skippedLine);
@@ -37,9 +40,11 @@ export function SkippedLines({ lines, busy, onAdd }: Props) {
 
   return (
     <div className="skipped-lines panel-card">
-      <p className="banner warn">
-        {lines.length === 1 ? '1 line above the header was skipped.' : `${lines.length} lines above the header were skipped.`}
-      </p>
+      {lines.length > 0 && (
+        <p className="banner warn">
+          {lines.length === 1 ? '1 line above the header was skipped.' : `${lines.length} lines above the header were skipped.`}
+        </p>
+      )}
       {lines.map((line) => (
         <div key={line.skippedLine}>
           <div className="skipped-line">
@@ -91,6 +96,15 @@ export function SkippedLines({ lines, busy, onAdd }: Props) {
               </div>
             </form>
           )}
+        </div>
+      ))}
+      {typed.length > 0 && <strong>Added by hand</strong>}
+      {typed.map((row) => (
+        <div key={row.line} className="skipped-line">
+          <span>{`${row.date} ${row.description}, ${row.amount < 0 ? 'money out' : 'money in'} ${money(Math.abs(row.amount))}`}</span>
+          <button type="button" className="btn btn-quiet" aria-label={`Remove: ${row.description}`} disabled={busy} onClick={() => onRemove(row.line)}>
+            Remove
+          </button>
         </div>
       ))}
     </div>

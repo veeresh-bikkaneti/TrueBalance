@@ -1051,6 +1051,25 @@ describe('PapersScreen, the fixes v1.0.2 lands', () => {
     expect(screen.getByText(/Totals \| \| -500.00/)).toBeTruthy();
   });
 
+  it.each([
+    ['no line is listed, as on a trip log', [], [], true],
+    ['the lines can be added by hand', [{ row: 1, text: 'Deposit 5.00', reason: 'Above the column header.', skippedLine: 0 }], [], false],
+    ['every line was typed in', [], [{ line: 0, date: '2025-12-31', description: 'Deposit', amount: 5 }], false],
+  ])('says lines were skipped unless the hand list does: %s (BG-286)', async (_, notRead, handLines, shown) => {
+    const warning = '1 line above the header was skipped.';
+    install((call) => {
+      if (call.url === '/api/papers') return json([readyPaper]);
+      if (call.url.startsWith('/api/papers/p3/preview')) return json({ ...preview, warnings: [warning] });
+      if (call.url.startsWith('/api/papers/p3/review')) return json({ ...review, matchedTemplate: false, notRead, handLines });
+      if (call.url === '/api/ledger/accounts') return json([]);
+      return json({ error: 'unexpected' }, 500);
+    });
+    const view = render(<PapersScreen />);
+    fireEvent.click(await screen.findByText('ready.csv'));
+    await waitFor(() => expect(view.container.querySelector('.check-cards')).toBeTruthy());
+    expect([...view.container.querySelectorAll('.review-step > p.muted')].some((p) => p.textContent === warning)).toBe(shown);
+  });
+
   it('opens a saved template for correction from the papers route (BG-216)', async () => {
     window.location.hash = '#/papers?fix=t1';
     const calls = install((call) => {

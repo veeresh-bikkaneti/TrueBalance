@@ -20,6 +20,7 @@ import {
   setHeaderRow,
   setKind,
   addSkippedLine,
+  removeSkippedLine,
   setPaperLeftOut,
   uploadPapers,
   type FieldMapEntryDto,
@@ -374,11 +375,11 @@ export function PapersScreen() {
   };
 
   /** BG-286: the typed line becomes a row to check, so every check is asked again. */
-  const addByHand = async (line: number, typed: TypedLine): Promise<boolean> => {
+  const changeByHand = async (change: (id: string) => Promise<unknown>): Promise<boolean> => {
     if (!selected) return false;
     setHeaderBusy(true);
     try {
-      await addSkippedLine(selected, line, typed);
+      await change(selected);
       setReview(await reviewPaper(selected, accountId || undefined));
       return true;
     } catch (err) {
@@ -475,6 +476,8 @@ export function PapersScreen() {
   const tables = preview?.tables ?? [];
   const records = review?.records ?? [];
   const checks = review?.checks ?? [];
+  // The hand list says what was skipped. Kinds without one (a trip log) keep the reader's own warning.
+  const handListShown = !addedAlready && !!review && (review.handLines.length > 0 || review.notRead.some((l) => l.skippedLine !== null));
   const notChecked = checks.filter((c) => c.status === 'notChecked').length;
   const rowNotes = review?.rowNotes ?? [];
   // F1/BG-202: a row whose date is outside the books' tax year says so before Add, in the same
@@ -921,11 +924,17 @@ export function PapersScreen() {
 
       {step === 'review' && review && (!review.matchedTemplate || addedAlready || accepted.has(selected ?? '')) && (
         <div className="review-step">
-          {preview?.warnings.filter((w) => addedAlready || !/above the header w(as|ere) skipped/.test(w)).map((w) => (
+          {preview?.warnings.filter((w) => !handListShown || !/above the header w(as|ere) skipped/.test(w)).map((w) => (
             <p key={w} className="muted">{w}</p>
           ))}
           {!addedAlready && (
-            <SkippedLines lines={review.notRead.filter((l) => l.skippedLine !== null)} busy={headerBusy} onAdd={addByHand} />
+            <SkippedLines
+              lines={review.notRead.filter((l) => l.skippedLine !== null)}
+              typed={review.handLines}
+              busy={headerBusy}
+              onAdd={(line, typed: TypedLine) => changeByHand((id) => addSkippedLine(id, line, typed))}
+              onRemove={(line) => void changeByHand((id) => removeSkippedLine(id, line))}
+            />
           )}
           {review.notRead.some((l) => addedAlready || l.skippedLine === null) && (
             <div className="not-read panel-card">

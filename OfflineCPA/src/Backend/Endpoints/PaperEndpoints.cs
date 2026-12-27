@@ -94,6 +94,13 @@ public sealed class PaperEndpoints : IEndpointModule
                 return new { id, line };
             })).WithName("AddSkippedLine");
 
+        app.MapDelete("/api/papers/{id:guid}/skipped-lines/{line:int}", (Guid id, int line,
+                AddSkippedLine useCase, IPiiMasker masker, CancellationToken ct) => RunAsync(masker, async () =>
+            {
+                await useCase.RemoveAsync(id, line, ct);
+                return new { id, line };
+            })).WithName("RemoveSkippedLine");
+
         app.MapPost("/api/papers/{id:guid}/template", (Guid id, TemplateRequest request, SavePaperTemplate useCase,
                 IPiiMasker masker, CancellationToken ct) => RunAsync(masker, async () =>
             {

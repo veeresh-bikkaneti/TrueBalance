@@ -133,6 +133,15 @@ export interface ReviewDto {
   alreadyAdded?: boolean;
   /** BG-215: rows the kind read but could not turn into records, with their masked text. */
   notRead?: { row?: number; text?: string; reason?: string; skippedLine?: number | null }[] | null;
+  handLines?: HandLine[] | null;
+}
+
+/** BG-286: a line typed in by hand, until the paper is added. Money out is below zero. */
+export interface HandLine {
+  line: number;
+  date: string;
+  description: string;
+  amount: number;
 }
 
 export interface NotReadLine {
@@ -159,6 +168,7 @@ export interface Review {
   /** The server's own answer to "is this paper in the books or waiting to post?" */
   alreadyAdded: boolean;
   notRead: NotReadLine[];
+  handLines: HandLine[];
 }
 
 /** BG-216: a saved template with what the check screen needs to correct it. */
@@ -236,6 +246,7 @@ export function normaliseReview(dto: ReviewDto | null | undefined): Review {
     rowNotes: list(dto?.rowNotes),
     refusal: typeof dto?.refusal === 'string' ? dto.refusal : null,
     alreadyAdded: dto?.alreadyAdded === true,
+    handLines: list(dto?.handLines),
     notRead: list(dto?.notRead).map((line) => ({
       row: typeof line?.row === 'number' ? line.row : 0,
       text: line?.text ?? '',
@@ -281,6 +292,8 @@ export const addSkippedLine = (
   line: number,
   body: { date: string; description: string; moneyIn: boolean; amount: number },
 ) => api<{ id: string }>(`/papers/${id}/skipped-lines/${line}`, { method: 'POST', body });
+export const removeSkippedLine = (id: string, line: number) =>
+  api<{ id: string }>(`/papers/${id}/skipped-lines/${line}`, { method: 'DELETE' });
 export const saveTemplate = (
   id: string,
   body: { templateId?: string; name?: string; fieldMap?: Record<string, FieldMapEntryDto | null>; options?: unknown },
