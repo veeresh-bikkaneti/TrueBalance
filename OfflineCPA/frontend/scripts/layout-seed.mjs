@@ -56,4 +56,10 @@ await importPaper(
   'statement', 'Sample statement layout with a long name', ['date', 'description', 'amount'], { bankAccountId: cash.accountId },
 );
 await upload('sample-paper-still-waiting-with-a-long-file-name.csv', 'Alpha,Beta,Gamma\n1,2,3\n');
+// A statement with lines above its header, so the inbox shows skipped lines to add by hand.
+const withPreamble = await upload(
+  'sample-statement-with-skipped-lines.csv',
+  'Sample account summary for the whole statement period with a long heading line\nReference REF0123456789012345678901234567890123456789012345678901234567890123456789\n03/02/2026,Sample line above the header with a long description,-10.00\nDate,Description,Amount\n03/12/2026,Sample later line,-20.00\n',
+);
+await api('POST', `/api/papers/${withPreamble}/kind`, { kindId: 'statement' });
 console.log('seeded');

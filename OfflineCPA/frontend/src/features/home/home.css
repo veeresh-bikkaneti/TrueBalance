@@ -5,7 +5,7 @@
 .home-card h2{margin:0;font-size:1rem}
 .home-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .home-list li{display:flex;flex-wrap:wrap;gap:12px;align-items:center;border:1px solid var(--line);background:var(--surface2);border-radius:var(--r-btn);padding:10px 12px}
-.home-list li span{flex:1;min-width:200px}
+.home-list li span{flex:1;min-width:min(200px,100%)}
 .home-count{min-width:2.2em;text-align:center;border-radius:var(--r-pill);padding:2px 8px;background:var(--warnSoft);color:var(--ink)}
 .home-count.done{background:var(--okSoft)}
 .home-goto{display:flex;flex-wrap:wrap;gap:8px}

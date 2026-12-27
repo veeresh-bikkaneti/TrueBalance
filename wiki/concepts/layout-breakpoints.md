@@ -1,10 +1,10 @@
 ---
 checked:
-  OfflineCPA/frontend/src/shared/theme.css: e5c6d9150b9ce97db4737aad64d6621c4b49ef0c
-  OfflineCPA/frontend/scripts/layout-check.mjs: 44d49cc02189f50db556299f23419a624150d58e
+  OfflineCPA/frontend/src/shared/theme.css: a438f9deac9a4229e4bc9a823f21e1a0ac1920a7
+  OfflineCPA/frontend/scripts/layout-check.mjs: 2d49d7613c1e2ebf8007df98ec49a4d93fec75b5
   OfflineCPA/frontend/package.json: c6e0c93f29d06db9de9a7685da33068a3836cab1
   .github/workflows/ci.yml: e53c64207f6b8827f6c14bf62860530f7e93c1eb
-  OfflineCPA/frontend/scripts/layout-seed.mjs: 56fb70530bae291f7319e6000ed34229388d4259
+  OfflineCPA/frontend/scripts/layout-seed.mjs: 286a919fdf733eec9d5b517592f6f1cb41e17312
 ---
 
 # Layout breakpoints
@@ -15,7 +15,7 @@ Below 861px the left rail becomes the Menu drawer. Below 768px that drawer fills
 
 Buttons, fields and summaries stay at least 44px tall. Plain buttons inherit the body font, so they do not drop to the browser's smaller default (repo: OfflineCPA/frontend/src/shared/theme.css#L137-L140).
 
-`npm run test:layout` opens every screen at 1440, 1024, 768, 480 and 390. It fails when the page is wider than the window, when two controls overlap, when a target is under 44px, or when text is under 14px (repo: OfflineCPA/frontend/scripts/layout-check.mjs#L1-L7) (repo: OfflineCPA/frontend/package.json#L12). It also fails when a screen cannot load its data, when a tab button is missing, when content runs off its panel, when the header is over 120px on a phone, or when the open menu has no usable Close button. It needs real data, so CI starts a throwaway backend and seeds synthetic books first (repo: .github/workflows/ci.yml#L46-L64) (repo: OfflineCPA/frontend/scripts/layout-seed.mjs#L1-L59).
+`npm run test:layout` opens every screen at 1440, 1024, 768, 480 and 390. It fails when the page is wider than the window, when two controls overlap, when a target is under 44px, or when text is under 14px (repo: OfflineCPA/frontend/scripts/layout-check.mjs#L1-L7) (repo: OfflineCPA/frontend/package.json#L12). It also fails when a screen cannot load its data, when a tab button is missing, when content runs off its panel, when the header is over 120px on a phone, or when the open menu has no usable Close button. It needs real data, so CI starts a throwaway backend and seeds synthetic books first (repo: .github/workflows/ci.yml#L46-L64) (repo: OfflineCPA/frontend/scripts/layout-seed.mjs#L1-L65).
 
 On a phone the header keeps the name and Menu on one row with the two status labels under it. The open drawer covers the Menu button, so it carries its own Close button.
 
