@@ -35,7 +35,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 | Wave 3 (in order) | Chunk 2 Schedule C complete (BG-125 mapped as our own reading) | TD-046, TD-083, TD-084, TD-086, TD-088, BG-125 | 6 / 6 |
 | Wave 3 (in order) | Chunk 3 1099 and vendors | TD-044, TD-045, TD-085 | 3 / 3 |
 | Owner decisions | Code signing and the license pick | TD-077, TD-092 | 2 / 2 |
-| Later | Every row marked Later, counted not listed | Plan: Later | 22 / 44 |
+| Later | Every row marked Later, counted not listed | Plan: Later | 22 / 45 |
 | Every wave | A QA round on the Windows exe after the wave closes | — | — |
 
 TD-088 appears twice on purpose: its screen preview is approved in wave 2, and the screen itself is built inside chunk 2 in wave 3.
@@ -56,7 +56,7 @@ Board synced to main `4703a09` on Dec 17; S2 and S4 finished on `feat/s2s4-finis
 | S4 Daily flow | Post all, batch details, clear labels and steps, Home that shows what needs you, readable contrast, missing tests | BG-008, BG-011, BG-012, BG-013, BG-014, BG-015, BG-016, TD-027, TD-048, TD-049, TD-050, TD-051, TD-056, TD-060, TD-061 | Wave B, after S2 merges | Mockup `demo/home.html` |
 | W1c QA findings fix | Enum contract on the wire, honest offline claim, Schedule C mapping report, duplicate-import flag, and the journal, audit, lock and mileage P1s from the W1c QA run | BG-134, BG-135, BG-136, BG-137, BG-138, BG-139, BG-140, BG-141, BG-142, BG-143, BG-144, BG-145 | Now, on `fix/w1c-qa-findings` | Nothing left: BG-136 shipped on PR 160 (feat/schedule-c-screen) |
 | Rel3 Release 3 | Reconciliation, vault hygiene, per-year purge, name masking, 1099 and mileage rules, agent workflows, cash-flow report, Schedule C line follow-ons | BG-010, TD-023, TD-044, TD-045, TD-046, TD-066, TD-067, TD-068, TD-069, TD-079, TD-080, TD-082, TD-083, TD-084, TD-085, TD-086 | After the MVP check on Windows | Tax ID choice (TD-045) |
-| Later | Payroll detail beyond recording, assets, home office, sales tax, inventory, received 1099s, rules, invoices, W1c polish | TD-034, TD-037, TD-038, TD-039, TD-040, TD-041, TD-042, TD-043, TD-052, TD-055, TD-072, TD-073, TD-076, BG-146, BG-147, TD-095, TD-096, TD-097, TD-098, TD-099, TD-100, TD-101, TD-102, TD-103, TD-104, TD-105, TD-106, TD-107, TD-108 | After Release 3 | Scope calls |
+| Later | Payroll detail beyond recording, assets, home office, sales tax, inventory, received 1099s, rules, invoices, W1c polish | TD-034, TD-037, TD-038, TD-039, TD-040, TD-041, TD-042, TD-043, TD-052, TD-055, TD-072, TD-073, TD-076, BG-146, BG-147, TD-095, TD-096, TD-097, TD-098, TD-099, TD-100, TD-101, TD-102, TD-103, TD-104, TD-105, TD-106, TD-107, TD-108, TD-109 | After Release 3 | Scope calls |
 
 Merge order: board PR, then S1, S2, S3, S4. Each merge needs Veeresh's yes that names the PR.
 
@@ -439,5 +439,6 @@ Missing screens, missing features, weak tests and stale docs: nothing is broken,
 - [ ] TD-106 | Could | E4 Tax detail | F4.5 Assets, home office, sales tax, inventory | Backlog | CPA | Help text does not say that not every seller must keep inventory | docs/audit/council-w11-2026-12.md · Plan: Later
 - [ ] TD-107 | Could | E4 Tax detail | F4.2 Charts and tax lines | Backlog | CPA | The 1120-S map was checked against the 2025 form; recheck against 2026 | docs/audit/council-w11-2026-12.md · Plan: Later
 - [ ] TD-108 | Could | E4 Tax detail | F4.2 Charts and tax lines | Backlog | CPA | A user's own Meals account still counts 100%, and their own 1200 or 2260 account means no built-in one | docs/audit/council-w11-2026-12.md · Plan: Later
+- [ ] TD-109 | Should | E4 Tax detail | F4.2 Charts and tax lines | Backlog | CPA | Setting up books again with another kind keeps the old kind, renames the business and adds the other chart's accounts | POST /api/books/setup, older than #211 · Plan: Later
 
 Note: books created before PR 161 read every balance-sheet account as "not sure" because the migration doesn't fill the kind in. If your test books show that, it's this, not a new bug.
