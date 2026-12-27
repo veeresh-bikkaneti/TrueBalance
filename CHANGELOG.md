@@ -21,6 +21,9 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 - S corporation: employer payroll taxes go to Form 1120-S line 12, marked as our own reading; older books are moved (BG-125).
 - Only the last four digits of a vendor tax ID and the W-9 date are kept. Stored full IDs are deleted when the books open; older backups still hold them. A repeat vendor is now a warning, not a refusal (TD-045).
 - The bank pickers also list asset and liability accounts that have no kind.
+- Restoring an older backup brings its accounts up to date without a restart.
+- Warnings when typed inventory differs from the account, when purchases have no year-end count, and when ending inventory is below zero.
+- S corporation books have a credit card account, and the vendors list shows who has no W-9 date.
 - The exe stays unsigned for now; README and the trust page say how to check its SHA-256 (TD-092). Books are cash basis: no invoices, bills or aging yet (TD-076).
 
 ## [1.2.3] - Unreleased

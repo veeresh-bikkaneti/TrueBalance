@@ -24,7 +24,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
-| Now | Shipped before these waves | every Done row on this board | 315 / 337 |
+| Now | Shipped before these waves | every Done row on this board | 316 / 338 |
 | Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | Done (PR 171) |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 9 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 3 / 3 |
@@ -35,7 +35,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 | Wave 3 (in order) | Chunk 2 Schedule C complete (BG-125 mapped as our own reading) | TD-046, TD-083, TD-084, TD-086, TD-088, BG-125 | 6 / 6 |
 | Wave 3 (in order) | Chunk 3 1099 and vendors | TD-044, TD-045, TD-085 | 3 / 3 |
 | Owner decisions | Code signing and the license pick | TD-077, TD-092 | 2 / 2 |
-| Later | Every row marked Later, counted not listed | Plan: Later | 22 / 45 |
+| Later | Every row marked Later, counted not listed | Plan: Later | 23 / 45 |
 | Every wave | A QA round on the Windows exe after the wave closes | — | — |
 
 TD-088 appears twice on purpose: its screen preview is approved in wave 2, and the screen itself is built inside chunk 2 in wave 3.
@@ -430,7 +430,7 @@ Missing screens, missing features, weak tests and stale docs: nothing is broken,
 - [ ] TD-097 | Should | E4 Tax detail | F4.2 Charts and tax lines | Backlog | CPA | No accounts or Schedule K lines for separately stated items | docs/audit/council-w11-2026-12.md · Plan: Later
 - [ ] TD-098 | Should | E2 Books and ledger | F2.4 Splits, transfers, opening balances | Backlog | Bookkeeper | A net processor deposit cannot be split into gross sales, fee and sales tax | docs/audit/council-w11-2026-12.md · Plan: Later
 - [ ] TD-099 | Should | E3 Year end, CPA ready | F3.3 CPA packet fixes | Backlog | CPA | The CPA packet leaves out the Schedule C map with Part III and the chart of accounts | docs/audit/council-w11-2026-12.md · Plan: Later
-- [ ] TD-100 | Should | E4 Tax detail | F4.3 1099 rules | Backlog | Bookkeeper | The 1099 summary has no W-9 received column or list of vendors with no date | docs/audit/council-w11-2026-12.md · Plan: Later
+- [x] TD-100 | Should | E4 Tax detail | F4.3 1099 rules | Done | Bookkeeper | The 1099 summary has no W-9 received column or list of vendors with no date | docs/audit/council-w11-2026-12.md · Plan: Later · 2026-12-27: the vendors list shows the W-9 date or says none is on file [Tested] · PR 214 · vendor screen test
 - [ ] TD-101 | Should | E4 Tax detail | F4.1 S-corp owner pay and shareholders | Backlog | CPA | No flag for distributions with no officer pay, and no note on premiums for 2% shareholders | docs/audit/council-w11-2026-12.md · Plan: Later
 - [ ] TD-102 | Should | E4 Tax detail | F4.5 Assets, home office, sales tax, inventory | Backlog | CPA | S corporation inventory has no Form 1125-A figures | docs/audit/council-w11-2026-12.md · Plan: Later
 - [ ] TD-103 | Could | E3 Year end, CPA ready | F3.4 Audit trail and retention | Backlog | Bookkeeper | Reopening a month records no reason | docs/audit/council-w11-2026-12.md · Plan: Later
