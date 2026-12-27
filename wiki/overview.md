@@ -9,14 +9,14 @@ checked:
   OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: 3a8f31f236935d5119882d4ba5ca4f55ceb1db18
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: 1c99831fec9ea6253eb5317adc331239a2e4c665
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: c415dfe5da0a6f06d4afd1ac843063e72b8964bf
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 4b67d8741f0057498e796dd1a44daa469639a433
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: f4f870ca203e140c3e9ca8f11aea7f53511e3d03
   OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs: eb9d9a85324ec58feec91a70cb926d375c48342b
   OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs: e9a88657b2bea914a76921239982eba4df689c19
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8a351de64725b58cff525a71018ef6916fcc4aaf
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
-  OfflineCPA/frontend/package.json: 5160b3797e640f87e27f6f7cdcf2cd16aa92cfb2
+  OfflineCPA/frontend/package.json: 2a89252b4b40b4bf395f5e6f1f1df9e2b4c80b2f
 ---
 # Knowledge Base Overview
 
@@ -40,4 +40,4 @@ Read [[index]], then the module page, then only the files that page cites. The `
 
 ## Test dependencies
 
-`axe-core` is a frontend dev dependency and runs inside the existing vitest run, with no network call at test time (repo: OfflineCPA/frontend/package.json#L1-L41).
+`axe-core` is a frontend dev dependency and runs inside the existing vitest run, with no network call at test time (repo: OfflineCPA/frontend/package.json#L1-L40).

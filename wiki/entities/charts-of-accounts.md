@@ -5,7 +5,7 @@ checked:
   OfflineCPA/src/Domain/Enums/AccountKind.cs: 790c9fc92ab6bf6c168e0d1b03134df2dd45d58e
   OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json: 8c221529789c7137b977156d66e2078fff89a6a2
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 4b67d8741f0057498e796dd1a44daa469639a433
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: f4f870ca203e140c3e9ca8f11aea7f53511e3d03
   OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs: 50156483e1c36ea94e29d2f4287a16f70a0825a5
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8a351de64725b58cff525a71018ef6916fcc4aaf
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: c415dfe5da0a6f06d4afd1ac843063e72b8964bf
