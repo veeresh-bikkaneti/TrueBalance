@@ -22,7 +22,7 @@ Issues on GitHub are public. Anyone can read them, so please keep them free of p
 - What you were doing, what you expected, and what happened instead.
 - The exact wording of any message on screen.
 
-A support file is planned, not in the app yet. When it ships, it will list only the app version, your Windows version, and where an error happened in the code. Read it before you attach it.
+A support file is planned, not in the app yet. When it ships, it will list only the app version, your Windows version, the books format version, and the time, type and code location of recent errors. Read it before you attach it.
 
 ## Never paste these
 
