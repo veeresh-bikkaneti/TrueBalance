@@ -1,0 +1,178 @@
+/* X2 mockups: one stylesheet for every page in this folder.
+   Tokens copied from OfflineCPA/frontend/src/shared/theme.css (light and dark).
+   Fonts: fonts/ (SIL OFL 1.1, licence texts beside them). Static: no network, no scripts.
+   Status: MOCKUP ONLY. Nothing here is screen code. */
+
+@font-face{font-family:"Geist";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/geist-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Geist";font-style:normal;font-weight:600;font-display:swap;src:url("fonts/geist-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Geist";font-style:normal;font-weight:700;font-display:swap;src:url("fonts/geist-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Geist Mono";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/geist-mono-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:600;font-display:swap;src:url("fonts/fraunces-latin-600-normal.woff2") format("woff2")}
+
+/* Light is the default. The radio group in each page overrides it: System follows the OS, Light and Dark force a scheme. */
+:root,
+:root:has(#theme-light:checked){
+  color-scheme:light;
+  --bg:#eef1f5; --bg2:#e3e8ef; --surface:#ffffff; --surface2:#f6f8fb;
+  --line:#dfe4ec; --lineStrong:#c9d1dd; --field:#748197;
+  --ink:#0f1b2b; --ink2:#41506a; --muted:#5b687a;
+  --accent:#1858ff; --accentInk:#ffffff; --accentSoft:#e6edff;
+  --ok:#0a7a5e; --okSoft:#e1f4ee;
+  --warn:#9f5d00; --warnSoft:#fdf0db;
+  --bad:#c13529; --badInk:#ffffff; --badSoft:#fbe6e3;
+  --frame:#1d2735;
+  --r-panel:12px; --r-btn:9px; --r-pill:999px;
+  --font-ui:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"Geist Mono",ui-monospace,Consolas,monospace;
+  --font-display:"Fraunces",Georgia,"Times New Roman",serif;
+}
+:root:has(#theme-dark:checked){
+  color-scheme:dark;
+  --bg:#0a0f17; --bg2:#0f1622; --surface:#121a26; --surface2:#172131;
+  --line:#223047; --lineStrong:#2e3f5a; --field:#66789a;
+  --ink:#e7edf6; --ink2:#b4c0d3; --muted:#8392a9;
+  --accent:#6f97ff; --accentInk:#06122e; --accentSoft:#18264a;
+  --ok:#3fcf9f; --okSoft:#0f2b23;
+  --warn:#f0b04a; --warnSoft:#2f2410;
+  --bad:#ff7d6e; --badInk:#2b0b08; --badSoft:#331816;
+  --frame:#000000;
+}
+@media (prefers-color-scheme:dark){
+  :root:not(:has(#theme-light:checked)){
+    color-scheme:dark;
+    --bg:#0a0f17; --bg2:#0f1622; --surface:#121a26; --surface2:#172131;
+    --line:#223047; --lineStrong:#2e3f5a; --field:#66789a;
+    --ink:#e7edf6; --ink2:#b4c0d3; --muted:#8392a9;
+    --accent:#6f97ff; --accentInk:#06122e; --accentSoft:#18264a;
+    --ok:#3fcf9f; --okSoft:#0f2b23;
+    --warn:#f0b04a; --warnSoft:#2f2410;
+    --bad:#ff7d6e; --badInk:#2b0b08; --badSoft:#331816;
+    --frame:#000000;
+  }
+}
+
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:16px;line-height:1.5;min-width:0}
+h1,h2{font-family:var(--font-display);font-weight:600;margin:0;line-height:1.2;text-wrap:balance}
+h1{font-size:1.6rem}
+h2{font-size:1.25rem}
+h3{font-size:1rem;font-weight:600;margin:0}
+p{margin:0}
+ul,ol{margin:0;padding-left:1.25rem;display:grid;gap:4px}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted)}
+.mono{font-family:var(--font-mono)}
+.small{font-size:14px;color:var(--muted)}
+
+/* ---- page chrome ---- */
+.page{max-width:1440px;margin:0 auto;padding:16px;display:grid;gap:24px;min-width:0}
+.topbar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.topbar h1{flex:1 1 300px;min-width:0}
+.back{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+.status{border:1px dashed var(--warn);background:var(--warnSoft);color:var(--ink);padding:12px 14px;border-radius:var(--r-panel);font-size:15px}
+.status strong{color:var(--warn)}
+.section{display:grid;gap:12px;min-width:0}
+.section>h2{font-size:1.2rem}
+.notes{display:grid;gap:8px;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel)}
+.table-wrap{overflow-x:auto;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--muted);font-weight:600}
+
+/* Theme switch: three radios, 44px targets. */
+.theme-switch{position:relative;display:flex;flex-wrap:wrap;gap:4px;border:1px solid var(--field);border-radius:var(--r-pill);padding:0 4px;margin:0;min-width:0}
+.theme-switch legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.theme-switch label{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:var(--r-pill);color:var(--ink2);cursor:pointer;font-size:15px}
+.theme-switch input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.theme-switch label:has(input:checked){background:var(--accentSoft);color:var(--accent);font-weight:600}
+.theme-switch label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---- stage and frames ---- */
+.stage{display:flex;flex-wrap:wrap;gap:32px 28px;align-items:flex-start;justify-content:center;min-width:0}
+.frame{margin:0;display:grid;gap:12px;justify-items:center;max-width:100%;min-width:0}
+.frame figcaption{font-family:var(--font-mono);font-size:14px;color:var(--muted);text-align:center}
+/* Phone: the screen is exactly the design size. The bezel is a shadow, so it adds no layout width. */
+.device{position:relative;width:var(--w);max-width:100%;height:var(--h);border-radius:40px;background:var(--bg);box-shadow:0 0 0 10px var(--frame),0 18px 40px rgba(0,0,0,.25);overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.d390{--w:390px;--h:844px}
+.d412{--w:412px;--h:915px}
+.device-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden}
+/* Desktop: a window at its design width; it shrinks with the page and never forces sideways scroll. */
+.window{width:var(--w);max-width:100%;border:1px solid var(--lineStrong);border-radius:14px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 30px rgba(0,0,0,.12);min-width:0}
+.w1280{--w:1280px}
+.w1920{--w:1920px}
+.window-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--line);font-size:14px;color:var(--muted)}
+.dots{display:inline-flex;gap:6px}
+.dots span{width:10px;height:10px;border-radius:50%;background:var(--lineStrong)}
+
+/* ---- phone chrome ---- */
+.statusbar{display:flex;justify-content:space-between;padding:10px 22px 2px;font-family:var(--font-mono);font-size:14px;color:var(--ink2);flex:none}
+.appbar{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 12px;background:var(--surface);border-bottom:1px solid var(--line);flex:none}
+.appbar h2{font-size:1.2rem;flex:1;min-width:0}
+.navbar{height:28px;display:flex;justify-content:center;align-items:center;flex:none}
+.navbar span{width:120px;height:5px;border-radius:5px;background:var(--ink2);opacity:.5}
+.screen-body{display:grid;gap:14px;padding:16px;align-content:start;flex:1 1 auto;min-width:0}
+.scrim{background:color-mix(in srgb, var(--ink) 45%, var(--bg));}
+.sheet{background:var(--surface);border-radius:20px 20px 0 0;padding:12px 16px 20px;display:grid;gap:12px;box-shadow:0 -8px 24px rgba(0,0,0,.2);margin-top:auto}
+.grab{width:40px;height:5px;border-radius:5px;background:var(--lineStrong);margin:0 auto}
+.dialog{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel);padding:18px;display:grid;gap:12px;box-shadow:0 12px 32px rgba(0,0,0,.3);margin:auto 16px}
+
+/* ---- shared controls: 44px targets, 14px minimum text ---- */
+.btn{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:10px 16px;border-radius:var(--r-btn);border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.2;text-align:center;background:var(--surface);color:var(--ink);border-color:var(--lineStrong)}
+.btn-primary{background:var(--accent);color:var(--accentInk);border-color:var(--accent)}
+.btn-block{width:100%}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px}
+.btn-row .btn{flex:1 1 140px}
+.icon-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--lineStrong);background:var(--surface);color:var(--ink);font:inherit;font-size:18px;display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0}
+.field{display:grid;gap:6px}
+.field-label{font-weight:600;font-size:15px}
+.field input,.search input{font:inherit;min-height:44px;width:100%;padding:10px 12px;border:1px solid var(--field);border-radius:var(--r-btn);background:var(--surface);color:var(--ink)}
+.search{display:flex;align-items:center;gap:8px;min-width:0}
+.search input{flex:1 1 auto;min-width:0}
+.banner{padding:12px 14px;border-radius:var(--r-panel);background:var(--warnSoft);color:var(--ink);font-size:15px;display:grid;gap:6px}
+.banner-ok{background:var(--okSoft)}
+.banner-info{background:var(--accentSoft)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.file-row{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel);padding:8px 12px;min-height:56px}
+.file-row input{width:44px;height:44px;margin:-6px 0 -6px -8px;flex:none;accent-color:var(--accent)}
+.file-row .file-text{display:grid;gap:2px;min-width:0;padding-top:10px}
+.file-row .file-text b{font-weight:600;overflow-wrap:anywhere}
+.item{min-height:56px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-panel);background:var(--surface);color:var(--ink);text-decoration:none;min-width:0}
+.item small{color:var(--muted);font-size:14px}
+.chip-row{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border:1px solid var(--lineStrong);border-radius:var(--r-pill);background:var(--surface);font-size:15px;color:var(--ink2)}
+.chip[aria-pressed="true"]{background:var(--accentSoft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.privacy{border:1px solid var(--ok);background:var(--okSoft);border-radius:var(--r-panel);padding:14px;display:grid;gap:8px;font-size:15px}
+.privacy h3{color:var(--ink)}
+.never{border:1px solid var(--bad);background:var(--badSoft)}
+.pre{font-family:var(--font-mono);font-size:14px;background:var(--surface2);border:1px solid var(--line);border-radius:var(--r-btn);padding:12px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.article{display:grid;gap:10px;font-size:16px}
+.article h2{font-size:1.25rem;margin-top:4px}
+.article ul{padding-left:20px}
+.kicker{font-family:var(--font-mono);font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+
+/* ---- desktop app layout inside a window ---- */
+.app-shell{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:640px;min-width:0}
+.side{background:var(--surface);border-right:1px solid var(--line);padding:12px;display:grid;gap:4px;align-content:start;min-width:0}
+.side a,.side span.nav{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--r-btn);color:var(--ink2);text-decoration:none;font-size:15px}
+.side a[aria-current="page"]{background:var(--accentSoft);color:var(--accent);font-weight:600}
+.main{padding:24px;display:grid;gap:16px;align-content:start;min-width:0}
+.main-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.two-col{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;min-width:0}
+.two-col>*{min-width:0}
+.tip{position:relative;display:inline-flex}
+.tip-text{font-size:14px;background:var(--surface);border:1px solid var(--lineStrong);border-radius:var(--r-btn);padding:8px 10px;max-width:260px;color:var(--ink)}
+
+.dimmed{opacity:.45}
+.targets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.target{min-height:44px;display:grid;justify-items:center;align-content:start;gap:6px;font-size:14px;color:var(--ink2);padding:6px 2px;text-align:center;overflow-wrap:anywhere}
+.target i{width:44px;height:44px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;color:var(--ink)}
+.target.hl i{background:var(--accent);border-color:var(--accent);color:var(--accentInk)}
+.dialog-scrim{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;background:color-mix(in srgb, var(--ink) 40%, transparent)}
+.hl-box{outline:2px solid var(--accent);outline-offset:3px;border-radius:var(--r-btn)}
+
+/* Narrow phones: the two-column desktop layout stacks. */
+@media (max-width:860px){
+  .two-col,.app-shell{grid-template-columns:minmax(0,1fr)}
+  .side{border-right:0;border-bottom:1px solid var(--line)}
+}
