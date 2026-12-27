@@ -137,6 +137,46 @@ public sealed class SCorporationBooksRouteTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("1200", "1201", "inventory")]
+    [InlineData("2260", "2261", "salesTaxPayable")]
+    public async Task A_users_own_account_on_an_inventory_or_sales_tax_code_still_leaves_a_built_in_one(string own, string builtIn, string kind)
+    {
+        await OlderBooksAsync(async db =>
+        {
+            var account = await db.Accounts.SingleAsync(a => a.Code == own);
+            account.Name = "Sample own account";
+            account.Kind = null;
+        });
+
+        await using var host = await ReopenAsync();
+        var accounts = (await host.GetAsync("/api/ledger/accounts")).EnumerateArray()
+            .ToDictionary(a => a.GetProperty("code").GetString()!);
+
+        Assert.Equal("Sample own account", accounts[own].GetProperty("name").GetString());
+        Assert.Equal(kind, accounts[builtIn].GetProperty("accountKind").GetString());
+    }
+
+    // A person's own meals account counts 100% until they say it is meals.
+    [Fact]
+    public async Task Marking_an_added_expense_account_as_meals_counts_half_and_can_be_undone()
+    {
+        await using var host = await NewBooksAsync();
+        await host.PostAsync("/api/ledger/accounts", new { code = "6900", name = "Team lunches", type = "expense", taxLineId = "1120S-20" });
+        await PostAsync(host, "6900", "1000", 100m);
+        var row = Assert.Single((await host.GetAsync("/api/ledger/account-kinds")).EnumerateArray(), a => a.GetProperty("code").GetString() == "6900");
+        Assert.Equal(["meals", "notSure"], row.GetProperty("choices").EnumerateArray().Select(c => c.GetString()));
+        // Built-in expense accounts keep their own setting and are not offered.
+        Assert.DoesNotContain((await host.GetAsync("/api/ledger/account-kinds")).EnumerateArray(), a => a.GetProperty("code").GetString() == "6400");
+
+        var route = $"/api/ledger/accounts/{row.GetProperty("accountId").GetGuid()}/kind";
+        Assert.Equal("100.00", (await TaxLinesAsync(host)).Single(r => r[0] == "1120S-20")[2]);
+        await host.PutAsync(route, new { kind = "meals" });
+        Assert.Equal("50.00", (await TaxLinesAsync(host)).Single(r => r[0] == "1120S-20")[2]);
+        await host.PutAsync(route, new { kind = "notSure" });
+        Assert.Equal("100.00", (await TaxLinesAsync(host)).Single(r => r[0] == "1120S-20")[2]);
+    }
+
     // The card pickers need one, and a shareholder loan owed to the company is not a "loan" taken out.
     [Theory]
     [InlineData("new", "2300")]

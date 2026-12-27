@@ -12,6 +12,7 @@ public sealed record AccountKindView(
 /// <summary>
 /// The accounts whose kind a person may set: the ones they added, plus any old built-in account
 /// that never got a kind. Built-in accounts keep theirs, because pickers and reports lean on them.
+/// An expense account can only be marked as meals, and only when the person added it.
 /// </summary>
 public sealed class ListAccountKinds(IChartStore chart, IChartOfAccountsSeeder seeder, IBookSettingsStore settings, IPiiMasker masker)
 {
@@ -23,16 +24,22 @@ public sealed class ListAccountKinds(IChartStore chart, IChartOfAccountsSeeder s
         AccountType.Liability => [AccountKind.CreditCard, AccountKind.Payable, AccountKind.PayrollLiability, AccountKind.SalesTaxPayable,
             AccountKind.Loan, AccountKind.NotSure],
         AccountType.Equity => [AccountKind.OwnerDraws, AccountKind.OwnerContributions, AccountKind.NotSure],
+        AccountType.Expense => [AccountKind.Meals, AccountKind.NotSure],
         _ => []
     };
 
     public async Task<IReadOnlyList<AccountKindView>> HandleAsync(CancellationToken ct = default)
     {
         var book = await settings.GetAsync(ct);
-        var builtIn = book is null ? [] : (await seeder.LoadAsync(book.Chart, ct)).Accounts.Select(a => a.Code).ToHashSet();
+        var seeded = book is null ? [] : (await seeder.LoadAsync(book.Chart, ct)).Accounts;
+        var builtIn = seeded.Select(a => a.Code).ToHashSet();
+        // By name for expenses: a built-in one can sit on a moved code, and a person's own can hold a seeded code.
+        var builtInExpense = seeded.Select(a => a.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return (await chart.ListAsync(ct))
             .Where(a => a.IsActive && For(a.Type).Count > 0
-                && (!builtIn.Contains(a.Code) || a.Kind is null or AccountKind.NotSure))
+                && (a.Type == AccountType.Expense
+                    ? !builtInExpense.Contains(a.Name)
+                    : !builtIn.Contains(a.Code) || a.Kind is null or AccountKind.NotSure))
             .OrderBy(a => a.Code, StringComparer.Ordinal)
             .Select(a => new AccountKindView(a.Id, a.Code, masker.Mask(a.Name), a.Type, a.Kind ?? AccountKind.NotSure, For(a.Type)))
             .ToList();
