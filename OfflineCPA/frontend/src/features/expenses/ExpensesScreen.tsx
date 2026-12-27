@@ -379,7 +379,7 @@ export function ExpensesScreen() {
                 {!r.receiptKept && Number(r.amount) >= RECEIPT_FROM && (
                   <small style={{ display: 'block' }}>
                     Find the receipt. The IRS asks for one from $75 on travel, gifts and car costs, and for any hotel stay (
-                    <a href="https://www.irs.gov/publications/p463" target="_blank" rel="noreferrer">Pub 463</a>).
+                    <a className="help-link" href="https://www.irs.gov/publications/p463" target="_blank" rel="noreferrer">Pub 463</a>).
                   </small>
                 )}
               </td>

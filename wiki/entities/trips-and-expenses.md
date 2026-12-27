@@ -18,7 +18,7 @@ checked:
   OfflineCPA/src/Infrastructure/Papers/Kinds/Trip/TripDestination.cs: 5e79a152ce0460d1f78bfd091f859d3c577495d3
   OfflineCPA/tests/TrueBalance.Tests/Papers/MileageYearTests.cs: db69fffb3aaa2c4e9db9fd90bebd57e638c21a30
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 5f745037829d60b42870dbda1309029f363a8375
-  OfflineCPA/frontend/src/features/expenses/ExpensesScreen.tsx: 7ee1fbb0606dd73ec650085aef3b3bd627fe55b7
+  OfflineCPA/frontend/src/features/expenses/ExpensesScreen.tsx: 4944a26d0854825f43774719c7d35073e0171cc4
   OfflineCPA/src/Application/Ledger/PostSplitEntry.cs: 71ce4dcedebf06f4205110dde552fa65f74f824c
   OfflineCPA/frontend/src/shared/splits.ts: fa11841cde4477a291c3f958eaf7a9e7ef81f74c
   OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx: 771b8f8ae6dec7d292a57afb2dbb8e0a8e3c4574

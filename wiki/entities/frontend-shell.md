@@ -9,9 +9,9 @@ checked:
   OfflineCPA/frontend/src/shared/route.ts: 87723a8ce17fddb0e249c41fe9e7df24af493c8f
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
   OfflineCPA/frontend/src/features/setup/route.tsx: e1c9cebe250ad44d7e38250a6d435dce28e3ed32
-  OfflineCPA/frontend/src/shared/theme.css: c38ef3e6d204a52d56d9944160a6fdf92fc720ca
+  OfflineCPA/frontend/src/shared/theme.css: e5c6d9150b9ce97db4737aad64d6621c4b49ef0c
   OfflineCPA/frontend/scripts/layout-check.mjs: 44d49cc02189f50db556299f23419a624150d58e
-  OfflineCPA/frontend/package.json: 2a89252b4b40b4bf395f5e6f1f1df9e2b4c80b2f
+  OfflineCPA/frontend/package.json: c6e0c93f29d06db9de9a7685da33068a3836cab1
   OfflineCPA/frontend/src/shell/Shell.tsx: 34a711cf05499199ce1e8b81ef74bb7996e167b5
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
   OfflineCPA/frontend/src/features/vault/route.tsx: d2d4a626710aa9d7eb1e7109f710e5004465a948
@@ -62,7 +62,7 @@ Make a folder. Shared files and the shell stay as they are. A folder with one sc
 
 ## Shell
 
-Narrow windows follow [[layout-breakpoints]]: 768px for tables that scroll inside their own box, and 860px for the Menu drawer (repo: OfflineCPA/frontend/src/shared/theme.css#L28-L30) (repo: OfflineCPA/frontend/src/shared/theme.css#L147-L175). `npm run test:layout` loads every screen at five widths and fails on overflow, overlap, a target under 44px, or text under 14px (repo: OfflineCPA/frontend/scripts/layout-check.mjs#L1-L7) (repo: OfflineCPA/frontend/package.json#L11).
+Narrow windows follow [[layout-breakpoints]]: 768px for tables that scroll inside their own box, and 860px for the Menu drawer (repo: OfflineCPA/frontend/src/shared/theme.css#L28-L30) (repo: OfflineCPA/frontend/src/shared/theme.css#L147-L175). `npm run test:layout` loads every screen at five widths and fails on overflow, overlap, a target under 44px, or text under 14px (repo: OfflineCPA/frontend/scripts/layout-check.mjs#L1-L7) (repo: OfflineCPA/frontend/package.json#L12).
 
 `Shell` draws the modern app window: a title bar with the app mark, the business name and year, an offline chip and the Books lock chip, then a 212px left menu built from the routes (`section` main or setup, `icon`, optional `badge`) and the work canvas with step pills, a Fraunces page heading and a sticky action bar (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L66-L201). The Settings network tab states only what is measured: TrueBalance never sends your books anywhere, and the Windows web component that draws this window may send Microsoft its own diagnostic data (repo: OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx#L72-L72); the full wording is on [[windows-app]]. First-run order holds: the lowest-order setup route (Books) until the books are created, and the lock route while they are locked. The lock route also stays reachable while no vault exists yet, because setup is one path that ends on the passphrase and recovery-code step, and that step now sits right after Books in the flow (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L84-L96) (repo: OfflineCPA/frontend/src/features/vault/route.tsx#L6-L14). The Books step asks for an optional business name, as the approved setup mockup draws it, and the summary reads it back (repo: OfflineCPA/frontend/src/features/setup/SetupScreen.tsx#L141-L171). The look is in `shared/theme.css` per `docs/design/app-theme.md`; motion runs only when reduced motion is not requested. The Paper inbox screen and the pipeline behind it are in [[paper-inbox]]. Addresses look like `#/accounts`, read by `useHashPath`, so there is no router library and no server fallback to set up (repo: OfflineCPA/frontend/src/shell/useHashPath.ts#L1-L9).
 
@@ -76,7 +76,7 @@ ESLint's `no-restricted-imports` keeps features apart: inside a feature, import 
 
 ## Tests
 
-The build never inlines a font: `assetsInlineLimit` refuses every font file, because the strict CSP allows `font-src 'self'` and a base64 data URL is blocked, which drew blank dashes on the paper inbox (repo: OfflineCPA/frontend/src/shared/assets.ts#L1-L19) (repo: OfflineCPA/frontend/vite.config.ts#L15-L20) (repo: OfflineCPA/src/Backend/Security/SecurityHeadersMiddleware.cs#L9-L12). `npm test` runs Vitest with React Testing Library in jsdom (repo: OfflineCPA/frontend/package.json#L6-L11) (repo: OfflineCPA/frontend/vite.config.ts#L24-L27). CI runs it after lint. A fresh install is walked end to end from the Books step to the unlock screen with no API shortcut (repo: OfflineCPA/frontend/src/setup-walkthrough.test.tsx#L1-L120).
+The build never inlines a font: `assetsInlineLimit` refuses every font file, because the strict CSP allows `font-src 'self'` and a base64 data URL is blocked, which drew blank dashes on the paper inbox (repo: OfflineCPA/frontend/src/shared/assets.ts#L1-L19) (repo: OfflineCPA/frontend/vite.config.ts#L15-L20) (repo: OfflineCPA/src/Backend/Security/SecurityHeadersMiddleware.cs#L9-L12). `npm test` runs Vitest with React Testing Library in jsdom (repo: OfflineCPA/frontend/package.json#L6-L10) (repo: OfflineCPA/frontend/vite.config.ts#L24-L27). CI runs it after lint. A fresh install is walked end to end from the Books step to the unlock screen with no API shortcut (repo: OfflineCPA/frontend/src/setup-walkthrough.test.tsx#L1-L120).
 
 ## Reports
 
