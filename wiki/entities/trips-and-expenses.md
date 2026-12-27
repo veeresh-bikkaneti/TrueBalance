@@ -11,7 +11,7 @@ checked:
   OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 9a2396e4c6112c11a6c0da1aef718f8daec00cf4
   OfflineCPA/src/Domain/Entities/ExpenseRecord.cs: d28a8ec8dd51144aff2257d646d50d8fa76b0951
   OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 41f04fe5c0dbde28b0d15e660a52ab052c3676e3
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 5e011a0cdfbbf1d42789ff0c91c5176c6eb57403
+  OfflineCPA/src/Application/Reports/BuildReport.cs: f12e39abfe1df80ddf1b35c35f5f15c332893b09
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 197180ca6729ad5c9ef8cb8b1cfe27fa853f957b
   OfflineCPA/src/Application/Mileage/MileageLog.cs: 12bfffd519dcfe3a5cd75afd10cc093deaa00bfb
   OfflineCPA/src/Application/Mileage/TripYearGuard.cs: 63e7f7ab1aa504566c2942dcbeca66a742ddf1d3
@@ -48,7 +48,7 @@ Trip logs, expense reports and receipts enter through the M5 paper inbox pipelin
 
 ## Reports
 
-`ReportKind.MileageLog` ("mileage-log": by date, business miles by vehicle and in total, plus "Total miles for the year" with personal trips included, personal rows marked "personal (not business miles)") and `ReportKind.ExpenseList` ("expense-list": by category with receipt kept yes/no) are built in `BuildReport`, exported as CSV and XLSX with the formula-safe cells from PR 75, and added to the CPA packet (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L404-L464) (repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L20-L30). Mileage totals are summed exactly, with no rounding, and the report formats miles `0.###` (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L22-L40) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L425-L432). Recordkeeping support only; not tax or legal advice.
+`ReportKind.MileageLog` ("mileage-log": by date, business miles by vehicle and in total, plus "Total miles for the year" with personal trips included, personal rows marked "personal (not business miles)") and `ReportKind.ExpenseList` ("expense-list": by category with receipt kept yes/no) are built in `BuildReport`, exported as CSV and XLSX with the formula-safe cells from PR 75, and added to the CPA packet (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L434-L494) (repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L20-L30). Mileage totals are summed exactly, with no rounding, and the report formats miles `0.###` (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L22-L40) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L455-L462). Recordkeeping support only; not tax or legal advice.
 
 ## The tax-year guard (BG-142)
 

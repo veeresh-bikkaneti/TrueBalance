@@ -9,9 +9,9 @@ checked:
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   OfflineCPA/src/Desktop/Core/AppArgs.cs: 4a9e760f08cc09f4f4baff6e684d015158ad4113
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
-  docs/trust.md: 0650f0554a2769456a4db970ef9341ab3a763334
+  docs/trust.md: 381bee2633b1678801e0182cb6af854d961dbcb9
   OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
-  OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs: f588863068c9f44dfb92edabd91bdfc5d228d235
+  OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs: 4fb02bfbd741996b1b430531af350e29ae491747
   OfflineCPA/frontend/src/shell/Shell.tsx: 34a711cf05499199ce1e8b81ef74bb7996e167b5
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
   OfflineCPA/src/Desktop/SelfTestRunner.cs: 86acdc371fdc7ff4f7f5285b94352f3d50dd02aa
@@ -45,11 +45,11 @@ Backups write into the backup folder the user picks plus `safety-copies/` and a 
 
 ## Lockdown
 
-WebView2's user data folder lives under the data folder. Dev tools, the default context menu, zoom shortcuts outside 80 to 150 percent, password autofill, general autofill and the status bar are turned off. Navigation away from `http://127.0.0.1:<port>` is cancelled, new-window requests are cancelled, and a link the app marks as external is not opened at all. Downloads (reports, the CPA packet) are allowed: a `DownloadStarting` handler opens a `SaveFileDialog`, and cancelling the dialog cancels the download (repo: OfflineCPA/src/Desktop/MainForm.cs#L205-L228); `DesktopStoreTests.Downloads_ask_where_to_save` pins the handler (repo: OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs#L271-L276). [Inferred]
+WebView2's user data folder lives under the data folder. Dev tools, the default context menu, zoom shortcuts outside 80 to 150 percent, password autofill, general autofill and the status bar are turned off. Navigation away from `http://127.0.0.1:<port>` is cancelled, new-window requests are cancelled, and a link the app marks as external is not opened at all. Downloads (reports, the CPA packet) are allowed: a `DownloadStarting` handler opens a `SaveFileDialog`, and cancelling the dialog cancels the download (repo: OfflineCPA/src/Desktop/MainForm.cs#L205-L228); `DesktopStoreTests.Downloads_ask_where_to_save` pins the handler (repo: OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs#L276-L281). [Inferred]
 
 ## The offline claim says only what is measured (BG-135)
 
-The shell chip reads "Offline · books stay on this PC" (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L124-L127). What that claim covers is stated, not implied: the app's own code is loopback-only, while the Microsoft WebView2 runtime that draws the window may send Microsoft its own diagnostic data — `docs/trust.md` says exactly this (repo: docs/trust.md#L64-L67), and the Settings network tab repeats it (repo: OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx#L72-L72). `DesktopStoreTests.Reputation_checking_is_off_before_the_first_navigation` guards the settings order, so reputation checking is off before the first navigation (repo: OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs#L248-L262).
+The shell chip reads "Offline · books stay on this PC" (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L124-L127). What that claim covers is stated, not implied: the app's own code is loopback-only, while the Microsoft WebView2 runtime that draws the window may send Microsoft its own diagnostic data — `docs/trust.md` says exactly this (repo: docs/trust.md#L64-L67), and the Settings network tab repeats it (repo: OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx#L72-L72). `DesktopStoreTests.Reputation_checking_is_off_before_the_first_navigation` guards the settings order, so reputation checking is off before the first navigation (repo: OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs#L253-L267).
 
 ## Self-test
 
