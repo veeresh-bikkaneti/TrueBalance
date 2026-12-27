@@ -25,21 +25,21 @@ checked:
   OfflineCPA/frontend/src/setup-walkthrough.test.tsx: fbbeb84a7bed83c30ad1a367fc4fa1a805545785
   OfflineCPA/frontend/src/features/reports/route.tsx: eaa7f9c679d1e0dea6c1b4fdad41cb33d679d2bf
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 0cbd6386d062bca5dca8e1a8098f22a0d0d4f254
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d80ca6bd0110c536374697246c6b80b7d611d08c
-  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 0f1a6ff2138037d3d9974454fb8b18f1235b9f74
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 6f3931f5b9d0681042163f014ec07b680cb0358d
+  OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 11305a6f5b31cd084d05e0351580d6d54dee9bdf
   OfflineCPA/frontend/src/features/reports/CashFlowPanel.tsx: cc2cb54b2a3f404b0999076c5c5c9dc77ce4b03d
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: dbc5120db6e8024d7ce4178e02172257cc1489a1
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: c836baec0a4b47e0a03c3aaa17d8a5f1eb05e219
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/frontend/src/features/reconcile/route.tsx: 9d1c413329a616807489766db81b86e140e1067e
   OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: 0cd15a6d6fee3a46aee3accedd38af4f1716bf08
-  OfflineCPA/src/Application/Reports/BuildReport.cs: f12e39abfe1df80ddf1b35c35f5f15c332893b09
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 63fbf0db7bfa682f2ec6326eda174cfd74c95c3b
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 7260053d7e75579e5abf01c2f7d398fabb6ec60a
   OfflineCPA/frontend/src/shared/contrast.test.ts: 1859a01994bfc812af97caf0d3327cad9369f6d6
   OfflineCPA/frontend/src/features/home/Home.test.tsx: a5a11daf12b35e60cded04efd4f0620b577cdffb
   OfflineCPA/src/Application/Backups/BackupStatus.cs: 7025f55e0c38dab54895b3ed883ea4ec3fdadd2c
   OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs: 31ea03beda28e8bd982559225a1c8bfc76aacd4f
-  OfflineCPA/frontend/src/features/reports/ReportsScreen.test.tsx: 0598bfcaf5b19ff8f93648995ae3e86d4e0b1561
+  OfflineCPA/frontend/src/features/reports/ReportsScreen.test.tsx: 892d11ece91ff8e59fbf1db65ca702fba9644ba2
   OfflineCPA/frontend/src/shared/steps.ts: 570b046090af0c94c7faa29000ce8c164089aed5
   docs/mockups/setup-wizard.html: 97b889fb461b41ec564b15647ac8a3be7264f1ad
   OfflineCPA/frontend/src/shell/Shell.test.tsx: ec04943864b3e67a7e64e134853de2b15597ba89
@@ -96,7 +96,7 @@ Do not add a CDN, a web font, or telemetry. See [[backend-host]] and [[uploads]]
 
 ## The close-year tab (Release 2)
 
-The close-year tab locks the calendar year on screen after a confirm panel (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L682-L693) and picks its reopen target from the locked periods inside the selected year only — any locked period of that year can be picked — so a locked month of another year can never be reopened from here by accident (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L200-L205) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L708-L718). The typed phrase must equal `UNLOCK` plus the period name exactly, not contain it, and a whole-year reopen action asks for `UNLOCK` plus the year and posts to `/api/ledger/years/{year}/reopen` (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L599-L609). Since BG-240 the tab works on a selected year, not only the books' tax year: a Year selector lists every year a period touches plus the tax year and defaults to the tax year, so a prior year can be locked from the screen, and the months list, the lock, the unimported-papers leave-out tickboxes and the reopen phrases all follow the selection (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L513-L513) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L534-L545) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L619-L643). The tax-line summary names its totals "tax lines only" and lists "Income not on a tax line" and "Expenses not on a tax line" apart, so those totals never pass for the profit and loss (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L325-L331).
+The close-year tab locks the calendar year on screen after a confirm panel (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L706-L717) and picks its reopen target from the locked periods inside the selected year only — any locked period of that year can be picked — so a locked month of another year can never be reopened from here by accident (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L200-L205) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L732-L742). The typed phrase must equal `UNLOCK` plus the period name exactly, not contain it, and a whole-year reopen action asks for `UNLOCK` plus the year and posts to `/api/ledger/years/{year}/reopen` (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L619-L629). Since BG-240 the tab works on a selected year, not only the books' tax year: a Year selector lists every year a period touches plus the tax year and defaults to the tax year, so a prior year can be locked from the screen, and the months list, the lock, the unimported-papers leave-out tickboxes and the reopen phrases all follow the selection (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L513-L513) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L554-L565) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L639-L665). The tax-line summary names its totals "tax lines only" and lists "Income not on a tax line" and "Expenses not on a tax line" apart, so those totals never pass for the profit and loss (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L345-L351).
 
 ## Escape, steps and the two checks
 
@@ -110,7 +110,7 @@ The Needs you list reads one item in the singular: "1 paper waiting for you to c
 
 After a full-year lock Home names the year — "You locked 2026" — and a single month lock still names its month. A year close locks all twelve months in one dispatch, so all twelve audit rows carry one instant; the banner reads that and names the year instead of picking one month out of the twelve (repo: OfflineCPA/src/Application/Backups/BackupStatus.cs#L43-L56). `BackupFlowTests.Locking_every_month_in_one_action_makes_home_name_the_year_it_locked` proves it against the use case (repo: OfflineCPA/tests/TrueBalance.Tests/Backups/BackupFlowTests.cs#L281-L304).
 
-The reopen picker opens on the last locked month through one named helper, `lastLocked`, and the select is keyed on the period it opens on, so the control and the phrase it asks for always name the same month (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L195-L198) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L708-L718). `ReportsScreen.test.tsx` renders the twelve-locked-month shape the route returns and asserts the picker opens on December while the hint says `UNLOCK December 2026` (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.test.tsx#L257-L292).
+The reopen picker opens on the last locked month through one named helper, `lastLocked`, and the select is keyed on the period it opens on, so the control and the phrase it asks for always name the same month (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L195-L198) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L732-L742). `ReportsScreen.test.tsx` renders the twelve-locked-month shape the route returns and asserts the picker opens on December while the hint says `UNLOCK December 2026` (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.test.tsx#L268-L303).
 
 ## Setup Continue is a button (BG-210)
 The action bar's Continue control is a real `<button type="button">` that sets the hash, not an anchor, so role-based and keyboard navigation reach the last setup step (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L189-L203).

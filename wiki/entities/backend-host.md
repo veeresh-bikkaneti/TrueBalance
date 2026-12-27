@@ -6,19 +6,19 @@ checked:
   OfflineCPA/src/Application/Networking/INetworkGate.cs: 77fab7a5d681fe7d25f236857a96c4ab8fe25914
   OfflineCPA/src/Backend/Extensions/SecureErrorHandling.cs: 02bb3ad8a43a7a42152774e19d46832841585acf
   OfflineCPA/src/Backend/Backend.csproj: 9f226b909dc2abd86fc156988ec0f401c9737257
-  OfflineCPA/frontend/src/shared/wire-enums.json: 45359f26d33b1ed2de529d9a640797f4e3bea46a
+  OfflineCPA/frontend/src/shared/wire-enums.json: 5082883bf3961121248d8ddaf2bc1188a21dcd75
   OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 310c49927b97dd9c2e13c4393d473672cb50015a
   OfflineCPA/src/Application/Ledger/GetChartAccounts.cs: ad6eae8cd44296ced4090fcfa1eb31877a3cf2dc
   OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: 8a90abcfb56173d7c8fe3c00455aad7d9075ec49
   OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs: 64ea0d433d717f99fda6bfc21be80e8cb85dd809
   OfflineCPA/src/Backend/Endpoints/EndpointModuleRegistration.cs: 09be4350fefe20e05976b9d3535c01b3978e9306
-  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: c415dfe5da0a6f06d4afd1ac843063e72b8964bf
+  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 73c8679955c7953ec8f2b6c2473566598b420ee5
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 0cbd6386d062bca5dca8e1a8098f22a0d0d4f254
   OfflineCPA/src/Infrastructure/Reporting/ReportFileExporter.cs: 3291554599adb1ed5e74f5f4ab82d6a87d02f14c
   OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 0795cd99ec1ac9a5da9f52218a8e29cc3a389dfe
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   OfflineCPA/docker-compose.dev.yml: 85710bca8c67616598ad95d352f47c551a33d1e1
-  OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 197180ca6729ad5c9ef8cb8b1cfe27fa853f957b
+  OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: d073752fbe0897640f370f91284d33450050e1c2
 ---
 # Backend host
 
@@ -46,4 +46,6 @@ A new adapter gets its own folder and module class. A new route gets its own end
 
 ## Recordkeeping basis (Release 2)
 
-`PUT /api/books/basis` saves the accounting basis, cash or accrual, in book settings (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L25-L35). The label is stated on the report header, in each .xlsx, and in the CPA packet README; each .csv stays a plain table (repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L64-L64).
+`PUT /api/books/basis` saves the accounting basis, cash or accrual, in book settings (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L25-L35). The label is stated on the report header, in each .xlsx, and in the CPA packet README; each .csv stays a plain table (repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L72-L72).
+
+Setting up books again as a different kind is refused with HTTP 409 before anything is written (TD-109) (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L62-L68).
