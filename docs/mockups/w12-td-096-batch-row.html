@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrueBalance mockup: TD-096 batch row</title>
+<link rel="stylesheet" href="w12.css">
+</head>
+<body>
+<div class="app">
+<header class="titlebar">
+  <span class="brand">TrueBalance</span>
+  <div class="chips"><span class="chip flag">Mockup, not built</span><span class="chip">Sample data only</span></div>
+</header>
+<main class="canvas">
+  <div><h1>Import batches</h1><p class="lede">Each batch row names its file and its account, and says how many of its rows are posted, so you can tell two CSV batches apart at a glance.</p></div>
+  <p class="note warn">Mockup, not built. Nothing here saves. TrueBalance is for recordkeeping only, not tax advice.</p>
+
+  <section class="panel" aria-labelledby="today-heading">
+    <h2 id="today-heading">Today</h2>
+    <ul class="batch-list">
+      <li class="batch-row">
+        <span class="batch-name">sample-statement.csv</span>
+        <span class="batch-meta"><span>CSV, ready to sort, added Dec 3 2026</span></span>
+        <button type="button" class="btn">Open CSV batch</button>
+      </li>
+    </ul>
+  </section>
+
+  <section class="panel" aria-labelledby="fix-heading">
+    <h2 id="fix-heading">With TD-096</h2>
+    <ul class="batch-list">
+      <li class="batch-row">
+        <span class="batch-name">sample-statement.csv</span>
+        <span class="batch-meta">
+          <span class="added">Example Checking<span class="added-tag">New</span></span>
+          <span>CSV, ready to sort, added Dec 3 2026</span>
+          <span class="added">2 of 5 posted<span class="added-tag">New</span></span>
+        </span>
+        <button type="button" class="btn">Open CSV batch</button>
+      </li>
+    </ul>
+    <p class="legend-note">Blue text and the New tags are the TD-096 additions. The account name and the posted count are placeholders; the posted count is N of M rows.</p>
+  </section>
+</main>
+</div>
+</body>
+</html>
