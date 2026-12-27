@@ -15,6 +15,8 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 - A receipt that is only lines of text, with no columns, can now be read. Pick which line is the shop, the day and the total (BG-280).
 - Some banks print money out as a plus. TrueBalance now spots that even when the first rows have no balance yet, so money in and money out don't swap places (BG-305).
+- A statement whose signs are swapped for the account you picked is now refused, with the reason, in the Paper inbox and on the import screen. Before, money in and money out could land in your books the wrong way round. If a bank's saved layout doesn't fit a new file, that is caught too (BG-309).
+- The balance check now says "not checked" until you pick an account. It used to say "passed" too early (BG-309).
 - A line you typed by mistake can be removed even when the paper says it was added but its rows are gone (BG-306).
 - When some skipped lines aren't in the "Add by hand" list, the warning now stays so you can go and look (BG-307).
 

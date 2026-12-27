@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PapersScreen } from './PapersScreen';
+import swappedPicked from './fixtures/review-swapped-account-1000.json';
+import swappedNoAccount from './fixtures/review-swapped-no-account.json';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -169,20 +171,24 @@ describe('PapersScreen', () => {
     expect(screen.getByText('1 check did not run. Look at those yourself.')).toBeTruthy();
   });
 
-  it('never says "passed" for lines at the top that print no balance', async () => {
-    const detail = '2 lines at the top have no balance, so they were not checked. The lines below add up.';
+  it('says "not checked" until an account is picked, then warns about swapped signs', async () => {
+    // Both reviews were captured from the running app, so this test can't drift into a made-up answer.
     install((call) => {
       if (call.url === '/api/papers') return json([{ ...paperRow, identify: 'done', layout: 'done', ready: 'needsYou' }]);
+      if (call.url === '/api/ledger/accounts') return json([{ accountId: 'a1', code: '1000', name: 'Checking', type: 'asset', isActive: true, accountKind: 'bank' }]);
       if (call.url.startsWith('/api/papers/p1/preview')) return json(preview);
-      if (call.url === '/api/papers/p1/review')
-        return json({ ...review, checks: [{ title: 'Balance adds up', status: 'notChecked', detail }] });
+      if (call.url.startsWith('/api/papers/p1/review')) return json(call.url.includes('bankAccountId=a1') ? swappedPicked : swappedNoAccount);
       return json([]);
     });
     render(<PapersScreen />);
     fireEvent.click(await screen.findByText('statement.csv'));
-    const card = (await screen.findByText(detail)).closest('.check-card');
-    expect(card?.textContent).toContain('not checked');
-    expect(card?.textContent).not.toContain('passed');
+    const card = async () => (await screen.findByText('Balance adds up')).closest('.check-card')?.textContent;
+    expect(await card()).toContain('not checked');
+    expect(await card()).not.toContain('passed');
+
+    fireEvent.change(await screen.findByLabelText('Bank account'), { target: { value: 'a1' } });
+    await waitFor(async () => expect(await card()).toContain('The signs look swapped for this account'));
+    expect(await card()).toContain('warning');
   });
 
   it('renders the inbox stages from the API and the batch counts', async () => {

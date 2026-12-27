@@ -1,0 +1,94 @@
+{
+  "templateName": "L165a",
+  "matchedTemplate": false,
+  "records": [
+    {
+      "values": {
+        "date": "2026-03-02",
+        "description": "Paper purchase",
+        "amount": "30.00",
+        "balance": "",
+        "debit": "",
+        "credit": ""
+      }
+    },
+    {
+      "values": {
+        "date": "2026-03-03",
+        "description": "Customer deposit",
+        "amount": "-400.00",
+        "balance": "2000.00",
+        "debit": "",
+        "credit": ""
+      }
+    },
+    {
+      "values": {
+        "date": "2026-03-05",
+        "description": "Software fee",
+        "amount": "60.00",
+        "balance": "1940.00",
+        "debit": "",
+        "credit": ""
+      }
+    },
+    {
+      "values": {
+        "date": "2026-03-09",
+        "description": "Postage",
+        "amount": "15.00",
+        "balance": "1925.00",
+        "debit": "",
+        "credit": ""
+      }
+    },
+    {
+      "values": {
+        "date": "2026-03-10",
+        "description": "Customer deposit two",
+        "amount": "-100.00",
+        "balance": "2025.00",
+        "debit": "",
+        "credit": ""
+      }
+    }
+  ],
+  "checks": [
+    {
+      "title": "Balance adds up",
+      "status": "notChecked",
+      "detail": "Pick the account this paper belongs to, and we check the balances against it."
+    },
+    {
+      "title": "Every line read",
+      "status": "passed",
+      "detail": "5 lines became records."
+    },
+    {
+      "title": "Already in your books",
+      "status": "notChecked",
+      "detail": "Nothing to compare with yet, so this was not checked."
+    }
+  ],
+  "addCount": 5,
+  "destinationLabel": "Goes to: Sort and post",
+  "primaryLabel": "Add 5 entries to Sort and post",
+  "rowNotes": [
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "refusal": "Pick the bank account these lines belong to.",
+  "notRead": [],
+  "templateId": "e21474d5-b98a-4bff-9d06-f84d7b7fbe8d",
+  "mappedColumns": [
+    "date: Date",
+    "description: Description",
+    "amount: Amount",
+    "balance: Balance"
+  ],
+  "alreadyAdded": false,
+  "handLines": []
+}
