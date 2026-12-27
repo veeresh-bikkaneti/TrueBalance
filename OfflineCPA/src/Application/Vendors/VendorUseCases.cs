@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.RegularExpressions;
 using Application.Interfaces;
 using Domain.Entities;
@@ -10,16 +9,13 @@ namespace Application.Vendors;
 public sealed record VendorTaxDetails(
     VendorBusinessType BusinessType, VendorPaymentKind PaymentKind, bool IsAttorney, DateOnly? W9ReceivedOn);
 
-public sealed record VendorRow(Guid Id, string Name, bool Issue1099, string? TaxIdType, string? TaxIdLastFour, VendorTaxDetails Tax);
+/// <param name="Warning">Set after a save when another vendor looks like the same person.</param>
+public sealed record VendorRow(
+    Guid Id, string Name, bool Issue1099, string? TaxIdType, string? TaxIdLastFour, VendorTaxDetails Tax, string? Warning = null);
 
 public sealed class VendorInputException(string message) : Exception(message);
 
 public sealed class VendorNotFoundException() : Exception("That vendor is not on the list.");
-
-public sealed class VendorDuplicateException(string existingName) : Exception($"This tax ID is already saved for {existingName}.")
-{
-    public string ExistingName { get; } = existingName;
-}
 
 public interface IVendorStore
 {
@@ -27,14 +23,12 @@ public interface IVendorStore
 
     Task<Vendor?> FindAsync(Guid id, CancellationToken cancellationToken = default);
 
-    Task<Vendor?> FindByFingerprintAsync(string fingerprint, CancellationToken cancellationToken = default);
-
     Task AddAsync(Vendor vendor, CancellationToken cancellationToken = default);
 
     Task SaveAsync(CancellationToken cancellationToken = default);
 }
 
-public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecretCipher cipher, IBookSettingsStore? settings = null)
+public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, IBookSettingsStore? settings = null)
 {
     public const int MaxStoredNameLength = 400;
 
@@ -51,40 +45,19 @@ public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecre
     {
         var business = await BusinessNameAsync(cancellationToken);
         var maskedName = MaskName(name, business);
-        var id = Guid.NewGuid();
-        string? kind = null;
-        string? last4 = null;
-        string? fingerprint = null;
-        byte[]? secret = null;
-        if (!string.IsNullOrWhiteSpace(taxId))
-        {
-            var parts = TaxIdShape.Read(masker, taxIdType, taxId);
-            var existing = await store.FindByFingerprintAsync(parts.Fingerprint, cancellationToken);
-            if (existing is not null)
-            {
-                throw new VendorDuplicateException(VendorNamePrivacy.Show(masker, existing.Name, business));
-            }
-
-            kind = parts.Kind;
-            last4 = parts.Last4;
-            fingerprint = parts.Fingerprint;
-            secret = cipher.Seal(id, Encoding.UTF8.GetBytes(parts.Digits));
-        }
-
+        var parts = string.IsNullOrWhiteSpace(taxId) ? null : TaxIdShape.Read(masker, taxIdType, taxId);
         var vendor = new Vendor
         {
-            Id = id,
+            Id = Guid.NewGuid(),
             Name = maskedName,
             Issue1099 = issue1099,
-            TaxIdKind = kind,
-            TaxIdLastFour = last4,
-            TaxIdFingerprint = fingerprint,
-            EncryptedTaxId = secret,
+            TaxIdKind = parts?.Kind,
+            TaxIdLastFour = parts?.Last4,
         };
         Apply(vendor, tax);
         await store.AddAsync(vendor, cancellationToken);
         await store.SaveAsync(cancellationToken);
-        return ToRow(vendor, business);
+        return await SavedRowAsync(vendor, business, cancellationToken);
     }
 
     public async Task<VendorRow> EditAsync(Guid id, string? name, bool issue1099, CancellationToken cancellationToken = default,
@@ -96,7 +69,7 @@ public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecre
         vendor.Issue1099 = issue1099;
         Apply(vendor, tax);
         await store.SaveAsync(cancellationToken);
-        return ToRow(vendor, business);
+        return await SavedRowAsync(vendor, business, cancellationToken);
     }
 
     public async Task<VendorRow> ReplaceTaxIdAsync(
@@ -109,20 +82,20 @@ public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, ISecre
         }
 
         var parts = TaxIdShape.Read(masker, taxIdType, taxId);
-        var existing = await store.FindByFingerprintAsync(parts.Fingerprint, cancellationToken);
-        var business = await BusinessNameAsync(cancellationToken);
-        if (existing is not null && existing.Id != vendor.Id)
-        {
-            throw new VendorDuplicateException(VendorNamePrivacy.Show(masker, existing.Name, business));
-        }
-
-        var secret = cipher.Seal(vendor.Id, Encoding.UTF8.GetBytes(parts.Digits));
         vendor.TaxIdKind = parts.Kind;
         vendor.TaxIdLastFour = parts.Last4;
-        vendor.TaxIdFingerprint = parts.Fingerprint;
-        vendor.EncryptedTaxId = secret;
         await store.SaveAsync(cancellationToken);
-        return ToRow(vendor, business);
+        return await SavedRowAsync(vendor, await BusinessNameAsync(cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Without the full ID, the same name and last four is the only sign of a vendor saved twice.</summary>
+    private async Task<VendorRow> SavedRowAsync(Vendor vendor, string? business, CancellationToken cancellationToken)
+    {
+        var twin = vendor.TaxIdLastFour is not null && (await store.ListAsync(cancellationToken)).Any(other =>
+            other.Id != vendor.Id && other.TaxIdLastFour == vendor.TaxIdLastFour
+            && other.Name.Equals(vendor.Name, StringComparison.OrdinalIgnoreCase));
+        var row = ToRow(vendor, business);
+        return twin ? row with { Warning = "Another vendor has the same name and last four digits. Check you have not added them twice." } : row;
     }
 
     /// <summary>No details sent means keep what is saved.</summary>
@@ -224,7 +197,7 @@ public static class VendorNamePrivacy
     }
 }
 
-internal readonly record struct TaxIdParts(string Kind, string Last4, string Fingerprint, string Digits);
+internal sealed record TaxIdParts(string Kind, string Last4);
 
 internal static class TaxIdShape
 {
@@ -259,6 +232,6 @@ internal static class TaxIdShape
             throw new VendorInputException(normalized == Ssn ? "That is not a valid SSN." : "That is not a valid EIN.");
         }
 
-        return new TaxIdParts(normalized, match.Last4, match.Fingerprint, digits);
+        return new TaxIdParts(normalized, match.Last4);
     }
 }

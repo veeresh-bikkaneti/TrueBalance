@@ -55,7 +55,8 @@ describe('VendorsScreen', () => {
       if (String(url).endsWith('/vault/status')) return json({ created: true, unlocked: true });
       if (String(url).endsWith('/vendors') && init?.method === 'POST') {
         vendors = [{ id: '1', name: 'Pat Example', issue1099: true, taxIdType: 'ssn', taxIdLastFour: '6789' }];
-        return json(vendors[0]);
+        // The POST answers the row and a warning (VendorEndpoints).
+        return json({ ...vendors[0], warning: 'Another vendor has the same name and last four digits.' });
       }
       if (String(url).endsWith('/vendors/1') && init?.method === 'PUT') {
         vendors = [{ ...vendors[0], name: 'Pat Edited', issue1099: false }];
@@ -76,6 +77,8 @@ describe('VendorsScreen', () => {
 
     expect(await screen.findByText('***-**-6789')).toBeTruthy();
     expect(screen.getByText('Yes')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Another vendor has the same name and last four digits.');
+    expect(screen.getByText(/The full number stays on the paper W-9/)).toBeTruthy();
     expect(document.body.textContent).not.toContain(secret);
     expect((screen.getByLabelText('Tax ID') as HTMLInputElement).value).toBe('');
     expect((screen.getByLabelText('Tax ID') as HTMLInputElement).type).toBe('password');

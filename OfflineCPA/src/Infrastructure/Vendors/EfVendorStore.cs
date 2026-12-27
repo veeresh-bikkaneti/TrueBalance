@@ -14,9 +14,6 @@ public sealed class EfVendorStore(OfflineCPADbContext db, IKnownPersonNames? kno
     public Task<Vendor?> FindAsync(Guid id, CancellationToken cancellationToken = default) =>
         db.Vendors.FirstOrDefaultAsync(v => v.Id == id, cancellationToken);
 
-    public Task<Vendor?> FindByFingerprintAsync(string fingerprint, CancellationToken cancellationToken = default) =>
-        db.Vendors.FirstOrDefaultAsync(v => v.TaxIdFingerprint == fingerprint, cancellationToken);
-
     public async Task AddAsync(Vendor vendor, CancellationToken cancellationToken = default) =>
         await db.Vendors.AddAsync(vendor, cancellationToken);
 

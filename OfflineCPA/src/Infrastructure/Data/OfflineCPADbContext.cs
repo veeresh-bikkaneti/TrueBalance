@@ -155,8 +155,6 @@ public class OfflineCPADbContext : DbContext
             entity.Property(e => e.Name).IsRequired().HasMaxLength(400);
             entity.Property(e => e.TaxIdKind).HasMaxLength(8);
             entity.Property(e => e.TaxIdLastFour).HasMaxLength(4);
-            entity.Property(e => e.TaxIdFingerprint).HasMaxLength(64);
-            entity.HasIndex(e => e.TaxIdFingerprint);
         });
 
         modelBuilder.Entity<VendorPayment>(entity =>

@@ -3,8 +3,8 @@ using Domain.Enums;
 namespace Domain.Entities;
 
 /// <summary>
-/// A contractor who may need a 1099. The tax ID itself is never stored:
-/// only its kind, last four, keyed fingerprint, and the sealed bytes.
+/// A contractor who may need a 1099. The full tax ID is never stored, only its kind and last four (TD-045);
+/// the full number stays on the paper W-9.
 /// </summary>
 public class Vendor
 {
@@ -25,8 +25,4 @@ public class Vendor
     public string? TaxIdKind { get; set; }
 
     public string? TaxIdLastFour { get; set; }
-
-    public string? TaxIdFingerprint { get; set; }
-
-    public byte[]? EncryptedTaxId { get; set; }
 }

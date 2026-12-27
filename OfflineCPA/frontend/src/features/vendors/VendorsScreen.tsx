@@ -44,7 +44,7 @@ const VENDOR_TABS: { id: VendorTab; label: string }[] = [
   { id: 'summary', label: '1099 summary' },
 ];
 
-/** Step 6. A full tax ID is typed into a password field and never shown again. */
+/** Step 6. A full tax ID is typed into a password field, never shown again, and only its last four are saved. */
 export function VendorsScreen({ routes }: { routes: readonly Route[] }) {
   const status = useSyncExternalStore(subscribeVaultStatus, getVaultStatus, getVaultStatus);
 
@@ -65,7 +65,7 @@ function Locked({ routes }: { routes: readonly Route[] }) {
     <section>
       <StepEyebrow routes={routes} path="/vendors" />
       <h2>Open your books to save a tax ID</h2>
-      <p>Tax IDs are locked with your passphrase, so they can only be saved while the books are open. Nothing was saved.</p>
+      <p>Vendors are kept in your locked books, so they can only be saved while the books are open. Nothing was saved.</p>
       <p><a className="vendor-open-books" href={href}>Open my books</a></p>
     </section>
   );
@@ -106,8 +106,10 @@ function ListTab() {
   const [rows, setRows] = useState<VendorRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [warning, setWarning] = useState<string | null>(null);
 
-  async function reload() {
+  async function reload(saved?: VendorRow) {
+    setWarning(saved?.warning ?? null);
     const next = await listVendors();
     setRows(next);
   }
@@ -160,14 +162,19 @@ function ListTab() {
           </tbody>
         </table>
       )}
+      {warning && <p role="status" className="vendor-error">{warning}</p>}
       <p className="vendor-note">A full tax ID is never shown on screen, in a log, or in any export.</p>
+      <p className="vendor-note">
+        Only the last four digits and the W-9 date are saved. The full number stays on the paper W-9: keep it, your 1099
+        preparer needs it.
+      </p>
       <AddForm onSaved={reload} />
       {editing && rows && (
         <EditForm
           row={rows.find((item) => item.id === editing) ?? null}
           onClose={() => setEditing(null)}
-          onSaved={async () => {
-            await reload();
+          onSaved={async (saved) => {
+            await reload(saved);
             setEditing(null);
           }}
         />
@@ -507,7 +514,7 @@ function LinkPaymentsPanel({ vendor, year, onClose }: { vendor: Vendor1099Row; y
   );
 }
 
-function AddForm({ onSaved }: { onSaved: () => Promise<void> }) {
+function AddForm({ onSaved }: { onSaved: (saved: VendorRow) => Promise<void> }) {
   const [name, setName] = useState('');
   const [issue1099, setIssue1099] = useState(false);
   const [taxIdType, setTaxIdType] = useState('');
@@ -524,7 +531,7 @@ function AddForm({ onSaved }: { onSaved: () => Promise<void> }) {
     setBusy(true);
     setError(null);
     try {
-      await addVendor({
+      const saved = await addVendor({
         name,
         issue1099,
         taxIdType: taxId.trim() ? taxIdType : null,
@@ -534,7 +541,7 @@ function AddForm({ onSaved }: { onSaved: () => Promise<void> }) {
       setIssue1099(false);
       setTaxIdType('');
       setTaxId('');
-      await onSaved();
+      await onSaved(saved);
     } catch (caught) {
       setError(errorText(caught));
     } finally {
@@ -599,12 +606,12 @@ function EditForm({ row, onClose, onSaved }: { row: VendorRow | null; onClose: (
     setBusy(true);
     setError(null);
     try {
-      await editVendor(row.id, name, issue1099, tax);
+      let saved = await editVendor(row.id, name, issue1099, tax);
       if (taxId.trim()) {
-        await replaceTaxId(row.id, taxIdType, taxId);
+        saved = await replaceTaxId(row.id, taxIdType, taxId);
       }
       setTaxId('');
-      await onSaved();
+      await onSaved(saved);
     } catch (caught) {
       setError(errorText(caught));
     } finally {

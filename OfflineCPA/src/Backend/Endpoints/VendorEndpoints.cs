@@ -125,10 +125,6 @@ public sealed class VendorEndpoints : IEndpointModule
         {
             return Results.Ok(Row(await action()));
         }
-        catch (VendorDuplicateException ex)
-        {
-            return Results.Conflict(new { error = ex.Message });
-        }
         catch (VendorNotFoundException ex)
         {
             return Results.NotFound(new { error = ex.Message });
@@ -148,10 +144,6 @@ public sealed class VendorEndpoints : IEndpointModule
         try
         {
             return Results.Ok(await action());
-        }
-        catch (VendorDuplicateException ex)
-        {
-            return Results.Conflict(new { error = ex.Message });
         }
         catch (VendorNotFoundException ex)
         {
@@ -184,6 +176,7 @@ public sealed class VendorEndpoints : IEndpointModule
         taxIdType = row.TaxIdType,
         taxIdLastFour = row.TaxIdLastFour,
         tax = row.Tax,
+        warning = row.Warning,
     };
 
     private static object VendorRow(Vendor1099Row row) => new
