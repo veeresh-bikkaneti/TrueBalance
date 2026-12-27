@@ -34,6 +34,37 @@ public sealed class SCorporationBooksRouteTests : IDisposable
         Assert.Equal("100.00", (await TaxLinesAsync(host)).Single(r => r[0] == line)[2]);
     }
 
+    // Meals are generally 50% deductible, so an S corporation needs an account that says so.
+    [Theory]
+    [InlineData("new", "6300")]
+    [InlineData("older", "6300")]
+    [InlineData("own 6300", "6301")] // the user's own account keeps its code
+    public async Task Meals_count_at_half_and_travel_is_there(string books, string mealsCode)
+    {
+        if (books != "new")
+        {
+            await OlderBooksAsync(async db =>
+            {
+                var meals = await db.Accounts.SingleAsync(a => a.Code == "6300");
+                db.Accounts.Remove(await db.Accounts.SingleAsync(a => a.Code == "6400"));
+                if (books == "older") db.Accounts.Remove(meals);
+                else { meals.Name = "Sample own account"; meals.IsMeals = false; }
+            });
+        }
+
+        await using var host = books == "new" ? await NewBooksAsync() : await ReopenAsync();
+        await PostAsync(host, mealsCode, "1000", 100m);
+        await PostAsync(host, "6400", "1000", 40m);
+
+        var rows = await TaxLinesAsync(host);
+        Assert.Equal("90.00", rows.Single(r => r[0] == "1120S-20")[2]); // 50 of the meals, all 40 of the travel
+        var map = await host.GetAsync("/api/reports/schedule-c-map?taxYear=2026&format=json");
+        var note = map.GetProperty("report").GetProperty("rows").EnumerateArray()
+            .Select(r => r[1].GetString()!).Single(text => text.StartsWith("Meals are recorded", StringComparison.Ordinal));
+        Assert.Contains("Form 1120-S line 20", note);
+        Assert.DoesNotContain("Schedule C", note);
+    }
+
     private async Task<TestHost> NewBooksAsync()
     {
         var host = await TestHost.OpenFreshAsync(_root);

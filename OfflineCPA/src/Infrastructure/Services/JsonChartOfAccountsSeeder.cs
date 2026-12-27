@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Application.Charts;
 using Application.Interfaces;
@@ -64,10 +65,14 @@ public class JsonChartOfAccountsSeeder : IChartOfAccountsSeeder
         var added = 0;
         foreach (var seedAccount in seed.Accounts)
         {
-            if (existing.TryGetValue(seedAccount.Code, out var held))
+            var code = seedAccount.Code;
+            if (existing.TryGetValue(code, out var held))
             {
                 CatchUp(held, seedAccount);
-                continue;
+                // A movable account takes the next free code when a person's own account holds this one.
+                if (!seedAccount.Movable || existing.Values.Any(a => a.Name == seedAccount.Name)) continue;
+                while (existing.ContainsKey(code))
+                    code = (int.Parse(code, CultureInfo.InvariantCulture) + 1).ToString(CultureInfo.InvariantCulture);
             }
 
             if (!Enum.TryParse<AccountType>(seedAccount.Type, out var accountType))
@@ -92,7 +97,7 @@ public class JsonChartOfAccountsSeeder : IChartOfAccountsSeeder
 
             var account = new Account
             {
-                Code = seedAccount.Code,
+                Code = code,
                 Name = seedAccount.Name,
                 Type = accountType,
                 Kind = accountKind,

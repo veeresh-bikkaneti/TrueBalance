@@ -435,8 +435,9 @@ public sealed class BuildReport(
             rows.Add(Row(string.Empty, "Expenses not on a tax line", string.Empty, string.Empty, Fmt(unmappedExpenses), string.Empty));
         rows.Add(Row(string.Empty, "Total income (deductible share)", string.Empty, string.Empty, string.Empty, Fmt(totalIncome)));
         rows.Add(Row(string.Empty, "Total expenses (deductible share)", string.Empty, string.Empty, string.Empty, Fmt(totalExpenses)));
+        var mealsSource = book?.Chart == "s-corporation" ? "IRS Pub 463, Form 1120-S line 20" : "IRS Pub 463";
         rows.Add(Row(string.Empty,
-            "Meals are recorded at 100%; the deductible column shows the 50% share (IRS Pub 463, Schedule C line 24b); preparer to confirm.",
+            $"Meals are recorded at 100%; the deductible column shows the 50% share ({mealsSource}); preparer to confirm.",
             string.Empty, string.Empty, string.Empty, string.Empty));
         return new ReportData("schedule-c-map", title, PeriodLabel(query),
             Cols("Account", "Account name", "Tax line", "Line label", "Recorded", "Deductible"), rows);
