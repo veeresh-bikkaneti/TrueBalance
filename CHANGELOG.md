@@ -11,6 +11,10 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 - Sort and post now tells you when a category is a suggestion, and why: you used it last time for this payee (TD-072).
 - An expense of $75 or more with no receipt now says to find it, with the IRS page that asks for one (TD-073).
 
+### Changed
+
+- The app now grows with a wide window instead of stopping at 1180 pixels, and headings and spacing scale with it.
+
 ### Fixed
 
 - A file that didn't come through the Paper inbox now shows its name on Sort and post (BG-267).

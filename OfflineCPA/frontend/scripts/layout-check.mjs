@@ -6,6 +6,9 @@ import path from 'node:path';
 
 const base = process.env.LAYOUT_BASE_URL ?? 'http://localhost:5173';
 const widths = [1440, 1024, 768, 480, 390];
+// X1: the screens a person reads all day must also fit at Windows display scaling.
+const zoomScreens = ['home', 'ledger', 'papers-skipped', 'sort', 'reports'];
+const sizes = [390, 1008, 1280, 1366, 1440, 1920].flatMap((width) => [1, 1.25, 1.5].map((zoom) => ({ width, zoom })));
 const screens = [
   { id: 'home', hash: '#/' },
   { id: 'ledger', hash: '#/ledger' },
@@ -15,6 +18,7 @@ const screens = [
   { id: 'expenses', hash: '#/expenses', shows: 'office supply' },
   { id: 'mileage', hash: '#/mileage' },
   { id: 'papers', hash: '#/papers', shows: 'still-waiting' },
+  { id: 'papers-skipped', hash: '#/papers', click: 'Open sample-statement-with-skipped-lines.csv', then: 'Use this template', shows: 'above the header' },
   { id: 'sort', hash: '#/imports', click: 'Open CSV batch', shows: 'statement line' },
   { id: 'reports', hash: '#/reports' },
   { id: 'reports-cash-flow', hash: '#/reports', click: 'Cash flow' },
@@ -189,8 +193,15 @@ const expr = `(() => {
 
 const failures = [];
 for (const screen of screens) {
-  for (const width of widths) {
-    await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
+  const runs = widths.map((width) => ({ width, zoom: 1 }));
+  if (zoomScreens.includes(screen.id)) runs.push(...sizes.filter((s) => s.zoom !== 1 || !widths.includes(s.width)));
+  for (const { width: windowWidth, zoom } of runs) {
+    // Zoom shrinks the CSS viewport: a 1280 window at 150% lays out as 853.
+    const width = Math.round(windowWidth / zoom);
+    const at = zoom === 1 ? `${width}` : `${windowWidth}@${zoom}`;
+    await send('Emulation.setDeviceMetricsOverride', { width, height: Math.round(900 / zoom), deviceScaleFactor: zoom, mobile: width < 768 });
+    // A hash move to the same address does not reload, so an opened paper would stay open.
+    await send('Page.navigate', { url: 'about:blank' });
     await send('Page.navigate', { url: `${base}/${screen.hash}` });
     for (let attempt = 0; attempt < 12; attempt++) {
       await new Promise((r) => setTimeout(r, 250));
@@ -198,11 +209,19 @@ for (const screen of screens) {
       if (ready.result?.value) break;
     }
     if (screen.click) {
-      const hit = await send('Runtime.evaluate', {
-        expression: `(() => { const b = [...document.querySelectorAll('button')].find((el) => el.textContent.trim() === ${JSON.stringify(screen.click)}); if (b) b.click(); return !!b; })()`,
+      let hit;
+      for (let attempt = 0; attempt < 12 && !hit?.result?.value; attempt++) {
+        if (attempt) await new Promise((r) => setTimeout(r, 250)); // the button arrives with the data
+        hit = await send('Runtime.evaluate', {
+        expression: `(() => { const b = [...document.querySelectorAll('button')].find((el) => (el.getAttribute('aria-label') ?? el.textContent.trim()) === ${JSON.stringify(screen.click)}); if (b) b.click(); return !!b; })()`,
         returnByValue: true,
       });
-      if (!hit.result?.value) failures.push(`${screen.id} ${width}: no "${screen.click}" button`);
+      }
+      if (!hit.result?.value) failures.push(`${screen.id} ${at}: no "${screen.click}" button`);
+    }
+    if (screen.then) {
+      await new Promise((r) => setTimeout(r, 900));
+      await send('Runtime.evaluate', { expression: `[...document.querySelectorAll('button')].find((el) => el.textContent.trim() === ${JSON.stringify(screen.then)})?.click()` });
     }
     if (screen.date) {
       await new Promise((r) => setTimeout(r, 600));
@@ -216,7 +235,7 @@ for (const screen of screens) {
     const evaled = await send('Runtime.evaluate', { expression: expr, returnByValue: true });
     const value = evaled.result?.value;
     if (!value) {
-      failures.push(`${screen.id} ${width}: no measurement`);
+      failures.push(`${screen.id} ${at}: no measurement`);
       continue;
     }
     const bits = [];
@@ -233,12 +252,12 @@ for (const screen of screens) {
     }
     if (value.failedLoad) bits.push('data did not load');
     if (value.clipped.length) bits.push(`clipped ${value.clipped[0]}`);
-    if (width < 768 && value.header > 120) bits.push(`header ${Math.round(value.header)}px tall`);
+    if (zoom === 1 && width < 768 && value.header > 120) bits.push(`header ${Math.round(value.header)}px tall`);
     if (value.pageOverflow) bits.push(`overflow ${value.scrollWidth}>${value.clientWidth}`);
     if (value.overlaps.length) bits.push(`overlap ${value.overlaps[0]}`);
     if (value.small.length) bits.push(`small ${value.small[0]}`);
     if (value.tiny.length) bits.push(`text ${value.tiny[0]}`);
-    if (bits.length) failures.push(`${screen.id} ${width}: ${bits.join('; ')}`);
+    if (bits.length) failures.push(`${screen.id} ${at}: ${bits.join('; ')}`);
   }
 }
 
