@@ -610,7 +610,7 @@ export function PapersScreen() {
                     {p.status}
                   </span>
                   <span className="pmeta">
-                    {p.suggestedKindId ? `Suggested: ${p.suggestedKindId}` : 'Not identified yet'}
+                    {p.kindId ? `Set as: ${p.kindId}` : p.suggestedKindId ? `Suggested: ${p.suggestedKindId}` : 'Not identified yet'}
                     {p.matchedTemplateName ? ` · ${p.matchedTemplateName}` : ''}
                     {p.errorMessage ? ` · ${p.errorMessage}` : ''}
                     {p.leftOutOnPurpose && p.leftOutReason ? ` · Left out: ${p.leftOutReason}` : ''}

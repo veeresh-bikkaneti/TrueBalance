@@ -9,7 +9,7 @@ checked:
   OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: 3a8f31f236935d5119882d4ba5ca4f55ceb1db18
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: 1c99831fec9ea6253eb5317adc331239a2e4c665
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: c415dfe5da0a6f06d4afd1ac843063e72b8964bf
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 2eb7fb23ed48b273243ff54cc55f9a476cc4da50
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 4b67d8741f0057498e796dd1a44daa469639a433
   OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs: eb9d9a85324ec58feec91a70cb926d375c48342b
   OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs: e9a88657b2bea914a76921239982eba4df689c19
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8a351de64725b58cff525a71018ef6916fcc4aaf

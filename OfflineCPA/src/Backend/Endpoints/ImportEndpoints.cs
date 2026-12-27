@@ -29,6 +29,7 @@ public static class ImportEndpoints
         app.MapGet("/api/imports", async (IImportStore store, [FromServices] IPaperStore papers, CancellationToken ct) =>
         {
             var batches = await store.GetBatchesAsync(ct);
+            var waiting = await store.WaitingCountsAsync(ct);
             var result = new List<object>(batches.Count);
             foreach (var batch in batches)
             {
@@ -49,6 +50,7 @@ public static class ImportEndpoints
                     batch.ResetCount,
                     batch.LastResetAtUtc,
                     sourceName,
+                    waiting = waiting.GetValueOrDefault(batch.Id),
                 });
             }
             return Results.Ok(result);

@@ -195,7 +195,7 @@ function mapRows(
     ['', '', 'SCHC-3', L3, fmt(LINE3), fmt(LINE3), 'Part I'],
     ['5000', 'Fake Cost of goods sold', 'SCHC-COGS', L4, fmt(LINE4), fmt(LINE4), 'Part I'],
     ['', 'Subtotal', 'SCHC-COGS', L4, fmt(LINE4), fmt(LINE4), 'Part I'],
-    ['', '', '', 'Line 4 equals line 42; Part III detail is completed by your preparer for now (TD-084).', '', '', 'Note'],
+    ['', '', '', 'Line 4 equals line 42. If you keep inventory, fill in Part III below; until then this is what you posted.', '', '', 'Note'],
     ['', '', 'SCHC-5', L5, fmt(LINE5), fmt(LINE5), 'Part I'],
     ['4100', 'Fake Other income', 'SCHC-6', L6, fmt(LINE6), fmt(LINE6), 'Part I'],
     ['', 'Subtotal', 'SCHC-6', L6, fmt(LINE6), fmt(LINE6), 'Part I'],

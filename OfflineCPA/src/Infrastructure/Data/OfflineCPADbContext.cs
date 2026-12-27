@@ -20,6 +20,7 @@ public class OfflineCPADbContext : DbContext
     public DbSet<BookSettings> BookSettings { get; set; } = null!;
     public DbSet<MileageLogEntry> MileageLog { get; set; } = null!;
     public DbSet<VehicleAnswers> VehicleAnswers { get; set; } = null!;
+    public DbSet<CostOfGoodsAnswers> CostOfGoodsAnswers { get; set; } = null!;
     public DbSet<ExpenseRecord> Expenses { get; set; } = null!;
     public DbSet<Vendor> Vendors { get; set; } = null!;
     public DbSet<VendorPayment> VendorPayments { get; set; } = null!;
@@ -60,6 +61,18 @@ public class OfflineCPADbContext : DbContext
         {
             entity.HasKey(e => e.TaxYear);
             entity.Property(e => e.TaxYear).ValueGeneratedNever();
+        });
+
+        modelBuilder.Entity<CostOfGoodsAnswers>(entity =>
+        {
+            entity.HasKey(e => e.TaxYear);
+            entity.Property(e => e.TaxYear).ValueGeneratedNever();
+            entity.Ignore(e => e.Adjustment);
+            entity.Property(e => e.OpeningInventory).HasColumnType("numeric(18,2)");
+            entity.Property(e => e.Labor).HasColumnType("numeric(18,2)");
+            entity.Property(e => e.Materials).HasColumnType("numeric(18,2)");
+            entity.Property(e => e.OtherCosts).HasColumnType("numeric(18,2)");
+            entity.Property(e => e.ClosingInventory).HasColumnType("numeric(18,2)");
         });
 
         modelBuilder.Entity<MileageLogEntry>(entity =>

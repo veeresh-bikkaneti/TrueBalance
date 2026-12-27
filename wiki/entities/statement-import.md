@@ -9,7 +9,7 @@ checked:
   OfflineCPA/src/Domain/Entities/StagedRow.cs: fb4e163c021c4a4943ca447903f65e2e8edfac43
   OfflineCPA/src/Application/Imports/ImportReview.cs: 29c659ee9b49bd816f52919cf4ca1bc592ac5f4e
   OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: 59f72c3a9ff39f1905e12ddca8382203aa8f2088
-  OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: fef850d264092573bf6da191ab2ebd1c5ba1a2e3
+  OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: 4b95cf3a45a5444de7634f94b3f5790e206d07a4
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 624248acceb20f675cb1a8ec84ffb695122bbc46
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 9e518316b5ee7f5e9383d6770739d8659743e384
   OfflineCPA/src/Domain/Ledger/SignReader.cs: 5c4be32d8c49b2c40e49421bac767738f8efefdf
@@ -22,13 +22,13 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 798c93df47fc8201b7dfb63874716ef802c56621
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: f71e226d028492f9c5a08789949132aaa9d0f9d2
   OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 2666aeb57303ded0493f83a9d10d72f16588311e
-  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: 5ca3af23384d4eeb9285d91e4e7a0ef271814448
+  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: da4712a5f9acadcf5200da0a781081df83dbed63
   OfflineCPA/src/Application/Imports/TransferGuard.cs: 2bc3cb4029e39572e053ddda40bcb04e04c6a099
   OfflineCPA/frontend/src/features/imports/imports.css: 3a6c0a568f06fba5cdc96101b3ec0abbef326d86
   OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: 8e0b9509de073d779ee6ff384ebc22a34f2bd346
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 3a2591c3b3b6c862b095a465d97259d6a72e8189
+  OfflineCPA/src/Application/Reports/BuildReport.cs: b7611efc0561f3c6de5eff9c64d09dd8165e0175
   OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
-  OfflineCPA/frontend/src/shared/inboxRule.ts: 9993c3799888b577d0b6caa8c3aa0188d796f1bc
+  OfflineCPA/frontend/src/shared/inboxRule.ts: 934b6cffd0623c4f765d0bd18f9c291a584530c9
 ---
 # Statement import
 
@@ -42,7 +42,7 @@ A batch goes Queued, then Staged or Failed; a Failed batch can be tried again, a
 
 All three importers share `IStatementImporter`; PDF results are marked experimental (repo: OfflineCPA/src/Application/Interfaces/IStatementImporter.cs#L10-L22). Row rules live on the entity (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L1-L81).
 
-`GET /api/imports/{batchId}/rows` adds a matched-transfer label when two staged rows are on accounts the user owns, for the same amount, with opposite signs, within five days (repo: OfflineCPA/src/Application/Imports/ImportReview.cs#L55-L110). A split post stays off until the category lines equal the row total, and then it writes one balanced entry (repo: OfflineCPA/src/Application/Ledger/SplitStagedRow.cs#L8-L50) (repo: OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs#L43-L90). Unmatch is remembered only until the app restarts, because that flag is not a column (repo: OfflineCPA/src/Application/Imports/ImportReview.cs#L17-L40).
+`GET /api/imports/{batchId}/rows` adds a matched-transfer label when two staged rows are on accounts the user owns, for the same amount, with opposite signs, within five days (repo: OfflineCPA/src/Application/Imports/ImportReview.cs#L55-L110). A split post stays off until the category lines equal the row total, and then it writes one balanced entry (repo: OfflineCPA/src/Application/Ledger/SplitStagedRow.cs#L8-L50) (repo: OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs#L44-L92). Unmatch is remembered only until the app restarts, because that flag is not a column (repo: OfflineCPA/src/Application/Imports/ImportReview.cs#L17-L40).
 
 ## Vault
 
@@ -62,7 +62,7 @@ A balance column counts money available (previous plus amount) or an amount owed
 
 ## Discard and import again
 
-`DiscardStagedBatch` marks every row Discarded, deletes none, and re-queues the batch so the stored document can be imported with a new layout. It refuses while any posted entry from the batch has not been reversed (repo: OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs#L14-L67). Discarded rows cannot be posted, do not count as duplicates, and are listed only with `?includeDiscarded=true`, without a suggested category (repo: OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs#L38-L54).
+`DiscardStagedBatch` marks every row Discarded, deletes none, and re-queues the batch so the stored document can be imported with a new layout. It refuses while any posted entry from the batch has not been reversed (repo: OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs#L14-L67). Discarded rows cannot be posted, do not count as duplicates, and are listed only with `?includeDiscarded=true`, without a suggested category (repo: OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs#L39-L56).
 
 ## Duplicates
 
@@ -70,7 +70,7 @@ A row is flagged when an earlier batch on the same account has the same date, am
 
 ## Posting
 
-`PostStagedRow` creates one two-line entry, bank account against the chosen category; money in debits the bank. The draft, the post and the row are saved in one call (repo: OfflineCPA/src/Application/Ledger/PostStagedRow.cs#L18-L65). Routes live under `/api/imports` (repo: OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs#L22-L71).
+`PostStagedRow` creates one two-line entry, bank account against the chosen category; money in debits the bank. The draft, the post and the row are saved in one call (repo: OfflineCPA/src/Application/Ledger/PostStagedRow.cs#L18-L65). Routes live under `/api/imports` (repo: OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs#L22-L73).
 
 ## Tests
 
@@ -112,14 +112,14 @@ The sort table wraps every text cell, including the description and the vendor n
 
 ## Round 6: a duplicate row is not waiting once its twin posts (BG-205 / F2)
 
-Report warnings count staged rows that still wait for a person. A duplicate row is the same money as an earlier row, so when that twin is already posted the duplicate is in the books and the warning must say nothing about it (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L97-L105). Before this, every duplicate counted as unposted, so a second statement whose date range overlapped the first kept "1 staged statement row(s) have not been posted to the ledger" on Reports and Schedule C long after both registers tied out. `ReportWarningTextRouteTests.Warning_clears_once_every_staged_row_is_posted_or_already_in_the_books` posts the first statement's rows, imports an overlapping statement, and asserts the warning is gone from both reports (repo: OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs#L48-L84).
+Report warnings count staged rows that still wait for a person. A duplicate row is the same money as an earlier row, so when that twin is already posted the duplicate is in the books and the warning must say nothing about it (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L101-L109). Before this, every duplicate counted as unposted, so a second statement whose date range overlapped the first kept "1 staged statement row(s) have not been posted to the ledger" on Reports and Schedule C long after both registers tied out. `ReportWarningTextRouteTests.Warning_clears_once_every_staged_row_is_posted_or_already_in_the_books` posts the first statement's rows, imports an overlapping statement, and asserts the warning is gone from both reports (repo: OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs#L48-L84).
 
 ## A discarded batch reads as handled (BG-209)
 Discarding a batch puts it back to Queued with `ResetCount` raised, so the batch list used to read it as not read yet. The frontend now reads it through the one inbox rule: `isDiscardedBatch` in `shared/inboxRule.ts`, and Sort and post says "thrown away, nothing waiting" instead (repo: OfflineCPA/frontend/src/shared/inboxRule.ts#L18-L37) (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L38-L62).
 
 ## The caption words live in the inbox rule (BG-212)
 
-The batch words a person reads moved out of the Sort screen and into the one inbox rule, beside `isDiscardedBatch`: `BATCH_WORDS` holds the four captions, `batchState` maps a status and reset count onto them, and `batchCaption` prints "CSV, thrown away, nothing waiting" for both surfaces (repo: OfflineCPA/frontend/src/shared/inboxRule.ts#L35-L60). Sort and post reads it instead of keeping its own copy, so the two lists cannot drift again (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L13-L14). This is a rule-location cleanup: the discarded caption already read "thrown away, nothing waiting" and `SortScreen.test.tsx` proved it (repo: OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx#L63-L84).
+The batch words a person reads moved out of the Sort screen and into the one inbox rule, beside `isDiscardedBatch`: `BATCH_WORDS` holds the four captions, `batchState` maps a status and reset count onto them, and `batchCaption` prints "CSV, thrown away, nothing waiting" for both surfaces (repo: OfflineCPA/frontend/src/shared/inboxRule.ts#L35-L61). Sort and post reads it instead of keeping its own copy, so the two lists cannot drift again (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L13-L14). This is a rule-location cleanup: the discarded caption already read "thrown away, nothing waiting" and `SortScreen.test.tsx` proved it (repo: OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx#L63-L84).
 
 When there is no running balance to add up, the paper check "Balance adds up" answers `notChecked`, never `passed` (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L242-L243).
 

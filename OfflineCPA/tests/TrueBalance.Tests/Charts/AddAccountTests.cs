@@ -15,6 +15,7 @@ public sealed class AddAccountTests
         public List<Account> Accounts { get; } = [new() { Code = "1010", Name = "Checking", Type = AccountType.Asset }];
         public Task<IReadOnlyList<Account>> ListAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<Account>>(Accounts);
         public Task AddAsync(Account account, CancellationToken ct = default) { Accounts.Add(account); return Task.CompletedTask; }
+        public Task SetKindAsync(Guid accountId, AccountKind kind, CancellationToken ct = default) => throw new NotSupportedException();
     }
 
     private sealed class Books : IBookSettingsStore, ITaxMapCatalog

@@ -5,7 +5,7 @@ checked:
   OfflineCPA/src/Application/Papers/Model/PaperModel.cs: c02fe8b8c8013630a75c781916a25b4d06038485
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
   OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: cf8fd2fc12869792a28aeb38119cfd627285bf03
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 41642b83c92fb5462e8812ba01e258bc76910409
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 6fe61e6fdb44620a2f2c1d4117cbefc08900a60b
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: d33d3924d80437be33b70df5c3b89a97f94d536e
   OfflineCPA/src/Application/Papers/PaperUseCases.cs: 363064045fcd94c97691ac42d331075d72424dfb
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs: e28ef014436dca7c22ee9738f42de1bed4fa8d42
@@ -36,7 +36,7 @@ checked:
   OfflineCPA/src/Infrastructure/Papers/Kinds/Expense/ExpenseReportKind.cs: c1b42e5794662fc70eb475b3f0bade14d8caeed0
   OfflineCPA/src/Application/Papers/TemplateFix.cs: e42805894e8b36a5e4979f985191515ecefe25b9
   OfflineCPA/src/Application/Papers/TemplateFieldMap.cs: 0753bbcaa5673d02b333553e2a5bf3a255c38fa9
-  OfflineCPA/frontend/src/shared/inboxRule.ts: 9993c3799888b577d0b6caa8c3aa0188d796f1bc
+  OfflineCPA/frontend/src/shared/inboxRule.ts: 934b6cffd0623c4f765d0bd18f9c291a584530c9
   OfflineCPA/tests/TrueBalance.Tests/Papers/TemplateFixRouteTests.cs: e9a14e490394514ec8b8f063aa463e0a2fcc2a74
   OfflineCPA/tests/TrueBalance.Tests/Papers/CardDoubleAddRouteTests.cs: 9fa442f706ef7d9987d389aa0b6445069d885a15
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicatePaperRouteTests.cs: cab36dfd692b9e6cad821b749d8c0203db35e326
@@ -134,7 +134,7 @@ The CSV reader hands every non-blank record to the shared rule, keeps the skippe
 
 Rows a kind read but could not use are now reported instead of failing the paper: `IPaperKind.NotRead` returns them, the review sends `notRead` with each row's masked text, and the check screen lists them under "Lines not read"; more than half the rows undated still refuses with the sentence it always gave (repo: OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs#L66-L100) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L76-L183) (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L37-L49). The needed-field rule belongs to the kind: `IPaperKind.MissingNeeded` defaults to "every needed field must resolve", and the statement kind answers "amount, or debit and credit", so a Debit/Credit paper saves a template at all (repo: OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs#L97-L112) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L81-L111).
 
-A saved template can finally be corrected: `GET /api/templates/{id}` returns the template with the papers in its layout, `PUT /api/templates/{id}` takes the field map and options through the same `TemplateFieldMap.Check` the save path runs, and the fingerprint stays because the headers did not change; "Fix columns" on the templates list opens the check screen at `/papers?fix=<id>` with the saved map loaded, and saving re-reads that paper while posted entries never change (repo: OfflineCPA/src/Application/Papers/TemplateFix.cs#L1-L115) (repo: OfflineCPA/src/Application/Papers/TemplateFieldMap.cs#L1-L31) (repo: OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs#L25-L60) (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L131-L191). The inbox row also carries `kindId`, so a paper reopened with no template shows the kind the person confirmed, and the batch caption words live in the one inbox rule (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L18-L26) (repo: OfflineCPA/frontend/src/shared/inboxRule.ts#L35-L60). `TemplateFixRouteTests` holds the correction, the kept fingerprint, the kind on the row and the "Lines not read" shape on the real host (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/TemplateFixRouteTests.cs#L1-L154).
+A saved template can finally be corrected: `GET /api/templates/{id}` returns the template with the papers in its layout, `PUT /api/templates/{id}` takes the field map and options through the same `TemplateFieldMap.Check` the save path runs, and the fingerprint stays because the headers did not change; "Fix columns" on the templates list opens the check screen at `/papers?fix=<id>` with the saved map loaded, and saving re-reads that paper while posted entries never change (repo: OfflineCPA/src/Application/Papers/TemplateFix.cs#L1-L115) (repo: OfflineCPA/src/Application/Papers/TemplateFieldMap.cs#L1-L31) (repo: OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs#L25-L60) (repo: OfflineCPA/frontend/src/features/papers/PapersScreen.tsx#L131-L191). The inbox row also carries `kindId`, so a paper reopened with no template shows the kind the person confirmed, and the batch caption words live in the one inbox rule (repo: OfflineCPA/src/Application/Papers/PaperUseCases.cs#L18-L26) (repo: OfflineCPA/frontend/src/shared/inboxRule.ts#L35-L61). `TemplateFixRouteTests` holds the correction, the kept fingerprint, the kind on the row and the "Lines not read" shape on the real host (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/TemplateFixRouteTests.cs#L1-L154).
 
 ## Round 11: the rows are never stranded (BG-219, BG-220)
 

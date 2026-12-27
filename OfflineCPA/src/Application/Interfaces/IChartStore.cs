@@ -7,4 +7,5 @@ public interface IChartStore
 {
     Task<IReadOnlyList<Account>> ListAsync(CancellationToken ct = default);
     Task AddAsync(Account account, CancellationToken ct = default);
+    Task SetKindAsync(Guid accountId, Domain.Enums.AccountKind kind, CancellationToken ct = default);
 }

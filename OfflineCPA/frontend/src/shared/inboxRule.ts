@@ -36,7 +36,7 @@ export function isDiscardedBatch(batch: InboxBatchLike): boolean {
   return batch.status !== 'staged' && (batch.resetCount ?? 0) > 0;
 }
 
-export type BatchState = 'queued' | 'staged' | 'failed' | 'discarded';
+export type BatchState = 'queued' | 'staged' | 'failed' | 'discarded' | 'done';
 
 /**
  * BG-212: the words a batch's caption reads, in one place. Sort and post and the paper list both
@@ -48,17 +48,24 @@ export const BATCH_WORDS: Record<BatchState, string> = {
   staged: 'ready to sort',
   failed: 'could not be read',
   discarded: 'thrown away, nothing waiting',
+  done: 'posted, nothing left to sort',
 };
 
-/** Which of the four states a batch's status and reset count describe. */
-export function batchState(status: 'queued' | 'staged' | 'failed', resetCount = 0): BatchState {
-  if (status === 'staged') return 'staged';
+/** Which state a batch is in. BG-303: `waiting` is how many of its lines still need a person. */
+export function batchState(status: 'queued' | 'staged' | 'failed', resetCount = 0, waiting?: number): BatchState {
+  if (status === 'staged') return waiting === 0 ? 'done' : 'staged';
   if (isDiscardedBatch({ status, resetCount })) return 'discarded';
   if (status === 'failed') return 'failed';
   return 'queued';
 }
 
 /** The caption a person reads for one batch: extension and state words, from the one map. */
-export function batchCaption(extension: string, status: 'queued' | 'staged' | 'failed', resetCount = 0): string {
-  return `${extension.replace('.', '').toUpperCase()}, ${BATCH_WORDS[batchState(status, resetCount)]}`;
+export function batchCaption(extension: string, status: 'queued' | 'staged' | 'failed', resetCount = 0, waiting?: number): string {
+  return `${extension.replace('.', '').toUpperCase()}, ${BATCH_WORDS[batchState(status, resetCount, waiting)]}`;
+}
+
+/** BG-302: a batch still asks for a person when it is unread or has a line left to sort. */
+export function isBatchWaiting(batch: InboxBatchLike & { waiting?: number }): boolean {
+  const state = batchState(batch.status, batch.resetCount, batch.waiting);
+  return state !== 'done' && state !== 'discarded';
 }

@@ -1,0 +1,157 @@
+import { useEffect, useState } from 'react';
+
+import { ApiError, api } from '../../shared/api';
+
+interface CostOfGoods {
+  year: number;
+  applies: boolean;
+  purchases: number;
+  method: 'cost' | 'lowerOfCostOrMarket' | 'other' | null;
+  methodChanged: boolean | null;
+  openingInventory: number;
+  labor: number;
+  materials: number;
+  otherCosts: number;
+  closingInventory: number;
+}
+
+type Amount = 'openingInventory' | 'labor' | 'materials' | 'otherCosts' | 'closingInventory';
+
+const METHODS = [
+  { value: 'cost', label: 'Cost' },
+  { value: 'lowerOfCostOrMarket', label: 'Lower of cost or market' },
+  { value: 'other', label: 'Other (explain to your CPA)' },
+] as const;
+
+const FIELDS: { key: Amount; label: string; hint?: string }[] = [
+  { key: 'openingInventory', label: 'Line 35 · Inventory at start of year', hint: "If not last year's closing inventory, tell your CPA why" },
+  { key: 'labor', label: 'Line 37 · Cost of labor', hint: "Don't include pay to yourself" },
+  { key: 'materials', label: 'Line 38 · Materials and supplies' },
+  { key: 'otherCosts', label: 'Line 39 · Other costs' },
+  { key: 'closingInventory', label: 'Line 41 · Inventory at end of year' },
+];
+
+const target = { display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, minWidth: 44 } as const;
+const dollars = (cents: number) => {
+  const text = (Math.abs(cents) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${cents < 0 ? '-' : ''}$${text}`;
+};
+
+/** Whole cents, or null when the text is not a plain amount. An empty box counts as zero. */
+function cents(text: string): number | null {
+  const clean = text.replace(/[$,\s]/g, '');
+  if (clean === '') return 0;
+  return /^\d{1,12}(\.\d{1,2})?$/.test(clean) ? Math.round(Number(clean) * 100) : null;
+}
+
+/** Schedule C Part III: purchases come from the posted books, the rest is typed and saved per tax year. */
+export function CostOfGoodsPartThree({ year, onSaved }: { year: number; onSaved: () => void }) {
+  const [info, setInfo] = useState<CostOfGoods | null>(null);
+  const [typed, setTyped] = useState<Record<Amount, string>>({ openingInventory: '', labor: '', materials: '', otherCosts: '', closingInventory: '' });
+  const [status, setStatus] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    setInfo(null);
+    setStatus('');
+    api<CostOfGoods>(`/reports/cost-of-goods?year=${year}`)
+      .then((data) => {
+        if (!active || typeof data.purchases !== 'number') return;
+        setInfo(data);
+        const text = (key: Amount) => data[key].toFixed(2);
+        setTyped({
+          openingInventory: text('openingInventory'), labor: text('labor'), materials: text('materials'),
+          otherCosts: text('otherCosts'), closingInventory: text('closingInventory'),
+        });
+      })
+      .catch((error: unknown) => {
+        if (active) setStatus(error instanceof ApiError ? error.message : 'Part III could not be loaded.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [year]);
+
+  if (info === null) return status === '' ? null : <p aria-live="polite">{status}</p>;
+  if (!info.applies) return null;
+
+  const bad = FIELDS.filter((field) => cents(typed[field.key]) === null);
+  const of = (key: Amount) => cents(typed[key]) ?? 0;
+  const purchases = Math.round(info.purchases * 100);
+  const line40 = of('openingInventory') + purchases + of('labor') + of('materials') + of('otherCosts');
+  const line42 = line40 - of('closingInventory');
+
+  const save = () => {
+    setStatus('');
+    const body = {
+      method: info.method,
+      methodChanged: info.methodChanged,
+      ...Object.fromEntries(FIELDS.map((field) => [field.key, of(field.key) / 100])),
+    };
+    api(`/reports/cost-of-goods?year=${year}`, { method: 'PUT', body })
+      .then(() => {
+        setStatus('Part III saved.');
+        onSaved();
+      })
+      .catch((error: unknown) => setStatus(error instanceof ApiError ? error.message : 'Part III was not saved.'));
+  };
+
+  return (
+    <div role="group" aria-labelledby="scm-part3-heading">
+      <h3 id="scm-part3-heading">Part III · Cost of goods sold, {year}</h3>
+      <p className="reports-note">Fill this in only if you keep goods to sell. It covers the whole tax year.</p>
+      <fieldset>
+        <legend>Line 33 · How do you value closing inventory?</legend>
+        {METHODS.map((method) => (
+          <label key={method.value} style={target}>
+            <input type="radio" name="scm-method" checked={info.method === method.value} onChange={() => setInfo({ ...info, method: method.value })} />
+            {method.label}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset>
+        <legend>Line 34 · Any change in how you count quantities, costs or values between opening and closing inventory?</legend>
+        {[true, false].map((value) => (
+          <label key={String(value)} style={target}>
+            <input type="radio" name="scm-method-changed" checked={info.methodChanged === value} onChange={() => setInfo({ ...info, methodChanged: value })} />
+            {value ? 'Yes' : 'No'}
+          </label>
+        ))}
+      </fieldset>
+      {FIELDS.map((field) => (
+        <div key={field.key}>
+          <label style={{ ...target, flexWrap: 'wrap' }}>
+            {field.label}
+            <input
+              type="text"
+              inputMode="decimal"
+              value={typed[field.key]}
+              aria-invalid={bad.includes(field)}
+              aria-describedby={field.hint ? `scm-${field.key}-hint` : undefined}
+              onChange={(event) => setTyped({ ...typed, [field.key]: event.target.value })}
+            />
+          </label>
+          {field.hint && <p className="reports-note" id={`scm-${field.key}-hint`}>{field.hint}</p>}
+          {field.key === 'openingInventory' && (
+            <p className="reports-note">Line 36 · Purchases from your posted books, less items you took for personal use: {dollars(purchases)}</p>
+          )}
+        </div>
+      ))}
+      <p>
+        Line 40 (35 through 39): {dollars(line40)} · Line 42 (40 minus 41): {dollars(line42)} · goes to line 4: {dollars(line42)}
+      </p>
+      <p className="reports-note">
+        The typed amounts are saved for this tax year and are not posted. Type only costs you did not post anywhere else, or
+        they count twice.
+      </p>
+      <a href="https://www.irs.gov/pub/irs-pdf/f1040sc.pdf" target="_blank" rel="noreferrer" style={target}>
+        Schedule C [Moderate 1/1]
+      </a>
+      {bad.length > 0 && <p role="alert">Use dollars and cents, like 1200.00, in: {bad.map((field) => field.label).join(', ')}.</p>}
+      <button type="button" className="btn" disabled={bad.length > 0} onClick={save}>
+        Save Part III
+      </button>
+      {status !== '' && <p aria-live="polite">{status}</p>}
+    </div>
+  );
+}

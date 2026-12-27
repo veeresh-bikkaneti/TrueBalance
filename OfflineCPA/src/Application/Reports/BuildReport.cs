@@ -27,8 +27,12 @@ public sealed class BuildReport(
     IExpenseStore expenses,
     Get1099Summary vendor1099,
     IPaperStore papers,
-    CashFlowReport? cashFlow = null)
+    CashFlowReport? cashFlow = null,
+    ICostOfGoodsStore? costOfGoods = null)
 {
+    /// <summary>The map's id for Schedule C line 4.</summary>
+    public const string CostOfGoodsLine = "SCHC-COGS";
+
     public async Task<ReportResult> HandleAsync(ReportQuery query, CancellationToken ct = default)
     {
         var range = query.Range;
@@ -312,6 +316,9 @@ public sealed class BuildReport(
         return rows;
     }
 
+    private static bool IsWholeTaxYear(ReportQuery query) =>
+        query.Range.From == new DateOnly(query.TaxYear, 1, 1) && query.Range.To == new DateOnly(query.TaxYear, 12, 31);
+
     private async Task<ReportData> TaxLineSummaryAsync(
         ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines, CancellationToken ct)
     {
@@ -356,6 +363,14 @@ public sealed class BuildReport(
         if (unmappedExpenses != 0m)
             rows.Add(Row(string.Empty, "Expenses not on a tax line (not deductible until mapped)", Fmt(unmappedExpenses)));
         rows.Add(Row(string.Empty, "Net income (tax lines only)", Fmt(totalIncome - totalExpenses)));
+        // TD-084: the CPA packet carries this report and not the Schedule C map, so Part III is named here too.
+        if (costOfGoods is not null && IsWholeTaxYear(query) && map?.LineOrder.Contains(CostOfGoodsLine) == true
+            && await costOfGoods.GetAsync(query.TaxYear, ct) is { Adjustment: not 0m } partThree)
+        {
+            rows.Add(Row(CostOfGoodsLine, "Line 4 after Part III (typed inventory and costs added; not posted)",
+                Fmt(byLine.GetValueOrDefault(CostOfGoodsLine).Deductible + partThree.Adjustment)));
+            rows.Add(Row(string.Empty, "Net income after Part III (tax lines only)", Fmt(totalIncome - totalExpenses - partThree.Adjustment)));
+        }
         return new ReportData("tax-lines", "Tax-line summary", PeriodLabel(query),
             Cols("Line", "Label", "Amount"), rows);
     }
@@ -562,7 +577,12 @@ public sealed class BuildReport(
             return lineId == "SCHC-2" ? -raw : raw;
         }
         var line3 = FormLine("SCHC-1") - FormLine("SCHC-2");
-        var line5 = line3 - FormLine("SCHC-COGS");
+        // TD-084: Part III is a whole-year figure, so a month or quarter report leaves it out.
+        var saved = costOfGoods is null ? null : await costOfGoods.GetAsync(query.TaxYear, ct);
+        var partThree = IsWholeTaxYear(query) && partOneInOrder.Contains(CostOfGoodsLine) ? saved : null;
+        var inventoryChange = partThree?.Adjustment ?? 0m;
+        var line4 = FormLine(CostOfGoodsLine) + inventoryChange;
+        var line5 = line3 - line4;
         var line7 = line5 + FormLine("SCHC-6");
         void ComputedRow(string lineId, string label, decimal amount) =>
             rows.Add(Row(string.Empty, string.Empty, lineId, label, Fmt(amount), Fmt(amount), "Part I"));
@@ -576,9 +596,9 @@ public sealed class BuildReport(
                 rows.Add(Row(account.Code, masker.Mask(account.Name), lineId, Label(lineId),
                     Fmt(sign * Recorded(account)), Fmt(sign * Deductible(account)), "Part I"));
             }
-            if (onLine.Count > 0)
+            if (onLine.Count > 0 || (lineId == CostOfGoodsLine && inventoryChange != 0m))
             {
-                var sum = (Recorded: sign * onLine.Sum(Recorded), Deductible: sign * onLine.Sum(Deductible));
+                var sum = (Recorded: sign * onLine.Sum(Recorded), Deductible: lineId == CostOfGoodsLine ? line4 : sign * onLine.Sum(Deductible));
                 rows.Add(Row(string.Empty, "Subtotal", lineId, Label(lineId), Fmt(sum.Recorded), Fmt(sum.Deductible), "Part I"));
                 // Note rows sit directly under their line's subtotal (SC1b council decision).
                 if (lineId == "SCHC-1")
@@ -588,8 +608,10 @@ public sealed class BuildReport(
                 }
                 if (lineId == "SCHC-COGS")
                 {
-                    // Mockup rev 3 note, OK'd by the owner; SC1b wording names the line 42 equality.
-                    rows.Add(Row(string.Empty, "Line 4 equals line 42; Part III detail is completed by your preparer for now (TD-084).",
+                    rows.Add(Row(string.Empty, partThree is { } p
+                            ? $"Line 4 equals line 42 in Part III: {Fmt(p.OpeningInventory)} at start of year + {Fmt(sum.Recorded)} purchases + {Fmt(p.Labor)} labor + {Fmt(p.Materials)} materials + {Fmt(p.OtherCosts)} other - {Fmt(p.ClosingInventory)} at end of year = {Fmt(line4)}."
+                            : saved is not null ? "Part III covers the whole tax year, so this shorter report shows posted purchases only."
+                            : "Line 4 equals line 42. If you keep inventory, fill in Part III below; until then this is what you posted.",
                         string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
                 }
             }
@@ -742,7 +764,7 @@ public sealed class BuildReport(
         var noneExpenses = noneAccounts.Where(a => a.Type == AccountType.Expense).Sum(Recorded);
         var noneAddBack = noneExpenses - noneIncome;
         var carLeftOff = active.Where(LeftOffLine9).Sum(Recorded);
-        var tieOut = bookNet + mealsAddBack + unmappedAddBack + noneAddBack + carLeftOff - mileageAmount;
+        var tieOut = bookNet + mealsAddBack + unmappedAddBack + noneAddBack + carLeftOff - mileageAmount - inventoryChange;
 
         // First row: one plain sentence built from the real numbers (SC1b council decision). A
         // clause drops out entirely when its amount is zero; a negative book net reads as a loss.
@@ -766,6 +788,10 @@ public sealed class BuildReport(
         {
             clauses.Add($"the mileage rate replaces car costs ({Signed(carLeftOff - mileageAmount)})");
         }
+        if (inventoryChange != 0m)
+        {
+            clauses.Add($"Part III changes cost of goods sold ({Signed(-inventoryChange)})");
+        }
         var because = clauses.Count == 0 ? string.Empty : " because " + string.Join(" and ", clauses);
         rows.Add(Row(string.Empty, string.Empty, string.Empty,
             $"Your books show ${Fmt(Math.Abs(bookNet))} {(bookNet < 0m ? "loss" : "profit")}; the form shows ${Fmt(line29)}{because}.",
@@ -781,6 +807,10 @@ public sealed class BuildReport(
         {
             TieOutRow("Add back car costs left off line 9 (standard mileage rate used)", carLeftOff);
             TieOutRow("Take out mileage at the standard rate (from the trip log, not posted)", -mileageAmount);
+        }
+        if (inventoryChange != 0m)
+        {
+            TieOutRow("Take out inventory change and typed costs from Part III (not posted)", -inventoryChange);
         }
         foreach (var account in noneAccounts)
         {

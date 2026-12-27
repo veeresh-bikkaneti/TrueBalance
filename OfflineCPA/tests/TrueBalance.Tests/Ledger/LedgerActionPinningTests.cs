@@ -44,6 +44,7 @@ public class LedgerActionPinningTests
     [InlineData(LedgerAction.DataKeyRotated, 24, "DataKeyRotated")]
     [InlineData(LedgerAction.TripChanged, 25, "TripChanged")]
     [InlineData(LedgerAction.TaxAnswersSaved, 26, "TaxAnswersSaved")]
+    [InlineData(LedgerAction.AccountKindSet, 27, "AccountKindSet")]
     public void Every_action_value_and_event_name_is_pinned(LedgerAction action, int value, string eventName)
     {
         Assert.Equal(value, (int)action);
@@ -51,9 +52,9 @@ public class LedgerActionPinningTests
     }
 
     [Fact]
-    public void The_enum_has_exactly_these_twenty_seven_values()
+    public void The_enum_has_exactly_these_twenty_eight_values()
     {
-        Assert.Equal(27, Enum.GetValues<LedgerAction>().Length);
+        Assert.Equal(28, Enum.GetValues<LedgerAction>().Length);
         Assert.Equal(
             new[]
             {
@@ -67,7 +68,8 @@ public class LedgerActionPinningTests
                 LedgerAction.PaperLeftOut, LedgerAction.PaperPutBack,
                 LedgerAction.Reconciled, LedgerAction.ReconciliationUndone,
                 LedgerAction.ProcessedOriginalsSwept, LedgerAction.DataKeyRotated, LedgerAction.TripChanged,
-                LedgerAction.TaxAnswersSaved
+                LedgerAction.TaxAnswersSaved,
+                LedgerAction.AccountKindSet
             },
             Enum.GetValues<LedgerAction>());
     }
