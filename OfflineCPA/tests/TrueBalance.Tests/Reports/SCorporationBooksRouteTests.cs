@@ -265,6 +265,13 @@ public sealed class SCorporationBooksRouteTests : IDisposable
         await using var host = await TestHost.OpenFreshAsync(_root);
         await host.PostAsync("/api/books/setup", new { kind });
         await host.PostAsync("/api/vault/setup", new { passphrase = Passphrase });
+        if (scheduleC)
+        {
+            await host.PutAsync("/api/reports/cost-of-goods?year=2026", new
+            {
+                method = "cost", methodChanged = false, openingInventory = 4321m, labor = 0m, materials = 0m, otherCosts = 0m, closingInventory = 0m,
+            });
+        }
 
         var bytes = await host.WithServicesAsync(s => s.GetRequiredService<Application.Interfaces.ICpaPacketExporter>().BuildPacketAsync(2026));
 
@@ -277,6 +284,13 @@ public sealed class SCorporationBooksRouteTests : IDisposable
         Assert.Contains("\n1000,", csv, StringComparison.Ordinal);
         Assert.Equal(scheduleC, names.Contains("schedule-c-map.csv"));
         Assert.Equal(scheduleC, names.Contains("schedule-c-map.xlsx"));
+        if (scheduleC)
+        {
+            using var map = new StreamReader(zip.GetEntry("schedule-c-map.csv")!.Open());
+            var text = await map.ReadToEndAsync();
+            Assert.Contains("4321.00", text, StringComparison.Ordinal);
+            Assert.Contains("SCHC-COGS", text, StringComparison.Ordinal);
+        }
     }
 
     private async Task<TestHost> NewBooksAsync()

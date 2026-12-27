@@ -193,6 +193,9 @@ public sealed class YearCloseTests : IDisposable
             $"/api/ledger/periods/{juneId}/reopen", new { confirmation = ReopenPeriod.PhraseFor(juneName), reason = "Late bill for account 123-45-6789" });
         Assert.Equal(HttpStatusCode.OK, opened.StatusCode);
 
+        var history = await client.GetStringAsync("/api/ledger/audit");
+        Assert.Contains("period reopened: Late bill", history, StringComparison.Ordinal);
+
         await using (var scope = app.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<OfflineCPADbContext>();
