@@ -26,7 +26,7 @@ checked:
   OfflineCPA/src/Application/Imports/TransferGuard.cs: 2bc3cb4029e39572e053ddda40bcb04e04c6a099
   OfflineCPA/frontend/src/features/imports/imports.css: 3a6c0a568f06fba5cdc96101b3ec0abbef326d86
   OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: 8e0b9509de073d779ee6ff384ebc22a34f2bd346
-  OfflineCPA/src/Application/Reports/BuildReport.cs: d72893de30458a1555a120dbc2fff23d0d7ec4f1
+  OfflineCPA/src/Application/Reports/BuildReport.cs: b7611efc0561f3c6de5eff9c64d09dd8165e0175
   OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
   OfflineCPA/frontend/src/shared/inboxRule.ts: 934b6cffd0623c4f765d0bd18f9c291a584530c9
 ---

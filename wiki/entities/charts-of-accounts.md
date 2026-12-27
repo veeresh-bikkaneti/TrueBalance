@@ -20,7 +20,7 @@ checked:
   OfflineCPA/src/Domain/Entities/Account.cs: 84f47caca3b2f73d24467ce1023cd3f96e367e13
   OfflineCPA/frontend/src/features/ledger/format.ts: c399063c789748ad786f79e136ece259ecd685a1
   OfflineCPA/src/Infrastructure/Seed/s-corporation.json: 6913ae7c5284a7d347d1de2397378c05c7f684a8
-  OfflineCPA/src/Application/Reports/BuildReport.cs: d72893de30458a1555a120dbc2fff23d0d7ec4f1
+  OfflineCPA/src/Application/Reports/BuildReport.cs: b7611efc0561f3c6de5eff9c64d09dd8165e0175
 ---
 # Charts of accounts
 
@@ -55,4 +55,4 @@ Add an account in the JSON file and extend `ChartSeedTests` if the shape changes
 The s-corporation seed carries `1510 Accumulated Depreciation`, a contra asset, so the depreciation template has both accounts it needs (repo: OfflineCPA/src/Infrastructure/Seed/s-corporation.json#L1-L37). The owner contribution and depreciation templates now exist for the s-corporation chart as well as the sole-proprietor one (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L81-L111). Account 5630 still has no 1120-S line and stays mapped to none.
 
 ## Starting balances (TD-087)
-Sole-proprietor `3000 Owner Equity` carries `"kind": "startingBalances"` in the seed, and `AccountKind.StartingBalances` is appended after `NotSure` on purpose because the kind is stored as its ordinal (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L7-L7) (repo: OfflineCPA/src/Domain/Enums/AccountKind.cs#L1-L22). The Schedule C left-out list labels it "Starting balances you entered - not income", apart from the not-sure catch-all (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L512-L522).
+Sole-proprietor `3000 Owner Equity` carries `"kind": "startingBalances"` in the seed, and `AccountKind.StartingBalances` is appended after `NotSure` on purpose because the kind is stored as its ordinal (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L7-L7) (repo: OfflineCPA/src/Domain/Enums/AccountKind.cs#L1-L22). The Schedule C left-out list labels it "Starting balances you entered - not income", apart from the not-sure catch-all (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L523-L533).

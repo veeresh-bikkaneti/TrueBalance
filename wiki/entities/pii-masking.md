@@ -2,7 +2,7 @@
 checked:
   docs/adr/0010-pii-masking-before-import.md: 99d7139b39965aef01e0ff0e94963e7b5e5db733
   OfflineCPA/src/Domain/Pii/PiiPolicy.cs: c73d4b9d1a46b9756fe0652c513fe2026fe31fb3
-  OfflineCPA/src/Application/Reports/BuildReport.cs: d72893de30458a1555a120dbc2fff23d0d7ec4f1
+  OfflineCPA/src/Application/Reports/BuildReport.cs: b7611efc0561f3c6de5eff9c64d09dd8165e0175
   OfflineCPA/src/Infrastructure/Pii/Detectors/BankAccountNumberDetector.cs: cec3320053582ad31fccaa7d64aed9e91fa27fa9
   OfflineCPA/src/Application/Interfaces/IPiiMasker.cs: ed36b14f0a34c60350476c5cad6f3fc2253bd127
   OfflineCPA/src/Infrastructure/Pii/PiiMasker.cs: 055d8d95747a0237091d5c308c4d1d795f02636e

@@ -8,7 +8,7 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ### Added
 
-- Keep goods to sell? Type your inventory, labor and materials under Schedule C Part III. TrueBalance adds your posted purchases, works out cost of goods sold and carries it to line 4. Nothing you type there is posted to your books (TD-084).
+- Keep goods to sell? Type your inventory, labor and materials under Schedule C Part III. TrueBalance adds your posted purchases, works out cost of goods sold and carries it to line 4. Nothing you type there is posted to your books, and the CPA packet shows the line 4 to use (TD-084).
 - Tell TrueBalance what an account you added really holds, like a loan or equipment, so your year-end reports stop saying "Not sure what this is". You only see kinds that fit, each with a plain explanation (TD-088).
 
 ### Fixed
