@@ -4,13 +4,14 @@ Year end is less of a cliff and more of a staircase. You walk up it one step at 
 
 ## Before you close the year
 
-- **Post everything you can.** Lines still waiting in the inbox stay unposted when you lock. They don't get posted by accident.
-- **Reconcile every bank and card account** for the year (see "Your daily flow"). Finish only shows up once the difference is $0.00.
+- **Clear the Paper inbox.** The year won't lock while any paper in the inbox is still waiting to be added, whichever year it's from. Add each one, or tick **Leave out on purpose** and give a short reason.
+- **Post everything you can.** Lines still waiting in **Sort and post** don't block the lock. They stay unposted, and they don't get posted by accident.
+- **Reconcile every bank and card account** for the year (see "Your daily flow"). Finish stays off until the difference is $0.00.
 - **Look at the Reports screen** and check the numbers you'd be surprised to see wrong.
 
 ## Close the year
 
-On the **Reports** screen, use **Close the year** and pick the calendar year. Closing locks all 12 months of that year. Locked months refuse new posts, so a number you've reported can't quietly change under you.
+On the **Reports** screen, open **Close the year**, pick the calendar year, press **Lock calendar year** and confirm. That locks all 12 months of that year. Locked months refuse new posts, so a number you've reported can't quietly change under you.
 
 If you need to change a locked period later, you can reopen it. Reopening asks you to type a confirmation phrase first, so it's hard to do by accident.
 
@@ -22,7 +23,7 @@ Give the packet to your CPA, or to whoever prepares your returns. They decide wh
 
 ## A quick checklist
 
-1. All papers for the year are posted.
+1. Every paper in the inbox is added or left out on purpose, and the lines you want are posted.
 2. Every bank and card account is reconciled to $0.00.
 3. The year is closed.
 4. A fresh backup is made (see "Backups and restore").

@@ -26,7 +26,7 @@ If you changed your recovery code after making the backup, the newer code may no
 
 Restoring replaces what's in your books with the backup. Before you press restore, TrueBalance compares the backup with your books and lists what the restore would remove: entries, documents, mileage trips, expenses and vendors added after the backup. You can download a CSV list of the removed entries.
 
-Before anything is replaced, TrueBalance saves a **safety copy** of your books as they are now, on this computer. If the safety copy can't be saved, nothing is changed. The change history written after the backup is kept in your books.
+If this PC already has books, TrueBalance first saves a **safety copy** of them as they are now, on this computer. If the safety copy can't be saved, nothing is changed. The safety copy lives on the same PC, so it won't help if that PC is lost or broken. The change history written after the backup is kept in your books.
 
 Read the warning in the restore screen carefully. If you have given reports to your preparer for those periods, they may no longer match your books. Restore only when you're sure.
 
