@@ -4,6 +4,12 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+## [1.2.4] - Unreleased
+
+### Added
+
+- The project Board page has a donut beside the release meter that shows overall status (Done, Ship, Polish, After launch), with 80% and 90% milestones and the release date.
+
 ## [1.2.3] - Unreleased
 
 ### Changed
