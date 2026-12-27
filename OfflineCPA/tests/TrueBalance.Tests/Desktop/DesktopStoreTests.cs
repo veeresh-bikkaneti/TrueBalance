@@ -151,7 +151,12 @@ public sealed class DesktopStoreTests : IDisposable
     {
         var project = File.ReadAllText(DesktopProject());
         Assert.Contains("EmbeddedResource Include=\"wwwroot\\**\\*\"", project);
-        Assert.DoesNotContain("CopyToPublishDirectory", project);
+        // Only the license texts may sit beside the exe (TD-091). Anything else copied there, screens included, fails.
+        var copied = System.Xml.Linq.XDocument.Parse(project).Descendants()
+            .Where(e => e.Attribute("CopyToPublishDirectory") is not null || e.Element("CopyToPublishDirectory") is not null)
+            .Select(e => ((string?)e.Attribute("Include") ?? (string?)e.Attribute("Update") ?? "").Split('\\')[^1])
+            .Order(StringComparer.Ordinal);
+        Assert.Equal(new[] { "LICENSE", "NOTICE", "THIRD-PARTY-LICENSES.txt" }, copied);
     }
 
     [Fact]
