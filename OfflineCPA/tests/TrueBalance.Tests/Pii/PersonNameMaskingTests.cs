@@ -204,7 +204,7 @@ public class PersonNameMaskingTests(ITestOutputHelper output)
     {
         var masker = BooksMasker();
         var store = new FakeVendorStore();
-        var use = new VendorUseCases(store, masker, new UnusedCipher());
+        var use = new VendorUseCases(store, masker);
 
         var row = await use.AddAsync("Sam Rivera", false, null, null);
 
@@ -291,12 +291,6 @@ public class PersonNameMaskingTests(ITestOutputHelper output)
         public IReadOnlyList<string> Current() => _names;
     }
 
-    private sealed class UnusedCipher : ISecretCipher
-    {
-        public byte[] Seal(Guid associatedId, byte[] plaintext) => plaintext;
-
-        public byte[] Open(Guid associatedId, byte[] sealedBytes) => sealedBytes;
-    }
 
     private sealed class QuietTaxMaps : ITaxMapCatalog
     {

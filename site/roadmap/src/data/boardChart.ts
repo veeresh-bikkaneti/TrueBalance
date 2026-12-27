@@ -125,3 +125,8 @@ export function progress(board: Board) {
     }),
   };
 }
+
+/** The donut: every row on the board exactly once, as done or as one of the open groups. */
+export function donutSlices(board: Board): { label: string; total: number }[] {
+  return [{ label: 'Done', total: progress(board).whole.done }, ...openGroups(board)];
+}

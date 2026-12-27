@@ -28,13 +28,13 @@ checked:
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d80ca6bd0110c536374697246c6b80b7d611d08c
   OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 0f1a6ff2138037d3d9974454fb8b18f1235b9f74
   OfflineCPA/frontend/src/features/reports/CashFlowPanel.tsx: cc2cb54b2a3f404b0999076c5c5c9dc77ce4b03d
-  OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: 16448708a07a802bbe7ee1e223e5bca2494242e2
+  OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: dbc5120db6e8024d7ce4178e02172257cc1489a1
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: c836baec0a4b47e0a03c3aaa17d8a5f1eb05e219
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/frontend/src/features/reconcile/route.tsx: 9d1c413329a616807489766db81b86e140e1067e
   OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: 0cd15a6d6fee3a46aee3accedd38af4f1716bf08
-  OfflineCPA/src/Application/Reports/BuildReport.cs: b7611efc0561f3c6de5eff9c64d09dd8165e0175
-  OfflineCPA/frontend/src/a11y-screens.test.tsx: 9c9fa0c900f80780fc026e4b5198520365a349d0
+  OfflineCPA/src/Application/Reports/BuildReport.cs: f12e39abfe1df80ddf1b35c35f5f15c332893b09
+  OfflineCPA/frontend/src/a11y-screens.test.tsx: 7260053d7e75579e5abf01c2f7d398fabb6ec60a
   OfflineCPA/frontend/src/shared/contrast.test.ts: 1859a01994bfc812af97caf0d3327cad9369f6d6
   OfflineCPA/frontend/src/features/home/Home.test.tsx: a5a11daf12b35e60cded04efd4f0620b577cdffb
   OfflineCPA/src/Application/Backups/BackupStatus.cs: 7025f55e0c38dab54895b3ed883ea4ec3fdadd2c
@@ -96,7 +96,7 @@ Do not add a CDN, a web font, or telemetry. See [[backend-host]] and [[uploads]]
 
 ## The close-year tab (Release 2)
 
-The close-year tab locks the calendar year on screen after a confirm panel (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L682-L693) and picks its reopen target from the locked periods inside the selected year only — any locked period of that year can be picked — so a locked month of another year can never be reopened from here by accident (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L200-L205) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L708-L718). The typed phrase must equal `UNLOCK` plus the period name exactly, not contain it, and a whole-year reopen action asks for `UNLOCK` plus the year and posts to `/api/ledger/years/{year}/reopen` (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L599-L609). Since BG-240 the tab works on a selected year, not only the books' tax year: a Year selector lists every year a period touches plus the tax year and defaults to the tax year, so a prior year can be locked from the screen, and the months list, the lock, the unimported-papers leave-out tickboxes and the reopen phrases all follow the selection (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L513-L513) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L534-L545) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L619-L643). The tax-line summary names its totals "tax lines only" and lists "Income not on a tax line" and "Expenses not on a tax line" apart, so those totals never pass for the profit and loss (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L295-L301).
+The close-year tab locks the calendar year on screen after a confirm panel (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L682-L693) and picks its reopen target from the locked periods inside the selected year only — any locked period of that year can be picked — so a locked month of another year can never be reopened from here by accident (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L200-L205) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L708-L718). The typed phrase must equal `UNLOCK` plus the period name exactly, not contain it, and a whole-year reopen action asks for `UNLOCK` plus the year and posts to `/api/ledger/years/{year}/reopen` (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L599-L609). Since BG-240 the tab works on a selected year, not only the books' tax year: a Year selector lists every year a period touches plus the tax year and defaults to the tax year, so a prior year can be locked from the screen, and the months list, the lock, the unimported-papers leave-out tickboxes and the reopen phrases all follow the selection (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L513-L513) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L534-L545) (repo: OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx#L619-L643). The tax-line summary names its totals "tax lines only" and lists "Income not on a tax line" and "Expenses not on a tax line" apart, so those totals never pass for the profit and loss (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L325-L331).
 
 ## Escape, steps and the two checks
 

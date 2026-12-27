@@ -49,6 +49,13 @@
                       LogicalName="content/tax-maps/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- The license texts sit beside the exe in the publish folder, not inside it. -->
+  <ItemGroup>
+    <None Include="..\..\..\THIRD-PARTY-LICENSES.txt" Link="THIRD-PARTY-LICENSES.txt" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="..\..\..\LICENSE" Link="LICENSE" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="..\..\..\NOTICE" Link="NOTICE" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
   <!-- Screens are compiled into the assembly. CI copies frontend/dist to wwwroot
        before publish. Nothing is copied beside the exe. -->
   <ItemGroup>

@@ -34,3 +34,6 @@ Screens and roadmap site, with the packages they bring along (MIT License)
     Npgsql, Npgsql.EntityFrameworkCore.PostgreSQL
   Microsoft WebView2 SDK license (LICENSE.txt in the package)
     Microsoft.Web.WebView2
+
+The full license texts and copyright lines are in THIRD-PARTY-LICENSES.txt,
+beside the download.

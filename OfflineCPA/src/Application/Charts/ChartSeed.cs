@@ -15,5 +15,7 @@ public sealed class SeedAccount
     public string? Kind { get; set; }
     public string? TaxLineId { get; set; }
     public bool IsMeals { get; set; }
+    /// <summary>Takes the next free code when a person's own account already holds this one.</summary>
+    public bool Movable { get; set; }
     public string? Description { get; set; }
 }

@@ -402,6 +402,37 @@ describe('SortScreen', () => {
     });
   });
 
+  // TD-041: a 108.00 deposit is 100.00 of sales and 8.00 of tax owed (a liability account).
+  it('splits a deposit between income and sales tax payable', async () => {
+    const income = { accountId: '11111111-1111-1111-1111-111111111111', code: '4000', name: 'Business Income', balance: 0, type: 'revenue', isActive: true, accountKind: null };
+    const tax = { accountId: '22222222-2222-2222-2222-222222222222', code: '2260', name: 'Sales Tax Payable', balance: 0, type: 'liability', isActive: true, accountKind: 'salesTaxPayable' };
+    const calls = install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'staged' }]);
+      if (call.url === '/api/ledger/accounts') return json([bank, income, tax]);
+      if (call.url === '/api/imports/batch-1/rows') {
+        return json([{ ...stagedRow('row-1', 1, { amount: 108, description: 'Sample sale' }), suggestedCategoryAccountId: null }]);
+      }
+      if (call.url === '/api/imports/rows/row-1/post') return json({ id: 'entry-1' });
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Split row 1' }));
+    fireEvent.change(screen.getByLabelText('Split line 1 category for row 1'), { target: { value: income.accountId } });
+    fireEvent.change(screen.getByLabelText('Split line 1 amount for row 1'), { target: { value: '100' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add a split line' }));
+    fireEvent.change(screen.getByLabelText('Split line 2 category for row 1'), { target: { value: tax.accountId } });
+    fireEvent.change(screen.getByLabelText('Split line 2 amount for row 1'), { target: { value: '8' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Post row 1' }));
+
+    await waitFor(() => expect(calls.some((call) => call.url === '/api/imports/rows/row-1/post')).toBe(true));
+    expect((calls.find((call) => call.url === '/api/imports/rows/row-1/post')?.body as { splitLines: unknown }).splitLines).toEqual([
+      { categoryAccountId: income.accountId, amount: 100 },
+      { categoryAccountId: tax.accountId, amount: 8 },
+    ]);
+  });
+
   it('unmatches a suggested transfer pair, then reloads the rows', async () => {
     let rowLoads = 0;
     const calls = install((call) => {

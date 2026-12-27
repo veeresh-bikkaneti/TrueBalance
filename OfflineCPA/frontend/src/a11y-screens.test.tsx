@@ -98,7 +98,7 @@ const scheduleCMap = {
       ['5999', 'Fake Miscellaneous', '', "See what's in Fake Miscellaneous, then pick a line", '240.00', '', 'To do'],
       ['', '', '', 'Money in your bank accounts - not income or expense', '5000.00', '', 'Excluded on purpose'],
       ['', '', '', 'Money customers owe you - not on Schedule C', '750.00', '', 'Excluded on purpose'],
-      ['', '', '', 'Inventory purchases - goes to cost of goods sold, preparer to handle', '4000.00', '', 'Excluded on purpose'],
+      ['', '', '', 'Inventory movement - counted in cost of goods sold, Part III', '4000.00', '', 'Excluded on purpose'],
       ['', '', '', 'Equipment and other asset purchases - goes to depreciation, preparer to handle', '3000.00', '', 'Excluded on purpose'],
       ['', '', '', 'Fixed assets sold or retired - preparer to handle', 'none found', '', 'Excluded on purpose'],
       ['', '', '', 'Accumulated depreciation - not on Schedule C', 'none found', '', 'Excluded on purpose'],

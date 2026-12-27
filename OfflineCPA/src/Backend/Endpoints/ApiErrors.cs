@@ -52,7 +52,7 @@ public static class ApiErrors
     {
         PeriodReopenConflictException or YearReopenConflictException
             => Results.Conflict(new { error = masker.Mask(Plain(ex.Message)) }),
-        VendorPaymentConflictException or VendorDuplicateException or BackupConflictException
+        VendorPaymentConflictException or BackupConflictException
             => Results.Conflict(new { error = masker.Mask(Plain(ex.Message)) }),
         DbUpdateConcurrencyException
             => Results.Conflict(new { error = "Someone else changed this item first. Reload and try again." }),

@@ -761,9 +761,6 @@ namespace Infrastructure.Migrations
                     b.Property<int>("BusinessType")
                         .HasColumnType("integer");
 
-                    b.Property<byte[]>("EncryptedTaxId")
-                        .HasColumnType("bytea");
-
                     b.Property<bool>("IsAttorney")
                         .HasColumnType("boolean");
 
@@ -778,10 +775,6 @@ namespace Infrastructure.Migrations
                     b.Property<int>("PaymentKind")
                         .HasColumnType("integer");
 
-                    b.Property<string>("TaxIdFingerprint")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
                     b.Property<string>("TaxIdKind")
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)");
@@ -794,8 +787,6 @@ namespace Infrastructure.Migrations
                         .HasColumnType("date");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("TaxIdFingerprint");
 
                     b.ToTable("Vendors");
                 });

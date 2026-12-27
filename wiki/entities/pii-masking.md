@@ -2,7 +2,7 @@
 checked:
   docs/adr/0010-pii-masking-before-import.md: 99d7139b39965aef01e0ff0e94963e7b5e5db733
   OfflineCPA/src/Domain/Pii/PiiPolicy.cs: c73d4b9d1a46b9756fe0652c513fe2026fe31fb3
-  OfflineCPA/src/Application/Reports/BuildReport.cs: b7611efc0561f3c6de5eff9c64d09dd8165e0175
+  OfflineCPA/src/Application/Reports/BuildReport.cs: f12e39abfe1df80ddf1b35c35f5f15c332893b09
   OfflineCPA/src/Infrastructure/Pii/Detectors/BankAccountNumberDetector.cs: cec3320053582ad31fccaa7d64aed9e91fa27fa9
   OfflineCPA/src/Application/Interfaces/IPiiMasker.cs: ed36b14f0a34c60350476c5cad6f3fc2253bd127
   OfflineCPA/src/Infrastructure/Pii/PiiMasker.cs: 055d8d95747a0237091d5c308c4d1d795f02636e
@@ -11,7 +11,7 @@ checked:
   OfflineCPA/src/Infrastructure/Pii/Detectors/PersonNameDetector.cs: 2de807d3c02129f1c71f484d38ec5dc0bdb9dca4
   OfflineCPA/src/Infrastructure/Pii/BookKnownPersonNames.cs: bf690fc8808d1e759928adcf153809c0abf2ce1a
   OfflineCPA/tests/TrueBalance.Tests/Pii/PersonNameMaskerTests.cs: 177089cbcfbf4e356b2514cd25f934a09126b3b7
-  OfflineCPA/tests/TrueBalance.Tests/Pii/PersonNameMaskingTests.cs: 838b8065c8667e318c87601c654ccb136d660e0c
+  OfflineCPA/tests/TrueBalance.Tests/Pii/PersonNameMaskingTests.cs: 8b3c9af2050c0c2f2bb6b96e8a19ce1734061b9c
   OfflineCPA/src/Infrastructure/Pii/Detectors/PiiDetectors.cs: 0676ce6070706403fd2014e02ffd53b904b4ce16
   OfflineCPA/src/Infrastructure/Pii/Detectors/SsnDetector.cs: 8173fe31c27dce7c81a307a66efb9d6b4dfa54b1
   OfflineCPA/src/Infrastructure/Pii/Detectors/EinItinDetector.cs: 010b52872b3fc4f2cc8064cb204f33b6d390bf07
@@ -58,7 +58,7 @@ Coverage, known false positives and negatives, and the contributor warning are i
 
 ## Change it safely
 
-Do not add a detector with a network call or an AI hook; local patterns only. Do not put a real or realistic SSN, EIN, ITIN, routing, or account number in a fixture, log line, or wiki page. Keep [[pii-boundary]] and docs/privacy/masking-coverage.md in sync with every detector change. A saved vendor name goes through this masker, and the tax ID is sealed instead of stored as text. See [[vendors]].
+Do not add a detector with a network call or an AI hook; local patterns only. Do not put a real or realistic SSN, EIN, ITIN, routing, or account number in a fixture, log line, or wiki page. Keep [[pii-boundary]] and docs/privacy/masking-coverage.md in sync with every detector change. A saved vendor name goes through this masker, and only the last four of the tax ID are stored. See [[vendors]].
 
 ## Our own words never go through the masker (BG-198)
 
@@ -68,7 +68,7 @@ Mask user data, not app sentences. Report warnings are written by the app with c
 
 A person name the books already know is masked wherever the masker runs. Label patterns and a capitalized two-to-three-word run apply only inside a name field, so "Operating Checking" stays readable (repo: OfflineCPA/src/Infrastructure/Pii/Detectors/PersonNameDetector.cs#L10-L26). The fingerprint is 16 hex characters, and masking an existing token does not nest another token inside it (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L17-L17) (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L325-L325). Known names load once from vendors and expense payees, skip the business name, and skip any value that already contains ` fp:` (repo: OfflineCPA/src/Infrastructure/Pii/BookKnownPersonNames.cs#L11-L11). The masker does not load them from its constructor. A mask call that starts while names are still loading does not load them again, so a SQL log line cannot recurse into that load (repo: OfflineCPA/src/Infrastructure/Pii/PiiMasker.cs#L112-L151). `PiiModule` registers the name source before the masker (repo: OfflineCPA/src/Infrastructure/Pii/PiiModule.cs#L18-L18). A vendor name is stored masked (repo: OfflineCPA/tests/TrueBalance.Tests/Pii/PersonNameMaskingTests.cs#L203-L203). `PersonNameMaskerTests.Name_corpus_reports_precision_and_recall` scores precision 100 and recall 100 on 15 true hits, 0 false hits, 0 misses and 16 true clears (repo: OfflineCPA/tests/TrueBalance.Tests/Pii/PersonNameMaskerTests.cs#L97-L97). Vote: approach A, unanimous.
 
-A person on the vendor list is saved only as a token, so there is no name to look for in a memo. Text on its way out of the books goes through `MaskForDisplay`, which hashes each run of two or three words and compares it with the saved tokens (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L309-L349). The ledger report and the removed-entries CSV use it (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L302-L308). Import keeps plain `Mask`: matching compares the text import stored (repo: OfflineCPA/src/Application/Interfaces/IPiiMasker.cs#L18-L24). A one-word name stays readable in a memo.
+A person on the vendor list is saved only as a token, so there is no name to look for in a memo. Text on its way out of the books goes through `MaskForDisplay`, which hashes each run of two or three words and compares it with the saved tokens (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L309-L349). The ledger report and the removed-entries CSV use it (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L332-L338). Import keeps plain `Mask`: matching compares the text import stored (repo: OfflineCPA/src/Application/Interfaces/IPiiMasker.cs#L18-L24). A one-word name stays readable in a memo.
 
 A date-shaped value with a 19xx or 20xx year is not an account number even when no such date exists, so a bad row can name its date (repo: OfflineCPA/src/Infrastructure/Pii/Detectors/BankAccountNumberDetector.cs#L154-L156).
 

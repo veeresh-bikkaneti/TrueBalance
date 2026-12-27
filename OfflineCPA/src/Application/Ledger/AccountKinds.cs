@@ -20,7 +20,8 @@ public sealed class ListAccountKinds(IChartStore chart, IChartOfAccountsSeeder s
     {
         AccountType.Asset => [AccountKind.Bank, AccountKind.Receivable, AccountKind.Inventory, AccountKind.FixedAsset,
             AccountKind.AccumulatedDepreciation, AccountKind.NotSure],
-        AccountType.Liability => [AccountKind.CreditCard, AccountKind.Payable, AccountKind.PayrollLiability, AccountKind.Loan, AccountKind.NotSure],
+        AccountType.Liability => [AccountKind.CreditCard, AccountKind.Payable, AccountKind.PayrollLiability, AccountKind.SalesTaxPayable,
+            AccountKind.Loan, AccountKind.NotSure],
         AccountType.Equity => [AccountKind.OwnerDraws, AccountKind.OwnerContributions, AccountKind.NotSure],
         _ => []
     };

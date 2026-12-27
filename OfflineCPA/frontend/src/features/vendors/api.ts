@@ -14,6 +14,8 @@ export interface VendorRow {
   issue1099: boolean;
   taxIdType: string | null;
   taxIdLastFour: string | null;
+  /** Set on a save when another vendor has the same name and last four. */
+  warning?: string | null;
 }
 
 export interface VendorInput {

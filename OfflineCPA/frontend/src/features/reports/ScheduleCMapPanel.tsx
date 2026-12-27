@@ -258,7 +258,7 @@ const CPA_CHECKS = [
     source: 'Sch C instr. [Moderate 1/1]',
   },
   {
-    text: 'Sales tax charged to you as the seller: what you collected counts in sales on line 1, and the tax you pay is deducted on line 23. Ask your CPA how your state\'s tax works.',
+    text: 'Sales tax imposed on the buyer that you pass on: split it to 2260 Sales Tax Payable, so it is not in sales. Sales tax imposed on you as the seller: it stays in sales on line 1, and you deduct what you pay on line 23. A share of sales tax you are allowed to keep is income (Schedule C line 6). Ask your CPA how your state\'s tax works.',
     href: SCH_C,
     source: 'Sch C instr. line 23 [Moderate 1/1]',
   },

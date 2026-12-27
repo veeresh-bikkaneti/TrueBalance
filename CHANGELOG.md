@@ -4,6 +4,28 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+## [1.2.4] - Unreleased
+
+### Added
+
+- A 2260 Sales Tax Payable account on business books. Split a deposit and sales tax imposed on the buyer stays out of sales (TD-041).
+- A 1200 Inventory account on business books. Once it is used, Schedule C Part III lines 35 and 41 come from it; figures you typed earlier are kept but ignored, past years too (TD-042).
+- S corporation books have Meals (counted at half) and Travel accounts, and every account has a kind, so the cash-basis unpaid warning now works there.
+- Full license texts ship beside the download and in the app folder (TD-091).
+- Workflow checklists for pre-merge review, verification, repo audit and lessons learned (TD-066).
+- The project Board page has a donut beside the release meter that shows overall status (Done, Ship, Polish, After launch), with 80% and 90% milestones and the release date.
+
+### Changed
+
+- Part III shows the same line 42 as the report, and asks you to save when the boxes differ (TD-093).
+- S corporation: employer payroll taxes go to Form 1120-S line 12, marked as our own reading; older books are moved (BG-125).
+- Only the last four digits of a vendor tax ID and the W-9 date are kept. Stored full IDs are deleted when the books open; older backups still hold them. A repeat vendor is now a warning, not a refusal (TD-045).
+- The bank pickers also list asset and liability accounts that have no kind.
+- Restoring an older backup brings its accounts up to date without a restart.
+- Warnings when typed inventory differs from the account, when purchases have no year-end count, and when ending inventory is below zero.
+- S corporation books have a credit card account, and the vendors list shows who has no W-9 date.
+- The exe stays unsigned for now; README and the trust page say how to check its SHA-256 (TD-092). Books are cash basis: no invoices, bills or aging yet (TD-076).
+
 ## [1.2.3] - Unreleased
 
 ### Changed
