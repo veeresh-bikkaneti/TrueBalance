@@ -6,6 +6,7 @@ using TrueBalance.Tests.Contract;
 namespace TrueBalance.Tests.Reports;
 
 /// <summary>S corporation books through the real HTTP host: new ones, and older ones caught up on open.</summary>
+[Collection("BackupSwapSeams")] // one test here confirms a restore
 public sealed class SCorporationBooksRouteTests : IDisposable
 {
     private const string Passphrase = "fake passphrase for tests";
@@ -95,6 +96,45 @@ public sealed class SCorporationBooksRouteTests : IDisposable
         Assert.Equal("bank", kinds["1000"]);
         Assert.Equal("startingBalances", kinds["3100"]);
         Assert.Equal(olderBooks ? "notSure" : "loan", kinds["2100"]);
+    }
+
+    [Fact]
+    public async Task A_restored_older_backup_is_caught_up_without_a_restart()
+    {
+        await using var host = await NewBooksAsync();
+        await host.WithServicesAsync(async services =>
+        {
+            var db = services.GetRequiredService<OfflineCPADbContext>();
+            db.Accounts.RemoveRange(await db.Accounts.Where(a => a.Code == "1200" || a.Code == "6300").ToListAsync());
+            foreach (var account in await db.Accounts.ToListAsync()) account.Kind = null;
+            (await db.Accounts.SingleAsync(a => a.Code == "5630")).TaxLineId = "1120S-NONE";
+            return await db.SaveChangesAsync();
+        });
+        var folder = _root + "-files";
+        Directory.CreateDirectory(folder);
+        try
+        {
+            await host.PutAsync("/api/backups/folder", new { folder });
+            var made = await host.PostAsync("/api/backups");
+            var opened = await host.PostAsync("/api/backups/restore/open",
+                new { fileName = made.GetProperty("fileName").GetString(), secret = Passphrase, recovery = false });
+            await host.PostAsync($"/api/backups/restore/{opened.GetProperty("restoreId").GetString()}/confirm",
+                new { confirmation = "RESTORE" });
+            if ((await host.GetRawAsync("/api/ledger/accounts")).StatusCode != System.Net.HttpStatusCode.OK)
+                await host.PostAsync("/api/vault/unlock", new { passphrase = Passphrase });
+
+            var accounts = (await host.GetAsync("/api/ledger/accounts")).EnumerateArray()
+                .ToDictionary(a => a.GetProperty("code").GetString()!);
+            Assert.True(accounts.ContainsKey("1200"));
+            Assert.True(accounts.ContainsKey("6300"));
+            Assert.Equal("bank", accounts["1000"].GetProperty("accountKind").GetString());
+            await PostAsync(host, "5630", "1000", 100m);
+            Assert.Equal("100.00", (await TaxLinesAsync(host)).Single(r => r[0] == "1120S-12")[2]);
+        }
+        finally
+        {
+            try { Directory.Delete(folder, recursive: true); } catch (IOException) { }
+        }
     }
 
     private async Task<TestHost> NewBooksAsync()
