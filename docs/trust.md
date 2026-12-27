@@ -80,7 +80,7 @@ Test: NoRawHttpClientTests.The_pdf_library_references_no_network_assemblies
 
 The exe is unsigned: it carries no code-signing certificate. Windows shows a SmartScreen warning for a downloaded program it does not know: an unsigned file starts with zero reputation, so a warning on first run is expected, not a sign of a problem [High 2/2 — https://learn.microsoft.com/en-us/windows/security/operating-system-security/virus-and-threat-protection/microsoft-defender-smartscreen/ and https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation].
 
-Smart App Control on Windows 11 may block an unsigned file, with no "Run anyway" button [Moderate 1/1 — Microsoft says it blocks unknown, unsigned code by default: https://learn.microsoft.com/windows/apps/develop/smart-app-control/overview]. A checksum from the same release page catches a damaged download, not a replaced release.
+Smart App Control on Windows 11 may block an unsigned file [Moderate 1/1 — Microsoft says it blocks unknown, unsigned code by default: https://learn.microsoft.com/windows/apps/develop/smart-app-control/overview]. A checksum from the same release page catches a damaged download, not a replaced release.
 
 How to check your download:
 
