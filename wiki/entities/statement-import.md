@@ -1,9 +1,9 @@
 ---
 checked:
   OfflineCPA/tests/TrueBalance.Tests/Imports/BatchFileNameRouteTests.cs: 0a361b4c3617ae01a62212982e42828bd381f360
-  OfflineCPA/src/Application/Vendors/VendorUseCases.cs: a0bb2c6e9f4488f456c20462f8a10fdbb8b37eba
+  OfflineCPA/src/Application/Vendors/VendorUseCases.cs: e9f16d013e5eb41bc0a8d23ed57ce125122161c0
   OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 9a2396e4c6112c11a6c0da1aef718f8daec00cf4
-  OfflineCPA/frontend/src/shared/wire-enums.json: 12f1d953791cc6200d47e96dc058ae40b7d1054d
+  OfflineCPA/frontend/src/shared/wire-enums.json: 45359f26d33b1ed2de529d9a640797f4e3bea46a
   OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 310c49927b97dd9c2e13c4393d473672cb50015a
   OfflineCPA/src/Application/Imports/ImportUseCases.cs: e56a33382d7f0081ef17f9f70687914ab4c564be
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
@@ -26,8 +26,8 @@ checked:
   OfflineCPA/frontend/src/features/imports/SortScreen.tsx: ddbc07f5a827983d883f25a490abc23bcb35068d
   OfflineCPA/src/Application/Imports/TransferGuard.cs: 2bc3cb4029e39572e053ddda40bcb04e04c6a099
   OfflineCPA/frontend/src/features/imports/imports.css: 3a6c0a568f06fba5cdc96101b3ec0abbef326d86
-  OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: 3ed965f30a05ec3571c9f87692683aaa8e4ed45d
-  OfflineCPA/src/Application/Reports/BuildReport.cs: b7611efc0561f3c6de5eff9c64d09dd8165e0175
+  OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: 9d64d02ccf49dade39a1f22b29d3d36afe0f27bd
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 5e011a0cdfbbf1d42789ff0c91c5176c6eb57403
   OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
   OfflineCPA/frontend/src/shared/inboxRule.ts: 934b6cffd0623c4f765d0bd18f9c291a584530c9
 ---
@@ -98,7 +98,7 @@ The second side of a transfer is refused, and can be matched to the first entry 
 
 A card charge reaches the books once, whichever side posts first. Both directions use one rule: the card amount is the expense amount with its sign turned, the dates are within three days, and the payee matches as typed or as either side was stored (repo: OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs#L48-L49). A statement line that repeats a posted expense is refused. An unposted expense whose line already posted is listed as matched, and Post adds nothing; one entry answers for one expense (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L73-L74).
 
-A payee that ends in a business word or a legal ending stays readable; other names are masked (repo: OfflineCPA/src/Application/Vendors/VendorUseCases.cs#L191-L194).
+A payee that ends in a business word or a legal ending stays readable; other names are masked (repo: OfflineCPA/src/Application/Vendors/VendorUseCases.cs#L164-L167).
 
 A released row loses its entry and category and is flagged as a duplicate again if an earlier batch holds the same date, amount and text (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L74-L82).
 
@@ -109,7 +109,7 @@ The preview shows the direction as money in or money out, while the stored layou
 
 ## Round 5 screen fixes (BG-196, BG-202)
 
-The sort table wraps every text cell, including the description and the vendor name on a posted row, so a long memo or name cannot stretch the row (repo: OfflineCPA/frontend/src/features/imports/imports.css#L42-L45). A row dated in another year says so before Post: "This posts to 2025", the same notice the journal form gives (BG-183), driven by the books' tax year rather than the computer clock (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L133-L142) (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L645-L654). `SortScreen.test.tsx` covers both (repo: OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx#L761-L799).
+The sort table wraps every text cell, including the description and the vendor name on a posted row, so a long memo or name cannot stretch the row (repo: OfflineCPA/frontend/src/features/imports/imports.css#L42-L45). A row dated in another year says so before Post: "This posts to 2025", the same notice the journal form gives (BG-183), driven by the books' tax year rather than the computer clock (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L133-L142) (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L645-L654). `SortScreen.test.tsx` covers both (repo: OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx#L792-L830).
 
 ## Round 6: a duplicate row is not waiting once its twin posts (BG-205 / F2)
 

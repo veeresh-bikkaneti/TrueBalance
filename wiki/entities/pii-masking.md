@@ -2,7 +2,7 @@
 checked:
   docs/adr/0010-pii-masking-before-import.md: 99d7139b39965aef01e0ff0e94963e7b5e5db733
   OfflineCPA/src/Domain/Pii/PiiPolicy.cs: c73d4b9d1a46b9756fe0652c513fe2026fe31fb3
-  OfflineCPA/src/Application/Reports/BuildReport.cs: b7611efc0561f3c6de5eff9c64d09dd8165e0175
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 5e011a0cdfbbf1d42789ff0c91c5176c6eb57403
   OfflineCPA/src/Infrastructure/Pii/Detectors/BankAccountNumberDetector.cs: cec3320053582ad31fccaa7d64aed9e91fa27fa9
   OfflineCPA/src/Application/Interfaces/IPiiMasker.cs: ed36b14f0a34c60350476c5cad6f3fc2253bd127
   OfflineCPA/src/Infrastructure/Pii/PiiMasker.cs: 055d8d95747a0237091d5c308c4d1d795f02636e
@@ -11,7 +11,7 @@ checked:
   OfflineCPA/src/Infrastructure/Pii/Detectors/PersonNameDetector.cs: 2de807d3c02129f1c71f484d38ec5dc0bdb9dca4
   OfflineCPA/src/Infrastructure/Pii/BookKnownPersonNames.cs: bf690fc8808d1e759928adcf153809c0abf2ce1a
   OfflineCPA/tests/TrueBalance.Tests/Pii/PersonNameMaskerTests.cs: 177089cbcfbf4e356b2514cd25f934a09126b3b7
-  OfflineCPA/tests/TrueBalance.Tests/Pii/PersonNameMaskingTests.cs: 838b8065c8667e318c87601c654ccb136d660e0c
+  OfflineCPA/tests/TrueBalance.Tests/Pii/PersonNameMaskingTests.cs: 8b3c9af2050c0c2f2bb6b96e8a19ce1734061b9c
   OfflineCPA/src/Infrastructure/Pii/Detectors/PiiDetectors.cs: 0676ce6070706403fd2014e02ffd53b904b4ce16
   OfflineCPA/src/Infrastructure/Pii/Detectors/SsnDetector.cs: 8173fe31c27dce7c81a307a66efb9d6b4dfa54b1
   OfflineCPA/src/Infrastructure/Pii/Detectors/EinItinDetector.cs: 010b52872b3fc4f2cc8064cb204f33b6d390bf07
@@ -58,7 +58,7 @@ Coverage, known false positives and negatives, and the contributor warning are i
 
 ## Change it safely
 
-Do not add a detector with a network call or an AI hook; local patterns only. Do not put a real or realistic SSN, EIN, ITIN, routing, or account number in a fixture, log line, or wiki page. Keep [[pii-boundary]] and docs/privacy/masking-coverage.md in sync with every detector change. A saved vendor name goes through this masker, and the tax ID is sealed instead of stored as text. See [[vendors]].
+Do not add a detector with a network call or an AI hook; local patterns only. Do not put a real or realistic SSN, EIN, ITIN, routing, or account number in a fixture, log line, or wiki page. Keep [[pii-boundary]] and docs/privacy/masking-coverage.md in sync with every detector change. A saved vendor name goes through this masker, and only the last four of the tax ID are stored. See [[vendors]].
 
 ## Our own words never go through the masker (BG-198)
 

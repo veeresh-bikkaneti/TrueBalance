@@ -2,7 +2,7 @@
 checked:
   OfflineCPA/src/Application/Interfaces/IDocumentVault.cs: 8d3b7ddb7f73004bd41d40945ee4c05cac3b97ea
   OfflineCPA/src/Application/Uploads/StoredUpload.cs: d0f89183d09d583b499dbb4352993efda461b885
-  OfflineCPA/src/Infrastructure/Vault/VaultModule.cs: c2262c2a53bcd338af103e0879133fdcea1a6212
+  OfflineCPA/src/Infrastructure/Vault/VaultModule.cs: 7aa8b0627d4d668f174506877f24f62d8bbdc862
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: 3a8f31f236935d5119882d4ba5ca4f55ceb1db18
   OfflineCPA/src/Infrastructure/BooksKeys/BooksKeyStoreBase.cs: aa8eef8f8fe3190f8d2c1d39f54af22cd5b17178
@@ -20,7 +20,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultTests.cs: beda75821a50a3384bbbc9fd245e91a0bf65c774
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultPassphraseTests.cs: fac2b528c223337673fa127df420b721ab3f2afb
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultRecoveryTests.cs: 55b68c7804f6ef6a156b571f70ccbdfaca00f0cd
-  OfflineCPA/tests/TrueBalance.Tests/Vault/VaultLockTests.cs: c6c317ecbe2f52e62c8274c484607ccf6d2a6c39
+  OfflineCPA/tests/TrueBalance.Tests/Vault/VaultLockTests.cs: 98e26331672cb2064c49628f3513800eae172c9e
   OfflineCPA/tests/TrueBalance.Tests/Vault/WrongTryTests.cs: 5cf67bd596727ce9eb37643cf983686101c88653
   OfflineCPA/tests/TrueBalance.Tests/SecureUploadStoreTests.cs: e7abee5785bce00869b0ed039773a11fcfb5aa48
   OfflineCPA/tests/TrueBalance.Tests/FolderWatchLogTests.cs: 233e7d97e6762cc53b49014f64494eb1031c6230
@@ -30,7 +30,7 @@ checked:
 ---
 # Uploads
 
-`IDocumentVault.SaveAsync` takes a stream, a length, the original file name, and a content type, and returns a `StoredUpload` (repo: OfflineCPA/src/Application/Interfaces/IDocumentVault.cs#L9-L28) (repo: OfflineCPA/src/Application/Uploads/StoredUpload.cs#L3-L9). `EncryptedFileVault` is the adapter, registered once so it can hold the key, including as the cipher for a sealed vendor tax ID (repo: OfflineCPA/src/Infrastructure/Vault/VaultModule.cs#L9-L16).
+`IDocumentVault.SaveAsync` takes a stream, a length, the original file name, and a content type, and returns a `StoredUpload` (repo: OfflineCPA/src/Application/Interfaces/IDocumentVault.cs#L9-L28) (repo: OfflineCPA/src/Application/Uploads/StoredUpload.cs#L3-L9). `EncryptedFileVault` is the adapter, registered once so it can hold the key (repo: OfflineCPA/src/Infrastructure/Vault/VaultModule.cs#L9-L15).
 
 `IStatementImporter` is the port for turning one file's content into statement rows, with CSV, OFX and PDF adapters (repo: OfflineCPA/src/Application/Interfaces/IStatementImporter.cs#L10-L15). It reads a stream, never a path. PDF output is experimental. See [[statement-import]].
 
@@ -66,7 +66,7 @@ The paper inbox stores dropped files through the same vault path with the allow 
 
 ## Tests
 
-`VaultTests` covers the round trip, wrong passphrase, tampering, locked refusals, plain-text absence, folder intake, older uploads and purge (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultTests.cs#L21-L65). `VaultPassphraseTests` covers the version 1 upgrade, the passphrase change, the interrupted write and passphrase-free logs (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultPassphraseTests.cs#L81-L225). `VaultRecoveryTests` covers the recovery code (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultRecoveryTests.cs#L38-L225). `VaultLockTests` covers status, setup, lock and the sealed value (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultLockTests.cs#L28-L111). `WrongTryTests` covers the separate wait counts (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/WrongTryTests.cs#L54-L80). `SecureUploadStoreTests` keeps the hostile-name and allow-list cases against the vault (repo: OfflineCPA/tests/TrueBalance.Tests/SecureUploadStoreTests.cs#L1-L40). `FolderWatchLogTests` asserts the log has no original file name (repo: OfflineCPA/tests/TrueBalance.Tests/FolderWatchLogTests.cs#L28-L51).
+`VaultTests` covers the round trip, wrong passphrase, tampering, locked refusals, plain-text absence, folder intake, older uploads and purge (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultTests.cs#L21-L65). `VaultPassphraseTests` covers the version 1 upgrade, the passphrase change, the interrupted write and passphrase-free logs (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultPassphraseTests.cs#L81-L225). `VaultRecoveryTests` covers the recovery code (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultRecoveryTests.cs#L38-L225). `VaultLockTests` covers status, setup, lock and the sealed value (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultLockTests.cs#L28-L95). `WrongTryTests` covers the separate wait counts (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/WrongTryTests.cs#L54-L80). `SecureUploadStoreTests` keeps the hostile-name and allow-list cases against the vault (repo: OfflineCPA/tests/TrueBalance.Tests/SecureUploadStoreTests.cs#L1-L40). `FolderWatchLogTests` asserts the log has no original file name (repo: OfflineCPA/tests/TrueBalance.Tests/FolderWatchLogTests.cs#L28-L51).
 
 ## Change it safely
 
