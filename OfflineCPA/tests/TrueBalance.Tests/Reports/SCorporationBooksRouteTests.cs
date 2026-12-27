@@ -179,6 +179,19 @@ public sealed class SCorporationBooksRouteTests : IDisposable
         Assert.Equal(new[] { "1250" }, codes);
     }
 
+    [Fact]
+    public async Task Setting_up_again_as_another_kind_is_refused_and_changes_nothing()
+    {
+        await using var host = await NewBooksAsync();
+        var before = (await host.GetAsync("/api/books/settings")).GetProperty("current").GetRawText();
+
+        var response = await host.PostResponseAsync("/api/books/setup", new { kind = "sole-proprietor", businessName = "Other Name" });
+
+        Assert.Equal(System.Net.HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Contains("already set up", await TestHost.BodyAsync(response), StringComparison.Ordinal);
+        Assert.Equal(before, (await host.GetAsync("/api/books/settings")).GetProperty("current").GetRawText());
+    }
+
     private async Task<TestHost> NewBooksAsync()
     {
         var host = await TestHost.OpenFreshAsync(_root);
