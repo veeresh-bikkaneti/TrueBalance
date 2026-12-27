@@ -116,6 +116,37 @@ namespace Infrastructure.Migrations
                     b.ToTable("BookSettings");
                 });
 
+            modelBuilder.Entity("Domain.Entities.CostOfGoodsAnswers", b =>
+                {
+                    b.Property<int>("TaxYear")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("ClosingInventory")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("Labor")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("Materials")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int?>("Method")
+                        .HasColumnType("integer");
+
+                    b.Property<bool?>("MethodChanged")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("OpeningInventory")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("OtherCosts")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.HasKey("TaxYear");
+
+                    b.ToTable("CostOfGoodsAnswers");
+                });
+
             modelBuilder.Entity("Domain.Entities.ExpenseRecord", b =>
                 {
                     b.Property<Guid>("Id")

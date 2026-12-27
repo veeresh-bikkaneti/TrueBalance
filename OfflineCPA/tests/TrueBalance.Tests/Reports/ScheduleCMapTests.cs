@@ -272,7 +272,7 @@ public class ScheduleCMapTests
         // Mockup rev 3, OK'd by the owner: each note sits directly under its line's subtotal.
         // SC1b: the line 4 note now names the line 42 equality; the line 13 Form 4562 note is unchanged.
         var cogsSubtotal = rows.FindIndex(r => r[1] == "Subtotal" && r[2] == "SCHC-COGS");
-        var cogsNote = rows.FindIndex(r => r[1] == "Line 4 equals line 42; Part III detail is completed by your preparer for now (TD-084).");
+        var cogsNote = rows.FindIndex(r => r[1] == "Line 4 equals line 42. If you keep inventory, fill in Part III below; until then this is what you posted.");
         var depSubtotal = rows.FindIndex(r => r[1] == "Subtotal" && r[2] == "SCHC-13");
         var depNote = rows.FindIndex(r => r[1] == "Book depreciation from your books; your preparer figures tax depreciation on Form 4562.");
         Assert.True(cogsSubtotal >= 0 && cogsNote == cogsSubtotal + 1, "the line 4 note follows the line 4 subtotal");
@@ -701,7 +701,7 @@ public class ScheduleCMapTests
         }
 
         NoteUnder("SCHC-1", "Compare with the 1099-NEC and 1099-K forms you received.");
-        NoteUnder("SCHC-COGS", "Line 4 equals line 42; Part III detail is completed by your preparer for now (TD-084).");
+        NoteUnder("SCHC-COGS", "Line 4 equals line 42. If you keep inventory, fill in Part III below; until then this is what you posted.");
         NoteUnder("SCHC-9", "Needs Part IV or Form 4562; your preparer completes it.");
         NoteUnder("SCHC-13", "Book depreciation from your books; your preparer figures tax depreciation on Form 4562.");
         NoteUnder("SCHC-24B", "Usually 50%; 80% for DOT hours-of-service workers; preparer confirms.");

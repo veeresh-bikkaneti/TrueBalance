@@ -14,4 +14,10 @@ public sealed class EfChartStore(OfflineCPADbContext db) : IChartStore
         db.Accounts.Add(account);
         await db.SaveChangesAsync(ct);
     }
+
+    public async Task SetKindAsync(Guid accountId, Domain.Enums.AccountKind kind, CancellationToken ct = default)
+    {
+        (await db.Accounts.SingleAsync(a => a.Id == accountId, ct)).Kind = kind;
+        await db.SaveChangesAsync(ct);
+    }
 }

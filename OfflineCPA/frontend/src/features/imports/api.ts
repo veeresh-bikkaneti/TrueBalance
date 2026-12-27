@@ -16,6 +16,8 @@ export interface ImportBatch {
   sourceName?: string | null;
   /** BG-209: a discarded batch comes back as Queued with a reset count, so the list can say so. */
   resetCount?: number;
+  /** BG-303: lines still waiting for a person. */
+  waiting?: number;
   lastResetAtUtc?: string | null;
 }
 

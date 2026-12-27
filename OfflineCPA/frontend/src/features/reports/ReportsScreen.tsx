@@ -56,6 +56,7 @@ const ACTION_LABEL: Record<string, string> = {
   TripCreated: 'Trip added',
   TripChanged: 'Trip changed',
   TaxAnswersSaved: 'Tax answers saved',
+  AccountKindSet: 'Account kind set',
   PostRefused: 'Post refused',
   ReportExported: 'Export',
 };

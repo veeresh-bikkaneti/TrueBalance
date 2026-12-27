@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { isBatchWaiting } from '../../shared/inboxRule';
 import { listBatches } from './api';
 
 /** Menu badge: how many batches are waiting in the ledger. Hidden until a read works. */
@@ -9,7 +10,7 @@ export function LedgerBadge() {
     let active = true;
     listBatches()
       .then((batches) => {
-        if (active) setCount(batches.length);
+        if (active) setCount(batches.filter(isBatchWaiting).length);
       })
       .catch(() => {
         // No badge until a read works.

@@ -111,6 +111,37 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.ToTable("BookSettings");
                 });
 
+            modelBuilder.Entity("Domain.Entities.CostOfGoodsAnswers", b =>
+                {
+                    b.Property<int>("TaxYear")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("ClosingInventory")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Labor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Materials")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Method")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool?>("MethodChanged")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("OpeningInventory")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("OtherCosts")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("TaxYear");
+
+                    b.ToTable("CostOfGoodsAnswers");
+                });
+
             modelBuilder.Entity("Domain.Entities.ExpenseRecord", b =>
                 {
                     b.Property<Guid>("Id")

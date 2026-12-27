@@ -26,6 +26,7 @@ import {
   type TemplateId,
   typeLabel,
 } from './format';
+import { AccountKindPanel } from './AccountKindPanel';
 import './ledger.css';
 
 type Tab = 'accounts' | 'register' | 'journal' | 'opening' | 'add';
@@ -375,12 +376,15 @@ export function LedgerScreen() {
       {actionError && phase === 'ready' && <p role="alert">{actionError}</p>}
 
       {phase === 'ready' && tab === 'accounts' && (
-        <AccountsTab
-          accounts={accounts}
-          balanceById={balanceById}
-          showHidden={showHidden}
-          onToggle={() => setShowHidden((current) => !current)}
-        />
+        <>
+          <AccountsTab
+            accounts={accounts}
+            balanceById={balanceById}
+            showHidden={showHidden}
+            onToggle={() => setShowHidden((current) => !current)}
+          />
+          <AccountKindPanel onSaved={reloadBalances} />
+        </>
       )}
       {phase === 'ready' && tab === 'register' && (
         <RegisterTab

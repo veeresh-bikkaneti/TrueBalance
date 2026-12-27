@@ -134,3 +134,7 @@
 }
 .ledger-box header h3 { font-size: 0.95rem; }
 .ledger-box .ledger-pad { padding: 14px; display: grid; gap: 12px; }
+
+.ledger-kinds { display: grid; gap: 8px; }
+.ledger-kind { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.ledger-kind small { display: block; }

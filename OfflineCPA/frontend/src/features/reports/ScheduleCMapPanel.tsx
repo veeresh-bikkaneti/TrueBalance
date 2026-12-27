@@ -7,6 +7,7 @@ import { ExportResult, openContainingFolder } from '../../shared/exportResult';
 
 import './reports.css';
 import { ContractLabor } from './ContractLabor';
+import { CostOfGoodsPartThree } from './CostOfGoodsPartThree';
 import { VehiclePartFour } from './VehiclePartFour';
 
 /** The payload every /api/reports/* JSON answer shares. */
@@ -281,6 +282,8 @@ const CPA_CHECKS = [
 export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPanelProps) {
   const [result, setResult] = useState<ReportResult | null>(null);
   const [loading, setLoading] = useState(true);
+  // Saving Part III moves line 4, so the map is read again.
+  const [savedParts, setSavedParts] = useState(0);
   const [drill, setDrill] = useState<DrillState | null>(null);
   const [drillData, setDrillData] = useState<ReportData | null>(null);
   const [drillLoading, setDrillLoading] = useState(false);
@@ -317,7 +320,7 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
     return () => {
       active = false;
     };
-  }, [query, rangeReady, onError]);
+  }, [query, rangeReady, onError, savedParts]);
 
   const closeDrill = useCallback((current: DrillState) => {
     setDrill(null);
@@ -945,6 +948,10 @@ export function ScheduleCMapPanel({ query, rangeReady, onError }: ScheduleCMapPa
       )}
 
       <ContractLabor year={Number(new URLSearchParams(query).get('taxYear') ?? new Date().getFullYear())} />
+      <CostOfGoodsPartThree
+        year={Number(new URLSearchParams(query).get('taxYear') ?? new Date().getFullYear())}
+        onSaved={() => setSavedParts((count) => count + 1)}
+      />
       <VehiclePartFour year={Number(new URLSearchParams(query).get('taxYear') ?? new Date().getFullYear())} />
 
       <div role="group" aria-labelledby="scm-check-heading">

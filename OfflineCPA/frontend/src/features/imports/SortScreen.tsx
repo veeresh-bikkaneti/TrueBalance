@@ -557,7 +557,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
             <li key={batch.id}>
               <span>
                 {batch.sourceName ? `${batch.sourceName} · ` : ''}
-                {batchCaption(batch.extension, batch.status, batch.resetCount)}
+                {batchCaption(batch.extension, batch.status, batch.resetCount, batch.waiting)}
                 {batch.createdAtUtc ? `, added ${batch.createdAtUtc.slice(0, 10)}` : ''}
               </span>
               <button type="button" onClick={() => void open(batch)}>Open {extLabel(batch.extension)} batch</button>

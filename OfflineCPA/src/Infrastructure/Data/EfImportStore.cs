@@ -16,6 +16,10 @@ public sealed class EfImportStore(OfflineCPADbContext db) : IImportStore
     public async Task<IReadOnlyList<ImportBatch>> GetBatchesAsync(CancellationToken ct = default)
         => await db.ImportBatches.OrderByDescending(b => b.CreatedAtUtc).ToListAsync(ct);
 
+    public async Task<IReadOnlyDictionary<Guid, int>> WaitingCountsAsync(CancellationToken ct = default)
+        => await db.StagedRows.Where(r => r.Status == StagedRowStatus.Pending || r.Status == StagedRowStatus.Duplicate)
+            .GroupBy(r => r.BatchId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, ct);
+
     public Task AddRowsAsync(IEnumerable<StagedRow> rows, CancellationToken ct = default)
         => db.StagedRows.AddRangeAsync(rows, ct);
 
