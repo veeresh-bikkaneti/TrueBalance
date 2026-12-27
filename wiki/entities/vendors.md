@@ -13,7 +13,7 @@ checked:
   OfflineCPA/src/Infrastructure/Migrations/20261203175819_Release2.cs: 72d405f7f903a9cbd1bed424f3de7aabe4d26af8
   OfflineCPA/src/Application/Reports/BuildReport.cs: 5e011a0cdfbbf1d42789ff0c91c5176c6eb57403
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 197180ca6729ad5c9ef8cb8b1cfe27fa853f957b
-  OfflineCPA/frontend/src/features/vendors/VendorsScreen.tsx: 18bdc1b0b0063343200923a19e46cd1d0e422ec4
+  OfflineCPA/frontend/src/features/vendors/VendorsScreen.tsx: 90203c130501c0862cde60751a05ac21069630be
   OfflineCPA/frontend/src/features/vendors/vendors.css: 931e4f5a0ef02b8b194301b82984bd4d3770af26
   OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs: fab1c7942c2f3a0f338b7783eba0738f0bf929e7
   OfflineCPA/tests/TrueBalance.Tests/Sqlite/StoredTaxIdPurgeTests.cs: 7acdc4df436251da8c182a9abfd77d2f84ac388a

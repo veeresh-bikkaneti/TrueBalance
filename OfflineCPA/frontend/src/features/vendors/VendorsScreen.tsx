@@ -585,7 +585,7 @@ function AddForm({ onSaved }: { onSaved: (saved: VendorRow) => Promise<void> }) 
   );
 }
 
-function EditForm({ row, onClose, onSaved }: { row: VendorRow | null; onClose: () => void; onSaved: () => Promise<void> }) {
+function EditForm({ row, onClose, onSaved }: { row: VendorRow | null; onClose: () => void; onSaved: (saved: VendorRow) => Promise<void> }) {
   const [name, setName] = useState(row?.name ?? '');
   const [issue1099, setIssue1099] = useState(row?.issue1099 ?? false);
   const [taxIdType, setTaxIdType] = useState(row?.taxIdType ?? '');
