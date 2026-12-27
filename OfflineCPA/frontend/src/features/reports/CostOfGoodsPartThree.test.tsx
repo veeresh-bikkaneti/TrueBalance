@@ -33,7 +33,7 @@ it('adds typed inventory to posted purchases and saves it for the year', async (
 
   fireEvent.click(screen.getByRole('button', { name: 'Save Part III' }));
   await waitFor(() => expect(onSaved).toHaveBeenCalled());
-  expect(calls.at(-1)).toEqual({
+  expect(calls[calls.length - 1]).toEqual({
     method: 'PUT',
     body: { method: 'cost', methodChanged: null, openingInventory: 4000, labor: 1200, materials: 300, otherCosts: 0, closingInventory: 3000 },
   });

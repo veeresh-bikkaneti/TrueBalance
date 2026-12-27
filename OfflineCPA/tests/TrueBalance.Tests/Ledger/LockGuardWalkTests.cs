@@ -38,6 +38,7 @@ public class LockGuardWalkTests
     private static readonly IReadOnlyDictionary<string, string> Exemptions = new Dictionary<string, string>
     {
         ["Application.Ledger.AddAccount"] = "chart change; dates no entry",
+        ["Application.Ledger.SetAccountKind"] = "a label on the chart; dates no entry and moves no amount",
         ["Application.Ledger.LockPeriod"] = "the lock itself",
         ["Application.Ledger.CloseYear"] = "the lock itself",
         ["Application.Ledger.ReopenPeriod"] = "the lock itself",
