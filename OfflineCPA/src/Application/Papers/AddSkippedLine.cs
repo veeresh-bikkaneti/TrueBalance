@@ -16,7 +16,7 @@ public sealed record HandLine(int Line, DateOnly Date, string Description, decim
 /// BG-286: a line above the header is added by hand. The row joins the paper's other rows, so it goes through
 /// the same checks, the same repeat rule and the same Add as they do. Nothing is posted here.
 /// </summary>
-public sealed class AddSkippedLine(IPaperStore papers, IPiiMasker masker)
+public sealed class AddSkippedLine(IPaperStore papers, IPiiMasker masker, IEnumerable<IPaperKindDestination> destinations)
 {
     private const int LongestDescription = 200;
 
@@ -58,7 +58,10 @@ public sealed class AddSkippedLine(IPaperStore papers, IPiiMasker masker)
     private async Task<(PaperRecord Paper, PaperDocument Model, IReadOnlyList<PaperCell> Above)> OpenAsync(Guid id, int line, CancellationToken ct)
     {
         var paper = await papers.FindAsync(id, ct) ?? throw new LedgerRuleException("That paper is not in the inbox.");
-        if (paper.ReadyStage == PaperStageState.Done)
+        // BG-306: the question Add asks. Marked added with no rows on file means Add will stage them again.
+        var destination = destinations.FirstOrDefault(d => d.KindId == paper.KindId);
+        if (paper.ReadyStage == PaperStageState.Done
+            && (destination is null || await destination.AlreadyDeliveredAsync(paper, ct) is not null))
             throw new LedgerRuleException("This paper was already added, so its rows stay as they are.");
         var model = Papers.ModelFor(paper) ?? throw new LedgerRuleException("That paper could not be read.");
         var skipped = Skipped(model);

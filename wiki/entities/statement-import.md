@@ -4,7 +4,7 @@ checked:
   OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 9a2396e4c6112c11a6c0da1aef718f8daec00cf4
   OfflineCPA/frontend/src/shared/wire-enums.json: 12f1d953791cc6200d47e96dc058ae40b7d1054d
   OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 310c49927b97dd9c2e13c4393d473672cb50015a
-  OfflineCPA/src/Application/Imports/ImportUseCases.cs: 9141efc676c0ca29211529b025ace0ac1bfdad13
+  OfflineCPA/src/Application/Imports/ImportUseCases.cs: 7a0bd48de07d849f3b55a683d9db5ad421800c62
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Domain/Entities/StagedRow.cs: fb4e163c021c4a4943ca447903f65e2e8edfac43
   OfflineCPA/src/Application/Imports/ImportReview.cs: 29c659ee9b49bd816f52919cf4ca1bc592ac5f4e
@@ -49,7 +49,7 @@ Import and preview refuse with "Unlock the books first." while the vault is lock
 
 ## Sign layouts
 
-A CSV file never decides its own signs. The bank profile holds one of four layouts and a confirmed flag, and `ImportStatement` refuses an unconfirmed CSV batch before parsing it; a layout sent with the request is saved as confirmed (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L99-L123). `SaveCsvProfile` validates and masks the columns and takes any confirmation back (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L133-L200). `PreviewCsvLayout` proposes a layout and writes nothing (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L209-L289).
+A CSV file never decides its own signs. The bank profile holds one of four layouts and a confirmed flag, and `ImportStatement` refuses an unconfirmed CSV batch before parsing it; a layout sent with the request is saved as confirmed (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L99-L123). `SaveCsvProfile` validates and masks the columns and takes any confirmation back (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L133-L200). `PreviewCsvLayout` proposes a layout and writes nothing (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L209-L293).
 
 A statement can only be added when a bank account is picked, and that is the one statement check the check screen cannot fix by typing, so the paper inbox runs it before Add is offered: the sentence lives once, in `StatementKind.NoBankAccountSentence`, and both the destination's refusal and the review's `refusal` field use it (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L17-L23) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs#L20-L30). See [[paper-inbox]] for the shared validator.
 
@@ -57,7 +57,7 @@ The running balance is checked in both file orders; lines at the top without a b
 
 ## Balance meaning
 
-A balance column counts money available (previous plus amount) or an amount owed (previous minus amount). The meaning is confirmed with the sign layout and saved on the profile, and a later confirmation that omits it keeps the saved one; `FromAccountType` reads a liability account, such as a credit card, as owed (repo: OfflineCPA/src/Domain/Ledger/RunningBalance.cs#L5-L43). When the check fails but the other meaning would pass, the batch reason says so. That is the same arithmetic as reversed signs, so the reason names both (repo: OfflineCPA/src/Domain/Entities/ImportBatch.cs#L38-L52). The preview takes an optional `bankAccountId`; without one it reads the balance as available and says so (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L209-L289).
+A balance column counts money available (previous plus amount) or an amount owed (previous minus amount). The meaning is confirmed with the sign layout and saved on the profile, and a later confirmation that omits it keeps the saved one; `FromAccountType` reads a liability account, such as a credit card, as owed (repo: OfflineCPA/src/Domain/Ledger/RunningBalance.cs#L5-L43). When the check fails but the other meaning would pass, the batch reason says so. That is the same arithmetic as reversed signs, so the reason names both (repo: OfflineCPA/src/Domain/Entities/ImportBatch.cs#L38-L52). The preview takes an optional `bankAccountId`; without one it reads the balance as available and says so (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L209-L293).
 
 ## Discard and import again
 

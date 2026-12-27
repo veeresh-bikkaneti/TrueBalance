@@ -78,6 +78,16 @@ internal sealed class TestHost : IAsyncDisposable
     public async Task<HttpResponseMessage> PutResponseAsync(string route, object? body = null)
         => await _client.PutAsJsonAsync(route, body ?? new { });
 
+    /// <summary>A statement through the import screen's own upload; answers the batch it queued.</summary>
+    public async Task<Guid> QueueCsvAsync(string csv)
+    {
+        using var content = new MultipartFormDataContent();
+        var file = new ByteArrayContent(Encoding.UTF8.GetBytes(csv));
+        file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("text/csv");
+        content.Add(file, "file", "statement.csv");
+        return (await Read(await _client.PostAsync("/api/upload", content), "/api/upload")).GetProperty("importBatchId").GetGuid();
+    }
+
     /// <summary>Raw DELETE for routes expected to refuse or to delete: no success assert.</summary>
     public async Task<HttpResponseMessage> DeleteResponseAsync(string route)
         => await _client.DeleteAsync(route);

@@ -248,8 +248,9 @@ public sealed class PreviewCsvLayout(
                 AmountLayout.Signed => applied with { AmountLayout = AmountLayout.SignedReversed },
                 _ => applied with { AmountLayout = AmountLayout.Signed }
             }, ct);
-            if (Check(other, meaning) == BalanceCheck.Passed)
-                (parsed, check, applied) = (other, BalanceCheck.Passed, other.AppliedMap!);
+            // BG-305: the printed balances pick the signs; lines above them with no balance keep the check unproven.
+            if (RunningBalance.Check(RunningBalance.Printed(Signed(other)), meaning) == BalanceCheck.Passed)
+                (parsed, check, applied) = (other, Check(other, meaning), other.AppliedMap!);
         }
 
         // BG-159: with no account picked the balance meaning is a guess (Available). A credit-card
@@ -277,7 +278,10 @@ public sealed class PreviewCsvLayout(
     }
 
     private static BalanceCheck Check(ParsedStatement parsed, BalanceMeaning meaning)
-        => RunningBalance.Check(parsed.Rows.Select(r => (r.Amount, r.Balance)).ToList(), meaning);
+        => RunningBalance.Check(Signed(parsed), meaning);
+
+    private static List<(decimal Amount, decimal? Balance)> Signed(ParsedStatement parsed)
+        => parsed.Rows.Select(r => (r.Amount, r.Balance)).ToList();
 
     private async Task<ParsedStatement> ParseAsync(ImportBatch batch, CsvColumnMap? map, CancellationToken ct)
     {

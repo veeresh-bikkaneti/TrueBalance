@@ -40,7 +40,7 @@ describe('SkippedLines (BG-286)', () => {
     render(<SkippedLines lines={[]} busy={false} onAdd={vi.fn()} typed={typed} onRemove={onRemove} />);
     expect(screen.queryByText(/above the header/)).toBeNull();
     expect(screen.getByText(/2025-12-31 Carried in deposit, money out 2,?500\.00/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove: Carried in deposit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove typed line, 31 Dec, 2500.00' }));
     expect(onRemove).toHaveBeenCalledWith(3);
   });
 

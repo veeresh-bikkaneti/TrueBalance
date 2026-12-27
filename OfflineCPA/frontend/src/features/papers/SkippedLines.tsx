@@ -19,6 +19,8 @@ interface Props {
   onRemove: (line: number) => void;
 }
 
+const dayMonth = (iso: string) => new Date(`${iso}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
 /** BG-286: a line above the header, added by hand as drawn in docs/mockups/w5-toggle-and-picker.html. */
 export function SkippedLines({ lines, busy, onAdd, typed, onRemove }: Props) {
   const [open, setOpen] = useState<number | null>(null);
@@ -102,7 +104,7 @@ export function SkippedLines({ lines, busy, onAdd, typed, onRemove }: Props) {
       {typed.map((row) => (
         <div key={row.line} className="skipped-line">
           <span>{`${row.date} ${row.description}, ${row.amount < 0 ? 'money out' : 'money in'} ${money(Math.abs(row.amount))}`}</span>
-          <button type="button" className="btn btn-quiet" aria-label={`Remove: ${row.description}`} disabled={busy} onClick={() => onRemove(row.line)}>
+          <button type="button" className="btn btn-quiet" aria-label={`Remove typed line, ${dayMonth(row.date)}, ${money(Math.abs(row.amount))}`} disabled={busy} onClick={() => onRemove(row.line)}>
             Remove
           </button>
         </div>

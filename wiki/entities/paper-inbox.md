@@ -5,7 +5,7 @@ checked:
   OfflineCPA/src/Application/Papers/Model/PaperModel.cs: c02fe8b8c8013630a75c781916a25b4d06038485
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
   OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: cf8fd2fc12869792a28aeb38119cfd627285bf03
-  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 2a93c186ed26f659ae9d2e9382c92e11a29c307b
+  OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 41642b83c92fb5462e8812ba01e258bc76910409
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: d33d3924d80437be33b70df5c3b89a97f94d536e
   OfflineCPA/src/Application/Papers/PaperUseCases.cs: 635f596938e9e6386c36ebfcc688071bfa1e1ded
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs: e28ef014436dca7c22ee9738f42de1bed4fa8d42
@@ -23,7 +23,7 @@ checked:
   OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs: 15667771998dcb01df2804060ea4a494a9b4638d
   OfflineCPA/src/Application/Papers/Headers/HeaderRows.cs: 7285cfac818a381ea72232ced6dd54fb11c05ca2
   OfflineCPA/frontend/src/features/papers/api.ts: f0d197f4da379e0f42c664cb6a7930f60d62bc7e
-  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 63534bc546bca576aebfbad86713bd33ee0a997f
+  OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 3f10093f5791b673e2678f2c38625b06e8981676
   OfflineCPA/frontend/src/features/papers/papers.css: 8113d8a92b916d84d9c684be79ddcddf9bb488ab
   OfflineCPA/frontend/src/shared/postYear.ts: 9608fc35e94451b6b14e049706ed4c819af95711
   OfflineCPA/src/Domain/Entities/PaperRecord.cs: 7361e796809e7cf1b1d8d8230aa683ce523c578f
@@ -48,7 +48,7 @@ checked:
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: cdfff7a5be1f0b2b326e82b350cc45396a3d0175
   OfflineCPA/src/Application/Papers/Headers/HeaderPick.cs: 1094294e0893980ec7ea2d0f73ad59cc838f9998
   OfflineCPA/src/Application/Papers/LinesAsColumns.cs: a106cc4bfd073973ff0015a8748c00c99713fe3f
-  OfflineCPA/src/Application/Papers/AddSkippedLine.cs: f96e4b495335583a35e4caf1cbeef99fd56ad429
+  OfflineCPA/src/Application/Papers/AddSkippedLine.cs: ccbfab50f6146e4070456622c744f3f5dc317fa8
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: 9c42ea552b496331a2beaa7c8ea89264c174c97f
 ---
 
@@ -166,4 +166,4 @@ The review answers `AlreadyAdded` with the same delivered check that Add uses, s
 
 A receipt that is only lines of text used to stop at the layout step, because that step wants a table. Now a receipt with no row that holds both a day and a number shows its lines side by side as columns, and the person picks which one is the shop, the day and the total. It is worked out on every load and never stored, so picking another kind brings the paper back as it was read (repo: OfflineCPA/src/Application/Papers/LinesAsColumns.cs#L17-L34). A saved layout is picked for another such receipt only when every line has its own label, because "Line 6" is a total on one receipt and tax on the next (repo: OfflineCPA/src/Application/Papers/LinesAsColumns.cs#L36-L40).
 
-A line above a statement's header can be typed in by hand. Date, direction and amount come from the person, never from the line (repo: OfflineCPA/src/Application/Papers/AddSkippedLine.cs#L44-L48). The row is kept with the paper and turned into a normal record, so checks, the repeat rule and Add treat it like any other row (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L214-L224). It counts only while its line is still skipped (repo: OfflineCPA/src/Application/Papers/Model/PaperModel.cs#L26-L29). Until the paper is added, a typed line can be taken back and typed again (repo: OfflineCPA/src/Application/Papers/AddSkippedLine.cs#L29-L36). A typed line has no balance of its own, so the balance check leaves out lines without one at the top and still judges the printed ones (repo: OfflineCPA/src/Domain/Ledger/RunningBalance.cs#L15-L21). With such lines an import can fail the check but never pass it (repo: OfflineCPA/src/Domain/Ledger/RunningBalance.cs#L23-L42). The check screen passes the printed lines and names the rest.
+A line above a statement's header can be typed in by hand. Date, direction and amount come from the person, never from the line (repo: OfflineCPA/src/Application/Papers/AddSkippedLine.cs#L44-L48). The row is kept with the paper and turned into a normal record, so checks, the repeat rule and Add treat it like any other row (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L214-L224). It counts only while its line is still skipped (repo: OfflineCPA/src/Application/Papers/Model/PaperModel.cs#L26-L29). Until its rows are on file, which is the question Add asks too, a typed line can be taken back and typed again (repo: OfflineCPA/src/Application/Papers/AddSkippedLine.cs#L29-L36). A typed line has no balance of its own, so the balance check leaves out lines without one at the top and still judges the printed ones (repo: OfflineCPA/src/Domain/Ledger/RunningBalance.cs#L15-L21). With such lines an import can fail the check but never pass it (repo: OfflineCPA/src/Domain/Ledger/RunningBalance.cs#L23-L42). The check screen passes the printed lines and names the rest.

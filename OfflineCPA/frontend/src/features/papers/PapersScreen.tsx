@@ -476,8 +476,8 @@ export function PapersScreen() {
   const tables = preview?.tables ?? [];
   const records = review?.records ?? [];
   const checks = review?.checks ?? [];
-  // The hand list says what was skipped. Kinds without one (a trip log) keep the reader's own warning.
-  const handListShown = !addedAlready && !!review && (review.handLines.length > 0 || review.notRead.some((l) => l.skippedLine !== null));
+  // The reader's count of skipped lines goes only when the hand list covers every one of them.
+  const handListed = addedAlready || !review ? 0 : review.handLines.length + review.notRead.filter((l) => l.skippedLine !== null).length;
   const notChecked = checks.filter((c) => c.status === 'notChecked').length;
   const rowNotes = review?.rowNotes ?? [];
   // F1/BG-202: a row whose date is outside the books' tax year says so before Add, in the same
@@ -924,7 +924,7 @@ export function PapersScreen() {
 
       {step === 'review' && review && (!review.matchedTemplate || addedAlready || accepted.has(selected ?? '')) && (
         <div className="review-step">
-          {preview?.warnings.filter((w) => !handListShown || !/above the header w(as|ere) skipped/.test(w)).map((w) => (
+          {preview?.warnings.filter((w) => !/above the header w(as|ere) skipped/.test(w) || parseInt(w, 10) > handListed).map((w) => (
             <p key={w} className="muted">{w}</p>
           ))}
           {!addedAlready && (

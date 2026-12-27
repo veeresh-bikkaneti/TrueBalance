@@ -128,6 +128,28 @@ public sealed class SkippedLineRouteTests : IDisposable
     }
 
     [Fact]
+    public async Task A_paper_marked_added_with_no_rows_on_file_can_still_lose_a_mistyped_line()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var paper = await PaperAsync(host);
+        var route = $"/api/papers/{paper}/skipped-lines/0";
+        await host.PostAsync(route, new { date = "2025-12-31", description = "Carried in deposit", moneyIn = true, amount = 2500m });
+        await host.WithServicesAsync(async services =>
+        {
+            var store = (Application.Papers.Ports.IPaperStore)services.GetService(typeof(Application.Papers.Ports.IPaperStore))!;
+            (await store.FindAsync(paper, default))!.ReadyStage = Domain.Entities.PaperStageState.Done;
+            await store.SaveChangesAsync(default);
+            return true;
+        });
+
+        Assert.Equal(HttpStatusCode.OK, (await host.DeleteResponseAsync(route)).StatusCode);
+        await host.PostAsync(route, Typed);
+
+        var rows = await RowsAsync(host, await AddAsync(host, paper));
+        Assert.Equal(new[] { -4.50m, 200m, 250m }, rows.Select(r => r.GetProperty("amount").GetDecimal()).Order());
+    }
+
+    [Fact]
     public async Task Nothing_missing_is_guessed_and_a_wrong_line_is_refused()
     {
         await using var host = await TestHost.OpenAsync(_root);
