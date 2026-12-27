@@ -186,14 +186,20 @@ public sealed class YearCloseTests : IDisposable
             Assert.Equal(JournalEntryStatus.Posted, (await db.JournalEntries.SingleAsync()).Status);
         }
 
+        var silent = await client.PostAsJsonAsync(
+            $"/api/ledger/periods/{juneId}/reopen", new { confirmation = ReopenPeriod.PhraseFor(juneName), reason = "  " });
+        Assert.Equal(HttpStatusCode.BadRequest, silent.StatusCode);
         var opened = await client.PostAsJsonAsync(
-            $"/api/ledger/periods/{juneId}/reopen", new { confirmation = ReopenPeriod.PhraseFor(juneName) });
+            $"/api/ledger/periods/{juneId}/reopen", new { confirmation = ReopenPeriod.PhraseFor(juneName), reason = "Late bill for account 123-45-6789" });
         Assert.Equal(HttpStatusCode.OK, opened.StatusCode);
 
         await using (var scope = app.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<OfflineCPADbContext>();
             var june = await db.Periods.SingleAsync(p => p.Id == juneId);
+            var why = (await db.LedgerAuditRecords.SingleAsync(r => r.Action == LedgerAction.PeriodReopened)).Details;
+            Assert.StartsWith("period reopened: Late bill", why, StringComparison.Ordinal);
+            Assert.DoesNotContain("123-45-6789", why, StringComparison.Ordinal);
             Assert.False(june.IsLocked);
             Assert.Null(june.LockedAtUtc);
             var entry = await db.JournalEntries.Include(e => e.Postings).SingleAsync();
@@ -309,7 +315,7 @@ public sealed class YearCloseTests : IDisposable
         var client = app.GetTestClient();
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsync("/api/ledger/years/2026/close", null)).StatusCode);
 
-        var response = await client.PostAsJsonAsync("/api/ledger/years/2026/reopen", new { phrase = "UNLOCK 2026" });
+        var response = await client.PostAsJsonAsync("/api/ledger/years/2026/reopen", new { phrase = "UNLOCK 2026", reason = "CPA adjustment" });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(12, body.GetProperty("reopened").GetInt32());

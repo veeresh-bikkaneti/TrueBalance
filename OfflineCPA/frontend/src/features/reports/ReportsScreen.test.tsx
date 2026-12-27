@@ -105,6 +105,8 @@ describe('ReportsScreen', () => {
     const reopen = screen.getByRole('button', { name: 'Reopen' }) as HTMLButtonElement;
     expect(reopen.disabled).toBe(true);
     fireEvent.change(screen.getByPlaceholderText('UNLOCK January 2026'), { target: { value: 'UNLOCK January 2026' } });
+    expect(reopen.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Why reopen this period?'), { target: { value: 'Late bill' } });
     expect(reopen.disabled).toBe(false);
   });
 
@@ -129,6 +131,7 @@ describe('ReportsScreen', () => {
     fireEvent.change(input, { target: { value: 'XUNLOCK January 2026Y' } });
     expect(reopen.disabled).toBe(true);
     fireEvent.change(input, { target: { value: 'UNLOCK January 2026' } });
+    fireEvent.change(screen.getByLabelText('Why reopen this period?'), { target: { value: 'Late bill' } });
     expect(reopen.disabled).toBe(false);
   });
 
@@ -164,6 +167,7 @@ describe('ReportsScreen', () => {
     // The earlier month can be picked, not just the latest one.
     fireEvent.change(picker, { target: { value: 'p1' } });
     fireEvent.change(screen.getByPlaceholderText('UNLOCK January 2026'), { target: { value: 'UNLOCK January 2026' } });
+    fireEvent.change(screen.getByLabelText('Why reopen this period?'), { target: { value: 'Late bill' } });
     const reopen = screen.getByRole('button', { name: 'Reopen' }) as HTMLButtonElement;
     expect(reopen.disabled).toBe(false);
     fireEvent.click(reopen);
@@ -243,13 +247,15 @@ describe('ReportsScreen', () => {
     expect(button.disabled).toBe(true);
 
     fireEvent.change(input, { target: { value: 'UNLOCK 2026' } });
+    expect(button.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Why reopen the year?'), { target: { value: ' CPA adjustment ' } });
     expect(button.disabled).toBe(false);
     fireEvent.click(button);
 
     await waitFor(() => {
       const call = calls.find((entry) => entry.url.includes('/api/ledger/years/2026/reopen'));
       expect(call?.method).toBe('POST');
-      expect(call?.body).toEqual({ phrase: 'UNLOCK 2026' });
+      expect(call?.body).toEqual({ phrase: 'UNLOCK 2026', reason: 'CPA adjustment' });
     });
     expect(await screen.findByText(/Reopened 2 periods/)).toBeTruthy();
   });
@@ -304,6 +310,7 @@ describe('ReportsScreen', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Close the year' }));
 
     fireEvent.change(await screen.findByPlaceholderText('UNLOCK 2026'), { target: { value: 'UNLOCK 2026' } });
+    fireEvent.change(screen.getByLabelText('Why reopen the year?'), { target: { value: 'Late bill' } });
     fireEvent.click(screen.getByRole('button', { name: 'Reopen the whole year' }));
 
     expect((await screen.findByRole('alert')).textContent).toContain('The phrase did not match');

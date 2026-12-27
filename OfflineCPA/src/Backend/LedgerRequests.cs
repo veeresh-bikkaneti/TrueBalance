@@ -7,7 +7,7 @@
 public record LedgerLineRequest(Guid AccountId, decimal Amount, string? Memo);
 public record CreateEntryRequest(string? Date, string Memo, Guid PeriodId, List<LedgerLineRequest> Lines, string? Reference = null);
 public record ReverseEntryRequest(string? ReversalDate, string Memo);
-public record ReopenPeriodRequest(string? Confirmation);
-public record ReopenYearRequest(string? Phrase);
+public record ReopenPeriodRequest(string? Confirmation, string? Reason = null);
+public record ReopenYearRequest(string? Phrase, string? Reason = null);
 /// <summary>BG-154: the Close-the-year screen sends this after each unimported paper was added or left out on purpose.</summary>
 public record CloseYearRequest(bool AllowUnimportedPapers);
