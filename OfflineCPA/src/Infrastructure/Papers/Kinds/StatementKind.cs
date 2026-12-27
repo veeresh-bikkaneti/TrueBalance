@@ -267,10 +267,12 @@ public sealed class StatementKind(IPiiMasker? masker = null) : IPaperKind
         var balance = options.Meaning == BalanceMeaning.FromAccountType
             ? RunningBalance.CheckEitherDirection(signed)
             : RunningBalance.Check(signed, RunningBalance.Resolve(options.Meaning, null));
+        var noBalance = rows.TakeWhile(r => r.Balance is null).Count();
         checks.Add(balance switch
         {
             BalanceCheck.Passed => new PaperCheck("Balance adds up", PaperCheckStatus.Passed,
-                "The running balance matches the amounts."),
+                "The running balance matches the amounts." + (noBalance == 0 ? string.Empty
+                    : $" {KindParsing.Count(noBalance, "line")} {(noBalance == 1 ? "has" : "have")} no balance, so check {(noBalance == 1 ? "it" : "them")} by hand.")),
             BalanceCheck.Failed => new PaperCheck("Balance adds up", PaperCheckStatus.Warning,
                 "The running balance does not match these amounts. Review each row before adding."),
             _ => new PaperCheck("Balance adds up", PaperCheckStatus.NotChecked,

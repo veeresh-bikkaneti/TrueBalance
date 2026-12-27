@@ -1,7 +1,5 @@
 ---
 checked:
-  OfflineCPA/src/Application/Papers/LinesAsColumns.cs: dacaf6ce7b9a52ae29400b24524279a6173ab915
-  OfflineCPA/src/Application/Papers/AddSkippedLine.cs: 53df2faa1ec7383681f5fb60969ad9336e6085fa
   OfflineCPA/src/Application/Papers/Ports/IPaperReader.cs: 61e3897ab9d8cbe88939906ba30fb0e17d4e9668
   OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: 60bdd81f552cda6e2b722a195973aea011762299
   OfflineCPA/src/Application/Papers/Model/PaperModel.cs: c02fe8b8c8013630a75c781916a25b4d06038485
@@ -9,14 +7,10 @@ checked:
   OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: cf8fd2fc12869792a28aeb38119cfd627285bf03
   OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 792af9797a76200782fafd209914f8f54790dc02
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: d33d3924d80437be33b70df5c3b89a97f94d536e
-  OfflineCPA/src/Infrastructure/Papers/Readers/TxtPaperReader.cs: 899a434c35f51f5f54c24423d396b185b8aa855d
-  OfflineCPA/src/Application/Papers/PaperCopies.cs: 90373145d4b04aeaf128f219a07c827fbbcb2dac
-  OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: cdfff7a5be1f0b2b326e82b350cc45396a3d0175
-  OfflineCPA/src/Application/Papers/Headers/HeaderPick.cs: 1094294e0893980ec7ea2d0f73ad59cc838f9998
   OfflineCPA/src/Application/Papers/PaperUseCases.cs: cec75db07cad2e7e9689a4b414edeaa65082fcc0
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs: e28ef014436dca7c22ee9738f42de1bed4fa8d42
   OfflineCPA/src/Application/Papers/PaperTemplateMap.cs: c761c515c16dc7f1befa8da9843e658e0e09f4dc
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 07233aac884c2d75ee23af36a6df1a56d865fdb0
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: d4d6f1e5c276a650a915e5946da58a5e6486f2d9
   OfflineCPA/src/Domain/Entities/PaperTemplate.cs: 660357cff25bf64cf3d6e8b109774ef97706c0a0
   OfflineCPA/src/Application/Papers/PapersFingerprint.cs: b7781345db7e4966ed330adb5797424db9d0b2eb
   OfflineCPA/src/Application/Papers/MapGuesser.cs: 12dc09dd0b09b22103a4bc7267a78e2f195b2694
@@ -26,21 +20,20 @@ checked:
   OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: e1f550214cbc200f84b4be5278592e92474431ed
   OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs: 258794c4ec5cf802c1853d031480f4f62de52a46
-  OfflineCPA/src/Application/Papers/Headers/HeaderRows.cs: 7285cfac818a381ea72232ced6dd54fb11c05ca2
   OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs: 15667771998dcb01df2804060ea4a494a9b4638d
+  OfflineCPA/src/Application/Papers/Headers/HeaderRows.cs: 7285cfac818a381ea72232ced6dd54fb11c05ca2
   OfflineCPA/frontend/src/features/papers/api.ts: cf4c7215f7a24f3b43c964f847919c44b17a7c51
   OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: 40a44a947e8bdf110dc36dfad5bb3277a0e4b203
   OfflineCPA/frontend/src/features/papers/papers.css: 8113d8a92b916d84d9c684be79ddcddf9bb488ab
-  OfflineCPA/frontend/src/shared/checkStatus.ts: 61f6f946ee026ba1f0304008e5ce28c279fcb54c
   OfflineCPA/frontend/src/shared/postYear.ts: 9608fc35e94451b6b14e049706ed4c819af95711
   OfflineCPA/src/Domain/Entities/PaperRecord.cs: 7361e796809e7cf1b1d8d8230aa683ce523c578f
   OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
   OfflineCPA/src/Application/Papers/PaperAddChecks.cs: 7d61c9535cc68e22abdfa6095d9b0155db5c1880
   OfflineCPA/tests/TrueBalance.Tests/Papers/AddChecksAtReviewRouteTests.cs: 0d8f7fd775e232992811ad01496fe7c31678feb8
   OfflineCPA/src/Application/Papers/Headers/HeaderVocabulary.cs: 1aa50196bb8f69c9ff0ddb8eee03e1cb61aaf253
-  OfflineCPA/src/Infrastructure/Papers/Kinds/Expense/ExpenseReportKind.cs: 82cf6a2d582cb9517065fbb71f16f3948e799cae
   OfflineCPA/src/Application/Papers/Headers/HeaderDetector.cs: d57903ad55b71b6faa20ac6b3c36cf416fe0fecc
   OfflineCPA/src/Infrastructure/Papers/Readers/CsvPaperReader.cs: abc8e37d9e7c39af8a7d216566943845d82fe8ca
+  OfflineCPA/src/Infrastructure/Papers/Kinds/Expense/ExpenseReportKind.cs: 82cf6a2d582cb9517065fbb71f16f3948e799cae
   OfflineCPA/src/Application/Papers/TemplateFix.cs: e42805894e8b36a5e4979f985191515ecefe25b9
   OfflineCPA/src/Application/Papers/TemplateFieldMap.cs: 0753bbcaa5673d02b333553e2a5bf3a255c38fa9
   OfflineCPA/frontend/src/shared/inboxRule.ts: 9993c3799888b577d0b6caa8c3aa0188d796f1bc
@@ -49,6 +42,14 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicatePaperRouteTests.cs: cab36dfd692b9e6cad821b749d8c0203db35e326
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperOptionsLayoutTests.cs: 74f076bf294d653e1e4a164466918839a43e6a77
   OfflineCPA/tests/TrueBalance.Tests/Papers/AmountLayoutRouteTests.cs: 00c9afa35287ccd0e98840d6d20d7252902d3df2
+  OfflineCPA/frontend/src/shared/checkStatus.ts: 61f6f946ee026ba1f0304008e5ce28c279fcb54c
+  OfflineCPA/src/Infrastructure/Papers/Readers/TxtPaperReader.cs: 899a434c35f51f5f54c24423d396b185b8aa855d
+  OfflineCPA/src/Application/Papers/PaperCopies.cs: 90373145d4b04aeaf128f219a07c827fbbcb2dac
+  OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: cdfff7a5be1f0b2b326e82b350cc45396a3d0175
+  OfflineCPA/src/Application/Papers/Headers/HeaderPick.cs: 1094294e0893980ec7ea2d0f73ad59cc838f9998
+  OfflineCPA/src/Application/Papers/LinesAsColumns.cs: d862f80ad617ef2652b6239df4e0c5e71ab14568
+  OfflineCPA/src/Application/Papers/AddSkippedLine.cs: 53df2faa1ec7383681f5fb60969ad9336e6085fa
+  OfflineCPA/src/Domain/Ledger/RunningBalance.cs: f6b450afb71a0f999a7c3465836396cbecf34a45
 ---
 
 # Paper inbox
@@ -163,6 +164,6 @@ The review answers `AlreadyAdded` with the same delivered check that Add uses, s
 
 ## Plain receipts and lines added by hand (BG-280, BG-286)
 
-A receipt that is only lines of text used to stop at the layout step, because that step wants a table. Now a receipt with no row that holds both a day and a number shows its lines side by side as columns, and the person picks which one is the shop, the day and the total. It is worked out on every load and never stored, so picking another kind brings the paper back as it was read (repo: OfflineCPA/src/Application/Papers/LinesAsColumns.cs#L17-L32).
+A receipt that is only lines of text used to stop at the layout step, because that step wants a table. Now a receipt with no row that holds both a day and a number shows its lines side by side as columns, and the person picks which one is the shop, the day and the total. It is worked out on every load and never stored, so picking another kind brings the paper back as it was read (repo: OfflineCPA/src/Application/Papers/LinesAsColumns.cs#L17-L33).
 
-A line above a statement's header can be typed in by hand. Date, direction and amount come from the person, never from the line (repo: OfflineCPA/src/Application/Papers/AddSkippedLine.cs#L32-L36). The row is kept with the paper and turned into a normal record, so checks, the repeat rule and Add treat it like any other row (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L214-L224). It counts only while its line is still skipped (repo: OfflineCPA/src/Application/Papers/Model/PaperModel.cs#L26-L29).
+A line above a statement's header can be typed in by hand. Date, direction and amount come from the person, never from the line (repo: OfflineCPA/src/Application/Papers/AddSkippedLine.cs#L32-L36). The row is kept with the paper and turned into a normal record, so checks, the repeat rule and Add treat it like any other row (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L214-L224). It counts only while its line is still skipped (repo: OfflineCPA/src/Application/Papers/Model/PaperModel.cs#L26-L29). A typed line has no balance of its own, so the balance check leaves out lines without one at the top and still judges the printed ones (repo: OfflineCPA/src/Domain/Ledger/RunningBalance.cs#L15-L20).

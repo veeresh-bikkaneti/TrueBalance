@@ -9,7 +9,7 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 ### Added
 
 - TrueBalance now has a real open-source license: Apache 2.0. The fonts and libraries we lean on are listed in NOTICE (TD-077).
-- A dated line above a statement's table was skipped? Press "Add by hand" on the check screen and type it in. It goes through the same repeat check as every other line, so it can't sneak into your books twice (BG-286).
+- A dated line above a statement's table was skipped? Press "Add by hand" on the check screen and type it in. It goes through the same repeat check as every other line, so it can't sneak into your books twice, and it can't hide a printed balance that doesn't add up (BG-286).
 
 ### Fixed
 

@@ -21,11 +21,12 @@ public static partial class LinesAsColumns
             return document;
 
         var headers = new List<string>();
+        var used = new Dictionary<string, int>();
         var cells = new List<PaperCell>();
         foreach (var line in document.Lines)
         {
             var (label, value) = Split(line.Text.Trim());
-            headers.Add(Unused(label ?? $"Line {cells.Count + 1}", headers));
+            headers.Add(Unused(label ?? $"Line {cells.Count + 1}", used));
             cells.Add(new PaperCell(value, line.Page, line.Line, cells.Count));
         }
 
@@ -40,23 +41,25 @@ public static partial class LinesAsColumns
     private static (string? Label, string Value) Split(string text)
     {
         var match = Labelled().Match(text);
-        if (!match.Success) match = Trailing().Match(text);
-        return match.Success
-            ? (match.Groups["label"].Value.Trim(' ', ':', '.'), Plain(match.Groups["value"].Value.Trim()))
+        if (match.Success) return (match.Groups["label"].Value.Trim(' ', ':', '.'), Plain(match.Groups["value"].Value.Trim()));
+        match = Trailing().Match(text);
+        return match.Success && text[..match.Index] is var label && label.Any(char.IsLetter)
+            ? (label.Trim(' ', ':', '.'), Plain(match.Value.Trim()))
             : (null, Plain(text));
     }
 
     /// <summary>A till prints "$7.25"; the amount rule reads the number without the sign.</summary>
     private static string Plain(string value) => Money().IsMatch(value) ? Currency().Replace(value, "") : value;
 
-    private static string Unused(string label, List<string> taken)
+    /// <summary>The label, or "label (2)" and so on. <paramref name="used"/> keeps the last number given to each.</summary>
+    private static string Unused(string label, Dictionary<string, int> used)
     {
         var name = label;
-        for (var n = 2; taken.Contains(name); n++) name = $"{label} ({n})";
+        while (!used.TryAdd(name, 1)) name = $"{label} ({++used[label]})";
         return name;
     }
 
-    private const string DayText = @"(\d{1,4}[/.\-]\d{1,2}[/.\-]\d{1,4}|\d{1,2} \p{L}{3,9}\.? \d{4}|\p{L}{3,9}\.? \d{1,2},? \d{4})";
+    private const string DayText = @"(\d{1,4}[/.\-]\d{1,2}[/.\-]\d{1,4}|\d{1,2} \p{L}{3,9}\.? \d{4}|\d{1,2}-\p{L}{3,9}-(?:\d{4}|\d{2})|\p{L}{3,9}\.? \d{1,2},? \d{4})";
 
     [GeneratedRegex("^" + DayText + @"\b")]
     private static partial Regex Day();
@@ -73,6 +76,7 @@ public static partial class LinesAsColumns
     [GeneratedRegex(@"^(?<label>\p{L}[^:]{0,39}):\s+(?<value>\S.*)$")]
     private static partial Regex Labelled();
 
-    [GeneratedRegex(@"^(?<label>.*\p{L}.*?)\s+(?<value>[-(]?\p{Sc}?\s?\d[\d.,]*[.,]\d{2}\)?|" + DayText + ")$")]
+    // Read from the end of the line, so a long line costs one look and not one per word.
+    [GeneratedRegex(@"(?<=\s)(?:[-(]?\p{Sc}?\s?\d[\d.,]*[.,]\d{2}\)?|" + DayText + ")$", RegexOptions.RightToLeft)]
     private static partial Regex Trailing();
 }

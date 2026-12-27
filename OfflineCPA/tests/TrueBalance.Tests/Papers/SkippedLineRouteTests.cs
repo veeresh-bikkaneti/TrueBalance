@@ -71,6 +71,36 @@ public sealed class SkippedLineRouteTests : IDisposable
             $"/api/imports/rows/{repeat.GetProperty("id").GetGuid()}/post", new { categoryAccountId = await AccountAsync(host, "4") })).StatusCode);
     }
 
+    [Theory]
+    [InlineData("999.00", "warning")]
+    [InlineData("295.50", "passed")]
+    public async Task A_typed_line_never_changes_what_the_printed_balance_says(string lastBalance, string expected)
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var paper = await host.UploadAsync($"<html><body>{Line}<table><tr><th>Date</th><th>Description</th><th>Amount</th><th>Balance</th></tr>"
+            + "<tr><td>2026-01-02</td><td>Sample shop</td><td>-4.50</td><td>95.50</td></tr>"
+            + $"<tr><td>2026-01-05</td><td>Client payment</td><td>200.00</td><td>{lastBalance}</td></tr></table></body></html>", "bank.html");
+        await host.PostAsync($"/api/papers/{paper}/kind", new { kindId = "statement" });
+        await host.PostAsync($"/api/papers/{paper}/template", new
+        {
+            templateId = (Guid?)null,
+            name = "Fake layout with a balance",
+            fieldMap = new { date = new { column = 0 }, description = new { column = 1 }, amount = new { column = 2 }, balance = new { column = 3 } },
+            options = (object?)null
+        });
+        async Task<JsonElement> BalanceAsync() => (await ReviewAsync(host, paper)).GetProperty("checks").EnumerateArray()
+            .Single(c => c.GetProperty("title").GetString() == "Balance adds up");
+        Assert.Equal(expected, (await BalanceAsync()).GetProperty("status").GetString(), ignoreCase: true);
+
+        await host.PostAsync($"/api/papers/{paper}/skipped-lines/0", Typed);
+
+        var after = await BalanceAsync();
+        Assert.Equal(expected, after.GetProperty("status").GetString(), ignoreCase: true);
+        if (expected == "passed") Assert.Contains("1 line has no balance", after.GetRawText());
+        var rows = await RowsAsync(host, await AddAsync(host, paper));
+        Assert.Equal(expected == "warning", rows.All(r => r.GetProperty("balanceCheckFailed").GetBoolean()));
+    }
+
     [Fact]
     public async Task Nothing_missing_is_guessed_and_a_wrong_line_is_refused()
     {

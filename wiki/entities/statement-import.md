@@ -10,9 +10,9 @@ checked:
   OfflineCPA/src/Application/Imports/ImportReview.cs: 29c659ee9b49bd816f52919cf4ca1bc592ac5f4e
   OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: 59f72c3a9ff39f1905e12ddca8382203aa8f2088
   OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: fef850d264092573bf6da191ab2ebd1c5ba1a2e3
-  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 07233aac884c2d75ee23af36a6df1a56d865fdb0
+  OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: d4d6f1e5c276a650a915e5946da58a5e6486f2d9
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 03d7332c2aef2e430c6934d60733c521b2c9e45a
-  OfflineCPA/src/Domain/Ledger/RunningBalance.cs: f2de78d21fb057fa9742734682bc6dc9e31f8f84
+  OfflineCPA/src/Domain/Ledger/RunningBalance.cs: f6b450afb71a0f999a7c3465836396cbecf34a45
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: ed8dea2449750155438c18427a33473863c7f83d
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: cdfff7a5be1f0b2b326e82b350cc45396a3d0175
   OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 0b760fd160a1ca8c87eaf6cea883d4b66ad65102
@@ -53,11 +53,11 @@ A CSV file never decides its own signs. The bank profile holds one of four layou
 
 A statement can only be added when a bank account is picked, and that is the one statement check the check screen cannot fix by typing, so the paper inbox runs it before Add is offered: the sentence lives once, in `StatementKind.NoBankAccountSentence`, and both the destination's refusal and the review's `refusal` field use it (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L17-L23) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs#L20-L30). See [[paper-inbox]] for the shared validator.
 
-The running balance is checked in both file orders; any row without a balance, or a file that fits both signs, means not available (repo: OfflineCPA/src/Domain/Ledger/RunningBalance.cs#L5-L32). A failed check makes every row of the batch need review before posting (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L60-L72).
+The running balance is checked in both file orders; lines at the top without a balance are left out, and any later row without one, or a file that fits both signs, means not available (repo: OfflineCPA/src/Domain/Ledger/RunningBalance.cs#L5-L40). A failed check makes every row of the batch need review before posting (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L60-L72).
 
 ## Balance meaning
 
-A balance column counts money available (previous plus amount) or an amount owed (previous minus amount). The meaning is confirmed with the sign layout and saved on the profile, and a later confirmation that omits it keeps the saved one; `FromAccountType` reads a liability account, such as a credit card, as owed (repo: OfflineCPA/src/Domain/Ledger/RunningBalance.cs#L5-L32). When the check fails but the other meaning would pass, the batch reason says so. That is the same arithmetic as reversed signs, so the reason names both (repo: OfflineCPA/src/Domain/Entities/ImportBatch.cs#L38-L52). The preview takes an optional `bankAccountId`; without one it reads the balance as available and says so (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L209-L288).
+A balance column counts money available (previous plus amount) or an amount owed (previous minus amount). The meaning is confirmed with the sign layout and saved on the profile, and a later confirmation that omits it keeps the saved one; `FromAccountType` reads a liability account, such as a credit card, as owed (repo: OfflineCPA/src/Domain/Ledger/RunningBalance.cs#L5-L40). When the check fails but the other meaning would pass, the batch reason says so. That is the same arithmetic as reversed signs, so the reason names both (repo: OfflineCPA/src/Domain/Entities/ImportBatch.cs#L38-L52). The preview takes an optional `bankAccountId`; without one it reads the balance as available and says so (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L209-L288).
 
 ## Discard and import again
 

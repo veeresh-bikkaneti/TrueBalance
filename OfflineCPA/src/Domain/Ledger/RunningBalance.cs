@@ -12,9 +12,17 @@ public static class RunningBalance
         => meaning != BalanceMeaning.FromAccountType ? meaning
             : accountType == AccountType.Liability ? BalanceMeaning.Owed : BalanceMeaning.Available;
 
+    /// <summary>
+    /// BG-286: lines at the top with no balance (one typed in by hand, say) sit outside the printed
+    /// chain. They are left out, so they can never hide a printed balance that does not add up.
+    /// </summary>
+    private static List<(decimal Amount, decimal? Balance)> Printed(IReadOnlyList<(decimal Amount, decimal? Balance)> rows)
+        => rows.SkipWhile(r => r.Balance is null).ToList();
+
     /// <param name="meaning">Already resolved: Available or Owed.</param>
     public static BalanceCheck Check(IReadOnlyList<(decimal Amount, decimal? Balance)> rows, BalanceMeaning meaning)
     {
+        rows = Printed(rows);
         if (rows.Count < 2 || rows.Any(r => r.Balance is null)) return BalanceCheck.NotAvailable;
         var direction = meaning switch
         {
@@ -39,6 +47,7 @@ public static class RunningBalance
     /// </summary>
     public static BalanceCheck CheckEitherDirection(IReadOnlyList<(decimal Amount, decimal? Balance)> rows)
     {
+        rows = Printed(rows);
         if (rows.Count < 2 || rows.Any(r => r.Balance is null)) return BalanceCheck.NotAvailable;
         var available = Check(rows, BalanceMeaning.Available);
         var owed = Check(rows, BalanceMeaning.Owed);
