@@ -204,7 +204,7 @@ export function ReconcileScreen() {
       )}
       {undone && (
         <p role="status" className="ok-line">
-          Reconciliation through {undone} undone.
+          Reconciliation through {appDate(undone)} undone.
         </p>
       )}
 
