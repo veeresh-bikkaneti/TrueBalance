@@ -10,6 +10,8 @@ import type { VendorRow } from './api';
 
 import { VendorsScreen } from './VendorsScreen';
 
+import { appDate } from '../../shared/dates';
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -325,5 +327,25 @@ describe('VendorsScreen 1099 summary tab', () => {
     fireEvent.click(within(row2).getByRole('button', { name: 'Linked payments' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Unlink' }));
     await waitFor(() => expect(calls.some((c) => c.url.includes('/vendors/v1/payments/e9') && c.method === 'DELETE')).toBe(true));
+  });
+});
+
+describe('W-9 date on the vendor list', () => {
+  it('shows when each W-9 came in and marks the vendors with none', async () => {
+    const row = { issue1099: true, taxIdType: 'ssn', taxIdLastFour: '6789', warning: null };
+    const tax = { businessType: 'notKnown', paymentKind: 'services', isAttorney: false };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (String(url).endsWith('/vault/status')) return json({ created: true, unlocked: true });
+      return json({ vendors: [
+        { ...row, id: '1', name: 'Sample Vendor A', tax: { ...tax, w9ReceivedOn: '2026-03-04' } },
+        { ...row, id: '2', name: 'Sample Vendor B', tax: { ...tax, w9ReceivedOn: null } },
+      ] });
+    }));
+
+    render(<VendorsScreen routes={[]} />);
+    expect(await screen.findByRole('columnheader', { name: 'W-9 received' })).toBeTruthy();
+    const line = (name: string) => screen.getByText(name).closest('tr')!.textContent;
+    expect(line('Sample Vendor A')).toContain(appDate('2026-03-04'));
+    expect(line('Sample Vendor B')).toContain('No date yet');
   });
 });

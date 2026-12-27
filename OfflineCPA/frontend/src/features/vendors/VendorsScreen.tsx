@@ -140,13 +140,14 @@ function ListTab() {
               <th scope="col">Vendor</th>
               <th scope="col">1099</th>
               <th scope="col">Tax ID</th>
+              <th scope="col">W-9 received</th>
               <th scope="col">Edit</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={4}>No vendors yet.</td>
+                <td colSpan={5}>No vendors yet.</td>
               </tr>
             )}
             {rows.map((row) => (
@@ -154,6 +155,7 @@ function ListTab() {
                 <td>{row.name}</td>
                 <td>{row.issue1099 ? 'Yes' : 'No'}</td>
                 <td className="mono">{shownTaxId(row.taxIdType, row.taxIdLastFour)}</td>
+                <td>{row.tax?.w9ReceivedOn ? appDate(row.tax.w9ReceivedOn) : 'No date yet'}</td>
                 <td>
                   <button type="button" onClick={() => setEditing(row.id)}>Edit</button>
                 </td>
