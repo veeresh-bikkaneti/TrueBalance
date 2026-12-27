@@ -68,7 +68,7 @@ public class JsonChartOfAccountsSeeder : IChartOfAccountsSeeder
             var code = seedAccount.Code;
             if (existing.TryGetValue(code, out var held))
             {
-                CatchUp(held, seedAccount);
+                CatchUp(chart, held, seedAccount);
                 // A movable account takes the next free code when a person's own account holds this one.
                 if (!seedAccount.Movable || existing.Values.Any(a => a.Name == seedAccount.Name)) continue;
                 while (existing.ContainsKey(code))
@@ -123,11 +123,14 @@ public class JsonChartOfAccountsSeeder : IChartOfAccountsSeeder
     /// What an older book's built-in account is missing. Only an account still under its seeded name
     /// is touched, so a person's own account on the same code is left alone.
     /// </summary>
-    private static void CatchUp(Account held, SeedAccount seed)
+    private static void CatchUp(string chart, Account held, SeedAccount seed)
     {
         if (held.Name != seed.Name) return;
         // BG-125: a seeded account that had no line gets the one chosen since. A line a person chose stays.
         if (held.TaxLineId == "1120S-NONE") held.TaxLineId = seed.TaxLineId;
+        // S corporation books were seeded with no kinds. A kind a person set, even "not sure", stays.
+        if (chart == "s-corporation" && held.Kind is null && Enum.TryParse<AccountKind>(seed.Kind, ignoreCase: true, out var kind))
+            held.Kind = kind;
     }
 
     /// <summary>

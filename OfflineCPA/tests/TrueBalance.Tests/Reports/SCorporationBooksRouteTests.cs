@@ -65,6 +65,38 @@ public sealed class SCorporationBooksRouteTests : IDisposable
         Assert.DoesNotContain("Schedule C", note);
     }
 
+    // The cash-basis warning and the pickers read account kinds, so S corporation accounts need them.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Open_receivables_and_bills_warn_on_cash_basis(bool olderBooks)
+    {
+        if (olderBooks)
+        {
+            await OlderBooksAsync(async db =>
+            {
+                foreach (var account in await db.Accounts.ToListAsync()) account.Kind = null;
+                (await db.Accounts.SingleAsync(a => a.Code == "2100")).Kind = Domain.Enums.AccountKind.NotSure; // the user's choice
+            });
+        }
+
+        await using var host = olderBooks ? await ReopenAsync() : await NewBooksAsync();
+        await PostAsync(host, "5000", "2000", 70m);
+        var report = await host.GetAsync("/api/reports/trial-balance?year=2026&format=json");
+        Assert.Contains(report.GetProperty("warnings").EnumerateArray(), w => w.GetString()!.StartsWith("Cash basis", StringComparison.Ordinal));
+
+        await PostAsync(host, "2000", "1000", 70m);
+        await PostAsync(host, "1100", "4000", 30m);
+        report = await host.GetAsync("/api/reports/trial-balance?year=2026&format=json");
+        Assert.Contains(report.GetProperty("warnings").EnumerateArray(), w => w.GetString()!.StartsWith("Cash basis", StringComparison.Ordinal));
+
+        var kinds = (await host.GetAsync("/api/ledger/accounts")).EnumerateArray()
+            .ToDictionary(a => a.GetProperty("code").GetString()!, a => a.GetProperty("accountKind").GetString());
+        Assert.Equal("bank", kinds["1000"]);
+        Assert.Equal("startingBalances", kinds["3100"]);
+        Assert.Equal(olderBooks ? "notSure" : "loan", kinds["2100"]);
+    }
+
     private async Task<TestHost> NewBooksAsync()
     {
         var host = await TestHost.OpenFreshAsync(_root);
