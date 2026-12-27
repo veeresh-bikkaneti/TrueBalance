@@ -60,6 +60,7 @@ public class AdapterModuleTests
                 "Infrastructure.Pii",
                 "Infrastructure.Reporting",
                 "Infrastructure.Services",
+                "Infrastructure.Support",
                 "Infrastructure.Throttle",
                 "Infrastructure.Vault",
                 "Infrastructure.Vendors",
