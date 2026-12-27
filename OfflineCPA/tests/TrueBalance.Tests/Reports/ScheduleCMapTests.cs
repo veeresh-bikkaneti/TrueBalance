@@ -440,7 +440,7 @@ public class ScheduleCMapTests
         // Every kind row appears with its exact label and its own summed amount.
         Assert.Equal("1460.00", AmountOf("Money in your bank accounts - not income or expense"));
         Assert.Equal("120.00", AmountOf("Money customers owe you - not on Schedule C"));
-        Assert.Equal("none found", AmountOf("Inventory purchases - goes to cost of goods sold, preparer to handle"));
+        Assert.Equal("none found", AmountOf("Inventory movement - counted in cost of goods sold, Part III"));
         // The equipment row carries only the fixed-asset debit movement.
         Assert.Equal("150.00", AmountOf("Equipment and other asset purchases - goes to depreciation, preparer to handle"));
         Assert.Equal("none found", AmountOf("Fixed assets sold or retired - preparer to handle"));

@@ -58,8 +58,8 @@ public sealed class BuildReport(
             ReportKind.ProfitAndLoss => ProfitAndLoss(query, accounts, lines),
             ReportKind.BalanceSheet => BalanceSheet(query, accounts, carry),
             ReportKind.GeneralLedger => GeneralLedger(query, accounts, lines, await EntryNumbersAsync(ct)),
-            ReportKind.TaxLineSummary => await TaxLineSummaryAsync(query, accounts, lines, ct),
-            ReportKind.ScheduleCMap => await ScheduleCMapAsync(query, accounts, lines, ct, cashUnpaid),
+            ReportKind.TaxLineSummary => await TaxLineSummaryAsync(query, accounts, lines, throughEnd, ct),
+            ReportKind.ScheduleCMap => await ScheduleCMapAsync(query, accounts, lines, throughEnd, ct, cashUnpaid),
             ReportKind.ReceiptsIndex => await ReceiptsIndexAsync(query, ct),
             ReportKind.MileageLog => await MileageLogAsync(query, ct),
             ReportKind.ExpenseList => await ExpenseListAsync(query, accounts, ct),
@@ -320,7 +320,8 @@ public sealed class BuildReport(
         query.Range.From == new DateOnly(query.TaxYear, 1, 1) && query.Range.To == new DateOnly(query.TaxYear, 12, 31);
 
     private async Task<ReportData> TaxLineSummaryAsync(
-        ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines, CancellationToken ct)
+        ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines,
+        IReadOnlyList<LedgerLine> throughEnd, CancellationToken ct)
     {
         var balances = SignedBalances(lines);
         var book = await settings.GetAsync(ct);
@@ -364,14 +365,16 @@ public sealed class BuildReport(
             rows.Add(Row(string.Empty, "Expenses not on a tax line (not deductible until mapped)", Fmt(unmappedExpenses)));
         rows.Add(Row(string.Empty, "Net income (tax lines only)", Fmt(totalIncome - totalExpenses)));
         // TD-084: the CPA packet carries this report and not the Schedule C map, so Part III is named here too.
-        if (costOfGoods is not null && IsWholeTaxYear(query) && map?.LineOrder.Contains(CostOfGoodsLine) == true
-            && await costOfGoods.GetAsync(query.TaxYear, ct) is { } typed)
+        if (costOfGoods is not null && IsWholeTaxYear(query) && map?.LineOrder.Contains(CostOfGoodsLine) == true)
         {
+            var typed = await costOfGoods.GetAsync(query.TaxYear, ct);
+            var stock = InventoryBooks.Read(query.TaxYear, book!.Chart, accounts, throughEnd);
             var posted = byLine.GetValueOrDefault(CostOfGoodsLine).Deductible;
-            var line42 = CostOfGoodsLines.From(posted, typed).Line42;
+            var line42 = CostOfGoodsLines.From(posted, typed, stock).Line42;
             if (line42 != posted)
             {
-                rows.Add(Row(CostOfGoodsLine, "Line 4 after Part III (typed inventory and costs added; not posted)", Fmt(line42)));
+                rows.Add(Row(CostOfGoodsLine,
+                    $"Line 4 after Part III ({(stock is null ? "typed inventory and costs" : "typed costs")} added; not posted)", Fmt(line42)));
                 rows.Add(Row(string.Empty, "Net income after Part III (tax lines only)", Fmt(totalIncome - totalExpenses - (line42 - posted))));
             }
         }
@@ -380,8 +383,8 @@ public sealed class BuildReport(
     }
 
     private async Task<ReportData> ScheduleCMapAsync(
-        ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines, CancellationToken ct,
-        bool cashUnpaid = false)
+        ReportQuery query, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> lines,
+        IReadOnlyList<LedgerLine> throughEnd, CancellationToken ct, bool cashUnpaid = false)
     {
         var balances = SignedBalances(lines);
         var book = await settings.GetAsync(ct);
@@ -391,7 +394,7 @@ public sealed class BuildReport(
         if (book?.Chart == "sole-proprietor")
         {
             // SC1: sole-proprietor books get the Schedule C form layout; every other chart keeps PR 159.
-            return await SolePropScheduleCMapAsync(query, accounts, balances, book, map, title, ct, cashUnpaid);
+            return await SolePropScheduleCMapAsync(query, accounts, balances, throughEnd, book, map, title, ct, cashUnpaid);
         }
 
         // One row per account with activity: the category, the line it feeds, what was recorded and
@@ -457,7 +460,7 @@ public sealed class BuildReport(
 
     private async Task<ReportData> SolePropScheduleCMapAsync(
         ReportQuery query, IReadOnlyList<Account> accounts, Dictionary<Guid, decimal> balances,
-        BookSettings book, TaxMap? map, string title, CancellationToken ct, bool cashUnpaid = false)
+        IReadOnlyList<LedgerLine> throughEnd, BookSettings book, TaxMap? map, string title, CancellationToken ct, bool cashUnpaid = false)
     {
         IReadOnlyList<string> order = map?.LineOrder ?? Array.Empty<string>();
         string Label(string lineId) =>
@@ -547,7 +550,7 @@ public sealed class BuildReport(
         }
         ExcludedRow("Money in your bank accounts - not income or expense", excluded.Where(a => KindOf(a) == AccountKind.Bank));
         ExcludedRow("Money customers owe you - not on Schedule C", excluded.Where(a => KindOf(a) == AccountKind.Receivable));
-        ExcludedRow("Inventory purchases - goes to cost of goods sold, preparer to handle", excluded.Where(a => KindOf(a) == AccountKind.Inventory));
+        ExcludedRow("Inventory movement - counted in cost of goods sold, Part III", excluded.Where(a => KindOf(a) == AccountKind.Inventory));
         // Fixed assets split by movement side: a purchase is a debit, a disposal is a credit.
         ExcludedRow("Equipment and other asset purchases - goes to depreciation, preparer to handle",
             excluded.Where(a => KindOf(a) == AccountKind.FixedAsset && balances[a.Id] > 0m));
@@ -584,9 +587,14 @@ public sealed class BuildReport(
         var line3 = FormLine("SCHC-1") - FormLine("SCHC-2");
         // TD-084: Part III is a whole-year figure, so a month or quarter report leaves it out.
         var saved = costOfGoods is null ? null : await costOfGoods.GetAsync(query.TaxYear, ct);
-        var partThree = IsWholeTaxYear(query) && partOneInOrder.Contains(CostOfGoodsLine) ? saved : null;
+        var inventory = InventoryBooks.Read(query.TaxYear, book.Chart, accounts, throughEnd);
+        var wholeYear = IsWholeTaxYear(query) && partOneInOrder.Contains(CostOfGoodsLine);
+        var stock = wholeYear ? inventory : null;
         var postedCosts = FormLine(CostOfGoodsLine);
-        var line4 = partThree is null ? postedCosts : CostOfGoodsLines.From(postedCosts, partThree).Line42;
+        var partThree = wholeYear && (saved is not null || stock is not null)
+            ? CostOfGoodsLines.From(postedCosts, saved, stock)
+            : null;
+        var line4 = partThree?.Line42 ?? postedCosts;
         var inventoryChange = line4 - postedCosts;
         var line5 = line3 - line4;
         var line7 = line5 + FormLine("SCHC-6");
@@ -602,7 +610,7 @@ public sealed class BuildReport(
                 rows.Add(Row(account.Code, masker.Mask(account.Name), lineId, Label(lineId),
                     Fmt(sign * Recorded(account)), Fmt(sign * Deductible(account)), "Part I"));
             }
-            if (onLine.Count > 0 || (lineId == CostOfGoodsLine && inventoryChange != 0m))
+            if (onLine.Count > 0 || (lineId == CostOfGoodsLine && (inventoryChange != 0m || stock is not null)))
             {
                 var sum = (Recorded: sign * onLine.Sum(Recorded), Deductible: lineId == CostOfGoodsLine ? line4 : sign * onLine.Sum(Deductible));
                 rows.Add(Row(string.Empty, "Subtotal", lineId, Label(lineId), Fmt(sum.Recorded), Fmt(sum.Deductible), "Part I"));
@@ -615,8 +623,9 @@ public sealed class BuildReport(
                 if (lineId == "SCHC-COGS")
                 {
                     rows.Add(Row(string.Empty, partThree is { } p
-                            ? $"Line 4 equals line 42 in Part III: {Fmt(p.OpeningInventory)} at start of year + {Fmt(sum.Recorded)} purchases + {Fmt(p.Labor)} labor + {Fmt(p.Materials)} materials + {Fmt(p.OtherCosts)} other - {Fmt(p.ClosingInventory)} at end of year = {Fmt(line4)}."
-                            : saved is not null ? "Part III covers the whole tax year, so this shorter report shows posted purchases only."
+                            ? $"Line 4 equals line 42 in Part III: {Fmt(p.Line35)} at start of year + {Fmt(p.Line36)} purchases + {Fmt(p.Line37)} labor + {Fmt(p.Line38)} materials + {Fmt(p.Line39)} other - {Fmt(p.Line41)} at end of year = {Fmt(line4)}."
+                                + (stock is null ? string.Empty : $" Lines 35 and 41 come from account {stock.Accounts}.")
+                            : saved is not null || inventory is not null ? "Part III covers the whole tax year, so this shorter report shows posted purchases only."
                             : "Line 4 equals line 42. If you keep inventory, fill in Part III below; until then this is what you posted.",
                         string.Empty, string.Empty, string.Empty, string.Empty, "Note"));
                 }

@@ -13,8 +13,12 @@ interface CostOfGoods {
   materials: number;
   otherCosts: number;
   closingInventory: number;
+  line35: number;
   line40: number;
+  line41: number;
   line42: number;
+  /** Set when an inventory account owns lines 35 and 41; the typed ones are kept but not used. */
+  inventoryAccounts: string | null;
 }
 
 type Amount = 'openingInventory' | 'labor' | 'materials' | 'otherCosts' | 'closingInventory';
@@ -81,11 +85,15 @@ export function CostOfGoodsPartThree({ year, onSaved }: { year: number; onSaved:
   if (info === null) return status === '' ? null : <p aria-live="polite">{status}</p>;
   if (!info.applies) return null;
 
-  const bad = FIELDS.filter((field) => cents(typed[field.key]) === null);
-  const of = (key: Amount) => cents(typed[key]) ?? 0;
+  const accounts = info.inventoryAccounts;
+  const held: Partial<Record<Amount, number>> =
+    accounts === null ? {} : { openingInventory: info.line35, closingInventory: info.line41 };
+  const open = FIELDS.filter((field) => held[field.key] === undefined);
+  const bad = open.filter((field) => cents(typed[field.key]) === null);
+  const of = (key: Amount) => (held[key] === undefined ? (cents(typed[key]) ?? 0) : Math.round(info[key] * 100));
   const purchases = Math.round(info.purchases * 100);
   // Lines 40 and 42 come from the server, so they match the report. Unsaved boxes say so.
-  const unsaved = FIELDS.some((field) => cents(typed[field.key]) !== Math.round(info[field.key] * 100));
+  const unsaved = open.some((field) => cents(typed[field.key]) !== Math.round(info[field.key] * 100));
 
   const save = () => {
     setStatus('');
@@ -132,15 +140,31 @@ export function CostOfGoodsPartThree({ year, onSaved }: { year: number; onSaved:
             <input
               type="text"
               inputMode="decimal"
-              value={typed[field.key]}
+              value={held[field.key]?.toFixed(2) ?? typed[field.key]}
+              readOnly={held[field.key] !== undefined}
               aria-invalid={bad.includes(field)}
               aria-describedby={field.hint ? `scm-${field.key}-hint` : undefined}
               onChange={(event) => setTyped({ ...typed, [field.key]: event.target.value })}
             />
           </label>
-          {field.hint && <p className="reports-note" id={`scm-${field.key}-hint`}>{field.hint}</p>}
+          {held[field.key] === undefined ? (
+            field.hint && <p className="reports-note" id={`scm-${field.key}-hint`}>{field.hint}</p>
+          ) : (
+            <>
+              <p className="reports-note" id={field.hint ? `scm-${field.key}-hint` : undefined}>
+                From account {accounts}; post your year-end count.
+              </p>
+              {info[field.key] !== 0 && info[field.key] !== held[field.key] && (
+                <p className="reports-note">
+                  You typed {dollars(Math.round(info[field.key] * 100))} for line {field.key === 'openingInventory' ? 35 : 41}. The
+                  report uses the account instead.
+                </p>
+              )}
+            </>
+          )}
           {field.key === 'openingInventory' && (
-            <p className="reports-note">Line 36 · Purchases from your posted books, less items you took for personal use: {dollars(purchases)}</p>
+            <p className="reports-note">Line 36 · Purchases from your posted books{accounts !== null && ', counting the change in inventory'}, less items you took
+              for personal use: {dollars(purchases)}</p>
           )}
         </div>
       ))}
@@ -149,6 +173,9 @@ export function CostOfGoodsPartThree({ year, onSaved }: { year: number; onSaved:
         {dollars(Math.round(info.line42 * 100))} · goes to line 4: {dollars(Math.round(info.line42 * 100))}
       </p>
       {unsaved && <p className="reports-note">Save to update line 42.</p>}
+      {accounts !== null && info.line35 !== 0 && info.line35 === info.line41 && (
+        <p className="reports-note">Start and end inventory are the same. Post your year-end count.</p>
+      )}
       <p className="reports-note">
         The typed amounts are saved for this tax year and are not posted. Type only costs you did not post anywhere else, or
         they count twice.
