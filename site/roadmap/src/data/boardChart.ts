@@ -94,3 +94,23 @@ function waveBars(board: Board): Bar[] {
     return bar(label, rows);
   });
 }
+
+/** Open rows of one kind, split by severity: one column of the histogram. */
+export type OpenStack = { kind: string; label: string; total: number; stack: Record<string, number> };
+
+/**
+ * Everything the progress cards draw. The whole-board figure is the same `overall` the Roadmap page
+ * reads, and launch scope is the same `delivery` the plain-words sentence reads: one rule each.
+ */
+export function progress(board: Board) {
+  const { delivery } = boardChart(board);
+  return {
+    whole: overall(board),
+    launch: { ...delivery, left: delivery.total - delivery.done },
+    open: ['BG', 'TD', 'FT'].map((kind): OpenStack => {
+      const rows = board.rows.filter((row) => row.kind === kind && !row.done);
+      const stack = Object.fromEntries(SEVERITIES.map((sev) => [sev, rows.filter((row) => row.severity === sev).length]));
+      return { kind, label: KIND_LABEL[kind], total: rows.length, stack };
+    }),
+  };
+}

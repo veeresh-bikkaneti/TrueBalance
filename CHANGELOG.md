@@ -4,6 +4,8 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+- The project Board page now opens with one "of the way to release" meter, what works today and what is still open.
+
 ## [1.2.1] - Unreleased
 
 ### Added

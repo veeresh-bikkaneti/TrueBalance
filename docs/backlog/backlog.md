@@ -24,7 +24,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
-| Now | Shipped before these waves | every Done row on this board | 292 / 320 |
+| Now | Shipped before these waves | every Done row on this board | 293 / 321 |
 | Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | Done (PR 171) |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 9 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 3 / 3 |
@@ -123,6 +123,7 @@ The story map on the Demo page reads this table. Each row is one approved mockup
 - [x] FT-033 | Feature | E6 Quality and docs | F6.2 Docs that match main | Done | Shipped | The Pages site as one React app: Home, Board, Feature map, Screens and the roadmap road on one header and theme, read live from GitHub (raw board file, releases endpoint, pulls endpoint; unauthenticated 60 req/hr, ETag + sessionStorage cache, bundled fallback), Product view in plain words with the destination dated from one editable field (Tentative date or Date to be set, never invented, plus a forecast from current pace), Tech view with the ticket IDs, counts and PR links, and the old board page now a redirect | PR 182
 - [x] FT-034 | Feature | E6 Quality and docs | F6.2 Docs that match main | Done | Shipped | The live site relaunched (R7): relative links under /TrueBalance/ with a CI guard (BG-223), sign boards that turn on Y to face the walker each frame, the road ending in a "TrueBalance delivered" finish arch with a once-per-arrival confetti burst (320 instanced pieces, 2.5 s, replay button), mascot arms-up celebration and a lit arch, the Product/Tech toggle visibly changing every page it shows on (hidden on Screens, never inert), and a calm layout — one 1120 px column (pages used .main while the CSS constrained a dead .page class), one 1 px border weight, no lede above the fold (collapsible About), 44 px tap targets, the canvas filling the viewport with the info panel as a side/bottom sheet. Layout audit: docs/audit/site-layout-audit-2026-12.md, 9 of 13 rows fixed, 4 closed with reasons | PR 183
 - [x] FT-035 | Feature | E6 Quality and docs | F6.2 Docs that match main | Done | Shipped | The site explains the product and offers the download: Home with real app pictures and a trust table, short addresses for the five pages, and a download button that appears only once GitHub shows a published release | docs/audit/site-consumer-audit-2026-12.md S1, S4, S5, S9, S22
+- [x] FT-036 | Feature | E6 Quality and docs | F6.2 Docs that match main | Done | Shipped | The Board page opens with one release meter for buyers, what works today, and open work as Ship, Polish and After launch | B3 and X1 specs, branch feat/board-release-meter
 
 ## Bugs
 
