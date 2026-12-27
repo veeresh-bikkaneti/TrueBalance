@@ -908,7 +908,7 @@ public sealed class BuildReport(
         // Records footer (SC1b council decision). Section "Final Note" so the screen renders it
         // as the footer above the action bar, not as a worksheet note.
         rows.Add(Row(string.Empty,
-            "Keep receipts, invoices, deposit slips and canceled checks, generally for 3 years (IRS Pub 583).",
+            "Keep receipts, invoices, deposit slips and canceled checks, generally for 3 years (IRS Pub 583). Keep employment tax records for at least 4 years after filing the 4th quarter for the year (IRS employment tax recordkeeping).",
             string.Empty, string.Empty, string.Empty, string.Empty, "Final Note"));
 
         return new ReportData("schedule-c-map", title, PeriodLabel(query),
