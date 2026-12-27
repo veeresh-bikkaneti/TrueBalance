@@ -12,7 +12,8 @@ namespace Application.Reports;
 /// <param name="Purchases">Line 36: what the books posted to line 4 this tax year.</param>
 public sealed record CostOfGoodsView(
     int Year, bool Applies, decimal Purchases, InventoryMethod? Method, bool? MethodChanged, decimal OpeningInventory,
-    decimal Labor, decimal Materials, decimal OtherCosts, decimal ClosingInventory, decimal Line35, decimal Line40, decimal Line41, decimal Line42, string? InventoryAccounts);
+    decimal Labor, decimal Materials, decimal OtherCosts, decimal ClosingInventory, decimal Line35, decimal Line40, decimal Line41, decimal Line42, string? InventoryAccounts,
+    IReadOnlyList<string> Warnings);
 
 /// <summary>Part III lines 35 to 41. The report and the screen both read 40 and 42 from here (TD-093).</summary>
 public sealed record CostOfGoodsLines(
@@ -36,6 +37,17 @@ public sealed record CostOfGoodsLines(
 /// <summary>Inventory at the start and end of a tax year, as the inventory-kind accounts hold it.</summary>
 public sealed record InventoryBooks(decimal Opening, decimal Closing, string Accounts)
 {
+    private const string CountHint = "post your year-end count against Cost of Goods Sold (5000)";
+
+    /// <summary>Signs that the year-end count is missing or wrong.</summary>
+    public IEnumerable<string> Warnings(decimal costOfGoodsSold)
+    {
+        if (Closing < 0m)
+            yield return $"Inventory at end of year (line 41) is below zero: more came out of inventory than went in. Check your purchases, then {CountHint}.";
+        else if (costOfGoodsSold == 0m && Closing > Opening)
+            yield return $"Cost of goods sold is 0.00 while inventory grew. If you sold goods, {CountHint}.";
+    }
+
     /// <summary>Null while no inventory-kind account has a balance or any activity in the year.</summary>
     /// <param name="throughYearEnd">Every posted line up to December 31 of the tax year.</param>
     public static InventoryBooks? Read(
@@ -69,7 +81,7 @@ public sealed class GetCostOfGoods(
         // A year with no tax form on file yet has no line 4 to feed.
         var book = await settings.GetAsync(ct);
         if (book is null || !maps.YearsFor(book.Chart).Contains(year))
-            return new(year, false, 0m, null, null, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, null);
+            return new(year, false, 0m, null, null, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, null, Array.Empty<string>());
 
         // Read off the report itself, so line 36 can never disagree with line 4 (same basis, same rows).
         var rows = (await reports.HandleAsync(new ReportQuery(ReportKind.ScheduleCMap, year), ct)).Report.Rows
@@ -82,7 +94,8 @@ public sealed class GetCostOfGoods(
         var lines = CostOfGoodsLines.From(purchases, a, stock);
         return new(year, rows.Count > 0, lines.Line36,
             a.Method, a.MethodChanged, a.OpeningInventory, a.Labor, a.Materials, a.OtherCosts, a.ClosingInventory,
-            lines.Line35, lines.Line40, lines.Line41, lines.Line42, stock?.Accounts);
+            lines.Line35, lines.Line40, lines.Line41, lines.Line42, stock?.Accounts,
+            stock?.Warnings(lines.Line42).ToList() ?? (IReadOnlyList<string>)Array.Empty<string>());
     }
 }
 

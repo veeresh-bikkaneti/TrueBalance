@@ -50,7 +50,8 @@ public sealed class BuildReport(
         // readiness stays a draft while it applies.
         var cashUnpaid = string.Equals(basis, "cash", StringComparison.OrdinalIgnoreCase)
             && OpenPayableReceivableCount(accounts, throughEnd) > 0;
-        var warnings = await BuildWarningsAsync(accounts, lines, ct, cashUnpaid);
+        var warnings = (await BuildWarningsAsync(accounts, lines, ct, cashUnpaid))
+            .Concat(await InventoryWarningsAsync(query, book, accounts, throughEnd, ct)).ToList();
         var carry = CarryBalances(accounts, throughEnd, range, book?.Chart);
         var report = query.Kind switch
         {
@@ -136,6 +137,35 @@ public sealed class BuildReport(
             warnings.Add("Every asset and liability account with a balance is reconciled to its statement.");
         }
 
+        return warnings;
+    }
+
+    /// <summary>What a preparer should know about inventory, on every whole-year view and in the CPA packet.</summary>
+    private async Task<IReadOnlyList<string>> InventoryWarningsAsync(
+        ReportQuery query, BookSettings? book, IReadOnlyList<Account> accounts, IReadOnlyList<LedgerLine> throughEnd,
+        CancellationToken ct)
+    {
+        if (book is null || !IsWholeTaxYear(query)
+            || InventoryBooks.Read(query.TaxYear, book.Chart, accounts, throughEnd) is not { } stock)
+            return Array.Empty<string>();
+
+        var warnings = new List<string>();
+        var typed = costOfGoods is null ? null : await costOfGoods.GetAsync(query.TaxYear, ct);
+        foreach (var (line, entered, held) in new[]
+                 {
+                     (35, typed?.OpeningInventory ?? 0m, stock.Opening), (41, typed?.ClosingInventory ?? 0m, stock.Closing),
+                 })
+        {
+            if (entered != 0m && entered != held)
+                warnings.Add($"Part III: you typed {Fmt(entered)} for line {line}, but account {stock.Accounts} shows {Fmt(held)}. The report uses the account; check which is right.");
+        }
+
+        var map = taxMaps.YearsFor(book.Chart).Contains(query.TaxYear) ? taxMaps.Find(book.Chart, query.TaxYear) : null;
+        var costAccounts = accounts.Where(a => a.Code == "5000" || ResolvedLine(a, map) == CostOfGoodsLine)
+            .Select(a => a.Id).ToHashSet();
+        var costOfGoodsSold = (typed?.Labor ?? 0m) + (typed?.Materials ?? 0m) + (typed?.OtherCosts ?? 0m)
+            + throughEnd.Where(l => l.Date >= query.Range.From && costAccounts.Contains(l.AccountId)).Sum(l => l.Amount);
+        warnings.AddRange(stock.Warnings(costOfGoodsSold));
         return warnings;
     }
 

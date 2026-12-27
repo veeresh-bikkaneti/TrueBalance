@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO.Compression;
 using TrueBalance.Tests.Contract;
 
 namespace TrueBalance.Tests.Reports;
@@ -56,6 +57,42 @@ public sealed class InventoryCostOfGoodsRouteTests : IDisposable
         Assert.Equal("11200.00", taxLines.Single(r => r[1].StartsWith("Line 4 after Part III", StringComparison.Ordinal))[2]);
         var trial = await host.GetAsync("/api/reports/trial-balance?year=2026&format=json");
         Assert.DoesNotContain(trial.GetProperty("warnings").EnumerateArray(), w => (w.GetString() ?? "").Contains("does not balance", StringComparison.Ordinal));
+
+        // The typed 999 and 111 differ from the account, and the report says so, in the CPA packet too.
+        var warnings = await WarningsAsync(host, "tax-lines");
+        Assert.Contains(warnings, w => w.Contains("999.00 for line 35", StringComparison.Ordinal) && w.Contains("4500.00", StringComparison.Ordinal));
+        Assert.Contains(warnings, w => w.Contains("111.00 for line 41", StringComparison.Ordinal) && w.Contains("3000.00", StringComparison.Ordinal));
+        Assert.DoesNotContain(warnings, w => w.Contains(CountHint, StringComparison.Ordinal));
+        var packet = await host.PostRawAsync("/api/exports/cpa-packet", new { taxYear = 2026 });
+        using var zip = new ZipArchive(await packet.Content.ReadAsStreamAsync());
+        using var readme = new StreamReader(zip.Entries.Single(e => e.Name.StartsWith("README", StringComparison.OrdinalIgnoreCase)).Open());
+        Assert.Contains("999.00 for line 35", await readme.ReadToEndAsync());
+    }
+
+    [Fact]
+    public async Task Goods_bought_with_no_year_end_count_warn_that_cost_of_goods_sold_is_zero()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        await PostAsync(host, "1200", "1000", 9500m);
+
+        foreach (var view in new[] { "tax-lines", "schedule-c-map" })
+            Assert.Contains(await WarningsAsync(host, view), w => w.StartsWith("Cost of goods sold is 0.00", StringComparison.Ordinal) && w.Contains(CountHint, StringComparison.Ordinal));
+        var info = await host.GetAsync("/api/reports/cost-of-goods?year=2026");
+        Assert.Contains(info.GetProperty("warnings").EnumerateArray(), w => w.GetString()!.Contains(CountHint, StringComparison.Ordinal));
+
+        await PostAsync(host, "5000", "1200", 8000m, "2026-12-31");
+        Assert.DoesNotContain(await WarningsAsync(host, "tax-lines"), w => w.Contains(CountHint, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_negative_line_41_warns()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        await PostAsync(host, "5000", "1200", 100m);
+
+        Assert.Contains(await WarningsAsync(host, "tax-lines"), w => w.StartsWith("Inventory at end of year (line 41) is below zero", StringComparison.Ordinal) && w.Contains(CountHint, StringComparison.Ordinal));
+        var info = await host.GetAsync("/api/reports/cost-of-goods?year=2026");
+        Assert.Contains(info.GetProperty("warnings").EnumerateArray(), w => w.GetString()!.Contains("below zero", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -87,6 +124,12 @@ public sealed class InventoryCostOfGoodsRouteTests : IDisposable
         });
         await host.PostAsync($"/api/ledger/entries/{draft.GetProperty("id").GetGuid().ToString("D", CultureInfo.InvariantCulture)}/post");
     }
+
+    private const string CountHint = "post your year-end count against Cost of Goods Sold (5000)";
+
+    private static async Task<List<string>> WarningsAsync(TestHost host, string view) =>
+        (await host.GetAsync($"/api/reports/{view}?taxYear=2026&format=json")).GetProperty("warnings")
+            .EnumerateArray().Select(w => w.GetString()!).ToList();
 
     private static async Task<List<string[]>> RowsAsync(TestHost host, string view)
     {
