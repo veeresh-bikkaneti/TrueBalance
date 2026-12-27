@@ -117,6 +117,10 @@ export function CostOfGoodsPartThree({ year, onSaved }: { year: number; onSaved:
     <div role="group" aria-labelledby="scm-part3-heading">
       <h3 id="scm-part3-heading">Part III · Cost of goods sold, {year}</h3>
       <p className="reports-note">Fill this in only if you keep goods to sell. It covers the whole tax year.</p>
+      <p className="reports-note">
+        Not every seller must keep inventory: a small business taxpayer that is not a tax shelter can choose not to, with a method that still reflects income (
+        <a className="help-link" href="https://www.irs.gov/publications/p334" target="_blank" rel="noreferrer">Pub 334</a>). Ask your CPA.
+      </p>
       <fieldset>
         <legend>Line 33 · How do you value closing inventory?</legend>
         {METHODS.map((method) => (
