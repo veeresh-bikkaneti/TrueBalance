@@ -40,6 +40,7 @@
     <Compile Include="..\..\src\Desktop\Core\SingleInstanceGate.cs" Link="Desktop\Core\SingleInstanceGate.cs" />
     <Compile Include="..\..\src\Desktop\Core\SelfTestChecks.cs" Link="Desktop\Core\SelfTestChecks.cs" />
     <Compile Include="..\..\src\Desktop\Core\DownloadSaveOutcome.cs" Link="Desktop\Core\DownloadSaveOutcome.cs" />
+    <Compile Include="..\..\src\Desktop\Core\SelfTestCleanup.cs" Link="Desktop\Core\SelfTestCleanup.cs" />
   </ItemGroup>
 
 

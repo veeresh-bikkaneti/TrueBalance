@@ -20,7 +20,7 @@ internal static class SelfTestRunner
             Directory.CreateDirectory(tempFolder);
             try
             {
-                host = await AppHost.StartAsync(Array.Empty<string>(), tempFolder);
+                host = await AppHost.StartAsync(AppFolders.SelfTestArgs(tempFolder), tempFolder);
             }
             catch (InvalidOperationException ex) when (ex.Message.StartsWith("The app's ", StringComparison.Ordinal))
             {
@@ -74,7 +74,7 @@ internal static class SelfTestRunner
                 await host.DisposeAsync();
             }
 
-            DeleteFolder(tempFolder);
+            SelfTestCleanup.DeleteFolder(tempFolder, Console.Error);
         }
     }
 
@@ -87,30 +87,5 @@ internal static class SelfTestRunner
         }
 
         return request;
-    }
-
-    private static void DeleteFolder(string folder)
-    {
-        // The server may let go of a file a moment after it stops, so try a few times.
-        for (var attempt = 0; attempt < 3; attempt++)
-        {
-            try
-            {
-                if (Directory.Exists(folder))
-                {
-                    Directory.Delete(folder, recursive: true);
-                }
-
-                return;
-            }
-            catch (IOException)
-            {
-                Thread.Sleep(200);
-            }
-            catch (UnauthorizedAccessException)
-            {
-                Thread.Sleep(200);
-            }
-        }
     }
 }
