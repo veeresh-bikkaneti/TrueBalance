@@ -34,3 +34,22 @@ Total: 18 to 22 runs, plus one owner review per slice.
 
 ## When could Windows and Android both ship?
 **2027-02-08 to 2027-03-15** [Inferred]. Windows already ships (1.2.4), so Android sets the date. At two or three reviewed slices a week, ten slices take four to six weeks of work; the rest of the range covers review waits, real-device surprises and the owner's mockup approvals. A synthetic-data demo could be ready by mid-January 2027. If slice 1, 7 or 10 fights back (trimming is the usual troublemaker), take the later date.
+
+## How the emulator run was done
+From `OfflineCPA/src/Mobile`, with SDK 10, JDK 21 and an android-36 x86_64 emulator. Signing uses a throwaway keystore (`-p:AndroidKeyStore=true` and its four `AndroidSigning*` properties), left out below. In Git Bash, set `MSYS_NO_PATHCONV=1` before any `adb shell` line that names a `/path`.
+
+```bash
+dotnet publish App/App.csproj -c Release
+adb install App/bin/Release/net10.0-android/com.truebalance.mobile-Signed.apk
+adb shell monkey -p com.truebalance.mobile -c android.intent.category.LAUNCHER 1
+adb logcat -d -s tbspike                      # step results
+adb shell am force-stop com.truebalance.mobile   # then launch and read logcat again
+adb shell pm list packages -U com.truebalance.mobile   # the app's uid
+adb shell cat /proc/net/tcp /proc/net/tcp6 /proc/net/udp /proc/net/udp6   # no row with that uid
+adb root
+adb shell 'head -c 16 /data/data/com.truebalance.mobile/files/books/truebalance.db | od -c'
+aapt2 dump permissions <apk>
+aapt2 dump xmltree --file AndroidManifest.xml <apk>
+# from the repo root
+dotnet test OfflineCPA/tests/TrueBalance.Tests
+```
