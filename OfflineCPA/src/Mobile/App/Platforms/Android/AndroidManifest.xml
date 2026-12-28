@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <!-- No INTERNET: the app is offline. "remove" also drops one merged in by a library. -->
+  <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+  <application android:label="TrueBalance" android:allowBackup="false" android:fullBackupContent="@xml/backup_rules" android:dataExtractionRules="@xml/data_extraction_rules" />
+</manifest>

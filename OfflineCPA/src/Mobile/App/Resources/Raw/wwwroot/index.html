@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self'">
+<title>Bridge spike</title>
+<pre id="out"></pre>
+<script src="_framework/hybridwebview.js"></script>
+<script>
+const waiting = new Map(); let n = 0;
+window.addEventListener('HybridWebViewMessageReceived', e => { const r = JSON.parse(e.detail.message); waiting.get(r.id)(r); });
+const call = (method, path, body) => new Promise(done => { const id = String(++n); waiting.set(id, done);
+  window.HybridWebView.SendRawMessage(JSON.stringify({ id, method, path, body: body === undefined ? null : JSON.stringify(body) })); });
+const say = t => { document.getElementById('out').textContent += t + '\n'; window.HybridWebView.SendRawMessage('log:' + t); };
+async function run() {
+  const text = 'q"uote \\ back\nline é ₹ 🙂';
+  const echo = await call('POST', '/echo', text);
+  say('echo ' + (JSON.parse(JSON.parse(echo.body).echo) === text));
+  const status = JSON.parse((await call('GET', '/vault/status')).body);
+  say('created ' + status.created + ' unlocked ' + status.unlocked);
+  const pass = 'synthetic spike passphrase 1';
+  if (!status.created) {
+    const made = await call('POST', '/vault/setup', { passphrase: pass }); say('setup ' + made.status + (made.status === 200 ? '' : ' ' + made.body));
+    say('bad-kind ' + (await call('POST', '/books/setup', { kind: 'business', taxYear: 2026 })).status);
+    const books = await call('POST', '/books/setup', { kind: 'sole-proprietor', taxYear: 2026 });
+    say('books ' + books.status + ' ' + books.body);
+    const entry = await call('POST', '/spike/entry', { date: '2026-03-02', amount: 125.50 });
+    say('entry ' + entry.status + (entry.status === 200 ? '' : ' ' + entry.body));
+  } else {
+    say('locked-settings ' + (await call('GET', '/books/settings')).status);
+    say('wrong ' + (await call('POST', '/vault/unlock', { passphrase: 'wrong passphrase here' })).status);
+    say('unlock ' + (await call('POST', '/vault/unlock', { passphrase: pass })).status);
+  }
+  const s = await call('GET', '/books/settings'); const c = JSON.parse(s.body).current;
+  say('settings ' + s.status + ' accounts ' + (c && c.accountCount) + (s.status === 200 ? '' : ' ' + s.body));
+  const tb = await call('GET', '/spike/trial-balance');
+  say('trial ' + tb.status + ' ' + tb.body);
+}
+window.addEventListener('load', () => setTimeout(() => run().catch(e => say('fail ' + e)), 500));
+</script>
