@@ -34,7 +34,7 @@ checked:
   OfflineCPA/frontend/src/features/reconcile/route.tsx: 9d1c413329a616807489766db81b86e140e1067e
   OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: 0cd15a6d6fee3a46aee3accedd38af4f1716bf08
   OfflineCPA/src/Application/Reports/BuildReport.cs: 63fbf0db7bfa682f2ec6326eda174cfd74c95c3b
-  OfflineCPA/frontend/src/a11y-screens.test.tsx: 7260053d7e75579e5abf01c2f7d398fabb6ec60a
+  OfflineCPA/frontend/src/a11y-screens.test.tsx: 930594a95e891478038c21eed94e1652406eae30
   OfflineCPA/frontend/src/shared/contrast.test.ts: 1859a01994bfc812af97caf0d3327cad9369f6d6
   OfflineCPA/frontend/src/features/home/Home.test.tsx: a5a11daf12b35e60cded04efd4f0620b577cdffb
   OfflineCPA/src/Application/Backups/BackupStatus.cs: 7025f55e0c38dab54895b3ed883ea4ec3fdadd2c
