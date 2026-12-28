@@ -4,7 +4,29 @@ using Domain.Ledger;
 
 namespace Application.Ledger;
 
-public sealed record DraftPostingLine(Guid AccountId, decimal Amount, string? Memo);
+public sealed record DraftPostingLine(Guid AccountId, decimal Amount, string? Memo)
+{
+    /// <summary>
+    /// A line from a signed amount, or from a debit and credit column. With columns, both are
+    /// zero or more and exactly one holds a figure (BG-157, decision 2).
+    /// </summary>
+    public static DraftPostingLine FromRequest(Guid accountId, decimal? amount, decimal? debit, decimal? credit, string? memo)
+    {
+        if (debit is null && credit is null)
+            return new(accountId, amount ?? 0m, memo);
+
+        var (left, right) = (debit ?? 0m, credit ?? 0m);
+        if (left < 0m || right < 0m)
+            throw new LedgerRuleException("Use the other column instead of a negative amount.");
+        if (left != 0m && right != 0m)
+            throw new LedgerRuleException("Enter either a debit or a credit on a line, not both.");
+        if (left == 0m && right == 0m)
+            throw new LedgerRuleException("Enter a debit or a credit on each line.");
+        if (amount is not null && amount != left - right)
+            throw new LedgerRuleException("The amount does not match the debit and credit.");
+        return new(accountId, left - right, memo);
+    }
+}
 
 public sealed record CreateDraftEntryCommand(
     DateOnly Date, string Memo, Guid PeriodId, IReadOnlyList<DraftPostingLine> Lines, string LocalUserId,

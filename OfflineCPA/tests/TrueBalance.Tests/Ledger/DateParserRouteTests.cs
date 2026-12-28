@@ -8,7 +8,7 @@ namespace TrueBalance.Tests.Ledger;
 /// BG-157 round 3, through the real HTTP host from fresh seeded books: the date a journal entry
 /// carries must be accepted when it is ISO (yyyy-MM-dd) and refused with a visible error naming
 /// the field when it is not; an opening balance keeps the sign the user typed; a journal line
-/// carrying a negative amount must not post silently.
+/// with a minus typed in Debit or Credit is refused.
 /// </summary>
 public sealed class DateParserRouteTests : IDisposable
 {
@@ -149,13 +149,8 @@ public sealed class DateParserRouteTests : IDisposable
         Assert.Equal(-25.00m, row.GetProperty("balance").GetDecimal());
     }
 
-    // SKIPPED — design conflict, needs architect decision. The wire format uses signed amounts
-    // (positive = debit, negative = credit), so the backend cannot distinguish "negative typed
-    // into a Debit column" from a legitimate credit line. Decision 2 says "journal lines refuse
-    // negatives (use the other column)" — that rule lives in the frontend (journalMath in
-    // format.ts) and cannot be enforced at this route without a wire format change (separate
-    // debit/credit fields per line). Flagged for the architect seat.
-    [Fact(Skip = "Design conflict: signed-amount wire format cannot enforce debit-column negativity. Needs architect decision on wire format change.")]
+    // The journal screen sends the two columns as typed, so a minus in either one is refused here.
+    [Fact]
     public async Task Negative_journal_line_refused()
     {
         await using var host = await TestHost.OpenAsync(_root);
@@ -163,17 +158,16 @@ public sealed class DateParserRouteTests : IDisposable
         var bank = ByCode(accounts, "1000");
         var expense = ByType(accounts, "expense");
 
-        // The wire shape of a negative typed into a Debit column: the screen sends
-        // amount = debit - credit per line, so a -25.00 debit line arrives as amount -25.00.
-        // The entry is otherwise complete and balanced, so only the negative line is in question.
+        // A negative typed into the Debit column. As a signed amount this entry would balance,
+        // so only the minus sign is in question.
         var draft = await host.PostResponseAsync("/api/ledger/entries", new
         {
             date = "2026-01-15",
             memo = "Negative debit line",
             lines = new[]
             {
-                new { accountId = expense, amount = -25.00m },
-                new { accountId = bank, amount = 25.00m },
+                new { accountId = expense, debit = -25.00m, credit = 0m },
+                new { accountId = bank, debit = 25.00m, credit = 0m },
             },
         });
         var draftBody = await TestHost.BodyAsync(draft);
@@ -186,10 +180,62 @@ public sealed class DateParserRouteTests : IDisposable
             $"Draft: [{(int)draft.StatusCode} {draftBody}] Post: [{(int)posted.StatusCode} {await TestHost.BodyAsync(posted)}]");
         var error = await TestHost.BodyAsync(posted);
         Assert.False(string.IsNullOrWhiteSpace(error), "The refusal carried no visible error message.");
+        Assert.Contains("Use the other column instead of a negative amount.", error);
 
         // Nothing may land in the register.
         var register = await host.GetAsync($"/api/ledger/accounts/{expense}/register");
         Assert.DoesNotContain(register.GetProperty("rows").EnumerateArray(),
             r => r.GetProperty("memo").GetString() == "Negative debit line");
+    }
+
+    [Theory]
+    [InlineData("""{"credit":-25}""", "Use the other column instead of a negative amount.")]
+    [InlineData("""{"debit":-25,"credit":-50}""", "Use the other column instead of a negative amount.")]
+    [InlineData("""{"debit":25,"credit":25}""", "Enter either a debit or a credit on a line, not both.")]
+    [InlineData("""{"debit":0,"credit":0}""", "Enter a debit or a credit on each line.")]
+    [InlineData("""{"amount":-25,"debit":25}""", "The amount does not match the debit and credit.")]
+    public async Task Debit_and_credit_must_be_one_positive_figure(string columns, string message)
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var accounts = await AccountsAsync(host);
+        var line = System.Text.Json.Nodes.JsonNode.Parse(columns)!.AsObject();
+        line["accountId"] = ByType(accounts, "expense");
+
+        var draft = await host.PostResponseAsync("/api/ledger/entries", new
+        {
+            date = "2026-01-15",
+            memo = "Bad columns",
+            lines = new object[] { line, new { accountId = ByCode(accounts, "1000"), amount = 25.00m } },
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, draft.StatusCode);
+        Assert.Contains(message, await TestHost.BodyAsync(draft));
+    }
+
+    [Fact]
+    public async Task Debit_and_credit_columns_post_to_the_matching_side()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var accounts = await AccountsAsync(host);
+        var bank = ByCode(accounts, "1000");
+        var expense = ByType(accounts, "expense");
+
+        // One column may be left out, and an amount that agrees may ride along.
+        var draft = await host.PostAsync("/api/ledger/entries", new
+        {
+            date = "2026-01-15",
+            memo = "Two columns",
+            lines = new object[]
+            {
+                new { accountId = expense, debit = 25.00m },
+                new { accountId = bank, debit = 0m, credit = 25.00m, amount = -25.00m },
+            },
+        });
+        await host.PostAsync($"/api/ledger/entries/{draft.GetProperty("id").GetGuid()}/post");
+
+        var debited = (await host.GetAsync($"/api/ledger/accounts/{expense}/register")).GetProperty("rows").EnumerateArray().Single();
+        var credited = (await host.GetAsync($"/api/ledger/accounts/{bank}/register")).GetProperty("rows").EnumerateArray().Single();
+        Assert.Equal(25.00m, debited.GetProperty("debit").GetDecimal());
+        Assert.Equal(25.00m, credited.GetProperty("credit").GetDecimal());
     }
 }
