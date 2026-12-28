@@ -67,7 +67,7 @@ No IRS or code contradiction was found in the "recordkeeping support only" state
 
 ## Second sitting (2026-12-27): PR 217 at 377bb04, PR 218 at b321dfd
 
-**Still an AI review, not a licensed professional's sign-off.** A lean sitting: two seats in place of four (bookkeeper; CPA with the IRS check). The orchestrator checked the bookkeeper's findings 1 to 4 against the code, in place of a separate Truth Finder seat. The Help page's site code was not reviewed. Nothing below is fixed yet.
+**Still an AI review, not a licensed professional's sign-off.** A lean sitting: two seats in place of four (bookkeeper; CPA with the IRS check). The orchestrator checked the bookkeeper's findings 1 to 4 against the code, in place of a separate Truth Finder seat. The Help page's site code was not reviewed. BG-358, BG-359 and TD-151 to TD-153 are fixed on PR 217; the other rows are not.
 
 | Row (proposed) | Item | Council verdict | Verify result | Seat | Fix | Tag |
 |---|---|---|---|---|---|---|

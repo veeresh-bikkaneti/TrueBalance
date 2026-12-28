@@ -5,6 +5,7 @@ Year end is less of a cliff and more of a staircase. You walk up it one step at 
 ## Before you close the year
 
 - **Clear the Paper inbox.** The year won't lock while any paper in the inbox is still waiting to be added, whichever year it's from. Add each one, or tick **Leave out on purpose** and give a short reason.
+- **Post your expenses.** Open **Expenses** and press **Post** on any that are still waiting.
 - **Post everything you can.** Lines still waiting in **Sort and post** don't block the lock. They stay unposted, and they don't get posted by accident.
 - **Reconcile every bank and card account** for the year (see "Your daily flow"). Finish stays off until the difference is $0.00.
 - **Look at the Reports screen** and check the numbers you'd be surprised to see wrong.
@@ -13,7 +14,7 @@ Year end is less of a cliff and more of a staircase. You walk up it one step at 
 
 On the **Reports** screen, open **Close the year**, pick the calendar year, press **Lock calendar year** and confirm. That locks all 12 months of that year. Locked months refuse new posts, so a number you've reported can't quietly change under you.
 
-If you need to change a locked period later, you can reopen it. Reopening asks you to type a confirmation phrase first, so it's hard to do by accident. Your preparer may send adjusting entries after they've seen the packet. To post those into a year you've locked, reopen the months they fall in first.
+If you need to change a locked period later, you can reopen it. Reopening asks you to type a confirmation phrase first, so it's hard to do by accident. Your preparer may send adjusting entries after they've seen the packet. To post those into a year you've locked, reopen the months they fall in first. Then lock the year again, and make a fresh packet (and a fresh Schedule C map, if you send one) so your preparer isn't working from old figures.
 
 ## Make the CPA packet
 
@@ -25,7 +26,7 @@ If you're a sole proprietor, also export the **Schedule C map** from the Reports
 
 ## A quick checklist
 
-1. Every paper in the inbox is added or left out on purpose, and the lines you want are posted.
+1. Every paper in the inbox is added or left out on purpose, and the lines and expenses you want are posted.
 2. Every bank and card account is reconciled to $0.00.
 3. The year is closed.
 4. A fresh backup is made (see "Backups and restore").

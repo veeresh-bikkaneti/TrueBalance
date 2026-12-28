@@ -22,7 +22,9 @@ If you're going to get the same kind of file every month, save it as a **templat
 
 ## Step 3: Check the paper, then add it
 
-When a paper's checks show it's ready, press **Add**. For a bank or card statement, Add stages its lines for **Sort and post**. They are not in your books yet. Receipts and expense papers go to your expenses instead.
+When a paper's checks show it's ready, press **Add**. For a bank or card statement, Add stages its lines for **Sort and post**. They are not in your books yet. Receipts and expense papers go to **Expenses** instead.
+
+They aren't in your books yet either. Open **Expenses** and press **Post** on each one. An expense you never post is missing from your year-end numbers.
 
 ## Step 4: Sort and post
 
@@ -30,9 +32,11 @@ Open **Sort and post**. Go through the lines, match the ones that are already in
 
 TrueBalance keeps the books in balance. Every posted entry has equal debits and credits, and a month that's been locked refuses new posts. (Locking is covered in the "Year end and your CPA packet" article.)
 
+Posted something wrong? It happens to all of us. Open **Ledger**, then **Register**, find the entry and press **Reverse entry**. Then post it again the right way.
+
 ## Step 5: Reconcile each bank and card account
 
-Open **Reconcile**. Pick an account and the statement's end date. TrueBalance lists the posted lines up to that date. Compare the balance to your statement.
+Open **Reconcile**. Pick an account, then type the statement's end date and ending balance. TrueBalance lists the posted lines up to that date. Tick each line your statement shows as cleared, and watch the difference shrink.
 
 **Finish stays off until the difference is $0.00.** When it reads $0.00, press Finish. If you finished too early, you can undo it.
 

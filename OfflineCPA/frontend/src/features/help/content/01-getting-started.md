@@ -26,7 +26,11 @@ Your passphrase is the everyday key. The recovery code is the spare key for the 
 
 The full story is in "Forgot your passphrase?"
 
-## 5. Start with your first paper
+## 5. Enter your opening balances
+
+Do this before you post anything. Open **Ledger**, then the **Opening balances** tab, and enter what each account held on the day your books start. Without them, your balances and your first reconciliation won't match the bank.
+
+## 6. Start with your first paper
 
 Once your books are set up, the next stop is the **Paper inbox**. That's where your statements and other papers go in. The "Your daily flow" article walks through it.
 
