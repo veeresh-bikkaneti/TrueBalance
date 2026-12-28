@@ -2,17 +2,17 @@
 
 Main `6d3cfa97fadd363ddba09ab3822abf7a6347bf71` (v1.2.5). This is an AI review, not a licensed professional's sign-off. Recordkeeping support, not tax advice.
 
-**Windows: 295 of 298 launch rows done (99.0%). Android: 0 of 7. The audit added 26 rows.** [Tested: counted from the board]
+**Windows: 295 of 301 launch rows done (98.0%). Android: 0 of 7. The audit added 26 rows.** [Tested: counted from the board]
 
 ## Waterfall picture
 | Phase | Windows done / total | What blocks Windows | Android done / total | What blocks Android |
 |---|---|---|---|---|
-| Requirements | 66 of 66 listed, additions reviewed | owner call on W-2, W-9, PDF statements (now Later) | 23 of 23 listed, additions reviewed | nothing |
+| Requirements | 66 of 66 listed, additions reviewed | nothing (owner made W-2, W-9, PDF statements Must) | 23 of 23 listed, additions reviewed | nothing |
 | Design | 53 of 66 | lines with no ADR, plan or mockup | 20 of 23 | phone backup, export mockups |
-| Build | 59 of 66 | TD-096, TD-097, TD-098 | 12 of 23 | only a spike, in open PR 218 |
+| Build | 59 of 66 | TD-096, TD-097, TD-098, TD-181, TD-182, TD-183 | 12 of 23 | only a spike, in open PR 218 |
 | Test (cited) | 45 of 66 | backend not run here; exe needs Windows check | 6 of 23 | no device test |
 | Release | 28 of 66 lines name a CHANGELOG version | CHANGELOG says Unreleased | 0 of 23 | nothing shipped |
-| **Board launch rows** | **295 of 298** | TD-096, TD-097, TD-098 | **0 of 7** | TD-186, TD-187, TD-188, TD-190, TD-191, TD-192, TD-193 |
+| **Board launch rows** | **295 of 301** | TD-096, TD-097, TD-098, TD-181, TD-182, TD-183 | **0 of 7** | TD-186, TD-187, TD-188, TD-190, TD-191, TD-192, TD-193 |
 
 The last row is counted from the board. The phase rows count reader-written requirement lines and were not re-checked [Low 1/1].
 
@@ -55,11 +55,11 @@ Seats: CPA, bookkeeper, IRS rules, product owner, then a Truth Finder, three vot
 | BG-371 | Should | Later | windows | Restore checks the schema and shows totals, but no check seen that refuses a backup whose books do not sum to zero |
 | TD-180 | Should | Later | windows | Owner draws and contributions are separate chart rows, but no test proves they stay out of sole-prop gross receipts and expense totals |
 | BG-372 | Should | Later | windows | Reopens TD-108 (ticked Done): a user-added Meals account still counts 100%, and meals are not shown at 50% deductible on expense lines |
-| TD-181 | Should | Later | windows | A W-2 cannot be taken as a paper: the kinds are statement, trip log, expense report and receipt only |
+| TD-181 | Must | launch | windows | A W-2 cannot be taken as a paper: the kinds are statement, trip log, expense report and receipt only |
 | BG-373 | Should | Later | windows | W-9 text masking is tested; no synthetic W-2 masking test was found |
-| TD-182 | Should | Later | windows | A W-9 paper cannot be dropped and read, so its vendor name, last four tax-ID digits and date are not taken from it |
+| TD-182 | Must | launch | windows | A W-9 paper cannot be dropped and read, so its vendor name, last four tax-ID digits and date are not taken from it |
 | BG-374 | Should | Later | windows | Image receipts (.png, .jpg, .jpeg) are allowed for upload, but no reader reads them into date, amount and vendor |
-| TD-183 | Should | Later | windows | The PDF statement reader is marked experimental, so a text-layer PDF statement is not a supported import at launch |
+| TD-183 | Must | launch | windows | The PDF statement reader is marked experimental, so a text-layer PDF statement is not a supported import at launch |
 | TD-184 | Should | Later | windows | Only axe runs on the main screens; no keyboard-only or screen-reader check exists, and the board's seven-screen count disagrees with the eight axe cases |
 | BG-375 | Should | Later | windows | Older backups still hold full vendor tax IDs, which the release notes name as a stated limit |
 | TD-185 | Could | Later | windows | Report screens say Not tax advice and the CPA packet says it is not a tax return; household screens do not say not a tax return |
@@ -79,6 +79,9 @@ Seats: CPA, bookkeeper, IRS rules, product owner, then a Truth Finder, three vot
 | TD-199 | Should | Later | windows | Accounts have no open or close date, so posting to a closed account is not blocked and an account with posted lines can be deleted |
 
 Candidates rejected: C01, C02, C03, C13, C14 (C01 and C03 were settled not real by the architect seat, C13 and C14 by majority, C02 by the code check). Candidate ids are working ids.
+
+## Owner decision, Dec 28
+W-2, W-9 and PDF statement support are Must for Windows launch (TD-181, TD-182, TD-183). The judges had rated them Should.
 
 ## Ticked rows whose evidence failed
 - **TD-108 only:** its own row text says a user-added Meals account still counts 100% (new BG row, Plan: Later). It is wrong tax output by the board's Must definition; the judges rated it Should.
