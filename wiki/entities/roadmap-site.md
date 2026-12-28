@@ -1,5 +1,6 @@
 ---
 checked:
+  site/roadmap/src/pages/help.tsx: a5c6c70299b306ed7fe6dbc643bd7d0cd135743a
   site/roadmap/tests/routes.test.ts: b332dc5b11a6b5856cbd6d11b083990d5bdb37bd
   site/roadmap/src/shell/shell.tsx: 0b805a22c81bbe1d748ac262ce5e1d7576d46793
   site/roadmap/src/data/loadSite.ts: 5e0170c37d1b2273c6693c9797e9dbdcfd823b5f
