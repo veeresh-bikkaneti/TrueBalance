@@ -37,6 +37,9 @@ public class ExpenseRecord
     public ExpenseStatus Status { get; private set; } = ExpenseStatus.NeedsDetails;
     public Guid? PostedEntryId { get; private set; }
     public DateTime CreatedUtc { get; private set; }
+    /// <summary>False in household books, which have no business purpose. A book's kind never changes, so it is stored.</summary>
+    public bool PurposeRequired { get; private set; } = true;
+    public InsuranceAnswer InsuranceAnswer { get; private set; }
 
     private ExpenseRecord()
     {
@@ -51,12 +54,11 @@ public class ExpenseRecord
     /// <param name="maskedPaidTo">Text that has already passed the PII masker.</param>
     /// <param name="maskedPurpose">Text that has already passed the PII masker.</param>
     public static ExpenseRecord Stage(DateOnly date, string maskedPaidTo, decimal amount, string maskedPurpose,
-        PaidWith paidWith, bool receiptKept, Guid? sourcePaperId, DateTime nowUtc)
+        PaidWith paidWith, bool receiptKept, Guid? sourcePaperId, DateTime nowUtc, bool purposeRequired = true)
     {
         if (string.IsNullOrWhiteSpace(maskedPaidTo))
             throw new ArgumentException("An expense needs who was paid.");
-        if (amount <= 0m)
-            throw new Domain.Ledger.LedgerRuleException("An expense amount must be greater than zero.");
+        EnsurePositive(amount);
         var expense = new ExpenseRecord
         {
             Date = date,
@@ -66,7 +68,8 @@ public class ExpenseRecord
             PaidWith = paidWith,
             ReceiptKept = receiptKept,
             SourcePaperId = sourcePaperId,
-            CreatedUtc = nowUtc
+            CreatedUtc = nowUtc,
+            PurposeRequired = purposeRequired
         };
         expense.RecomputeStatus();
         return expense;
@@ -77,8 +80,51 @@ public class ExpenseRecord
     {
         if (Status is ExpenseStatus.Posted or ExpenseStatus.Matched) return;
         if (PaidWith == PaidWith.NotKnown) { Status = ExpenseStatus.NeedsPaidWith; return; }
-        Status = string.IsNullOrWhiteSpace(Purpose) ? ExpenseStatus.NeedsDetails : ExpenseStatus.ReadyToPost;
+        Status = PurposeRequired && string.IsNullOrWhiteSpace(Purpose) ? ExpenseStatus.NeedsDetails : ExpenseStatus.ReadyToPost;
     }
+
+    private static void EnsurePositive(decimal amount)
+    {
+        if (amount <= 0m)
+            throw new Domain.Ledger.LedgerRuleException("An expense amount must be greater than zero.");
+    }
+
+    /// <summary>Corrects what the paper said. The caller sees to the entry or the match that rested on the old values.</summary>
+    /// <param name="maskedPaidTo">Text that has already passed the PII masker.</param>
+    /// <returns>The names of the fields that really changed.</returns>
+    public IReadOnlyList<string> Correct(DateOnly date, string maskedPaidTo, decimal amount)
+    {
+        if (date == default)
+            throw new Domain.Ledger.LedgerRuleException("Choose the date you paid.");
+        if (string.IsNullOrWhiteSpace(maskedPaidTo))
+            throw new Domain.Ledger.LedgerRuleException("Enter who you paid.");
+        EnsurePositive(amount);
+        var (paidTo, validAmount) = (Clip(maskedPaidTo), Domain.Ledger.Money.Validated(amount));
+        var changed = new List<string>();
+        if (date != Date) changed.Add("date");
+        if (paidTo != PaidTo) changed.Add("paid to");
+        if (validAmount != Amount) changed.Add("amount");
+        (Date, PaidTo, Amount) = (date, paidTo, validAmount);
+        return changed;
+    }
+
+    /// <summary>Lets go of the matched line but keeps how it was paid and the account: the person said both, and neither changed.</summary>
+    public void DropMatch()
+    {
+        if (Status != ExpenseStatus.Matched) return;
+        (MatchedStagedRowId, MatchedEntryId, Status) = (null, null, ExpenseStatus.NeedsDetails);
+        RecomputeStatus();
+    }
+
+    /// <summary>Only a posted expense is kept this way, with its entry id, so the reversal can be traced back to it.</summary>
+    public void MarkDeleted()
+    {
+        if (Status != ExpenseStatus.Posted)
+            throw new Domain.Ledger.LedgerRuleException("Only a posted expense is kept after a delete.");
+        Status = ExpenseStatus.Deleted;
+    }
+
+    public void SetInsuranceAnswer(InsuranceAnswer answer) => InsuranceAnswer = answer;
 
     public void SetCategory(Guid accountId) => CategoryAccountId = accountId;
 
@@ -115,13 +161,13 @@ public class ExpenseRecord
     public void SetPaidWith(PaidWith paidWith)
     {
         if (paidWith != PaidWith)
-            CreditAccountId = null;
-        PaidWith = paidWith;
-        if (paidWith != PaidWith.BusinessCard && Status == ExpenseStatus.Matched)
         {
-            MatchedStagedRowId = null;
-            MatchedEntryId = null;
+            CreditAccountId = null;
+            // The match was found for the old way of paying.
+            if (Status == ExpenseStatus.Matched)
+                (MatchedStagedRowId, MatchedEntryId, Status) = (null, null, ExpenseStatus.NeedsDetails);
         }
+        PaidWith = paidWith;
         RecomputeStatus();
     }
 

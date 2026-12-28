@@ -29,7 +29,9 @@ public enum LedgerAction
     DataKeyRotated = 24,
     TripChanged = 25,
     TaxAnswersSaved = 26,
-    AccountKindSet = 27
+    AccountKindSet = 27,
+    BookEntryLinked = 28,
+    BookEntryUnlinked = 29
 }
 
 /// <summary>One event list: the enum value and its stored string name are the same list.</summary>
@@ -46,6 +48,8 @@ public static class LedgerActionNames
         LedgerAction.VendorPaymentLinked => "VendorPaymentLinked",
         LedgerAction.VendorPaymentUnlinked => "VendorPaymentUnlinked",
         LedgerAction.VendorPaymentChanged => "VendorPaymentChanged",
+            LedgerAction.BookEntryLinked => "BookEntryLinked",
+            LedgerAction.BookEntryUnlinked => "BookEntryUnlinked",
         LedgerAction.BackupMade => "BackupMade",
         LedgerAction.BackupRestored => "BackupRestored",
         LedgerAction.BackupOpenFailed => "BackupOpenFailed",

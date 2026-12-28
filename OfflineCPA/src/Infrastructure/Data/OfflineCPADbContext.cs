@@ -23,6 +23,7 @@ public class OfflineCPADbContext : DbContext
     public DbSet<CostOfGoodsAnswers> CostOfGoodsAnswers { get; set; } = null!;
     public DbSet<ExpenseRecord> Expenses { get; set; } = null!;
     public DbSet<Vendor> Vendors { get; set; } = null!;
+    public DbSet<BookLink> BookLinks { get; set; } = null!;
     public DbSet<VendorPayment> VendorPayments { get; set; } = null!;
     public DbSet<PaperTemplate> PaperTemplates { get; set; } = null!;
     public DbSet<PaperRecord> PaperRecords { get; set; } = null!;
@@ -155,6 +156,16 @@ public class OfflineCPADbContext : DbContext
             entity.Property(e => e.Name).IsRequired().HasMaxLength(400);
             entity.Property(e => e.TaxIdKind).HasMaxLength(8);
             entity.Property(e => e.TaxIdLastFour).HasMaxLength(4);
+        });
+
+        modelBuilder.Entity<BookLink>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Source).IsRequired().HasMaxLength(30);
+            entity.Property(e => e.Role).HasConversion<string>().HasMaxLength(10);
+            entity.HasIndex(e => new { e.EntryId, e.Role }).IsUnique();
+            entity.HasIndex(e => new { e.Source, e.SourceId }).IsUnique();
+            entity.HasOne<JournalEntry>().WithMany().HasForeignKey(l => l.EntryId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<VendorPayment>(entity =>

@@ -32,6 +32,14 @@ public static class ExpenseTripAudit
             $"expense on {Date(expense.Date)} changed: {string.Join(", ", fields)}", ct);
     }
 
+    /// <summary>TD-055: audit row for a deleted expense. Names the entry it had posted, when there was one.</summary>
+    public static async Task ExpenseDeletedAsync(ILedgerStore ledger, IClock clock, ExpenseRecord expense, CancellationToken ct = default)
+    {
+        var period = await ledger.FindPeriodForDateAsync(expense.Date, ct);
+        await AppendAsync(ledger, LedgerAction.ExpenseChanged, clock, expense.PostedEntryId, period?.Id,
+            $"expense on {Date(expense.Date)} for {Amount(expense.Amount)} deleted", ct);
+    }
+
     public static async Task ExpensePostedAsync(ILedgerStore ledger, IClock clock, Guid expenseId, Guid entryId, CancellationToken ct = default)
     {
         var entry = await ledger.FindEntryAsync(entryId, ct);

@@ -1,3 +1,4 @@
+using Application.Charts;
 using Application.Expenses;
 using Application.Ledger;
 using Application.Interfaces;
@@ -16,7 +17,8 @@ namespace Infrastructure.Papers.Kinds.Receipt;
 /// still needs a business purpose and a category. Attaching a receipt paper means a receipt is kept.
 /// The original stays sealed in the vault.
 /// </summary>
-public sealed class ReceiptDestination(IExpenseStore expenses, IImportStore imports, ILedgerStore ledger, IClock clock, IPiiMasker? masker = null)
+public sealed class ReceiptDestination(IExpenseStore expenses, IImportStore imports, ILedgerStore ledger, IClock clock, IPiiMasker? masker = null,
+    IBookSettingsStore? settings = null)
     : IPaperKindDestination
 {
     public string KindId => ReceiptKind.KindId;
@@ -42,6 +44,9 @@ public sealed class ReceiptDestination(IExpenseStore expenses, IImportStore impo
         var claimedRows = allExpenses.Where(e => e.MatchedStagedRowId is not null).Select(e => e.MatchedStagedRowId!.Value).ToHashSet();
         var claimedEntries = allExpenses.Where(e => e.MatchedEntryId is not null).Select(e => e.MatchedEntryId!.Value).ToHashSet();
 
+        claimedEntries.UnionWith((await ledger.ListBookLinksAsync(ct)).Select(l => l.EntryId));
+        var assets = await ledger.AssetAccountIdsAsync(ct);
+        var purposeRequired = !await settings.IsHouseholdAsync(ct);
         var added = 0;
         foreach (var (p, index) in parsed.Select((p, i) => (p, i)))
         {
@@ -59,17 +64,18 @@ public sealed class ReceiptDestination(IExpenseStore expenses, IImportStore impo
 
             var method = p.PaymentMethod.ToLowerInvariant();
             var paidWith = method.Contains("cash") ? PaidWith.Cash
-                : method.Contains("card") || method.Contains("bank") ? PaidWith.BusinessCard
+                : method.Contains("debit") || method.Contains("bank") ? PaidWith.DebitOrBank
+                : method.Contains("card") ? PaidWith.BusinessCard
                 : PaidWith.NotKnown;
             var expense = ExpenseRecord.Stage(p.Date, p.PaidTo, p.Amount, string.Empty, paidWith,
-                receiptKept: true, paper.Id, clock.UtcNow);
+                receiptKept: true, paper.Id, clock.UtcNow, purposeRequired);
             expense.AttachReceipt(paper.Id);
 
-            var row = ExpenseMatcher.MatchStagedRow(paidWith, p.Amount, p.Date, p.PaidTo, stagedRows, claimedRows, masker);
+            var row = ExpenseMatcher.MatchStagedRow(paidWith, p.Amount, p.Date, p.PaidTo, stagedRows, claimedRows, masker, assets);
             if (row is not null) expense.AttachToStagedRow(row.Id);
             else
             {
-                var line = ExpenseMatcher.MatchLedgerLine(paidWith, p.Amount, p.Date, p.PaidTo, ledgerLines, claimedEntries, masker);
+                var line = ExpenseMatcher.MatchLedgerLine(paidWith, p.Amount, p.Date, p.PaidTo, ledgerLines, claimedEntries, masker, assets);
                 if (line is not null) expense.AttachToEntry(line.EntryId);
             }
 

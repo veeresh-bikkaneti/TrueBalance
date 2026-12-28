@@ -2,29 +2,29 @@
 checked:
   OfflineCPA/tests/TrueBalance.Tests/Imports/BatchFileNameRouteTests.cs: 0a361b4c3617ae01a62212982e42828bd381f360
   OfflineCPA/src/Application/Vendors/VendorUseCases.cs: e9f16d013e5eb41bc0a8d23ed57ce125122161c0
-  OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 9a2396e4c6112c11a6c0da1aef718f8daec00cf4
-  OfflineCPA/frontend/src/shared/wire-enums.json: 5082883bf3961121248d8ddaf2bc1188a21dcd75
+  OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 943d147715b2bccf3d8c58c7351824a2fd040bd0
+  OfflineCPA/frontend/src/shared/wire-enums.json: e17f26537f400173558e1f14f3c6498a24972583
   OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 310c49927b97dd9c2e13c4393d473672cb50015a
   OfflineCPA/src/Application/Imports/ImportUseCases.cs: e56a33382d7f0081ef17f9f70687914ab4c564be
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
   OfflineCPA/src/Domain/Entities/StagedRow.cs: fb4e163c021c4a4943ca447903f65e2e8edfac43
-  OfflineCPA/src/Application/Imports/ImportReview.cs: 29c659ee9b49bd816f52919cf4ca1bc592ac5f4e
-  OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: 59f72c3a9ff39f1905e12ddca8382203aa8f2088
+  OfflineCPA/src/Application/Imports/ImportReview.cs: 7ea29aadb45e8a2d5bf7e1cc4a05527281151333
+  OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: 5d21f42072379b5df336474c7e4734d68f64c79f
   OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: b7cd36dcf42e109edb2e99b5f9f57c5915408c48
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 624248acceb20f675cb1a8ec84ffb695122bbc46
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 9e518316b5ee7f5e9383d6770739d8659743e384
   OfflineCPA/src/Domain/Ledger/SignReader.cs: 5c4be32d8c49b2c40e49421bac767738f8efefdf
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: 49fb6c8edb990248229b6d9bd0b64f6286167daa
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: 8485a51ccb473c0970bd2448a858c552ca9e4993
-  OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: cdfff7a5be1f0b2b326e82b350cc45396a3d0175
-  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 0b760fd160a1ca8c87eaf6cea883d4b66ad65102
+  OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: ca7a70a5865e541295f4a2fe47e2f458488a3fa5
+  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: a35c7f5c7654d5cd929f45e0ed4a3d9711111570
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportFlowTests.cs: 254e1cfa750bb7e60a029103df79783345d8b02e
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 798c93df47fc8201b7dfb63874716ef802c56621
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: f71e226d028492f9c5a08789949132aaa9d0f9d2
   OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 2666aeb57303ded0493f83a9d10d72f16588311e
   OfflineCPA/frontend/src/features/imports/SortScreen.tsx: ddbc07f5a827983d883f25a490abc23bcb35068d
-  OfflineCPA/src/Application/Imports/TransferGuard.cs: 2bc3cb4029e39572e053ddda40bcb04e04c6a099
+  OfflineCPA/src/Application/Imports/TransferGuard.cs: 41f18adfb4bbd5de3bb44d4d10ef1b6467be26a9
   OfflineCPA/frontend/src/features/imports/imports.css: 3a6c0a568f06fba5cdc96101b3ec0abbef326d86
   OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: 9d64d02ccf49dade39a1f22b29d3d36afe0f27bd
   OfflineCPA/src/Application/Reports/BuildReport.cs: 63fbf0db7bfa682f2ec6326eda174cfd74c95c3b
@@ -94,9 +94,9 @@ Step 5 is "Sort and post". It lists the batches waiting in the books and opens o
 Mask any new text field before it is stored or logged ([[pii-masking]]). A new format is one more `IStatementImporter` ([[uploads]]).
 
 ## A transfer reaches the books once
-The second side of a transfer is refused, and can be matched to the first entry without writing a new one. A side already filed somewhere else also blocks, until the user says these are two payments. Reversed entries don't count (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L24-L102).
+The second side of a transfer is refused, and can be matched to the first entry without writing a new one. A side already filed somewhere else also blocks, until the user says these are two payments. Reversed entries don't count (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L25-L116).
 
-A card charge reaches the books once, whichever side posts first. Both directions use one rule: the card amount is the expense amount with its sign turned, the dates are within three days, and the payee matches as typed or as either side was stored (repo: OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs#L48-L49). A statement line that repeats a posted expense is refused. An unposted expense whose line already posted is listed as matched, and Post adds nothing; one entry answers for one expense (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L73-L74).
+A card charge reaches the books once, whichever side posts first. Both directions use one rule: the card amount is the expense amount with its sign turned, the dates are within three days, and the payee matches as typed or as either side was stored (repo: OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs#L48-L49). A statement line that repeats a posted expense is refused. An unposted expense whose line already posted is listed as matched, and Post adds nothing; one entry answers for one expense (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L85-L87).
 
 A payee that ends in a business word or a legal ending stays readable; other names are masked (repo: OfflineCPA/src/Application/Vendors/VendorUseCases.cs#L164-L167).
 

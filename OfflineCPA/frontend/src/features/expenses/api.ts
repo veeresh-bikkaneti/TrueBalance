@@ -1,9 +1,11 @@
 import { api } from '../../shared/api';
+import type { Entry } from '../../shared/EntryChoice';
 import type { SplitLine } from '../../shared/splits';
 
-export type PaidWith = 'businessCard' | 'cash' | 'personalCard' | 'notKnown';
+export type InsuranceAnswer = 'none' | 'yes' | 'no' | 'notYet';
+export type PaidWith = 'debitOrBank' | 'businessCard' | 'cash' | 'personalCard' | 'notKnown';
 export type PersonalCardChoice = 'payMeBackLater' | 'moneyIPutIn';
-export type ExpenseStatus = 'needsDetails' | 'needsPaidWith' | 'matched' | 'readyToPost' | 'posted';
+export type ExpenseStatus = 'needsDetails' | 'needsPaidWith' | 'matched' | 'readyToPost' | 'posted' | 'deleted';
 export type AccountType = 'asset' | 'liability' | 'equity' | 'revenue' | 'expense';
 
 export interface ExpenseRow {
@@ -25,6 +27,10 @@ export interface ExpenseRow {
   sourcePaperId: string | null;
   status: ExpenseStatus;
   postedEntryId: string | null;
+  insuranceAnswer?: InsuranceAnswer;
+  purposeRequired?: boolean;
+  /** The deposit linked as the insurance payback, when there is one. */
+  insuranceDeposit?: { entryId: string; date: string; amount: number } | null;
 }
 
 export interface Account {
@@ -34,6 +40,37 @@ export interface Account {
   type: AccountType;
   isActive: boolean;
 }
+
+export const getBooksKind = () =>
+  api<{ current?: { kind: string } | null }>('/books/settings').then((s) => s.current?.kind ?? null);
+
+export const answerInsurance = (id: string, insuranceAnswer: InsuranceAnswer) =>
+  api<ExpenseRow>(`/expenses/${id}`, { method: 'PATCH', body: { insuranceAnswer } });
+
+export const linkInsuranceDeposit = (id: string, depositEntryId: string) =>
+  api<ExpenseRow>(`/expenses/${id}/insurance`, { method: 'POST', body: { depositEntryId } });
+
+export const recordMoneyIn = (body: {
+  date: string;
+  receivedFrom: string;
+  amount: number;
+  intoAccountId: string;
+  categoryAccountId: string;
+  entry: Entry;
+}) => api<{ entryId: string }>('/money-in', { method: 'POST', body });
+
+export interface ExpenseDetails {
+  date: string;
+  paidTo: string;
+  amount: number;
+}
+
+/** Corrects the date, payee or amount. A posted expense is reversed and posted again by the server. */
+export const editExpense = (id: string, body: ExpenseDetails) =>
+  api<ExpenseRow>(`/expenses/${id}/details`, { method: 'PUT', body });
+
+export const deleteExpense = (id: string) =>
+  api<{ expenseId: string; reversed: boolean; note: string }>(`/expenses/${id}`, { method: 'DELETE' });
 
 export const listExpenses = () => api<ExpenseRow[]>('/expenses');
 

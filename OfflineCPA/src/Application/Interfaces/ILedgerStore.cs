@@ -25,6 +25,10 @@ public interface ILedgerStore
     /// <summary>Count of audit rows per action over all rows, not just the returned page.</summary>
     Task<IReadOnlyDictionary<LedgerAction, int>> CountAuditRecordsByActionAsync(IReadOnlyList<LedgerAction> actions, CancellationToken ct = default);
     Task SaveChangesAsync(CancellationToken ct = default);
+
+    /// <summary>Entries recorded from a feature screen. A store with no links table holds none.</summary>
+    Task<IReadOnlyList<BookLink>> ListBookLinksAsync(CancellationToken ct = default)
+        => Task.FromResult<IReadOnlyList<BookLink>>([]);
 }
 
 public sealed record AccountBalance(Guid AccountId, string Code, string Name, decimal Balance);

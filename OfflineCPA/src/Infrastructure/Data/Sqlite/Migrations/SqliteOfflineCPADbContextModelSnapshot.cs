@@ -60,6 +60,48 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.ToTable("Accounts");
                 });
 
+            modelBuilder.Entity("Domain.Entities.BookLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("PostedHere")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("ReclassEntryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntryId", "Role")
+                        .IsUnique();
+
+                    b.HasIndex("Source", "SourceId")
+                        .IsUnique();
+
+                    b.ToTable("BookLinks");
+                });
+
             modelBuilder.Entity("Domain.Entities.BookSettings", b =>
                 {
                     b.Property<int>("Id")
@@ -163,6 +205,9 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("InsuranceAnswer")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid?>("MatchedEntryId")
                         .HasColumnType("TEXT");
 
@@ -187,6 +232,9 @@ namespace Infrastructure.Data.Sqlite.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("PurposeRequired")
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("ReceiptKept")
                         .HasColumnType("INTEGER");
@@ -814,6 +862,15 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.HasIndex("VendorId");
 
                     b.ToTable("VendorPayments");
+                });
+
+            modelBuilder.Entity("Domain.Entities.BookLink", b =>
+                {
+                    b.HasOne("Domain.Entities.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Domain.Entities.JournalEntry", b =>

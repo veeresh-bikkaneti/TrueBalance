@@ -32,8 +32,8 @@ public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, IEx
             throw new LedgerRuleException("A zero amount row cannot be posted.");
         if (!command.AllowSecondTransfer)
         {
-            var (rows, lines, allExpenses) = await TransferGuard.LoadAsync(imports, ledger, expenses, ct);
-            TransferGuard.EnsureFirstSide(row, new[] { command.CategoryAccountId }, rows, lines, allExpenses, masker);
+            var (rows, lines, allExpenses, links) = await TransferGuard.LoadAsync(imports, ledger, expenses, ct);
+            TransferGuard.EnsureFirstSide(row, new[] { command.CategoryAccountId }, rows, lines, allExpenses, masker, links);
         }
         await ledger.EnsureOpenForDateAsync(row.Date, ct);
         var period = await ledger.ForDateAsync(row.Date, ct);
@@ -85,6 +85,7 @@ internal sealed class AlreadyMasked : IPiiMasker
 /// <summary>Holds back saves and finds the entry that is not saved yet.</summary>
 internal sealed class SingleSaveLedger(ILedgerStore inner) : ILedgerStore
 {
+    public Task<IReadOnlyList<Domain.Entities.BookLink>> ListBookLinksAsync(CancellationToken ct = default) => inner.ListBookLinksAsync(ct);
     private JournalEntry? _added;
 
     public Task AddEntryAsync(JournalEntry entry, CancellationToken ct = default)

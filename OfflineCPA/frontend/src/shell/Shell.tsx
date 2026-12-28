@@ -22,8 +22,9 @@ interface BooksSettings {
 }
 
 /** "Sole proprietor · 2026" in the title bar, once the books exist. Empty until a read succeeds. */
-function useBooksMeta(unlocked: boolean): string | null {
+function useBooksMeta(unlocked: boolean): { meta: string | null; kind: string | null } {
   const [meta, setMeta] = useState<string | null>(null);
+  const [kind, setKind] = useState<string | null>(null);
   const [changes, setChanges] = useState(0);
   // BG-147: setup says when it has written the books, so the name shows without a reload.
   useEffect(() => {
@@ -37,6 +38,7 @@ function useBooksMeta(unlocked: boolean): string | null {
       .then((data) => {
         const current = data.current;
         if (!active) return;
+        setKind(current?.kind ?? null);
         // BG-222: before the books exist the window is TrueBalance alone.
         if (!current) {
           document.title = 'TrueBalance';
@@ -63,7 +65,7 @@ function useBooksMeta(unlocked: boolean): string | null {
     // BG-130: re-read when the books unlock, because that is when setup has just written the
     // business name: the title bar shows it without asking the person to restart the app.
   }, [unlocked, changes]);
-  return meta;
+  return { meta, kind };
 }
 
 /** The one-line explanation under the page heading, per menu section. */
@@ -83,14 +85,15 @@ function isTyping(target: EventTarget | null): boolean {
 export function Shell({ routes }: { routes: readonly Route[] }) {
   const path = useHashPath();
   const books = useSyncExternalStore(subscribeVaultStatus, getVaultStatus, getVaultStatus);
-  const meta = useBooksMeta(books.unlocked);
+  const { meta, kind } = useBooksMeta(books.unlocked);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     void loadVaultStatus();
   }, []);
 
-  const sorted = [...routes].sort((a, b) => a.order - b.order);
+  // An unknown kind hides nothing.
+  const sorted = routes.filter((route) => !route.books || !kind || route.books.includes(kind)).sort((a, b) => a.order - b.order);
   const current = sorted.find((route) => route.path === path);
   const main = sorted.filter((route) => route.section === 'main');
   const setup = sorted.filter((route) => route.section === 'setup');

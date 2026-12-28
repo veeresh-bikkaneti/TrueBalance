@@ -71,6 +71,9 @@ internal sealed class TestHost : IAsyncDisposable
     public async Task<HttpResponseMessage> PostResponseAsync(string route, object? body = null)
         => await _client.PostAsJsonAsync(route, body ?? new { });
 
+    public async Task<JsonElement> PatchAsync(string route, object body)
+        => await Read(await _client.PatchAsJsonAsync(route, body), route);
+
     public async Task<JsonElement> PutAsync(string route, object? body = null)
         => await Read(await _client.PutAsJsonAsync(route, body ?? new { }), route);
 
