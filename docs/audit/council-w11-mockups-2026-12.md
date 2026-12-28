@@ -143,3 +143,11 @@ AI review. Read the pages and the 1280 px screenshots; 390 px, keyboard and scre
 4. About a third of each page is "Screen states, shown for review". That is not part of the built screen.
 
 **Before the OK:** fix the five "partly" rows, the camera warning and TD-055's card layout. The rest can be fixed during the build.
+
+## Final vote and owner approval
+
+- CPA, IRS rules and design seats: no Musts open at commit 4efa346.
+- Bookkeeper: approved the two TD-039 fixes at commit 51b3dc1 (diff read only, nothing run).
+- Owner: approved the mockups on 2026-12-28. No screen is built yet.
+- Not tested: screen readers.
+- For the TD-039 build: add the "Asset sale proceeds" balance-sheet account to the sole proprietor and S corporation charts.
