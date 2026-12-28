@@ -57,7 +57,7 @@ Trip logs, expense reports and receipts enter through the M5 paper inbox pipelin
 
 ## The tax-year guard (BG-142)
 
-A trip dated outside the book's tax year is refused before anything is stored, because it would be saved and then hidden by the year filter; books without a tax year yet place no limit. Both doors call the same guard: the manual `AddTrip` and the trip-paper import (`TripDestination`) (repo: OfflineCPA/src/Application/Mileage/TripYearGuard.cs#L9-L17) (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L85-L85) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/Trip/TripDestination.cs#L38-L38). `MileageYearTests` and `TripsAndExpensesTests` hold the refusal and the exact-miles totals (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/MileageYearTests.cs#L21-L25).
+A trip dated outside the book's tax year is refused before anything is stored, because it would be saved and then hidden by the year filter; books without a tax year yet place no limit. Both doors call the same guard: the manual `AddTrip` and the trip-paper import (`TripDestination`) (repo: OfflineCPA/src/Application/Mileage/TripYearGuard.cs#L9-L17) (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L86-L86) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/Trip/TripDestination.cs#L38-L38). `MileageYearTests` and `TripsAndExpensesTests` hold the refusal and the exact-miles totals (repo: OfflineCPA/tests/TrueBalance.Tests/Papers/MileageYearTests.cs#L21-L25).
 
 ## Tests
 

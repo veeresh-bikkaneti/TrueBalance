@@ -118,3 +118,6 @@ Four findings from round 6 on main ed93d59, each with a test that fails on that 
 
 ## [2026-12-27] fix | v1.2.4 test findings (TD-160 to TD-162)
 - [[windows-app]]: where the self-test export goes and how the folder is deleted. [[ledger]]: debit and credit on the draft entry route. Other pages: line numbers refreshed.
+
+## [2026-12-28] update | TD-097 migration pairs
+- [[data-and-migrations]]: new migrations go in both folders, because the encrypted store only runs its own.

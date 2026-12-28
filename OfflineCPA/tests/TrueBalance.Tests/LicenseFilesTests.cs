@@ -16,7 +16,7 @@ public class LicenseFilesTests
         var nuget = packages.RootElement.GetProperty("dependencies").EnumerateObject().SelectMany(f => f.Value.EnumerateObject())
             .Where(p => p.Value.GetProperty("type").GetString() != "Project").Select(p => p.Name)
             .Where(n => n == "Microsoft.Web.WebView2" || !(n.StartsWith("Microsoft.") || n.StartsWith("System.")));
-        var words = notice.Split([' ', ',', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+        var words = notice.Split(new char[] { ' ', ',', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).ToHashSet();
         Assert.Empty(nuget.Distinct().Where(n => !words.Contains(n)));
 
         foreach (var app in new[] { Path.Combine("OfflineCPA", "frontend"), Path.Combine("site", "roadmap") })
