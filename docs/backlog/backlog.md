@@ -24,7 +24,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
-| Now | Shipped before these waves | every Done row on this board | 316 / 343 |
+| Now | Shipped before these waves | every Done row on this board | 324 / 366 |
 | Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | Done (PR 171) |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 9 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 3 / 3 |
@@ -35,7 +35,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 | Wave 3 (in order) | Chunk 2 Schedule C complete (BG-125 mapped as our own reading) | TD-046, TD-083, TD-084, TD-086, TD-088, BG-125 | 6 / 6 |
 | Wave 3 (in order) | Chunk 3 1099 and vendors | TD-044, TD-045, TD-085 | 3 / 3 |
 | Owner decisions | Code signing and the license pick | TD-077, TD-092 | 2 / 2 |
-| Later | Every row marked Later, counted not listed | Plan: Later | 23 / 45 |
+| Later | Every row marked Later, counted not listed | Plan: Later | 23 / 60 |
 | Every wave | A QA round on the Windows exe after the wave closes | — | — |
 
 TD-088 appears twice on purpose: its screen preview is approved in wave 2, and the screen itself is built inside chunk 2 in wave 3.
@@ -71,9 +71,10 @@ Horizon drives the Roadmap page: `Now` (the Windows MVP, slices S1 to S4), `Next
 | E3 Year end, CPA ready | Now | F3.1 Close the year · F3.2 Carry balances forward · F3.3 CPA packet fixes · F3.4 Audit trail and retention |
 | E4 Tax detail | Next | F4.1 S-corp owner pay and shareholders · F4.2 Charts and tax lines · F4.3 1099 rules · F4.4 Mileage and receipts · F4.5 Assets, home office, sales tax, inventory |
 | E5 Papers and daily flow | Now | F5.1 Navigation and labels · F5.2 Faster sorting · F5.3 Household use · F5.4 Paper intake · F5.5 Statement import |
-| E6 Quality and docs | Now | F6.1 Tests that match the product · F6.2 Docs that match main · F6.3 Agent workflows · F6.5 App foundations |
+| E6 Quality and docs | Now | F6.1 Tests that match the product · F6.2 Docs that match main · F6.3 Agent workflows · F6.5 App foundations · F6.6 Help and support |
 | E7 Scope decisions | Later | F7.1 Invoices and bills (owner decides) |
 | E8 Privacy and vault | Next | F8.1 Masking · F8.2 Masking and vault hygiene · F8.3 Encrypted vault · F8.4 Backups and restore |
+| E9 Android | Next | F9.1 App shell and bridge · F9.2 Books on the phone · F9.3 Release |
 
 ## Demo screens
 
@@ -341,6 +342,12 @@ Something that is broken today: the app does the wrong thing, or a screen says o
 - [x] BG-308 | Could | E5 Papers and daily flow | F5.4 Paper intake | Done | Bookkeeper | A card file with no balance on its first row fails the balance check without the hint that the column reads as an amount owed. | Wording only, no wrong number [Inferred] · Plan: W10 · W10, Dec 27: closed by the shared sign reader from BG-309, which skips blank balances at the top and names the fix (A_card_file_with_no_first_balance_still_reads_as_an_amount_owed) [Tested]
 - [x] BG-309 | Must | E5 Papers and daily flow | F5.4 Paper intake | Done | Known | A file with swapped signs was stored with money in and out turned around, from the Paper inbox and from the import screen under a saved bank layout, on v1.1.4 too. | W9, Dec 27: Add and import refuse with the reason and store nothing; the check says "not checked" until an account is picked [Tested]
 - [ ] BG-310 | Should | E5 Papers and daily flow | F5.2 Faster sorting | Backlog | Known | A hotel stay under $75 with no receipt gets no warning: the Expenses screen checks the amount only, while its own text says "any hotel stay" (ExpensesScreen.tsx, RECEIPT_FROM). | Found by the issue sweep, Dec 27: [#125](https://github.com/veeresh-bikkaneti/TrueBalance/issues/125), [#127](https://github.com/veeresh-bikkaneti/TrueBalance/issues/127).
+- [ ] BG-340 | Must | E9 Android | F9.2 Books on the phone | Backlog | Architect | Android books key is stored unwrapped in the app folder; synthetic data only until it is wrapped | docs/plans/maui-port.md · Plan: Later
+- [ ] BG-341 | Must | E9 Android | F9.2 Books on the phone | Backlog | Architect | Android system backup exclusion rules are not confirmed in the built app | docs/plans/maui-port.md · Plan: Later
+- [x] BG-354 | Must | E6 Quality and docs | F6.6 Help and support | Done | CPA | Help said originals stay sealed, but Purge deletes them for a locked year | docs/audit/council-x2-2026-12.md · Fixed in `feat/help-and-support` (PR 217)
+- [x] BG-355 | Should | E6 Quality and docs | F6.6 Help and support | Done | CPA | Help mixed up unimported papers and staged lines when closing a year | docs/audit/council-x2-2026-12.md · Fixed in `feat/help-and-support` (PR 217)
+- [x] BG-356 | Could | E6 Quality and docs | F6.6 Help and support | Done | CPA | Help said Finish only shows up at $0.00; it is shown but disabled | docs/audit/council-x2-2026-12.md · Fixed in `feat/help-and-support` (PR 217)
+- [ ] BG-357 | Could | E9 Android | F9.2 Books on the phone | Backlog | CPA | The Android money test checks only the trial balance, not each account | docs/audit/council-x2-2026-12.md · Plan: Later
 <!-- Round 4 (W1h) note for round 5: the round 4 QA run (50625206630) re-checked every round 2/3 R line against the real window. The R lines that were proved only by mocked or route-level tests in PR 163 and still need a real-window screen proof in round 5: R-151 (paper preview masking), R-152/157 (mileage/amount validation messages), R-155..161 (layout at 1008x681, audit log no-GUID), R-165..167 (Post all ready, transfer post), R-173 (Home inbox count), R-182 (duplicate flag), R-183 (prior-year warning), R-186/190 (preview Add checks, no second Add). Backend halves of BG-179, BG-186, BG-190 stay on the board for v1.0.x. -->
 
 ## Tech debt
@@ -445,5 +452,22 @@ Missing screens, missing features, weak tests and stale docs: nothing is broken,
 - [ ] TD-111 | Should | E4 Tax detail | F4.5 Assets, home office, sales tax, inventory | Backlog | CPA | S corporation chart has no fixed asset or credit card account, and 1510 maps to no line | docs/audit/council-w11-2026-12.md · Plan: Later
 - [ ] TD-112 | Should | E4 Tax detail | F4.2 Charts and tax lines | Backlog | CPA | No accounts or Schedule K lines for separately stated items | docs/audit/council-w11-2026-12.md · Plan: Later
 - [ ] TD-113 | Should | E2 Books and ledger | F2.4 Splits, transfers, opening balances | Backlog | Bookkeeper | A net processor deposit cannot be split into gross sales, fee and sales tax | docs/audit/council-w11-2026-12.md · Plan: Later
+- [ ] TD-140 | Should | E9 Android | F9.1 App shell and bridge | Backlog | Owner | Android: the built React screens boot inside the app | docs/plans/maui-port.md · Plan: Later
+- [ ] TD-141 | Should | E9 Android | F9.1 App shell and bridge | Backlog | Owner | Android: every route the screens call goes through the bridge, with the same answers as the Windows server | docs/plans/maui-port.md · Plan: Later
+- [ ] TD-142 | Should | E9 Android | F9.2 Books on the phone | Backlog | Owner | Android: from fresh books, unlock, post one entry and see the trial balance off by $0.00 | docs/plans/maui-port.md · Plan: Later
+- [ ] TD-143 | Must | E9 Android | F9.2 Books on the phone | Backlog | Architect | Android: fingerprint unlock with a Keystore-wrapped key, and lock when the app goes to the background | docs/plans/maui-port.md · Plan: Later
+- [ ] TD-144 | Should | E9 Android | F9.1 App shell and bridge | Backlog | Owner | Android: pick a file, add a paper and export a report with the system file picker | docs/plans/maui-port.md · Plan: Later
+- [ ] TD-145 | Should | E9 Android | F9.1 App shell and bridge | Backlog | Owner | Android: screens fit a real phone, and the back button and keyboard behave | docs/plans/maui-port.md · Plan: Later
+- [ ] TD-146 | Should | E9 Android | F9.3 Release | Backlog | Owner | Android: signed arm64 build, page-size check, install guide and CI job | docs/plans/maui-port.md · Plan: Later
+- [ ] TD-147 | Should | E6 Quality and docs | F6.6 Help and support | Backlog | Owner | Help center screen in the app: search and offline articles (needs an OKed mockup) | docs/mockups/x2/ (PR 216) · Plan: Later
+- [ ] TD-148 | Should | E6 Quality and docs | F6.6 Help and support | Backlog | Owner | A help link on each screen that opens the matching article (needs an OKed mockup) | docs/mockups/x2/ (PR 216) · Plan: Later
+- [ ] TD-149 | Should | E6 Quality and docs | F6.6 Help and support | Backlog | Owner | Save a support file button with its privacy note; the route exists, the button needs an OKed mockup | docs/mockups/x2/ (PR 216) · Plan: Later
+- [ ] TD-150 | Should | E6 Quality and docs | F6.6 Help and support | Backlog | Owner | A Help page on the project site built from the same articles as the app | docs/plans/x2/B-help.md · Plan: Later
+- [x] TD-154 | Must | E6 Quality and docs | F6.6 Help and support | Done | CPA | Help: send full contractor tax IDs to the preparer, separately and before January 31 | docs/audit/council-x2-2026-12.md · Fixed in `feat/help-and-support` (PR 217)
+- [x] TD-155 | Should | E6 Quality and docs | F6.6 Help and support | Done | CPA | Help: say how long to keep records | docs/audit/council-x2-2026-12.md · Fixed in `feat/help-and-support` (PR 217)
+- [ ] TD-156 | Must | E9 Android | F9.2 Books on the phone | Backlog | CPA | Android books have no backup, so losing the phone loses them; synthetic data only until this ships | docs/audit/council-x2-2026-12.md · Plan: Later
+- [x] TD-157 | Could | E6 Quality and docs | F6.6 Help and support | Done | CPA | Help: explain the mileage log | docs/audit/council-x2-2026-12.md · Fixed in `feat/help-and-support` (PR 217)
+- [x] TD-158 | Could | E6 Quality and docs | F6.6 Help and support | Done | CPA | Help: preparer adjustments need the months reopened first | docs/audit/council-x2-2026-12.md · Fixed in `feat/help-and-support` (PR 217)
+- [x] TD-159 | Could | E6 Quality and docs | F6.6 Help and support | Done | CPA | Help: sole proprietors also export the Schedule C map | docs/audit/council-x2-2026-12.md · Fixed in `feat/help-and-support` (PR 217)
 
 Note: books created before PR 161 read every balance-sheet account as "not sure" because the migration doesn't fill the kind in. If your test books show that, it's this, not a new bug.

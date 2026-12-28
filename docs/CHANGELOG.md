@@ -4,6 +4,12 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+### Added
+
+- Plain-words help articles, a support guide and bug and question forms. The in-app Help screen is not built yet.
+- A support file with app version, system and scrubbed error lines, and none of your books. It has no button yet.
+- Work has started on an Android version. It is not released, and it is for made-up data only.
+
 ## [1.2.4] - Unreleased
 
 ### Added

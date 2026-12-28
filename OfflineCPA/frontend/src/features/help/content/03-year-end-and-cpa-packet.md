@@ -13,13 +13,15 @@ Year end is less of a cliff and more of a staircase. You walk up it one step at 
 
 On the **Reports** screen, open **Close the year**, pick the calendar year, press **Lock calendar year** and confirm. That locks all 12 months of that year. Locked months refuse new posts, so a number you've reported can't quietly change under you.
 
-If you need to change a locked period later, you can reopen it. Reopening asks you to type a confirmation phrase first, so it's hard to do by accident.
+If you need to change a locked period later, you can reopen it. Reopening asks you to type a confirmation phrase first, so it's hard to do by accident. Your preparer may send adjusting entries after they've seen the packet. To post those into a year you've locked, reopen the months they fall in first.
 
 ## Make the CPA packet
 
 The CPA packet is a set of 12 reports in one bundle. It includes the 1099 summary and the reconciliation, and it's built so that raw personal details don't end up in it.
 
 Give the packet to your CPA, or to whoever prepares your returns. They decide what goes on the return. TrueBalance keeps the records and organizes them; it doesn't decide what's taxable or what you can deduct.
+
+If you're a sole proprietor, also export the **Schedule C map** from the Reports screen and send it along. The packet has the tax-line summary, but not that report.
 
 ## A quick checklist
 

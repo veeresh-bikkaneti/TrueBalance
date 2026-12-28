@@ -39,3 +39,7 @@ Open **Reconcile**. Pick an account and the statement's end date. TrueBalance li
 ## A realistic week
 
 Monday: drop the week's papers in. Wednesday: sort and post. Last day of the month: reconcile each account. Ten minutes a week beats a weekend of catch-up.
+
+## If you drive for work
+
+Log each trip when it happens: the date, the miles, where you went and the business purpose. Keep your total miles for the year too. A log written at the time is far easier to stand behind than one rebuilt in April ([IRS Publication 463](https://www.irs.gov/publications/p463), recordkeeping chapter) [High 2/2].
