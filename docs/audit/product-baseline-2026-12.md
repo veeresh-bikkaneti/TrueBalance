@@ -2,7 +2,7 @@
 
 Main `6d3cfa97fadd363ddba09ab3822abf7a6347bf71` (v1.2.5). This is an AI review, not a licensed professional's sign-off. Recordkeeping support, not tax advice.
 
-**Windows: 295 of 311 launch rows done (94.9%). Android: 0 of 7. The audit added 69 rows.** [Tested: counted from the board]
+**Windows: 295 of 306 launch rows done (96.4%). Android: 0 of 7. The audit added 69 rows.** [Tested: counted from the board]
 
 Main moved to `04e7c20` (PR 221) after the audit. It is merged into this branch but was not audited. Its rows TD-160 to TD-162 are done and tagged Later, so the launch counts are unchanged; the whole board is 328 of 415.
 
@@ -11,10 +11,10 @@ Main moved to `04e7c20` (PR 221) after the audit. It is merged into this branch 
 |---|---|---|---|---|
 | Requirements | 66 of 66 listed, additions reviewed | nothing (owner made W-2, W-9, PDF statements Must) | 23 of 23 listed, additions reviewed | nothing |
 | Design | 53 of 66 | lines with no ADR, plan or mockup | 20 of 23 | phone backup, export mockups |
-| Build | 59 of 66 | TD-096, TD-097, TD-098, TD-181, TD-182, TD-183, BG-376, BG-377, BG-378, BG-379, BG-380, TD-300, TD-301, TD-302, TD-316, TD-319 | 12 of 23 | only a spike, in open PR 218 |
+| Build | 59 of 66 | TD-096, TD-097, TD-098, TD-181, TD-182, TD-183, BG-376, BG-377, BG-378, BG-379, BG-380 | 12 of 23 | only a spike, in open PR 218 |
 | Test (cited) | 45 of 66 | backend not run here; exe needs Windows check | 6 of 23 | no device test |
 | Release | 28 of 66 lines name a CHANGELOG version | CHANGELOG says Unreleased | 0 of 23 | nothing shipped |
-| **Board launch rows** | **295 of 311** | TD-096, TD-097, TD-098, TD-181, TD-182, TD-183, BG-376, BG-377, BG-378, BG-379, BG-380, TD-300, TD-301, TD-302, TD-316, TD-319 | **0 of 7** | TD-186, TD-187, TD-188, TD-190, TD-191, TD-192, TD-193 |
+| **Board launch rows** | **295 of 306** | TD-096, TD-097, TD-098, TD-181, TD-182, TD-183, BG-376, BG-377, BG-378, BG-379, BG-380 | **0 of 7** | TD-186, TD-187, TD-188, TD-190, TD-191, TD-192, TD-193 |
 
 The last row is counted from the board. The phase rows count reader-written requirement lines and were not re-checked [Low 1/1].
 
@@ -210,15 +210,17 @@ AI seats: individual and sole proprietor, partnership and LLC, S and C corporati
 
 **Built for today:** household categories, sole proprietor and S corporation. No support for partnership, C corporation, nonprofit, trust, or an individual's Form 1040.
 
+**Owner decision:** the voters made five tax-form items must-have (TD-300 to TD-302, TD-316, TD-319). The owner moved them to good to have.
+
 **Offline limit:** Splitwise-style sharing can work on one computer or by passing files between people. Live shared balances and bank feeds need a network, which the app does not use.
 
 **Ids:** these rows use TD-300 upward, outside the ranges in the audit brief, because TD-180 to 199 and BG-370 to 389 are full. No branch used an id above 199 in that series.
 
 | Row | Module | Who | Tag | Gap |
 |---|---|---|---|---|
-| TD-300 | Entity | Individual (Form 1040) | Must have | Wages, 1099-INT and 1099-DIV income and Schedule 1 adjustments (HSA, IRA, self-employed health insurance) have no line map, so these amounts cannot reach the return |
-| TD-301 | Entity | Individual (Schedule A, Schedule B) | Must have | There are no itemized categories (medical, state and local taxes, mortgage interest, gifts) and no payer list for interest or dividends |
-| TD-302 | Entity | Individual (Schedule D, Form 8949) | Must have | There is no sale ledger with cost basis, dates, proceeds and holding period, so capital gains cannot be built |
+| TD-300 | Entity | Individual (Form 1040) | Good to have | Wages, 1099-INT and 1099-DIV income and Schedule 1 adjustments (HSA, IRA, self-employed health insurance) have no line map, so these amounts cannot reach the return |
+| TD-301 | Entity | Individual (Schedule A, Schedule B) | Good to have | There are no itemized categories (medical, state and local taxes, mortgage interest, gifts) and no payer list for interest or dividends |
+| TD-302 | Entity | Individual (Schedule D, Form 8949) | Good to have | There is no sale ledger with cost basis, dates, proceeds and holding period, so capital gains cannot be built |
 | TD-303 | Entity | Rental (Schedule E Part I) | Good to have | Rental income and expenses have no per-property chart or line map, so rent, repairs, insurance, mortgage interest and depreciation cannot be split by property |
 | TD-304 | Entity | Rental (Schedule E report) | Good to have | There is no per-property report showing rents, expenses and net for each property beside the Schedule E total |
 | TD-305 | Entity | Farm (Schedule F) | Good to have | There is no Schedule F chart or line map for farm income (livestock, produce) or farm expenses (feed, seed, fertilizer, veterinary) |
@@ -232,10 +234,10 @@ AI seats: individual and sole proprietor, partnership and LLC, S and C corporati
 | TD-313 | Entity | Nonprofit (990 tier and functional expenses) | Good to have | There is no gross-receipts or total-assets test to pick 990-N, 990-EZ or 990, and no program, management and fundraising expense split |
 | TD-314 | Entity | Trust or estate (Form 1041 chart and line map) | Good to have | There is no trust or estate kind, chart or 1041 map |
 | TD-315 | Entity | Trust or estate (distributable net income and beneficiaries) | Good to have | There is no record of distributable net income or distributions per beneficiary, so accumulated income cannot be split from distributed income |
-| TD-316 | Tax | Sole proprietor, single-member LLC (Schedule SE) | Must have | There is no Schedule SE line, so net profit from Schedule C or F never becomes self-employment earnings |
+| TD-316 | Tax | Sole proprietor, single-member LLC (Schedule SE) | Good to have | There is no Schedule SE line, so net profit from Schedule C or F never becomes self-employment earnings |
 | TD-317 | Tax | Multi-member LLC, partnership, corporation (Form 8832, Form 2553) | Good to have | There is no record of a tax-classification election (Form 8832) or S election (Form 2553) with its effective date |
 | TD-318 | Tax | Nonprofit (Form 990-T) | Good to have | There is no unrelated business income by activity and no fiscal period for Form 990-T |
-| TD-319 | Tax | Owner with several businesses (multiple Schedule C copies) | Must have | One file cannot print a separate Schedule C copy for each business |
+| TD-319 | Tax | Owner with several businesses (multiple Schedule C copies) | Good to have | One file cannot print a separate Schedule C copy for each business |
 | TD-320 | Tax | Nonprofit 501(c)(3) (public support test) | Good to have | There is no public-support data for the Schedule A (Form 990) public charity test |
 | TD-321 | Household | Household (bills calendar) | Good to have | There are no recurring bills with due dates and paid or unpaid status |
 | TD-322 | Household | Household (savings goals) | Good to have | There is no goal with target amount, target date and progress |
