@@ -4,9 +4,9 @@ using Microsoft.EntityFrameworkCore;
 namespace TrueBalance.Tests.Data;
 
 /// <summary>
-/// ADR 0012. SQLite stays the default. Postgres scripts come from the one EF folder
-/// OfflineCPA/src/Infrastructure/Migrations. A new Migrations directory fails this test.
-/// The provider-specific SQLite history folder is the one already applied on disk.
+/// ADR 0012. SQLite stays the default. Postgres scripts come from the EF folder
+/// OfflineCPA/src/Infrastructure/Migrations. The encrypted SQLite store migrates from its own
+/// folder, so new work lands in both. A third Migrations directory fails this test.
 /// </summary>
 public sealed class OneMigrationSourceTests
 {
@@ -40,38 +40,30 @@ public sealed class OneMigrationSourceTests
         Assert.Equal(npgsqlIds, sqliteIds);
     }
 
-    // TD-097: the SQLite history folder is frozen. A new migration goes in the one EF folder only.
-    private static readonly string[] FrozenSqliteHistory =
-    [
-        "20261202172330_InitialCreate", "20261203023147_PaperTemplates", "20261203125100_TripsAndExpenses",
-        "20261203175831_Release2", "20261203190404_BackupSettings", "20261212185354_JournalEntryReference", "20261217191005_AccountingBasis",
-        "20261217205259_PayrollRecords", "20261218014314_BusinessName", "20261219025230_AccountKind",
-        "20261220115818_PaperIsDuplicate", "20261220214421_PaperLeftOut", "20261222235453_PaperLeftOutReason",
-        "20261225203135_TripCommuting", "20261225204404_VehicleAnswers", "20261225212049_VendorTaxFields",
-        "20261227120751_CostOfGoodsAnswers", "20261227140457_ImportBatchFileName", "20261227190511_DropStoredTaxIds",
-        "20261227190527_PurgeStoredTaxIds",
-    ];
-
+    /// <summary>
+    /// TD-097: the encrypted store migrates from its own folder, so a migration written for one store
+    /// needs a twin with the same name in the other. The timestamps differ on purpose (ADR 0012).
+    /// </summary>
     [Fact]
-    public void The_sqlite_history_folder_takes_no_new_migrations_and_every_entry_is_in_the_one_folder()
+    public void Every_migration_has_a_twin_with_the_same_name_in_the_other_folder()
     {
         var src = SrcRoot();
-        var history = Path.Combine(src, "Infrastructure", "Data", "Sqlite", "Migrations");
-        var canonical = Path.Combine(src, "Infrastructure", "Migrations");
-        static string[] MigrationNames(string folder) => Directory.GetFiles(folder, "*.cs")
-            .Select(Path.GetFileName)
-            .Where(f => f is not null && !f.EndsWith(".Designer.cs", StringComparison.Ordinal) && !f.EndsWith("ModelSnapshot.cs", StringComparison.Ordinal))
-            .Select(f => f![..^3])
-            .OrderBy(n => n, StringComparer.Ordinal)
-            .ToArray();
+        var sqlite = MigrationIds(Path.Combine(src, "Infrastructure", "Data", "Sqlite", "Migrations"));
+        // The SQLite store began with one InitialCreate that already held everything the EF folder had by then.
+        var start = sqlite[0];
+        var ef = MigrationIds(Path.Combine(src, "Infrastructure", "Migrations"))
+            .Where(id => string.CompareOrdinal(id, start) > 0);
 
-        var historyNames = MigrationNames(history);
-        Assert.Equal(FrozenSqliteHistory.OrderBy(n => n, StringComparer.Ordinal), historyNames);
-        // The ids differ on purpose (ADR 0012), so each entry is matched by its name after the timestamp.
-        static string Suffix(string name) => name[(name.IndexOf('_', StringComparison.Ordinal) + 1)..];
-        var canonicalSuffixes = MigrationNames(canonical).Select(Suffix).ToHashSet(StringComparer.Ordinal);
-        Assert.All(historyNames.Select(Suffix), suffix => Assert.Contains(suffix, canonicalSuffixes));
+        Assert.Equal(ef.Select(NameOf), sqlite.Skip(1).Select(NameOf));
     }
+
+    private static List<string> MigrationIds(string folder) => Directory.GetFiles(folder, "*.cs")
+        .Select(file => Path.GetFileNameWithoutExtension(file))
+        .Where(id => !id.EndsWith(".Designer", StringComparison.Ordinal) && !id.EndsWith("ModelSnapshot", StringComparison.Ordinal))
+        .OrderBy(id => id, StringComparer.Ordinal)
+        .ToList();
+
+    private static string NameOf(string id) => id[(id.IndexOf('_', StringComparison.Ordinal) + 1)..];
 
     private static string SrcRoot()
     {
