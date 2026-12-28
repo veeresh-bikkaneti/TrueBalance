@@ -39,6 +39,9 @@ public sealed class CostOfGoodsRouteTests : IDisposable
         var rows = await MapAsync(host);
         Assert.Equal(["9500.00", "12000.00"], rows.Single(r => r[1] == "Subtotal" && r[2] == "SCHC-COGS")[4..6].Select(Plain));
         Assert.Equal("8000.00", Plain(rows.Single(r => r[2] == "SCHC-5")[5]));
+        // TD-093: the panel's lines 40 and 42 are the server's, so they are the report's line 4.
+        Assert.Equal(15000m, info.GetProperty("line40").GetDecimal());
+        Assert.Equal("12000.00", info.GetProperty("line42").GetDecimal().ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
         Assert.Equal("8000.00", Plain(rows.Single(r => r[3] == "Line 29 per this tie-out")[4]));
         Assert.Equal("0.00", rows.Single(r => r[3] == "Difference")[4]);
         Assert.Equal(before.GetRawText(), (await host.GetAsync("/api/ledger/balances")).GetRawText());

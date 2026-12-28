@@ -1,9 +1,9 @@
 ---
 checked:
-  OfflineCPA/src/Application/Ledger/AccountKinds.cs: 2fd8600009017dd70c4ae145f68644e0354dae29
-  OfflineCPA/tests/TrueBalance.Tests/Reports/CostOfGoodsRouteTests.cs: 8cf8048f4231223227524f8ce2f92f8c01a7a575
-  OfflineCPA/src/Application/Reports/CostOfGoods.cs: 29791c3a755cbebdfe2a1a39584193a2de0ec60a
-  OfflineCPA/src/Domain/Entities/CostOfGoodsAnswers.cs: f358e42e338c4ada1cbcd488cbbd1bebadeffa75
+  OfflineCPA/src/Application/Ledger/AccountKinds.cs: 290fcffab3056f367f34db861fe83af1b304add7
+  OfflineCPA/tests/TrueBalance.Tests/Reports/CostOfGoodsRouteTests.cs: df9e4fcfd7adf45ca0174df62f0d7bccfde2d39c
+  OfflineCPA/src/Application/Reports/CostOfGoods.cs: 5c0e5facbd5097b450a0ca1f9ded78b8e43637e8
+  OfflineCPA/src/Domain/Entities/CostOfGoodsAnswers.cs: f9672f489f1c0480751f619de9282c69fda7c1fe
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 83629e75cb778954866069bc386908cfd85c7604
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d80ca6bd0110c536374697246c6b80b7d611d08c
   OfflineCPA/src/Domain/Entities/Posting.cs: a3ccfafecd9474d5b4f0d7e8f60e1271078a1521
@@ -19,10 +19,10 @@ checked:
   OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
   OfflineCPA/src/Backend/LedgerRequests.cs: 10a690f583dfac1930f1f2cc155e834e1bb847eb
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LockGuardWalkTests.cs: 4854b39434652d5e9d23c1273d8366899789369b
-  OfflineCPA/src/Application/Reports/BuildReport.cs: b7611efc0561f3c6de5eff9c64d09dd8165e0175
+  OfflineCPA/src/Application/Reports/BuildReport.cs: f12e39abfe1df80ddf1b35c35f5f15c332893b09
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 5f745037829d60b42870dbda1309029f363a8375
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
-  OfflineCPA/src/Backend/Endpoints/ApiErrors.cs: 1d51e9cbb6a3f8d738e194b95739536167072ee8
+  OfflineCPA/src/Backend/Endpoints/ApiErrors.cs: e6c119b1b76e8742a08b0255ba88f6f35aae0d05
   OfflineCPA/tests/TrueBalance.Tests/ApiErrorMapperTests.cs: be4eeb717461471818913d5c7a688eb25bebe60a
   OfflineCPA/src/Backend/Endpoints/AccountEndpoints.cs: fe25d188bd1f2162ad1c9a20eb1342e1a8b9a18f
   OfflineCPA/src/Application/Ledger/AddAccount.cs: b8db26e56c9fdd41bc563aa58971b9cc0d5ed0ee
@@ -52,6 +52,7 @@ checked:
   OfflineCPA/src/Application/Ledger/LedgerReads.cs: dcddedfadaf6a5e6384fa32b2ace9c4fb5304004
   OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx: 1c6111c64a111a87f2f7ef8c03aa0d2b9cf414f8
   OfflineCPA/src/Application/Reports/ReportModels.cs: 2f0ec7a76ead0a8c75ff76e57e0cb07ede4778b2
+  OfflineCPA/tests/TrueBalance.Tests/Reports/InventoryCostOfGoodsRouteTests.cs: 8e3323c9306f85cbff21d31b2c7c2a69ab822aca
 ---
 # Ledger
 
@@ -69,7 +70,7 @@ Use cases are `CreateDraftEntry`, `PostEntry`, `ReverseEntry`, `LockPeriod`, `Cl
 
 `CreateDraftEntry` masks the entry memo, each line memo, and the reference, and `ReverseEntry` masks its reason, so no caller can store them raw; `PostStagedRow` skips a second pass because the importer already masked the description (repo: OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs#L33-L41) (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L35-L36).
 
-A reference is optional and at most 100 characters. Blank stores nothing. A reversal copies the original reference and links both ways (`ReversesEntryId` and `ReversedByEntryId`). The general ledger Entry column is always the entry id, and the reference has its own last column, blank when unset (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L128-L137) (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L57-L63) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L235-L257). `POST /api/ledger/entries` accepts the same optional reference (repo: OfflineCPA/src/Backend/LedgerRequests.cs#L5-L5) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L20-L20).
+A reference is optional and at most 100 characters. Blank stores nothing. A reversal copies the original reference and links both ways (`ReversesEntryId` and `ReversedByEntryId`). The general ledger Entry column is always the entry id, and the reference has its own last column, blank when unset (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L128-L137) (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L57-L63) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L265-L287). `POST /api/ledger/entries` accepts the same optional reference (repo: OfflineCPA/src/Backend/LedgerRequests.cs#L5-L5) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L20-L20).
 
 Release 2 made three cleanups: `LedgerAction` is the one event list and `ToEventName()` next to it derives every stored or shown string (`LedgerEventType` is deleted; stored audit strings are unchanged, and `VendorPaymentLinked=6`/`VendorPaymentUnlinked=7` cover payment links, see [[vendors]]) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L1-L53). The dispatcher is injected as `IDomainEventDispatcher` instead of `new` inside the four use cases (repo: OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs#L1-L8). `Period.LockedAtUtc` records when locking happened, set from `IClock` at lock time, never `DateTime.UtcNow`; periods locked before Release 2 keep null and read as "Lock time not recorded" (repo: OfflineCPA/src/Domain/Entities/Period.cs#L17-L51). Reopen clears that timestamp and does not change posted entries (repo: OfflineCPA/src/Domain/Entities/Period.cs#L55-L63). The audit table and its append-only trigger are untouched.
 
@@ -139,9 +140,9 @@ Reversing an entry releases every statement row posted to it back to waiting, in
 
 ## Reads that reports and packets use (Release 2)
 
-Reports and the CPA packet read the ledger through `LedgerReads`, the `AuditRowsAsync`, `EventLogRowsAsync` and `PeriodViewsAsync` extensions over `ILedgerStore`, so the reports layer never touches the journal, the period or the event log directly and the architecture test holds (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L9-L53). `EventLogRowsAsync` keeps the journal-entry and period ids on each row and resolves the entry's own date and the period name, which is how the event-log report gained its Entry date and Period columns (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L22-L46) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L758-L780).
+Reports and the CPA packet read the ledger through `LedgerReads`, the `AuditRowsAsync`, `EventLogRowsAsync` and `PeriodViewsAsync` extensions over `ILedgerStore`, so the reports layer never touches the journal, the period or the event log directly and the architecture test holds (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L9-L53). `EventLogRowsAsync` keeps the journal-entry and period ids on each row and resolves the entry's own date and the period name, which is how the event-log report gained its Entry date and Period columns (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L22-L46) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L804-L826).
 
-BG-238/BG-243: the reports layer also reads reconciliation state, through `ReconciliationSummary` over the audit markers (see [[event-log]]). `ReportKind.Reconciliation` builds the CPA packet's twelfth report — one row per account whose newest marker is a finish (code, masked name, reconciled-through date, cleared line count, statement ending balance, difference) and one row per asset or liability account still carrying a balance in the range without a finish marker (repo: OfflineCPA/src/Application/Reports/ReportModels.cs#L3-L18) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L1124-L1159). The reports note is data-driven since BG-243: it counts only balance-carrying asset and liability accounts whose newest marker is not a finish, and once none remain it says every balance-carrying account is reconciled to its statement, instead of the old static roadmap sentence (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L118-L137).
+BG-238/BG-243: the reports layer also reads reconciliation state, through `ReconciliationSummary` over the audit markers (see [[event-log]]). `ReportKind.Reconciliation` builds the CPA packet's twelfth report — one row per account whose newest marker is a finish (code, masked name, reconciled-through date, cleared line count, statement ending balance, difference) and one row per asset or liability account still carrying a balance in the range without a finish marker (repo: OfflineCPA/src/Application/Reports/ReportModels.cs#L3-L18) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L1170-L1205). The reports note is data-driven since BG-243: it counts only balance-carrying asset and liability accounts whose newest marker is not a finish, and once none remain it says every balance-carrying account is reconciled to its statement, instead of the old static roadmap sentence (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L119-L138).
 
 ## A credit opening balance is confirmed (BG-203)
 
@@ -153,8 +154,8 @@ A posted entry used to appear only after the account was picked again: the regis
 
 ## Account kinds a person can set (TD-088)
 
-A person can set the kind of an account they added, or of an old built-in account that never got one. The server sends only the kinds that fit the account's type and refuses the rest, and each change leaves an `AccountKindSet` audit row (repo: OfflineCPA/src/Application/Ledger/AccountKinds.cs#L1-L56). Built-in accounts keep theirs, because pickers and reports lean on them.
+A person can set the kind of an account they added, or of an old built-in account that never got one. The server sends only the kinds that fit the account's type and refuses the rest, and each change leaves an `AccountKindSet` audit row (repo: OfflineCPA/src/Application/Ledger/AccountKinds.cs#L1-L57). Built-in accounts keep theirs, because pickers and reports lean on them.
 
 ## Schedule C Part III (TD-084)
 
-Lines 33 to 41 are typed and saved per tax year; purchases (line 36) are read off the Schedule C map itself, so they always match line 4's posted amount (repo: OfflineCPA/src/Application/Reports/CostOfGoods.cs#L1-L49). Opening inventory, labor, materials and other costs, less closing inventory, are added to posted purchases (repo: OfflineCPA/src/Domain/Entities/CostOfGoodsAnswers.cs#L1-L34). Nothing is posted: the tie-out shows the difference as its own step. A month or quarter report leaves Part III out, because it covers a whole year. The tax-lines report, which the CPA packet carries, adds its own "Line 4 after Part III" row (repo: OfflineCPA/tests/TrueBalance.Tests/Reports/CostOfGoodsRouteTests.cs#L1-L60).
+Lines 33 to 41 are typed and saved per tax year; purchases (line 36) start from the Schedule C map's posted line 4 (repo: OfflineCPA/src/Application/Reports/CostOfGoods.cs#L1-L99). One calculator, `CostOfGoodsLines`, gives lines 35 to 42 to both the report and `GET /api/reports/cost-of-goods`, so the screen shows the server's line 42 (TD-093). While any inventory-kind account has a balance or activity, it owns lines 35 and 41 and line 36 is posted costs plus the change in stock; the typed opening and closing are kept but not used (TD-042) (repo: OfflineCPA/tests/TrueBalance.Tests/Reports/InventoryCostOfGoodsRouteTests.cs#L1-L41). Without one, the typed opening and closing are used (repo: OfflineCPA/src/Domain/Entities/CostOfGoodsAnswers.cs#L1-L31). Nothing is posted: the tie-out shows the difference as its own step. A month or quarter report leaves Part III out, because it covers a whole year. The tax-lines report, which the CPA packet carries, adds its own "Line 4 after Part III" row (repo: OfflineCPA/tests/TrueBalance.Tests/Reports/CostOfGoodsRouteTests.cs#L1-L63). On whole-year reports and in the CPA packet, a warning says when a typed opening or closing differs from the account, when inventory grew with no cost of goods sold, or when line 41 is below zero; Part III shows the last two (repo: OfflineCPA/src/Application/Reports/CostOfGoods.cs#L20-L90).

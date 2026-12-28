@@ -6,7 +6,7 @@ TrueBalance is recordkeeping support only. It is not tax or legal advice.
 
 ## What TrueBalance does
 
-TrueBalance is a bookkeeping app for small businesses and households. It keeps double-entry books that must balance, imports bank and card statements, and turns what you post into reports and a yearly packet a CPA can use to prepare tax returns. It runs on your Windows PC.
+TrueBalance is a bookkeeping app for small businesses and households. It keeps double-entry books that must balance, imports bank and card statements, and turns what you post into reports and a yearly packet a CPA can use to prepare tax returns. It runs on your Windows PC. The books are cash basis. There are no invoices, bills or aging reports for now. Choosing "accrual" only changes the label stated on reports and the CPA packet; it changes no number.
 
 Test: LedgerTests.Balanced_entry_posts
 
@@ -50,7 +50,7 @@ Test: VaultRecoveryTests.Recovery_sets_a_new_passphrase_and_every_file_still_ope
 ## What is masked, tokenized, or sealed
 
 - Masked [Tested]: personal details are masked before anything reaches the app's own log file or an error message; the log writer runs through the masking redaction provider (`OfflineCPA/src/Backend/Program.cs`).
-- Tokenized: tax IDs and account numbers are never shown in full. Screens show only the kind and the last four digits, and what is stored is a fingerprint made with the masking key, not the number (`OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs`).
+- Tokenized: tax IDs and account numbers found in imported text are replaced by a token that keeps the last four digits and a fingerprint made with the masking key, not the number. Vendor tax IDs are different: TrueBalance keeps only the last four digits and the date you received the W-9. It keeps no full ID and no fingerprint of it. The full ID stays on your signed paper W-9, which you keep for four years [Moderate 1/1: https://www.irs.gov/businesses/small-businesses-self-employed/forms-and-associated-taxes-for-independent-contractors]. Backups made before this version may still hold the older sealed ID. Your preparer needs the full number from the W-9.
 - Sealed: documents you upload are encrypted in the vault under a data key wrapped by your passphrase (`docs/adr/0006-encrypted-sqlite-default-store.md`, the vault key wrapping).
 - The masking key itself is protected the same Windows way (DPAPI) in the Windows app, so a copied data folder cannot be used to work tokens back into numbers. In Docker/server mode it stays a plain key file on the server.
 
@@ -78,13 +78,15 @@ Test: NoRawHttpClientTests.The_pdf_library_references_no_network_assemblies
 
 ## Windows will warn you when you run it
 
-The download is not signed with a certificate Windows recognizes. Windows shows a SmartScreen warning for a downloaded program it does not know: an unsigned file starts with zero reputation, so a warning on first run is expected, not a sign of a problem [High 2/2 — https://learn.microsoft.com/en-us/windows/security/operating-system-security/virus-and-threat-protection/microsoft-defender-smartscreen/ and https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation].
+The exe is unsigned: it carries no code-signing certificate. Windows shows a SmartScreen warning for a downloaded program it does not know: an unsigned file starts with zero reputation, so a warning on first run is expected, not a sign of a problem [High 2/2 — https://learn.microsoft.com/en-us/windows/security/operating-system-security/virus-and-threat-protection/microsoft-defender-smartscreen/ and https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation].
+
+Smart App Control on Windows 11 may block an unsigned file [Moderate 1/1 — Microsoft says it blocks unknown, unsigned code by default: https://learn.microsoft.com/windows/apps/develop/smart-app-control/overview]. A checksum from the same release page catches a damaged download, not a replaced release.
 
 How to check your download:
 
 1. On the release page for the version, open the file named `SHA256SUMS`. It has one line for `TrueBalance.exe` and one for `TrueBalance.zip`. Each line is a SHA-256 number, two spaces, then the file name. A release is a draft until the owner publishes it, so check it before you download.
 2. On your PC, open PowerShell in the folder with the download and run `Get-FileHash TrueBalance.exe -Algorithm SHA256`. It prints the file's SHA-256 hash [Moderate 1/1 — https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash].
-3. Compare the two numbers. PowerShell prints capital letters and `SHA256SUMS` uses small ones, so compare ignoring case. If they match, you have the file the release build produced. [Inferred] Nothing in the repo runs this comparison for you; it is a manual step.
+3. Compare the two numbers. PowerShell prints capital letters and `SHA256SUMS` uses small ones, so compare ignoring case. If they match, your file is the one that `SHA256SUMS` describes, undamaged. A match does not prove who built the file or that the release was not replaced. [Inferred] Nothing in the repo runs this comparison for you; it is a manual step.
 
 Test: DesktopStoreTests.Desktop_source_has_no_HttpClient_except_the_self_test
 

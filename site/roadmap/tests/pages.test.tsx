@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { parseBoard, parseReleases, type Release } from '../src/data/parseBacklog';
 import type { Loaded } from '../src/data/loadSite';
 import { upcoming } from '../src/data/wording';
+import { rollUp } from '../src/data/features';
 import { mission } from '../src/shell/useSiteData';
 import { ViewProvider } from '../src/shell/shell';
 import { BoardPage } from '../src/pages/board';
@@ -85,7 +86,9 @@ describe('the pages, in Product view', () => {
     expect(text).toContain('What works today');
     expect(text).toContain('Coming next');
     expect(text).toContain('Works today');
-    expect(text).toContain('Still improving:');
+    // Follows the live board: the line shows exactly when a working feature has an open row.
+    const improving = rollUp(mission.worksToday, board, mission.stillImproving).some((f) => f.improving.length > 0);
+    expect(text.includes('Still improving:')).toBe(improving);
     expect(text).toContain(upcoming(board, mission)[0].goal);
     unmount();
   });

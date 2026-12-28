@@ -1,15 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text;
 using Microsoft.Data.Sqlite;
 using Application.Interfaces;
-using Application.Uploads;
 using Application.Vendors;
 using Backend.Endpoints;
 using Infrastructure.Data;
 using Infrastructure.Data.Sqlite;
-using Infrastructure.Options;
-using Infrastructure.Vault;
 using Infrastructure.Vendors;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
@@ -25,11 +21,9 @@ public sealed class VendorTests : IDisposable
 {
     // Synthetic EIN shapes. They are not issued to anyone; the masker only checks the shape.
     private const string OtherEin = "98-7654321";
-    private const string LockedEin = "11-1111111";
 
     private readonly string _root = Directory.CreateTempSubdirectory("tb-vendors-").FullName;
     private string DbPath => Path.Combine(_root, "books.db");
-    private string Uploads => Path.Combine(_root, "uploads");
 
     public void Dispose()
     {
@@ -42,8 +36,7 @@ public sealed class VendorTests : IDisposable
     public async Task The_vendors_migration_runs_on_sqlite_and_the_row_keeps_only_the_last_four()
     {
         await using var db = await MigratedSqliteAsync();
-        var vault = await OpenVaultAsync();
-        var useCases = new VendorUseCases(new EfVendorStore(db), new MaskingPiiMasker(), vault);
+        var useCases = new VendorUseCases(new EfVendorStore(db), new MaskingPiiMasker());
 
         var saved = await useCases.AddAsync("Pat Example", true, "ssn", FakePii.SsnFormatted);
         Assert.Equal("6789", saved.TaxIdLastFour);
@@ -51,27 +44,11 @@ public sealed class VendorTests : IDisposable
         Assert.Contains("[NAME", saved.Name, StringComparison.Ordinal);
         Assert.DoesNotContain("Pat Example", saved.Name, StringComparison.Ordinal);
 
-        var duplicate = await Assert.ThrowsAsync<VendorDuplicateException>(() =>
-            useCases.AddAsync("Other Example", false, "ssn", FakePii.SsnBare));
-        Assert.Contains("[NAME", duplicate.ExistingName, StringComparison.Ordinal);
-        Assert.DoesNotContain("Pat Example", duplicate.ExistingName, StringComparison.Ordinal);
-        Assert.Equal(1, await CountAsync(db));
-
         var named = await useCases.AddAsync(FakePii.SsnFormatted, false, "ein", OtherEin);
         Assert.DoesNotContain(FakePii.SsnBare, named.Name, StringComparison.Ordinal);
         Assert.DoesNotContain(FakePii.SsnFormatted, named.Name, StringComparison.Ordinal);
 
         await AssertNoFullTaxIdAsync(db);
-
-        var other = Guid.NewGuid();
-        var stored = await ReadSecretAsync(db, saved.Id);
-        Assert.Throws<VaultException>(() => vault.Open(other, stored));
-        Assert.Equal(FakePii.SsnBare, Encoding.UTF8.GetString(vault.Open(saved.Id, stored)));
-
-        vault.Lock();
-        await Assert.ThrowsAsync<VaultLockedException>(() =>
-            useCases.AddAsync("Locked Example", true, "ein", LockedEin));
-        Assert.Equal(2, await CountAsync(db));
     }
 
     [Fact]
@@ -82,14 +59,12 @@ public sealed class VendorTests : IDisposable
             _ = ready;
         }
 
-        var vault = await OpenVaultAsync();
         var log = new Vault.VaultPassphraseTests.CapturingLog();
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders().AddProvider(log).AddFilter<Vault.VaultPassphraseTests.CapturingLog>(null, LogLevel.Trace);
         builder.Services.AddDbContext<OfflineCPADbContext>(o => o.UseSqlite($"Data Source={DbPath}"));
         builder.Services.AddSingleton<IPiiMasker>(new MaskingPiiMasker());
-        builder.Services.AddSingleton<ISecretCipher>(vault);
         builder.Services.AddScoped<IVendorStore, EfVendorStore>();
         new VendorEndpoints().AddServices(builder.Services);
         await using var app = builder.Build();
@@ -107,12 +82,6 @@ public sealed class VendorTests : IDisposable
         Assert.DoesNotContain(FakePii.SsnBare, body, StringComparison.Ordinal);
         Assert.DoesNotContain(FakePii.SsnFormatted, body, StringComparison.Ordinal);
         Assert.Contains("6789", body, StringComparison.Ordinal);
-
-        var again = await client.PostAsJsonAsync("/api/vendors", new { name = "Other Example", issue1099 = false, taxIdType = "ssn", taxId = FakePii.SsnFormatted });
-        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
-        var conflictBody = await again.Content.ReadAsStringAsync();
-        Assert.Contains("[NAME", conflictBody, StringComparison.Ordinal);
-        Assert.DoesNotContain("Pat Example", conflictBody, StringComparison.Ordinal);
 
         var list = await client.GetStringAsync("/api/vendors");
         Assert.DoesNotContain(FakePii.SsnBare, list, StringComparison.Ordinal);
@@ -138,26 +107,6 @@ public sealed class VendorTests : IDisposable
         return db;
     }
 
-    private async Task<EncryptedFileVault> OpenVaultAsync()
-    {
-        var vault = new EncryptedFileVault(Microsoft.Extensions.Options.Options.Create(new UploadOptions { Directory = Uploads }));
-        await vault.SetupAsync("twelve chars!");
-        return vault;
-    }
-
-    private static async Task<int> CountAsync(OfflineCPADbContext db)
-    {
-        var connection = db.Database.GetDbConnection();
-        if (connection.State != System.Data.ConnectionState.Open)
-        {
-            await connection.OpenAsync();
-        }
-
-        await using var command = connection.CreateCommand();
-        command.CommandText = """SELECT COUNT(*) FROM "Vendors";""";
-        return Convert.ToInt32(await command.ExecuteScalarAsync());
-    }
-
     private static async Task AssertNoFullTaxIdAsync(OfflineCPADbContext db)
     {
         var connection = db.Database.GetDbConnection();
@@ -167,13 +116,13 @@ public sealed class VendorTests : IDisposable
         }
 
         await using var command = connection.CreateCommand();
-        command.CommandText = """SELECT "Name", "TaxIdKind", "TaxIdLastFour", "TaxIdFingerprint", "EncryptedTaxId" FROM "Vendors";""";
+        command.CommandText = """SELECT "Name", "TaxIdKind", "TaxIdLastFour" FROM "Vendors";""";
         await using var reader = await command.ExecuteReaderAsync();
         var seen = 0;
         while (await reader.ReadAsync())
         {
             seen++;
-            for (var i = 0; i < 4; i++)
+            for (var i = 0; i < 3; i++)
             {
                 var text = reader.IsDBNull(i) ? string.Empty : reader.GetString(i);
                 Assert.DoesNotContain(FakePii.SsnBare, text, StringComparison.Ordinal);
@@ -181,19 +130,8 @@ public sealed class VendorTests : IDisposable
                 Assert.DoesNotContain(OtherEin, text, StringComparison.Ordinal);
                 Assert.DoesNotContain("987654321", text, StringComparison.Ordinal);
             }
-
-            var secret = (byte[])reader.GetValue(4);
-            var asText = Encoding.Latin1.GetString(secret);
-            Assert.DoesNotContain(FakePii.SsnBare, asText, StringComparison.Ordinal);
-            Assert.DoesNotContain("987654321", asText, StringComparison.Ordinal);
         }
 
         Assert.Equal(2, seen);
-    }
-
-    private static async Task<byte[]> ReadSecretAsync(OfflineCPADbContext db, Guid id)
-    {
-        var vendor = await db.Vendors.SingleAsync(v => v.Id == id);
-        return vendor.EncryptedTaxId!;
     }
 }

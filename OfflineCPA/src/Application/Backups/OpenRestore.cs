@@ -132,11 +132,9 @@ public sealed class OpenRestore(
                 throw new BackupException(BackupMessages.NewerVersion);
             }
 
-            if (header.SchemaId != latest)
-            {
-                await summaries.MigrateStagedAsync(staging, booksKey, latest, ct);
-                broughtUpToDate = true;
-            }
+            // Every backup, current schema too: an older app may have left accounts or kinds out.
+            await summaries.BringStagedUpToDateAsync(staging, booksKey, ct);
+            broughtUpToDate = header.SchemaId != latest;
 
             var backupSummary = await summaries.ReadStagedSummaryAsync(staging, booksKey, ct);
             var liveSummary = noBooksYet ? EmptySummary() : await summaries.ReadLiveSummaryAsync(ct);

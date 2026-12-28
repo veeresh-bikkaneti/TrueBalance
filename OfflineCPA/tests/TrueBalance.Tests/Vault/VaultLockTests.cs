@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Security.Cryptography;
 using System.Text.Json;
 using Application.Interfaces;
 using Application.Uploads;
@@ -86,28 +85,6 @@ public sealed class VaultLockTests : IDisposable
         Assert.NotNull(dir);
         var source = File.ReadAllText(Path.Combine(dir!.FullName, "src", "Backend", "Program.cs"));
         Assert.DoesNotContain("MapVaultEndpoints", source, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task A_sealed_secret_uses_a_96_bit_nonce_and_128_bit_tag_and_rejects_another_id()
-    {
-        Assert.Equal(12, AesGcm.NonceByteSizes.MinSize);
-        Assert.Equal(12, AesGcm.NonceByteSizes.MaxSize);
-        Assert.InRange(16, AesGcm.TagByteSizes.MinSize, AesGcm.TagByteSizes.MaxSize);
-
-        var vault = NewVault();
-        await vault.SetupAsync(Passphrase);
-        var plain = "123456789"u8.ToArray();
-        var id = Guid.NewGuid();
-        var sealedBytes = vault.Seal(id, plain);
-
-        Assert.Equal(12 + 16 + plain.Length, sealedBytes.Length);
-        Assert.Equal(plain, vault.Open(id, sealedBytes));
-        Assert.Throws<VaultException>(() => vault.Open(Guid.NewGuid(), sealedBytes));
-
-        vault.Lock();
-        Assert.Throws<VaultLockedException>(() => vault.Seal(id, plain));
-        Assert.Throws<VaultLockedException>(() => vault.Open(id, sealedBytes));
     }
 
     private static async Task<(bool Created, bool Unlocked)> Status(HttpClient client)

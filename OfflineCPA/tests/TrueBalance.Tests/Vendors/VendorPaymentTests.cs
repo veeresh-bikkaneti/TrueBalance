@@ -38,9 +38,6 @@ public sealed class FakeVendorStore : IVendorStore
     public Task<Vendor?> FindAsync(Guid id, CancellationToken cancellationToken = default)
         => Task.FromResult(Vendors.FirstOrDefault(v => v.Id == id));
 
-    public Task<Vendor?> FindByFingerprintAsync(string fingerprint, CancellationToken cancellationToken = default)
-        => Task.FromResult(Vendors.FirstOrDefault(v => v.TaxIdFingerprint == fingerprint));
-
     public Task AddAsync(Vendor vendor, CancellationToken cancellationToken = default)
     {
         Vendors.Add(vendor);
@@ -147,7 +144,6 @@ public sealed class VendorPaymentTests
                 Issue1099 = issue1099,
                 TaxIdKind = taxIdLastFour is null ? null : "ein",
                 TaxIdLastFour = taxIdLastFour is null ? null : taxIdLastFour.Value.ToString("0000"),
-                TaxIdFingerprint = taxIdLastFour is null ? null : "fp" + name,
             };
             vendors.Vendors.Add(vendor);
             var clock = new FakeClock();

@@ -7,6 +7,7 @@ import { releaseKind, releaseLine, upcoming } from '../data/wording';
 import { Footer, Header, useView } from '../shell/shell';
 import { siteUrl } from '../shell/site';
 import { mission, useSiteData } from '../shell/useSiteData';
+import { Donut } from '../ui/Donut';
 import { Progress } from '../ui/Progress';
 import { Destination, OpenWork, ReleaseMeter } from '../ui/ReleaseStory';
 
@@ -61,7 +62,10 @@ function ProductBoard({ data }: { data: Loaded }) {
   const releases = data.releases.slice().sort(byNewest);
   return (
     <>
-      <ReleaseMeter data={data} />
+      <div className="release-row">
+        <ReleaseMeter data={data} />
+        <Donut data={data} />
+      </div>
 
       <h2 className="sec">Works today</h2>
       {works.length ? (

@@ -1055,8 +1055,6 @@ public class TripsAndExpensesTests
             => Task.FromResult<IReadOnlyList<Vendor>>(Array.Empty<Vendor>());
         public Task<Vendor?> FindAsync(Guid id, CancellationToken cancellationToken = default)
             => Task.FromResult<Vendor?>(null);
-        public Task<Vendor?> FindByFingerprintAsync(string fingerprint, CancellationToken cancellationToken = default)
-            => Task.FromResult<Vendor?>(null);
         public Task AddAsync(Vendor vendor, CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task SaveAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     }

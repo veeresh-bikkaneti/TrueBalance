@@ -15,7 +15,7 @@ public sealed class VendorListMaskTests
     public async Task Vendor_list_shows_a_person_token_and_keeps_the_business_name()
     {
         var store = new FakeVendorStore();
-        var use = new VendorUseCases(store, new MaskingPiiMasker(), new UnusedCipher(), new FixedSettings("Northwind Studio"));
+        var use = new VendorUseCases(store, new MaskingPiiMasker(), new FixedSettings("Northwind Studio"));
 
         var added = await use.AddAsync("Sam Rivera", false, null, null);
         await use.AddAsync("Northwind Studio", false, null, null);
@@ -47,7 +47,7 @@ public sealed class VendorListMaskTests
     [InlineData("Sam Rivera", false)]
     public async Task A_company_name_stays_readable_and_a_person_stays_a_token(string name, bool readable)
     {
-        var use = new VendorUseCases(new FakeVendorStore(), new MaskingPiiMasker(), new UnusedCipher(), new FixedSettings("Northwind Studio"));
+        var use = new VendorUseCases(new FakeVendorStore(), new MaskingPiiMasker(), new FixedSettings("Northwind Studio"));
 
         var added = await use.AddAsync(name, false, null, null);
 
@@ -58,12 +58,5 @@ public sealed class VendorListMaskTests
     {
         public Task<BookSettings?> GetAsync(CancellationToken cancellationToken = default)
             => Task.FromResult<BookSettings?>(new BookSettings { Chart = "sole-proprietor", TaxYear = 2026, BusinessName = business });
-    }
-
-    private sealed class UnusedCipher : ISecretCipher
-    {
-        public byte[] Seal(Guid associatedId, byte[] plaintext) => plaintext;
-
-        public byte[] Open(Guid associatedId, byte[] sealedBytes) => sealedBytes;
     }
 }

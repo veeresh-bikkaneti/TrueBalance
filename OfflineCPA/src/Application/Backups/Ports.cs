@@ -62,7 +62,8 @@ public interface IBooksSummaryStore
 {
     string LatestSchemaId();
     IReadOnlyList<string> KnownSchemaIds();
-    Task MigrateStagedAsync(string stagedRoot, byte[] booksKey, string targetSchemaId, CancellationToken ct = default);
+    /// <summary>Migrates the staged books and runs the same chart catch-up as opening books does.</summary>
+    Task BringStagedUpToDateAsync(string stagedRoot, byte[] booksKey, CancellationToken ct = default);
     Task<BackupBooksSummary> ReadStagedSummaryAsync(string stagedRoot, byte[] booksKey, CancellationToken ct = default);
     Task<BackupBooksSummary> ReadLiveSummaryAsync(CancellationToken ct = default);
     Task<BackupBooksSummary> ReadRestoredLiveAsync(byte[] booksKey, CancellationToken ct = default);

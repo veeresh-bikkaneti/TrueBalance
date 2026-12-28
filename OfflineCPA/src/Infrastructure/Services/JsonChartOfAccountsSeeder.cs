@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Application.Charts;
 using Application.Interfaces;
@@ -59,18 +60,22 @@ public class JsonChartOfAccountsSeeder : IChartOfAccountsSeeder
         // The year is checked before anything is written, so a refused year changes nothing.
         var year = ResolveYear(chart, settings, taxYear);
         var map = _maps.Find(chart, year);
-        var existingCodes = (await _db.Accounts
-            .Select(a => a.Code)
-            .ToListAsync(cancellationToken))
-            .ToHashSet();
+        var existing = (await _db.Accounts.ToListAsync(cancellationToken)).ToDictionary(a => a.Code);
 
         var added = 0;
         foreach (var seedAccount in seed.Accounts)
         {
-            if (existingCodes.Contains(seedAccount.Code))
+            var code = seedAccount.Code;
+            if (existing.TryGetValue(code, out var held))
             {
-                continue;
+                CatchUp(chart, held, seedAccount);
+                // A movable account takes the next free code when a person's own account holds this one.
+                if (!seedAccount.Movable) continue;
+                while (existing.ContainsKey(code))
+                    code = (int.Parse(code, CultureInfo.InvariantCulture) + 1).ToString(CultureInfo.InvariantCulture);
             }
+            // A name the books already use, the user's or ours, never gets a second account.
+            if (existing.Values.Any(a => string.Equals(a.Name, seedAccount.Name, StringComparison.OrdinalIgnoreCase))) continue;
 
             if (!Enum.TryParse<AccountType>(seedAccount.Type, out var accountType))
             {
@@ -92,17 +97,18 @@ public class JsonChartOfAccountsSeeder : IChartOfAccountsSeeder
                 throw new InvalidOperationException($"Seed account '{seedAccount.Code}' has unknown tax line '{seedAccount.TaxLineId}'.");
             }
 
-            _db.Accounts.Add(new Account
+            var account = new Account
             {
-                Code = seedAccount.Code,
+                Code = code,
                 Name = seedAccount.Name,
                 Type = accountType,
                 Kind = accountKind,
                 TaxLineId = seedAccount.TaxLineId,
                 IsMeals = seedAccount.IsMeals,
                 Description = seedAccount.Description
-            });
-            existingCodes.Add(seedAccount.Code);
+            };
+            _db.Accounts.Add(account);
+            existing.Add(account.Code, account);
             added++;
         }
 
@@ -113,6 +119,20 @@ public class JsonChartOfAccountsSeeder : IChartOfAccountsSeeder
 
         await _db.SaveChangesAsync(cancellationToken);
         return added;
+    }
+
+    /// <summary>
+    /// What an older book's built-in account is missing. Only an account still under its seeded name
+    /// is touched, so a person's own account on the same code is left alone.
+    /// </summary>
+    private static void CatchUp(string chart, Account held, SeedAccount seed)
+    {
+        if (held.Name != seed.Name) return;
+        // BG-125: a seeded account that had no line gets the one chosen since. A line a person chose stays.
+        if (held.TaxLineId == "1120S-NONE") held.TaxLineId = seed.TaxLineId;
+        // S corporation books were seeded with no kinds. A kind a person set, even "not sure", stays.
+        if (chart == "s-corporation" && held.Kind is null && Enum.TryParse<AccountKind>(seed.Kind, ignoreCase: true, out var kind))
+            held.Kind = kind;
     }
 
     /// <summary>

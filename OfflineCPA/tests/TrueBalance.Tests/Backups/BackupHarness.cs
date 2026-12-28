@@ -77,7 +77,7 @@ public sealed class BackupHarness : IDisposable
     /// <summary>True for a fresh install with no vault yet (the "new computer" path).</summary>
     public bool NewComputer { get; }
 
-    public EfBooksSummaryStore Summaries => new(Db, Paths);
+    public EfBooksSummaryStore Summaries => new(Db, Paths, new Infrastructure.TaxMaps.JsonTaxMapCatalog(Path.Combine(AppContext.BaseDirectory, "tax-maps")));
     public EfBookSettingsStore Settings => new(Db);
     public EfLedgerStore Ledger => new(Db);
     public BackupIndexStore Index => new(Paths);

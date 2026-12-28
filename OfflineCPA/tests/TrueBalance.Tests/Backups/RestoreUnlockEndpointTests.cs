@@ -97,7 +97,8 @@ public sealed class RestoreUnlockEndpointTests : IDisposable
         builder.Services.AddSingleton<RestoreSessionStore>();
         builder.Services.AddScoped<ILedgerStore>(sp => new EfLedgerStore(sp.GetRequiredService<OfflineCPADbContext>()));
         builder.Services.AddScoped<IBookSettingsStore>(sp => new EfBookSettingsStore(sp.GetRequiredService<OfflineCPADbContext>()));
-        builder.Services.AddScoped<IBooksSummaryStore>(sp => new EfBooksSummaryStore(sp.GetRequiredService<OfflineCPADbContext>(), _paths));
+        builder.Services.AddScoped<IBooksSummaryStore>(sp => new EfBooksSummaryStore(sp.GetRequiredService<OfflineCPADbContext>(), _paths,
+            new Infrastructure.TaxMaps.JsonTaxMapCatalog(Path.Combine(AppContext.BaseDirectory, "tax-maps"))));
         builder.Services.AddScoped<IBooksHostControl>(sp => new BooksHostControl(
             sp.GetRequiredService<OfflineCPADbContext>(), _vault, _keys, sp.GetRequiredService<RestoreGate>()));
         new BackupEndpoints().AddServices(builder.Services);

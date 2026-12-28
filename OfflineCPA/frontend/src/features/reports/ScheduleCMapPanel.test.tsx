@@ -115,7 +115,7 @@ const READY_TIE_SENTENCE = `Your books show ${money(BOOK_NET_READY)} profit; the
 const EXCLUDED_ROWS: string[][] = [
   ['', '', '', 'Money in your bank accounts - not income or expense', '5000.00', '', 'Excluded on purpose'],
   ['', '', '', 'Money customers owe you - not on Schedule C', '750.00', '', 'Excluded on purpose'],
-  ['', '', '', 'Inventory purchases - goes to cost of goods sold, preparer to handle', '4000.00', '', 'Excluded on purpose'],
+  ['', '', '', 'Inventory movement - counted in cost of goods sold, Part III', '4000.00', '', 'Excluded on purpose'],
   [
     '',
     '',
@@ -328,6 +328,8 @@ describe('ScheduleCMapPanel', () => {
     ]);
     expect(list.getByText('Ticks are not saved and change no totals.', { exact: false })).toBeTruthy();
     expect(list.queryByText(/Personal charges/)).toBeNull();
+    // TD-041: the two kinds of sales tax are treated differently, so the hint names both.
+    expect(list.getByText(/imposed on the buyer.*2260 Sales Tax Payable.*as the seller.*line 23.*allowed to keep is income \(Schedule C line 6\)/)).toBeTruthy();
   });
 
   it('renders the sections from the API rows', async () => {

@@ -1,3 +1,4 @@
+using Infrastructure.Services;
 using Application.Backups;
 using Application.Interfaces;
 using Domain.Entities;
@@ -34,17 +35,22 @@ public sealed class StaticBooksKeyStore(byte[] key) : IBooksKeyStore
 /// or from a staged copy opened with the backup's own books key. Reads only; the
 /// restore migrates the staged copy through the existing migrations.
 /// </summary>
-public sealed class EfBooksSummaryStore(OfflineCPADbContext liveDb, IBackupPaths paths) : IBooksSummaryStore
+public sealed class EfBooksSummaryStore(OfflineCPADbContext liveDb, IBackupPaths paths, ITaxMapCatalog maps) : IBooksSummaryStore
 {
     public string LatestSchemaId() => liveDb.Database.GetMigrations().Last();
 
     public IReadOnlyList<string> KnownSchemaIds() => liveDb.Database.GetMigrations().ToList();
 
-    public Task MigrateStagedAsync(string stagedRoot, byte[] booksKey, string targetSchemaId, CancellationToken ct = default)
+    public async Task BringStagedUpToDateAsync(string stagedRoot, byte[] booksKey, CancellationToken ct = default)
     {
-        using var db = OpenStaged(stagedRoot, booksKey);
+        await using var db = OpenStaged(stagedRoot, booksKey);
         db.Database.Migrate(); // to the latest migration this app knows
-        return Task.CompletedTask;
+        var seeder = new JsonChartOfAccountsSeeder(db, maps);
+        var book = await db.BookSettings.SingleOrDefaultAsync(ct);
+        if (book is not null && seeder.SupportedKinds.Contains(book.Chart))
+        {
+            await seeder.SeedAsync(book.Chart, book.TaxYear, ct);
+        }
     }
 
     public async Task<BackupBooksSummary> ReadStagedSummaryAsync(string stagedRoot, byte[] booksKey, CancellationToken ct = default)
