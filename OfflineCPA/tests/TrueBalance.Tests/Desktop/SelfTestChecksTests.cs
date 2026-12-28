@@ -120,6 +120,7 @@ public sealed class SelfTestChecksTests : SqliteStoreTestBase
             "--contentRoot", Root,
             "--Uploads:Directory", Path.Combine(Root, "data", "user-assets"),
             "--Bookkeeping:InputDirectory", Path.Combine(Root, "data", "input"),
+            "--Exports:Directory", Path.Combine(Root, "data", "exports"),
             "--ConnectionStrings:DefaultConnection=",
         };
         using var app = BackendHost.Build(args, HostMode.Server, dataFolder: null);
@@ -135,7 +136,7 @@ public sealed class SelfTestChecksTests : SqliteStoreTestBase
             var db = scope.ServiceProvider.GetRequiredService<Infrastructure.Data.OfflineCPADbContext>();
             db.Periods.Add(Domain.Entities.Period.Create("Fake year", new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31)));
             await db.SaveChangesAsync();
-        }, steps.Add);
+        }, steps.Add, Path.Combine(Root, "data"));
 
         Assert.Equal(new[] { "setup ok", "unlock ok", "import ok", "post ok", "export ok" }, steps);
     }
@@ -149,7 +150,7 @@ public sealed class SelfTestChecksTests : SqliteStoreTestBase
         });
 
         var error = await Assert.ThrowsAsync<SelfTestFailure>(
-            () => SelfTestChecks.RunFlowAsync(http, "t", () => Task.CompletedTask, _ => { }));
+            () => SelfTestChecks.RunFlowAsync(http, "t", () => Task.CompletedTask, _ => { }, Root));
 
         Assert.Equal("The setup step returned 400.", error.Message);
     }
