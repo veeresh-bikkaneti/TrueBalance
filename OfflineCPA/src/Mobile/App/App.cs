@@ -30,7 +30,7 @@ public sealed class MainPage : ContentPage
             }
 
             var reply = await Task.Run(() => dispatcher.HandleAsync(message));
-            web.SendRawMessage(reply);
+            MainThread.BeginInvokeOnMainThread(() => web.SendRawMessage(reply));
         };
         Content = web;
     }
