@@ -32,7 +32,9 @@ public enum ExpenseStatus
     Matched,
     /// <summary>Ready: has purpose and category; can be posted.</summary>
     ReadyToPost,
-    Posted
+    Posted,
+    /// <summary>Was posted, then taken back with a reversing entry. Kept for the trail, shown nowhere. Stored as a number, so keep it last.</summary>
+    Deleted
 }
 
 /// <summary>The person's own choice for a personal-card expense. TrueBalance picks neither for them.</summary>

@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, useEffect } from 'react';
 
 import { ApiError } from '../../shared/api';
 import { EntryChoice, type Entry } from '../../shared/EntryChoice';
@@ -38,6 +38,14 @@ export function MoneyIn({ accounts }: { accounts: Account[] }) {
     return '';
   };
 
+  // Opening starts at the first field, closing goes back to the button, and the first render moves nothing.
+  const section = useRef<HTMLElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open !== wasOpen.current) section.current?.querySelector<HTMLElement>(open ? 'input' : 'button')?.focus();
+    wasOpen.current = open;
+  }, [open]);
+
   const onSave = async (event: FormEvent) => {
     event.preventDefault();
     if (busy.current) return;
@@ -72,9 +80,9 @@ export function MoneyIn({ accounts }: { accounts: Account[] }) {
     ));
 
   return (
-    <section className="money-in" aria-label="Money in">
+    <section ref={section} className="money-in" aria-label="Money in">
       <h2>Money in</h2>
-      {done && <p className="ok-line">{done}</p>}
+      <div role="status">{done && <p className="ok-line">{done}</p>}</div>
       {!open ? (
         <button type="button" className="btn btn-quiet" onClick={() => { setOpen(true); setDone(''); }}>
           Add money in

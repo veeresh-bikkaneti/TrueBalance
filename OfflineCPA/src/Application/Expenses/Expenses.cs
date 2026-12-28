@@ -14,7 +14,10 @@ public sealed record ExpenseDto(
     bool ReceiptKept, Guid? ReceiptPaperId, Guid? CategoryAccountId, Guid? CreditAccountId, Guid? MatchedStagedRowId,
     Guid? MatchedEntryId, PersonalCardChoice? PersonalCardChoice, Guid? SourcePaperId, ExpenseStatus Status,
     Guid? PostedEntryId, bool WaitingForCardLine = false, InsuranceAnswer InsuranceAnswer = InsuranceAnswer.None,
-    bool PurposeRequired = true);
+    bool PurposeRequired = true, InsuranceDepositDto? InsuranceDeposit = null);
+
+/// <summary>The deposit that paid a Healthcare expense back.</summary>
+public sealed record InsuranceDepositDto(Guid EntryId, DateOnly Date, decimal Amount);
 
 public sealed class GetExpenses(IExpenseStore expenses, IImportStore imports, ILedgerStore ledger, IPiiMasker masker)
 {
@@ -24,7 +27,10 @@ public sealed class GetExpenses(IExpenseStore expenses, IImportStore imports, IL
         var (rows, lines, list, links) = await TransferGuard.LoadAsync(imports, ledger, expenses, ct);
         var booked = TransferGuard.FindBookedEntries(list, rows, lines, masker, links);
         var onFile = rows.ToDictionary(r => r.Id);
-        return list.Select(e =>
+        var deposits = links.Where(l => l.Source == ExpenseInsurance.Source).ToDictionary(l => l.SourceId, l => DepositOf(l.EntryId, lines));
+        return list.Select(e => Stand(e) with { InsuranceDeposit = deposits.GetValueOrDefault(e.Id) }).ToList();
+
+        ExpenseDto Stand(ExpenseRecord e)
         {
             if (booked.TryGetValue(e.Id, out var entryId))
                 return ToDto(e) with { Status = ExpenseStatus.Matched, MatchedEntryId = entryId };
@@ -33,8 +39,14 @@ public sealed class GetExpenses(IExpenseStore expenses, IImportStore imports, IL
             // The rows on file leave out discarded ones. Older versions left an expense matched to such a line.
             if (!onFile.TryGetValue(rowId, out var row)) e.ReleaseMatch();
             return ToDto(e) with { WaitingForCardLine = row is { Status: not StagedRowStatus.Posted } };
-        }).ToList();
+        }
     }
+
+    /// <summary>A linked deposit has one line in and one line out, so the line in is its amount.</summary>
+    private static InsuranceDepositDto? DepositOf(Guid entryId, IReadOnlyList<LedgerLine> lines)
+        => lines.FirstOrDefault(l => l.EntryId == entryId && l.Amount > 0m) is { } line
+            ? new InsuranceDepositDto(entryId, line.Date, line.Amount)
+            : null;
 
     /// <summary>BG-300: lets go of a line an older version discarded without releasing the expense.</summary>
     internal static async Task ReleaseDiscardedAsync(ExpenseRecord expense, IImportStore imports, CancellationToken ct)
@@ -65,6 +77,11 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
         if (expense.Status == ExpenseStatus.Posted)
             throw new LedgerRuleException("That expense is already posted.");
         await GetExpenses.ReleaseDiscardedAsync(expense, imports, ct);
+        var moves = (command.CategoryAccountId is { } to && to != expense.CategoryAccountId)
+            || (command.PaidWith is { } with && with != expense.PaidWith)
+            || (command.CreditAccountId is { } from && from != expense.CreditAccountId);
+        if (moves && (await ledger.ListBookLinksAsync(ct)).Any(l => l.Source == ExpenseInsurance.Source && l.SourceId == expense.Id))
+            throw new LedgerRuleException("An insurance deposit is linked to this expense. Change \"Reimbursed by insurance?\" to No first.");
 
         if (command.CategoryAccountId is { } accountId)
         {
@@ -134,7 +151,7 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
     };
 
     /// <summary>Picking business card runs the no-double-count match right then; a match attaches the expense to that line.</summary>
-    private async Task MatchCardLineAsync(ExpenseRecord expense, CancellationToken ct)
+    internal async Task MatchCardLineAsync(ExpenseRecord expense, CancellationToken ct)
     {
         var stagedRows = new List<StagedRow>();
         foreach (var batch in await imports.GetBatchesAsync(ct))

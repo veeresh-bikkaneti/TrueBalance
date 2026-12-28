@@ -24,7 +24,7 @@ checked:
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 73c8679955c7953ec8f2b6c2473566598b420ee5
   OfflineCPA/src/Application/Interfaces/IPiiMasker.cs: ed36b14f0a34c60350476c5cad6f3fc2253bd127
   OfflineCPA/src/Infrastructure/Pii/PiiMasker.cs: 055d8d95747a0237091d5c308c4d1d795f02636e
-  OfflineCPA/src/Infrastructure/Backups/EfBooksSummaryStore.cs: 6759b7e06feb5619a94a5ffee3eaca5cc927f641
+  OfflineCPA/src/Infrastructure/Backups/EfBooksSummaryStore.cs: d382736b19a3f7188cd396675f2fb3acc2ca7fe2
   OfflineCPA/src/Application/Backups/BackupModels.cs: 6ebdf4ed32cc2d31de495e0fb31e1130ce4bc410
   OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreTests.cs: 9cba234d4b00cada2530970474014350fe422919
   OfflineCPA/tests/TrueBalance.Tests/Backups/RestoreUnlockEndpointTests.cs: 25e63da810e430fd3b4609d2cd9f7af5df801936

@@ -8,7 +8,7 @@
   "PaidBy": ["bankOrCash", "card", "notKnown"],
   "ImportBatchStatus": ["queued", "staged", "failed"],
   "StagedRowStatus": ["pending", "duplicate", "posted", "discarded"],
-  "ExpenseStatus": ["needsDetails", "needsPaidWith", "matched", "readyToPost", "posted"],
+  "ExpenseStatus": ["needsDetails", "needsPaidWith", "matched", "readyToPost", "posted", "deleted"],
   "PaidWith": ["businessCard", "cash", "personalCard", "notKnown", "debitOrBank"],
   "PersonalCardChoice": ["payMeBackLater", "moneyIPutIn"],
   "JournalEntryStatus": ["draft", "posted", "reversed"],

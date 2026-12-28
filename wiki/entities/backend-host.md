@@ -6,7 +6,7 @@ checked:
   OfflineCPA/src/Application/Networking/INetworkGate.cs: 77fab7a5d681fe7d25f236857a96c4ab8fe25914
   OfflineCPA/src/Backend/Extensions/SecureErrorHandling.cs: 02bb3ad8a43a7a42152774e19d46832841585acf
   OfflineCPA/src/Backend/Backend.csproj: 9f226b909dc2abd86fc156988ec0f401c9737257
-  OfflineCPA/frontend/src/shared/wire-enums.json: b335890d6717667ed9ee895345c4bc8e9746cc90
+  OfflineCPA/frontend/src/shared/wire-enums.json: e17f26537f400173558e1f14f3c6498a24972583
   OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 310c49927b97dd9c2e13c4393d473672cb50015a
   OfflineCPA/src/Application/Ledger/GetChartAccounts.cs: ad6eae8cd44296ced4090fcfa1eb31877a3cf2dc
   OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: 8a90abcfb56173d7c8fe3c00455aad7d9075ec49

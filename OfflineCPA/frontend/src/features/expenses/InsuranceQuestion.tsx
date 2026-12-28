@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
+import { appDate } from '../../shared/dates';
 import { CandidateSelect } from '../../shared/EntryChoice';
+import { money } from '../../shared/splits';
 
 import type { Account, ExpenseRow, InsuranceAnswer } from './api';
 
@@ -19,10 +21,18 @@ export function InsuranceQuestion({ row, accounts, onAnswer, onLink }: {
   const [amountText, setAmountText] = useState(row.amount.toFixed(2));
   const [entryId, setEntryId] = useState('');
   const amount = Number(amountText.replace(/,/g, ''));
-  const inBooks = row.status === 'posted' || row.status === 'matched';
+  const group = useRef<HTMLDivElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open) group.current?.querySelector('select')?.focus();
+    else if (wasOpen.current) group.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
+  const linked = row.insuranceDeposit;
+  const inBooks = !linked && (row.status === 'posted' || row.status === 'matched');
 
   return (
-    <div role="group" aria-label={`Insurance for ${row.paidTo}`}>
+    <div ref={group} tabIndex={-1} role="group" aria-label={`Insurance for ${row.paidTo}`}>
       <small style={{ display: 'block' }}>Reimbursed by insurance?</small>
       <span className="choice-row">
         {ANSWERS.map(([answer, label]) => (
@@ -41,7 +51,10 @@ export function InsuranceQuestion({ row, accounts, onAnswer, onLink }: {
         Yes, for a cost from the same year: link the insurance deposit, so it lowers Healthcare. A later-year reimbursement
         may be income; ask your preparer.
       </small>
-      {row.insuranceAnswer === 'yes' && !inBooks && <small style={{ display: 'block' }}>Post this expense first.</small>}
+      {linked && (
+        <strong style={{ display: 'block' }}>Insurance deposit linked: {appDate(linked.date)}, ${money(linked.amount)}</strong>
+      )}
+      {row.insuranceAnswer === 'yes' && !linked && !inBooks && <small style={{ display: 'block' }}>Post this expense first.</small>}
       {row.insuranceAnswer === 'yes' && inBooks && !open && (
         <button type="button" className="btn btn-quiet btn-sm" onClick={() => setOpen(true)}>
           Link the insurance deposit

@@ -98,7 +98,7 @@ public sealed class BookLinking(IBookLinkStore links, ILedgerStore ledger, IExpe
         var posted = link.ReclassEntryId ?? (link.PostedHere ? link.EntryId : (Guid?)null);
         if (posted is { } id && await ledger.FindEntryAsync(id, ct) is { Status: JournalEntryStatus.Posted } entry)
             await new ReverseEntry(ledger, clock, masker, dispatcher, imports)
-                .HandleAsync(new ReverseEntryCommand(id, entry.Date, "Removed from its record", "local"), ct);
+                .HandleAsync(new ReverseEntryCommand(id, entry.Date, "Removed from its record", "local", UnlinkingNow: true), ct);
         links.Remove(link);
         await AuditAsync(link.EntryId, LedgerAction.BookEntryUnlinked, "entry unlinked", ct);
         await ledger.SaveChangesAsync(ct);

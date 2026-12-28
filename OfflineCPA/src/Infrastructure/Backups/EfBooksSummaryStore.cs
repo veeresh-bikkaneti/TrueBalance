@@ -218,7 +218,7 @@ public sealed class EfBooksSummaryStore(OfflineCPADbContext liveDb, IBackupPaths
             entries.Select(e => e.Id).ToList(),
             documents,
             Trips: await db.MileageLog.CountAsync(ct),
-            Expenses: await db.Expenses.CountAsync(ct),
+            Expenses: await db.Expenses.CountAsync(e => e.Status != Domain.Enums.ExpenseStatus.Deleted, ct),
             Vendors: await db.Vendors.CountAsync(ct),
             PaymentLinks: await db.VendorPayments.CountAsync(ct),
             PaperRecords: await db.PaperRecords.CountAsync(ct),

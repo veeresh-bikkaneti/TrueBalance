@@ -3,7 +3,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Imports/BatchFileNameRouteTests.cs: 0a361b4c3617ae01a62212982e42828bd381f360
   OfflineCPA/src/Application/Vendors/VendorUseCases.cs: e9f16d013e5eb41bc0a8d23ed57ce125122161c0
   OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 943d147715b2bccf3d8c58c7351824a2fd040bd0
-  OfflineCPA/frontend/src/shared/wire-enums.json: b335890d6717667ed9ee895345c4bc8e9746cc90
+  OfflineCPA/frontend/src/shared/wire-enums.json: e17f26537f400173558e1f14f3c6498a24972583
   OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 310c49927b97dd9c2e13c4393d473672cb50015a
   OfflineCPA/src/Application/Imports/ImportUseCases.cs: e56a33382d7f0081ef17f9f70687914ab4c564be
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586

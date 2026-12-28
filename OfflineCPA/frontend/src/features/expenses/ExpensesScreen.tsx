@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 
 import { ApiError } from '../../shared/api';
 
 import {
   answerInsurance,
+  deleteExpense,
+  editExpense,
   getBooksKind,
   linkInsuranceDeposit,
   listAccounts,
@@ -11,6 +13,7 @@ import {
   postExpense,
   updateExpense,
   type Account,
+  type ExpenseDetails,
   type ExpenseRow,
   type PaidWith,
   type PersonalCardChoice,
@@ -27,6 +30,7 @@ import {
   type SplitDraft,
 } from '../../shared/splits';
 
+import { ExpenseCorrection, type Correction } from './ExpenseCorrection';
 import { InsuranceQuestion } from './InsuranceQuestion';
 import { MoneyIn } from './MoneyIn';
 
@@ -63,6 +67,7 @@ const STATUS_LABEL: Record<ExpenseRow['status'], string> = {
   matched: 'Matches a card line already in your books',
   readyToPost: 'Ready to post',
   posted: 'Posted',
+  deleted: 'Deleted',
 };
 
 /** The account the money came out of: cash from asset accounts; a business card from liability accounts; a personal card from the type the person's choice implies. */
@@ -98,6 +103,15 @@ export function ExpensesScreen() {
   const [vendorPick, setVendorPick] = useState<Record<string, string>>({});
   const [purposeDraft, setPurposeDraft] = useState<Record<string, string>>({});
   const [splits, setSplits] = useState<Record<string, SplitDraft[]>>({});
+
+  const [correcting, setCorrecting] = useState<{ id: string; mode: Correction } | null>(null);
+  // The id to focus once the panel is gone, so the keyboard never falls back to the top of the page.
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    if (!focusNext.current || correcting) return;
+    document.getElementById(focusNext.current)?.focus();
+    focusNext.current = null;
+  });
 
   const load = useCallback(async () => {
     try {
@@ -182,6 +196,28 @@ export function ExpensesScreen() {
       setError(errorText(err));
       return false;
     }
+  };
+
+  const closeCorrection = (focusId: string) => {
+    focusNext.current = focusId;
+    setCorrecting(null);
+  };
+
+  const onEdit = async (id: string, details: ExpenseDetails) => {
+    setDone('');
+    const before = rows.find((r) => r.id === id);
+    const after = await editExpense(id, details);
+    await load();
+    setDone(after.postedEntryId === before?.postedEntryId ? 'Saved.' : 'Saved. The old entry is reversed and one new entry is posted.');
+    closeCorrection(`edit-${id}`);
+  };
+
+  const onDelete = async (id: string) => {
+    setDone('');
+    const result = await deleteExpense(id);
+    await load();
+    setDone(result.note);
+    closeCorrection('expenses-done');
   };
 
   /** The vendor whose name matches the expense's payee text, whole words only; null when none matches. */
@@ -294,7 +330,7 @@ export function ExpensesScreen() {
   return (
     <div className="expenses">
       {error && <p role="alert" className="error-line">{error}</p>}
-      {done && <p className="ok-line">{done}</p>}
+      <div id="expenses-done" role="status" tabIndex={-1}>{done && <p className="ok-line">{done}</p>}</div>
 
       <div className="filters" role="group" aria-label="Filter expenses">
         {FILTERS.map((f) => (
@@ -335,7 +371,8 @@ export function ExpensesScreen() {
               (a) => (a.type === 'expense' && a.isActive) || a.accountId === r.categoryAccountId,
             );
             return (
-            <tr key={r.id}>
+            <Fragment key={r.id}>
+            <tr>
               <td className="mono">{appDate(r.date)}</td>
               <td>{r.paidTo}</td>
               <td className="mono">{r.amount.toFixed(2)}</td>
@@ -520,6 +557,21 @@ export function ExpensesScreen() {
                 </span>
               </td>
               <td>
+                <div className="choice-row">
+                  {(['edit', 'delete'] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      id={`${mode}-${r.id}`}
+                      type="button"
+                      className="btn btn-quiet btn-sm"
+                      aria-label={`${mode === 'edit' ? 'Edit' : 'Delete'} ${r.paidTo}`}
+                      aria-expanded={correcting?.id === r.id && correcting.mode === mode}
+                      onClick={() => setCorrecting({ id: r.id, mode })}
+                    >
+                      {mode === 'edit' ? 'Edit' : 'Delete'}
+                    </button>
+                  ))}
+                </div>
                 {r.status !== 'posted' && r.status !== 'matched' && (
                   <div className="choice-row">
                     {lines ? (
@@ -548,6 +600,21 @@ export function ExpensesScreen() {
                 )}
               </td>
             </tr>
+            {correcting?.id === r.id && (
+              <tr>
+                <td colSpan={household ? 9 : 11}>
+                  <ExpenseCorrection
+                    row={r}
+                    mode={correcting.mode}
+                    onMode={(mode) => setCorrecting({ id: r.id, mode })}
+                    onSave={(details) => onEdit(r.id, details)}
+                    onDelete={() => onDelete(r.id)}
+                    onClose={() => closeCorrection(`${correcting.mode}-${r.id}`)}
+                  />
+                </td>
+              </tr>
+            )}
+            </Fragment>
             );
           })}
           {visible.length === 0 && (

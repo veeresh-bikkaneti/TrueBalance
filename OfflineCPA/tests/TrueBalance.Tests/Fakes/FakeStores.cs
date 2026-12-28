@@ -71,6 +71,8 @@ public sealed class FakeExpenseStore : IExpenseStore
     public Task<IReadOnlyList<ExpenseRecord>> ListAsync(CancellationToken ct = default)
         => Task.FromResult<IReadOnlyList<ExpenseRecord>>(Records.OrderBy(e => e.Date).ToList());
 
+    public void Remove(ExpenseRecord expense) => Records.Remove(expense);
+
     public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
 }
 

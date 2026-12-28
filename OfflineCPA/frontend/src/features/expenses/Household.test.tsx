@@ -36,16 +36,22 @@ const accounts = [
 
 const candidate = { entryId: 'en1', date: '2026-03-02', accountName: 'Salary and Wages', amount: 450, memo: 'Sample payer' };
 
-function install(kind: string, row: object = expense, moneyIn: () => Response = () => json({ entryId: 'new1' })) {
+const DELETED = 'Expense deleted. A reversing entry took it back out of your books.';
+
+function install(kind: string, row: object = expense, moneyIn: () => Response = () => json({ entryId: 'new1' }),
+  details: () => Response = () => json({ ...row, postedEntryId: 'e2' })) {
+  let gone = false;
   const calls: Call[] = [];
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const call = { url, method: init?.method ?? 'GET', body: init?.body ? JSON.parse(String(init.body)) : null };
     calls.push(call);
     if (url === '/api/books/settings') return json(settings(kind));
-    if (url === '/api/expenses') return json([row]);
+    if (url === '/api/expenses') return json(gone ? [] : [row]);
     if (url === '/api/ledger/accounts') return json(accounts);
     if (url === '/api/money-in') return moneyIn();
     if (url.startsWith('/api/links/candidates')) return json([candidate]);
+    if (url === '/api/expenses/x1/details') return details();
+    if (call.method === 'DELETE') { gone = true; return json({ expenseId: 'x1', reversed: true, note: DELETED }); }
     if (url === '/api/expenses/x1/post') return json({ expenseId: 'x1', posted: true, entryId: 'e', note: '' });
     if (url === '/api/expenses/x1' || url === '/api/expenses/x1/insurance') return json(row);
     return json({ error: 'nope' }, 400);
@@ -100,10 +106,12 @@ describe('Expenses in household books', () => {
     fireEvent.click(save);
     expect((await screen.findByRole('alert')).textContent).toBe('Choose how to record this one.');
     expect(calls.some((c) => c.url === '/api/money-in')).toBe(false);
+    expect(document.activeElement).toBe(screen.getByLabelText('Date'));
     fireEvent.click(screen.getByLabelText('Post new entry'));
     fireEvent.click(save);
     fireEvent.click(save);
     await screen.findByText('Posted as a balanced entry.');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add money in' }));
     const posts = calls.filter((c) => c.url === '/api/money-in');
     expect(posts).toHaveLength(1);
     expect(posts[0].body).toEqual({
@@ -140,5 +148,65 @@ describe('Expenses in household books', () => {
     expect(calls.find((c) => c.url === '/api/expenses/x1/insurance')?.body).toEqual({ depositEntryId: 'en1' });
     fireEvent.click(screen.getByRole('button', { name: 'No' }));
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ insuranceAnswer: 'no' }));
+  });
+
+  it('shows the linked insurance deposit instead of asking for one', async () => {
+    install('household', {
+      ...expense, status: 'posted', insuranceAnswer: 'yes',
+      insuranceDeposit: { entryId: 'en1', date: '2026-03-09', amount: 120 },
+    });
+    render(<ExpensesScreen />);
+    const row = await rowOf('Sample clinic');
+    expect(within(row).getByText(/Insurance deposit linked: Mar 9 2026, \$120\.00/)).toBeTruthy();
+    expect(within(row).queryByRole('button', { name: 'Link the insurance deposit' })).toBeNull();
+    expect(within(row).queryByText('Post this expense first.')).toBeNull();
+  });
+
+  it('edits a posted expense once, checks what was typed, and hands focus back', async () => {
+    const calls = install('household', { ...expense, status: 'posted', postedEntryId: 'e1' });
+    render(<ExpensesScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Sample clinic' }));
+    const form = screen.getByRole('group', { name: 'Edit Sample clinic' });
+    expect(document.activeElement).toBe(within(form).getByLabelText('Paid to'));
+    expect(within(form).getByText('Changing the amount or date reverses the old entry and posts one new one.')).toBeTruthy();
+    const amount = within(form).getByLabelText('Amount ($)') as HTMLInputElement;
+    expect(amount.value).toBe('300.00');
+    fireEvent.change(amount, { target: { value: '12.345' } });
+    const save = within(form).getByRole('button', { name: 'Save changes' });
+    fireEvent.click(save);
+    expect(within(form).getByRole('alert').textContent).toBe('Enter an amount, like 1500.00.');
+    expect(amount.getAttribute('aria-invalid')).toBe('true');
+    fireEvent.change(amount, { target: { value: '1,250.50' } });
+    fireEvent.click(save);
+    fireEvent.click(save);
+    await screen.findByText('Saved. The old entry is reversed and one new entry is posted.');
+    const puts = calls.filter((c) => c.url === '/api/expenses/x1/details');
+    expect(puts.map((c) => [c.method, c.body])).toEqual([['PUT', { paidTo: 'Sample clinic', amount: 1250.5, date: '2026-03-02' }]]);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Sample clinic' })));
+  });
+
+  it('keeps the edit open and says why when the server refuses', async () => {
+    install('household', expense, undefined, () => json({ error: 'March 2026 is locked.' }, 400));
+    render(<ExpensesScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Sample clinic' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('March 2026 is locked.');
+    expect((screen.getByRole('button', { name: 'Save changes' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('asks before deleting, says what happens to a posted expense, and clears the row', async () => {
+    const calls = install('household', { ...expense, status: 'posted', postedEntryId: 'e1' });
+    render(<ExpensesScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Sample clinic' }));
+    expect(screen.getByText(/A reversing entry takes this expense back out, and both entries stay/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep expense' }));
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Delete Sample clinic' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Sample clinic' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete expense' }));
+    await screen.findByText(DELETED);
+    expect(calls.filter((c) => c.method === 'DELETE').map((c) => c.url)).toEqual(['/api/expenses/x1']);
+    expect(screen.queryByText('Sample clinic')).toBeNull();
+    expect(document.activeElement?.textContent).toContain(DELETED);
   });
 });

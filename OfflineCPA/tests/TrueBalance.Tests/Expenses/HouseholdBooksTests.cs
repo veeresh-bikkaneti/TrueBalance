@@ -15,7 +15,7 @@ using TrueBalance.Tests.Contract;
 namespace TrueBalance.Tests.Expenses;
 
 /// <summary>TD-055: household books post without a purpose, and each movement of money reaches the books once.</summary>
-public sealed class HouseholdBooksTests : IDisposable
+public sealed partial class HouseholdBooksTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "truebalance-household", Guid.NewGuid().ToString("N"));
 

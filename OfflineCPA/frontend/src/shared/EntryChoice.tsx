@@ -52,22 +52,30 @@ export function CandidateSelect({ query, value, onChange }: {
     };
   }, [url]);
 
-  if (!url) return <p className="muted">Enter the date, amount and account first.</p>;
-  if (failed) return <p role="alert" className="error-line">{failed}</p>;
-  if (found?.url !== url) return <p className="muted">Looking in your books…</p>;
-  if (found.list.length === 0) return <p className="muted">No entry in your books has this amount within 3 days.</p>;
+  const list = url && found?.url === url ? found.list : null;
+  const said = () => {
+    if (!url) return 'Enter the date, amount and account first.';
+    if (failed) return '';
+    if (!list) return 'Looking in your books…';
+    if (list.length === 0) return 'No entry in your books has this amount within 3 days.';
+    return list.length === 1 ? '1 entry found.' : `${list.length} entries found.`;
+  };
   return (
-    <label>
+    <>
+    <p role="status" className="muted">{said()}</p>
+    {failed && <p role="alert" className="error-line">{failed}</p>}
+    {!failed && list && list.length > 0 && <label>
       Entry already in books (same amount, within 3 days)
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">Choose one</option>
-        {found.list.map((c) => (
+        {list.map((c) => (
           <option key={c.entryId} value={c.entryId}>
             {appDate(c.date)}, {c.accountName}, {money(c.amount)}
           </option>
         ))}
       </select>
-    </label>
+    </label>}
+    </>
   );
 }
 
