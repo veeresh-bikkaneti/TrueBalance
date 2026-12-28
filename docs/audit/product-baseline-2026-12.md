@@ -2,19 +2,19 @@
 
 Main `6d3cfa97fadd363ddba09ab3822abf7a6347bf71` (v1.2.5). This is an AI review, not a licensed professional's sign-off. Recordkeeping support, not tax advice.
 
-**Windows: 295 of 301 launch rows done (98.0%). Android: 0 of 7. The audit added 26 rows.** [Tested: counted from the board]
+**Windows: 295 of 306 launch rows done (96.4%). Android: 0 of 7. The audit added 31 rows.** [Tested: counted from the board]
 
-Main moved to `04e7c20` (PR 221) after the audit. It is merged into this branch but was not audited. Its rows TD-160 to TD-162 are done and tagged Later, so the launch counts are unchanged; the whole board is 328 of 372.
+Main moved to `04e7c20` (PR 221) after the audit. It is merged into this branch but was not audited. Its rows TD-160 to TD-162 are done and tagged Later, so the launch counts are unchanged; the whole board is 328 of 377.
 
 ## Waterfall picture
 | Phase | Windows done / total | What blocks Windows | Android done / total | What blocks Android |
 |---|---|---|---|---|
 | Requirements | 66 of 66 listed, additions reviewed | nothing (owner made W-2, W-9, PDF statements Must) | 23 of 23 listed, additions reviewed | nothing |
 | Design | 53 of 66 | lines with no ADR, plan or mockup | 20 of 23 | phone backup, export mockups |
-| Build | 59 of 66 | TD-096, TD-097, TD-098, TD-181, TD-182, TD-183 | 12 of 23 | only a spike, in open PR 218 |
+| Build | 59 of 66 | TD-096, TD-097, TD-098, TD-181, TD-182, TD-183, BG-376, BG-377, BG-378, BG-379, BG-380 | 12 of 23 | only a spike, in open PR 218 |
 | Test (cited) | 45 of 66 | backend not run here; exe needs Windows check | 6 of 23 | no device test |
 | Release | 28 of 66 lines name a CHANGELOG version | CHANGELOG says Unreleased | 0 of 23 | nothing shipped |
-| **Board launch rows** | **295 of 301** | TD-096, TD-097, TD-098, TD-181, TD-182, TD-183 | **0 of 7** | TD-186, TD-187, TD-188, TD-190, TD-191, TD-192, TD-193 |
+| **Board launch rows** | **295 of 306** | TD-096, TD-097, TD-098, TD-181, TD-182, TD-183, BG-376, BG-377, BG-378, BG-379, BG-380 | **0 of 7** | TD-186, TD-187, TD-188, TD-190, TD-191, TD-192, TD-193 |
 
 The last row is counted from the board. The phase rows count reader-written requirement lines and were not re-checked [Low 1/1].
 
@@ -85,6 +85,16 @@ Candidates rejected: C01, C02, C03, C13, C14 (C01 and C03 were settled not real 
 ## Owner decision, Dec 28
 W-2, W-9 and PDF statement support are Must for Windows launch (TD-181, TD-182, TD-183). The judges had rated them Should.
 
+| Row | Gap |
+|---|---|
+| BG-376 | Payroll has no year-end totals and no guided step to pay the withheld taxes; adds to TD-012 |
+| BG-377 | No guided step pays collected sales tax to the state; adds to TD-041 |
+| BG-378 | No guided flow for a bounced payment, refund, chargeback or customer deposit held |
+| BG-379 | A net card deposit is not split into gross sales, processor fee and sales tax; covers TD-113 for launch |
+| BG-380 | No guided split of a loan or card payment into principal and interest |
+
+These five were added after the expert council and are Must, Windows launch.
+
 ## Ticked rows whose evidence failed
 - **TD-108 only:** its own row text says a user-added Meals account still counts 100% (new BG row, Plan: Later). It is wrong tax output by the board's Must definition; the judges rated it Should.
 - TD-006, BG-010, BG-004, BG-280, TD-010, TD-012 were questioned and hold on a second look. Some row texts still carry old "left:" notes.
@@ -112,7 +122,7 @@ The votes made five Windows items Must. The audit lead then read the code. TD-00
 
 ## Expert council gap review (second pass, Dec 28)
 
-AI seats, not licensed CPAs, bookkeepers, IRS or legal advisers: CPA, bookkeeper, IRS rules, policy, money flow, then a Truth Finder and three voters. Question: what does the whole plan lack? Seats read every board row in condensed form. **No board rows were added and the baseline counts above are unchanged.**
+AI seats, not licensed CPAs, bookkeepers, IRS or legal advisers: CPA, bookkeeper, IRS rules, policy, money flow, then a Truth Finder and three voters. Question: what does the whole plan lack? Seats read every board row in condensed form. **The owner then added the five Must gaps to Windows launch as BG-376, BG-377, BG-378, BG-379, BG-380; the counts above include them.**
 
 ### The main finding
 The books handle plain income and expenses. They do not guide money that moves in more than one step. Accounts mostly exist, so someone who knows double entry can post these by hand in the journal. Nothing walks a normal user through them.
@@ -126,7 +136,7 @@ The books handle plain income and expenses. They do not guide money that moves i
 | G01 Payroll year-end totals and paying the payroll liabilities | Must 3/3 | Withholding posts; no totals or payment step found |
 | G04 1099 lists | Must 3/3 | **Mostly built:** the issuing summary uses a per-year limit (2,000 dollars for 2026, docs/tax-facts.md). Matching received 1099s is TD-043 |
 
-So five new Must gaps: G01, G08, G12, G13, G14.
+So five new Must gaps: G01, G08, G12, G13, G14, now rows BG-376, BG-377, BG-378, BG-379, BG-380.
 
 ### Scope: cash basis, no invoices or bills
 Voters kept it, 3 of 3. The money-flow seat disagreed: contractors and businesses holding customer deposits cannot see who owes what.
