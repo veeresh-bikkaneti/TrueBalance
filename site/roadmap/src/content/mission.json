@@ -81,7 +81,8 @@
     "1.2.0": "Plain text receipts can be read, a skipped line can be typed in by hand, and the code has an Apache 2.0 license.",
     "1.2.1": "Cost of goods sold for Schedule C, and a way to say what an account you added really holds.",
     "1.2.2": "File names, dates and counts that agree everywhere, and a nudge when a receipt is missing.",
-    "1.2.4": "Sales tax kept out of sales, an inventory account, and no full tax IDs stored."
+    "1.2.4": "Sales tax kept out of sales, an inventory account, and no full tax IDs stored.",
+    "1.2.5": "A hotel receipt warning, a fuller CPA packet, and a reason to reopen a month."
   },
   "releaseSigns": {
     "0.1.0": "The first release for Windows, with locked entries",
@@ -95,7 +96,8 @@
     "1.2.0": "Plain receipts, lines by hand and a license",
     "1.2.1": "Cost of goods and account kinds",
     "1.2.2": "Clearer names, dates and counts",
-    "1.2.4": "Sales tax, inventory and safer tax IDs"
+    "1.2.4": "Sales tax, inventory and safer tax IDs",
+    "1.2.5": "A fuller CPA packet and a few fixes"
   },
   "waveGoals": {
     "Wave 1 (parallel)": "The next small update is tidy, and every screen reads right.",

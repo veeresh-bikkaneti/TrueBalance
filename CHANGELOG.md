@@ -4,6 +4,25 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+## [1.2.5] - Unreleased
+
+### Added
+
+- The CPA packet now holds the Schedule C map with Part III and the chart of accounts (TD-099).
+- Locking a year lists bank and card accounts that are not reconciled (TD-104).
+- Help says that not every seller has to keep inventory (TD-106).
+
+### Changed
+
+- Reopening a month asks for a reason (TD-103).
+- The records footer also names the 4 years for employment tax records (TD-105).
+
+### Fixed
+
+- A hotel stay under $75 with no receipt now gets a warning (BG-310).
+- A meals account you added can be counted at half, and your own account on a built-in number is handled (TD-108).
+- Setting up books again as another kind is refused, so nothing gets renamed or mixed (TD-109).
+
 ## [1.2.4] - Unreleased
 
 ### Added

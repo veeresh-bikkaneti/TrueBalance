@@ -54,4 +54,23 @@ public sealed class ReconciliationSummary(ILedgerStore ledger)
 
         return views.OrderBy(v => v.Code, StringComparer.Ordinal).ToList();
     }
+
+    /// <summary>
+    /// TD-104: bank and card accounts with a posted line, up to the date, that no finished
+    /// reconciliation reaches. Used to warn before a lock. Names come back unmasked.
+    /// </summary>
+    public async Task<IReadOnlyList<(string Code, string Name)>> UnreconciledAsync(DateOnly through, CancellationToken ct = default)
+    {
+        var reconciled = (await ReconciledAccountsAsync(ct)).ToDictionary(v => v.AccountId, v => v.Through);
+        var lastLine = (await ledger.GetLedgerLinesAsync(DateOnly.MinValue, through, ct))
+            .GroupBy(l => l.AccountId)
+            .ToDictionary(g => g.Key, g => g.Max(l => l.Date));
+        return (await ledger.GetAccountsAsync(ct))
+            .Where(a => a.Kind is AccountKind.Bank or AccountKind.CreditCard
+                && lastLine.TryGetValue(a.Id, out var last)
+                && !(reconciled.TryGetValue(a.Id, out var done) && done >= last))
+            .OrderBy(a => a.Code, StringComparer.Ordinal)
+            .Select(a => (a.Code, a.Name))
+            .ToList();
+    }
 }

@@ -151,7 +151,7 @@ const scheduleCMap = {
         '',
         '',
         '',
-        'Keep receipts, invoices, deposit slips and canceled checks, generally for 3 years (IRS Pub 583).',
+        'Keep receipts, invoices, deposit slips and canceled checks, generally for 3 years (IRS Pub 583). Keep employment tax records for at least 4 years after filing the 4th quarter for the year (IRS employment tax recordkeeping).',
         '',
         '',
         'Final Note',

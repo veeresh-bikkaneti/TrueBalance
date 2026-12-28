@@ -32,3 +32,13 @@ it('offers only kinds that fit the account, explains each one, and saves the pic
   expect(puts).toEqual([['/api/ledger/accounts/a1/kind', { kind: 'fixedAsset' }]]);
   expect((await screen.findByRole('status')).textContent).toContain('1600 Shop equipment is now Fixed asset.');
 });
+
+it('lets an added expense account be marked as meals', async () => {
+  const meals = { accountId: 'a2', code: '6900', name: 'Team lunches', type: 'expense', kind: 'notSure', choices: ['meals', 'notSure'] };
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify([meals]), { status: 200, headers: { 'Content-Type': 'application/json' } })));
+  render(<AccountKindPanel onSaved={async () => {}} />);
+  fireEvent.change(await screen.findByLabelText('Account'), { target: { value: 'a2' } });
+
+  expect(screen.getByRole('radio', { name: 'Meals' })).toBeTruthy();
+  expect(screen.getByText(/Type: Expense\. You only see kinds that fit an expense\./)).toBeTruthy();
+});
