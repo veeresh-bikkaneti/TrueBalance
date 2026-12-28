@@ -71,6 +71,8 @@ export interface RecentOccurrenceDto {
   categoryAccountId: string;
   moneyAccountId: string;
   reversed: boolean;
+  purpose?: string | null;
+  vendorId?: string | null;
 }
 
 export interface RecurringOverviewDto {

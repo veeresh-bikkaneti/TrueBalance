@@ -27,7 +27,8 @@ public sealed record SkippedOccurrenceDto(
 public sealed record RecentOccurrenceDto(
     Guid OccurrenceId, Guid RecurringEntryId, string Payee, bool MoneyIn, string PeriodKey,
     DateOnly DueDate, string State, Guid? EntryId, DateOnly? PostedDate, decimal Amount,
-    Guid CategoryAccountId, Guid MoneyAccountId, bool Reversed);
+    Guid CategoryAccountId, Guid MoneyAccountId, bool Reversed,
+    string? Purpose = null, Guid? VendorId = null);
 
 public sealed record RecurringOverviewDto(
     IReadOnlyList<RecurringDueDto> Due,
@@ -126,10 +127,22 @@ public sealed class RecurringUseCases(
                 : parent.Amount;
             var reversed = entryLines is { Count: > 0 } && entryLines.All(l => l.Status == JournalEntryStatus.Reversed);
             DateOnly? postedDate = entryLines is { Count: > 0 } ? entryLines[0].Date : null;
+            var moneyAccountId = entryLines is { Count: > 0 }
+                ? (entryLines.FirstOrDefault(l => parent.MoneyIn ? l.Amount > 0m : l.Amount < 0m)?.AccountId ?? parent.MoneyAccountId)
+                : parent.MoneyAccountId;
+            var categoryAccountId = entryLines is { Count: > 0 }
+                ? (entryLines.FirstOrDefault(l => parent.MoneyIn ? l.Amount < 0m : l.Amount > 0m)?.AccountId ?? parent.CategoryAccountId)
+                : parent.CategoryAccountId;
+            var memo = entryLines is { Count: > 0 } ? entryLines[0].Memo : null;
+            var purposePrefix = $"{parent.Payee}: ";
+            string? purpose = memo is not null && memo.StartsWith(purposePrefix, StringComparison.Ordinal)
+                ? memo[purposePrefix.Length..]
+                : null;
+            var vendorPayment = link is not null ? await vendorPayments.FindByEntryAsync(link.EntryId, ct) : null;
             recent.Add(new RecentOccurrenceDto(
                 occ.Id, occ.RecurringEntryId, parent.Payee, parent.MoneyIn, occ.PeriodKey, occ.DueDate,
                 occ.State, link?.EntryId, postedDate, postedAmount,
-                parent.CategoryAccountId, parent.MoneyAccountId, reversed));
+                categoryAccountId, moneyAccountId, reversed, purpose, vendorPayment?.VendorId));
         }
 
         return new RecurringOverviewDto(orderedDue, orderedEntries, skipped, recent);
@@ -323,21 +336,28 @@ public sealed class RecurringUseCases(
                 ? new EntryChoice("existing", existingLink.EntryId)
                 : new EntryChoice("new"));
 
-            if (existingLink is not null && occurrence.State == RecurringOccurrence.StatePosted
-                && await vendorPayments.FindByEntryAsync(existingLink.EntryId, ct) is { } oldPayment)
+            var existingPayment = existingLink is not null
+                ? await vendorPayments.FindByEntryAsync(existingLink.EntryId, ct)
+                : null;
+            var signedAmount = entry.MoneyIn ? command.Amount : -command.Amount;
+            var willReplaceEntry = occurrence.State == RecurringOccurrence.StatePosted
+                || (existingLink is not null && choice.Mode == "existing" && choice.EntryId != existingLink.EntryId)
+                || choice.Mode == "new";
+
+            if (existingPayment is not null && (willReplaceEntry || existingPayment.VendorId != command.VendorId))
             {
-                await vendorPayments.RemoveAsync(oldPayment, ct);
+                await vendorPayments.RemoveAsync(existingPayment, ct);
                 await VendorPaymentAudit.AppendAsync(
-                    ledger, LedgerAction.VendorPaymentUnlinked, "local", clock.UtcNow, existingLink.EntryId,
+                    ledger, LedgerAction.VendorPaymentUnlinked, "local", clock.UtcNow, existingLink!.EntryId,
                     "vendor payment unlinked", ct);
+                existingPayment = null;
             }
 
-            var signedAmount = entry.MoneyIn ? command.Amount : -command.Amount;
             var changedEntryId = await linking.ChangeAsync(new LinkRequest(
                 LinkSource, occurrence.Id, LinkRole.Origin, command.Date,
                 command.MoneyAccountId, signedAmount, command.CategoryAccountId, memo, choice), ct);
 
-            if (!isHousehold && !entry.MoneyIn && command.VendorId is { } vid)
+            if (!isHousehold && !entry.MoneyIn && command.VendorId is { } vid && existingPayment is null)
             {
                 var paidBy = moneyAccount.Type == AccountType.Liability ? PaidBy.Card : PaidBy.BankOrCash;
                 await new LinkPayments(vendors, ledger, vendorPayments, clock).HandleAsync(

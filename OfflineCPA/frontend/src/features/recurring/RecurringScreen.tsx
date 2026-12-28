@@ -711,8 +711,8 @@ export function RecurringScreen() {
       amount: occ.amount.toFixed(2),
       moneyAccountId: occ.moneyAccountId,
       categoryAccountId: occ.categoryAccountId,
-      purpose: '',
-      vendorId: '',
+      purpose: occ.purpose ?? '',
+      vendorId: occ.vendorId ?? '',
     });
   };
 

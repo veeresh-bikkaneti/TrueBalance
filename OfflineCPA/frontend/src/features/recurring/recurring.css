@@ -161,6 +161,7 @@
   font-size: 0.9rem;
 }
 
+.recurring .recurring-field [aria-invalid='true'],
 .recurring [aria-invalid='true'] {
   border: 2px solid var(--bad);
 }
@@ -291,6 +292,16 @@
     content: attr(data-label);
     color: var(--muted);
     text-align: left;
+  }
+
+  .recurring-table td[colspan],
+  .recurring-table td[colspan].num {
+    display: block;
+    text-align: left;
+  }
+
+  .recurring-table td[colspan]::before {
+    content: none;
   }
 
   .recurring-table tr td:last-child {
