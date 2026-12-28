@@ -2,9 +2,9 @@
 
 Main `6d3cfa97fadd363ddba09ab3822abf7a6347bf71` (v1.2.5). This is an AI review, not a licensed professional's sign-off. Recordkeeping support, not tax advice.
 
-**Windows: 295 of 306 launch rows done (96.4%). Android: 0 of 7. The audit added 31 rows.** [Tested: counted from the board]
+**Windows: 295 of 306 launch rows done (96.4%). Android: 0 of 7. The audit added 40 rows.** [Tested: counted from the board]
 
-Main moved to `04e7c20` (PR 221) after the audit. It is merged into this branch but was not audited. Its rows TD-160 to TD-162 are done and tagged Later, so the launch counts are unchanged; the whole board is 328 of 377.
+Main moved to `04e7c20` (PR 221) after the audit. It is merged into this branch but was not audited. Its rows TD-160 to TD-162 are done and tagged Later, so the launch counts are unchanged; the whole board is 328 of 386.
 
 ## Waterfall picture
 | Phase | Windows done / total | What blocks Windows | Android done / total | What blocks Android |
@@ -106,7 +106,7 @@ The votes made five Windows items Must. The audit lead then read the code. TD-00
 - CI on the merged head `95f1c3f` passed the `backend`, `windows`, `frontend`, `roadmap` and `wiki` jobs. That is main plus docs only, not the audited commit, and it does not prove any requirement line.
 - Backend `dotnet test` did not run in the audit session (it did later, in CI, see below): build error CS0121 at `LicenseFilesTests.cs:19` on this Linux SDK. Frontend `vitest` 335 of 335 passed [Tested].
 - Android judgments rest on PR 218 files and docs, not a device.
-- Acceptance not fully met: 5 launch requirement lines carry a gap note with no board row (dropped as test-evidence only, duplicate or not a product gap, by one agent, not voted).
+- Acceptance not fully met: Of five launch lines that had a gap note and no row, three now have rows (BG-387 to BG-389); one is TD-097 and one is a release-date note, not a product gap.
 - The committed Roadmap table was stale on main (324 of 343; the rows say 325).
 - Total token cap of 5M was passed; see the session report.
 
@@ -178,3 +178,26 @@ FTC Safeguards program, IRS e-file provider duties, and privacy-law request hand
 | G15 | Unpaid bills and receivables tracking (not full AR/AP) | Drop | Later/Drop/Drop | MISSING | README.md:9 excludes bills and aging (FL10); TD-076 done as scope note; board F7.1 "Invoices and bills (owner decides)" Later | none |
 | G21 | Written information security plan (maintainer and preparer documentation) | Drop | Drop/Drop/Drop | MISSING | grep "security plan" 0 hits; no board row | https://www.irs.gov/pub/irs-pdf/p4557.pdf "written information security plan" (local copy p4557.txt; PDF not curl-grepped) |
 | G27 | Cash or accrual method recorded at setup | Drop | Drop/Drop/Drop | BUILT | BookEndpoints.cs:28-29 accepts cash or accrual only; TD-033 done; BG-175 done | https://www.irs.gov/publications/p583 "Choosing an Accounting Method" (OK) |
+
+### Where each council item sits on the board
+Must have counts toward launch. Good to have is Plan: Later.
+
+| Item | Row | Tag |
+|---|---|---|
+| G01, G08, G12, G13, G14 | BG-376 to BG-380 | Must have |
+| G02 | TD-101 | Good to have |
+| G03 | TD-037, TD-110, TD-112 | Good to have |
+| G04 | TD-043 (issuing list is built) | Good to have |
+| G05, G06, G07 | TD-039, TD-038, TD-040 | Good to have |
+| G09, G16 | BG-381 | Good to have |
+| G10, G11 | TD-102, TD-180 | Good to have |
+| G15 | BG-382 | Good to have |
+| G17, G18 | TD-094, TD-196, TD-198 | Good to have |
+| G19, G20 | BG-383, BG-384 | Good to have |
+| G22, G23 | BG-385 | Good to have |
+| G24, G25, G26 | BG and TD rows from the first pass (purge warning, household notice, keyboard check) | Good to have |
+| G28 | BG-386 | Good to have |
+| G21 | none: the rule binds paid preparers, not this app | not a gap |
+| G27 | none: already built | not a gap |
+
+Also left off because the claim did not hold: year-end carry-forward (reports roll earnings forward), transfers posted twice (a guard and test exist), and the code-signing decision (TD-092 is done). The new rows use BG ids because the reserved TD ids ran out; they are missing features, not all bugs. All reserved ids are now used.
