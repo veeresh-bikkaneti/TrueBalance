@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrueBalance mockup: Refresh button for live site data</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#eef1f5, #0a0f17);
+    --paper: light-dark(#fbf8ef, #101a26);
+    --ink: light-dark(#0f1b2b, #e7edf6);
+    --soft: light-dark(#41506a, #b4c0d3);
+    --rule: light-dark(#c9d1dd, #2e3f5a);
+    --bad: light-dark(#a1261b, #ff8f80);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px max(calc((100% - 1040px) / 2), 16px);
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  h1 { margin: 0 0 8px; font-size: 24px; }
+  .lede { margin: 0 0 20px; color: var(--soft); }
+  .grid { display: grid; gap: 18px; }
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 16px 18px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 16px; }
+  .foot {
+    border-top: 1px solid var(--rule);
+    padding-top: 12px;
+    font-size: 13px;
+    color: var(--soft);
+  }
+  .foot__refresh {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 8px;
+  }
+  .foot__data { margin: 0; }
+  .foot__btn {
+    min-height: 44px;
+    padding: 0 14px;
+    font: 700 13.5px/1 inherit;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--ink);
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .foot__btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .foot__btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .foot__hint { margin: 6px 0 0; font-size: 13px; color: var(--soft); }
+  .foot__status { margin: 6px 0 0; font-size: 13px; color: var(--soft); }
+  .foot__status--error { color: var(--bad); font-weight: 600; }
+</style>
+</head>
+<body>
+  <h1>Mockup: Live site data Refresh button (B4)</h1>
+  <p class="lede">Light &amp; dark via <code>color-scheme: light dark</code>. Placed in the shared shell footer next to the "as of" line.</p>
+  <div class="grid">
+    <section class="card">
+      <h2>1. Normal</h2>
+      <div class="foot">
+        <div class="foot__refresh">
+          <p class="foot__data">Project data as of 2026-12-28.</p>
+          <button type="button" class="foot__btn">Refresh</button>
+        </div>
+        <p class="foot__hint">GitHub can take up to 5 minutes to show a change.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Busy (refreshing)</h2>
+      <div class="foot">
+        <div class="foot__refresh">
+          <p class="foot__data">Project data as of 2026-12-28.</p>
+          <button type="button" class="foot__btn" disabled aria-busy="true">Refreshing...</button>
+        </div>
+        <p class="foot__hint">GitHub can take up to 5 minutes to show a change.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. Limit closed</h2>
+      <div class="foot">
+        <div class="foot__refresh">
+          <p class="foot__data">Project data as of 2026-12-28. Project data is a saved copy; GitHub could not be reached.</p>
+          <button type="button" class="foot__btn" disabled aria-describedby="limit-reason">Refresh</button>
+        </div>
+        <p id="limit-reason" class="foot__status">GitHub's hourly limit for this network is used up. Try again after 3:40 PM.</p>
+        <p class="foot__hint">GitHub can take up to 5 minutes to show a change.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>4. Failed (keeps previous data)</h2>
+      <div class="foot">
+        <div class="foot__refresh">
+          <p class="foot__data">Project data as of 2026-12-28.</p>
+          <button type="button" class="foot__btn">Refresh</button>
+        </div>
+        <p class="foot__status foot__status--error" role="status">Could not refresh from GitHub. Showing the last loaded data.</p>
+        <p class="foot__hint">GitHub can take up to 5 minutes to show a change.</p>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
