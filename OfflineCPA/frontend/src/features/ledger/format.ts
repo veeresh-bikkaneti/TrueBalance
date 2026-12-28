@@ -259,7 +259,7 @@ export function journalMath(lines: readonly JournalLine[]): JournalMath {
     } else if (debit < 0) {
       ready = false;
       invalidFields.push(`${line.key}:debit`);
-      errorSet.add('Negative amounts are not allowed; use the Debit or Credit column instead.');
+      errorSet.add('Use the other column instead of a negative amount.');
     }
 
     if (credit === null) {
@@ -269,7 +269,7 @@ export function journalMath(lines: readonly JournalLine[]): JournalMath {
     } else if (credit < 0) {
       ready = false;
       invalidFields.push(`${line.key}:credit`);
-      errorSet.add('Negative amounts are not allowed; use the Debit or Credit column instead.');
+      errorSet.add('Use the other column instead of a negative amount.');
     }
 
     if (debit === null || credit === null || debit < 0 || credit < 0) {

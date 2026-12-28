@@ -96,8 +96,9 @@ public static partial class SelfTestChecks
     /// Setup, lock and unlock, import three fake rows, post them and export a report, all over
     /// HTTP with the launch token. <paramref name="addPeriod"/> adds the 2026 period: no route
     /// creates one yet (backlog TD-013), so the host does it. Each finished step is reported.
+    /// The export must land inside <paramref name="outputFolder"/>, never in the person's Documents.
     /// </summary>
-    public static async Task RunFlowAsync(HttpClient http, string token, Func<Task> addPeriod, Action<string> report)
+    public static async Task RunFlowAsync(HttpClient http, string token, Func<Task> addPeriod, Action<string> report, string outputFolder)
     {
         var passphrase = "synthetic self-test passphrase " + Guid.NewGuid().ToString("N");
 
@@ -164,6 +165,11 @@ public static partial class SelfTestChecks
             throw new SelfTestFailure("The exported report file was not written to disk.");
         }
 
+        if (!IsInside(savedTo, outputFolder))
+        {
+            throw new SelfTestFailure("The exported report was written outside the self-test folder.");
+        }
+
         var exportBytes = await File.ReadAllBytesAsync(savedTo);
         if (exportBytes.Length == 0)
         {
@@ -178,6 +184,11 @@ public static partial class SelfTestChecks
 
         report("export ok");
     }
+
+    private static bool IsInside(string file, string folder)
+        => Path.GetFullPath(file).StartsWith(
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar,
+            StringComparison.OrdinalIgnoreCase);
 
     private static Guid AccountId(JsonElement chart, string code)
     {

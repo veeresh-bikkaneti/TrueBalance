@@ -8,7 +8,7 @@ checked:
   OfflineCPA/src/Domain/Entities/Period.cs: b7cd2732d133fe2d22ee91b54165092b31d34a54
   OfflineCPA/src/Application/Ledger/YearClose.cs: 1a94ad6d6b9433ff1455c1b78cd0a01ee3e9badf
   OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs: e34ede6a6b7091243140bf64c6ebce8b5636551d
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 6f3931f5b9d0681042163f014ec07b680cb0358d
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 67f056ab6c4c3b38a65f8653c3fa5bb8cbb06a62
   OfflineCPA/src/Domain/Ledger/LedgerRuleException.cs: 92027b237a61fba254c7ea8da00f866c1ecf3788
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs: afc1cdc58770ccf3c05ad0aa6ba2b61f35fbd665
   docs/ledger.md: 51282d21d02c112e038c86c4ca368e27d437e53e

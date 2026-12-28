@@ -21,4 +21,8 @@ public static class AppFolders
     /// <summary>A throwaway data folder for --self-test, under the system temp folder.</summary>
     public static string SelfTestFolder(string tempBase, string id) =>
         Path.Combine(tempBase, $"TrueBalance-selftest-{id}");
+
+    /// <summary>Where --self-test saves its fake export, so it never lands in Documents.</summary>
+    public static string SelfTestExportsFolder(string selfTestFolder) =>
+        Path.Combine(selfTestFolder, "exports");
 }

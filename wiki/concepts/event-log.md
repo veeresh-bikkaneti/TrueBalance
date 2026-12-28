@@ -11,7 +11,7 @@ checked:
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8a351de64725b58cff525a71018ef6916fcc4aaf
   OfflineCPA/src/Application/Ledger/DomainEventDispatcher.cs: 95b4916ba84ce9d71f84014cd990fb06c3f81b6c
   OfflineCPA/src/Domain/Entities/LedgerAuditRecord.cs: a364845a8971c0d605ea46a778e09261d8f282a4
-  OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 11ea4fe9e99ef9979a7ba929782c120691da370a
+  OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 41681fa0e87af9753d3298245d573d5d1a84a2aa
   OfflineCPA/src/Application/Ledger/LockPeriod.cs: 833e569f4f81c885c9e12ac0fba0a33822b74f06
   OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs: e9a88657b2bea914a76921239982eba4df689c19
   OfflineCPA/src/Application/Ledger/LedgerNetworkAttemptLog.cs: 97acf66ec4e0ad83f2dffc3397c4a2bf57d5d27a
@@ -35,7 +35,7 @@ Domain events stay in memory on the aggregate. There is no broker. ADR 0011 (acc
 
 `DomainEventDispatcher` appends one `LedgerAuditRecords` row per event. It is injected, not created inside use cases: the use cases take `IDomainEventDispatcher`, registered once as `DomainEventDispatcher` in the host (repo: OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs#L1-L8) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L125-L125). The summaries are fixed: `draft created`, `entry posted`, `entry reversed`, `period locked`, `period reopened` (repo: OfflineCPA/src/Application/Ledger/DomainEventDispatcher.cs#L12-L30). `PeriodLocked` stores a null journal-entry id and the period id (repo: OfflineCPA/src/Application/Ledger/DomainEventDispatcher.cs#L30). The row holds a local user id, a time, an action, an event type, one entity id, and that summary (repo: OfflineCPA/src/Domain/Entities/LedgerAuditRecord.cs#L6-L16).
 
-The use case calls dispatch and then `SaveChanges`, so a thrown rule writes neither the entity nor the row (repo: OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs#L43-L45) (repo: OfflineCPA/src/Application/Ledger/DomainEventDispatcher.cs#L8-L10). The same order is in post, reverse, and lock (repo: OfflineCPA/src/Application/Ledger/PostEntry.cs#L55-L56) (repo: OfflineCPA/src/Application/Ledger/LockPeriod.cs#L27-L28).
+The use case calls dispatch and then `SaveChanges`, so a thrown rule writes neither the entity nor the row (repo: OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs#L65-L67) (repo: OfflineCPA/src/Application/Ledger/DomainEventDispatcher.cs#L8-L10). The same order is in post, reverse, and lock (repo: OfflineCPA/src/Application/Ledger/PostEntry.cs#L55-L56) (repo: OfflineCPA/src/Application/Ledger/LockPeriod.cs#L27-L28).
 
 `TR_LedgerAuditRecords_AppendOnly` raises on every update and delete (repo: OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs#L193-L205).
 

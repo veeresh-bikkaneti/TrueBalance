@@ -6,7 +6,7 @@ checked:
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
   OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: cf8fd2fc12869792a28aeb38119cfd627285bf03
   OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 41f04fe5c0dbde28b0d15e660a52ab052c3676e3
-  OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: d33d3924d80437be33b70df5c3b89a97f94d536e
+  OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: a297bfc24a5280faf132c7da0000a539d4d134fa
   OfflineCPA/src/Application/Papers/PaperUseCases.cs: 363064045fcd94c97691ac42d331075d72424dfb
   OfflineCPA/tests/TrueBalance.Tests/Papers/DuplicateInboxTests.cs: e28ef014436dca7c22ee9738f42de1bed4fa8d42
   OfflineCPA/src/Application/Papers/PaperTemplateMap.cs: c761c515c16dc7f1befa8da9843e658e0e09f4dc

@@ -158,6 +158,11 @@ describe('LedgerScreen', () => {
     expect(body.date).toBe('2026-03-05');
     expect(body.memo).toBe('March sale');
     expect(body.reference).toBe('Receipt 7');
+    // The columns go as typed, so the server can refuse a minus in either one.
+    expect(body.lines).toEqual([
+      { accountId: 'a1', debit: 25, credit: 0, memo: null },
+      { accountId: 'a2', debit: 0, credit: 25, memo: null },
+    ]);
   });
 
   it('searches memo and reference together, spaces included', async () => {

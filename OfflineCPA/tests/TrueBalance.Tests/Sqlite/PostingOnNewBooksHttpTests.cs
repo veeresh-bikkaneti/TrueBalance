@@ -25,6 +25,7 @@ public sealed class PostingOnNewBooksHttpTests : SqliteStoreTestBase
             "--contentRoot", Root,
             "--Uploads:Directory", Path.Combine(Root, "data", "user-assets"),
             "--Bookkeeping:InputDirectory", Path.Combine(Root, "data", "input"),
+            "--Exports:Directory", Path.Combine(Root, "data", "exports"),
             "--ConnectionStrings:DefaultConnection=",
         };
         await using var app = BackendHost.Build(args, HostMode.Server, dataFolder: null);
