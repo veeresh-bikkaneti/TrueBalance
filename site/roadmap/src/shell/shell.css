@@ -68,7 +68,25 @@
 .foot p { max-width: 82ch; margin: 0 0 6px; }
 .foot__links { display: flex; flex-wrap: wrap; gap: 0 22px; }
 .foot__links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); }
-.foot__data { margin: 4px 0 0; }
+.foot .foot__data { margin: 0; }
+.foot__live { margin-top: 6px; }
+.foot__refresh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.foot__btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  font: 700 13.5px/1 var(--sans);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.foot__btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.foot__btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.foot .foot__hint, .foot .foot__status { margin: 6px 0 0; font-size: 13px; color: var(--soft); }
+.foot__status--error { color: light-dark(#a1261b, #ff8f80); font-weight: 600; }
 .foot code { font: 12.5px var(--mono); }
 
 /* At 820px and below: brand and Menu share one row, and the nav and switch open below it. */
