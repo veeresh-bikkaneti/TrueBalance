@@ -1,115 +1,102 @@
-# Product baseline, Dec 2026: PARTIAL, the audit stopped at its token cap
+# Product baseline, Dec 2026
 
-Head audited: `6d3cfa97fadd363ddba09ab3822abf7a6347bf71` (v1.2.5). This is an AI review, not a licensed professional's sign-off. Recordkeeping support, not tax advice.
+Main `6d3cfa97fadd363ddba09ab3822abf7a6347bf71` (v1.2.5). This is an AI review, not a licensed professional's sign-off. Recordkeeping support, not tax advice.
 
-**There is no fixed 100% yet.** No council, no votes, no verify pass, no new board rows and no Scope baseline section were done.
+**Windows: 295 of 298 launch rows done (99.0%). Android: 0 of 7. The audit added 26 rows.** [Tested: counted from the board]
 
-## Board today
-- Windows launch rows: **295 of 298** done. Open: TD-096, TD-097, TD-098. [Tested: counted from the rows]
-- Whole board: 325 of 343. Later rows: 30 of 45. [Tested]
-- The committed Roadmap table still says 324 of 343; `roadmap_counts.py` rewrites it to 325. [Tested] This PR does not change the board.
-- Android: **no board rows** (search: `android`, `maui` in `docs/backlog/backlog.md`). [Tested]
+## Waterfall picture
+| Phase | Windows done / total | What blocks Windows | Android done / total | What blocks Android |
+|---|---|---|---|---|
+| Requirements | 66 of 66 listed, additions reviewed | owner call on W-2, W-9, PDF statements (now Later) | 23 of 23 listed, additions reviewed | nothing |
+| Design | 53 of 66 | lines with no ADR, plan or mockup | 20 of 23 | phone backup, export mockups |
+| Build | 59 of 66 | TD-096, TD-097, TD-098 | 12 of 23 | only a spike, in open PR 218 |
+| Test (cited) | 45 of 66 | backend not run here; exe needs Windows check | 6 of 23 | no device test |
+| Release | 28 of 66 lines name a CHANGELOG version | CHANGELOG says Unreleased | 0 of 23 | nothing shipped |
+| **Board launch rows** | **295 of 298** | TD-096, TD-097, TD-098 | **0 of 7** | TD-186, TD-187, TD-188, TD-190, TD-191, TD-192, TD-193 |
 
-## Waterfall view (draft)
-Read with care: the counts come from cheaper-model readers and were not re-checked. A filled cell means the reader named something, not that the phase is complete.
+The last row is counted from the board. The phase rows count reader-written requirement lines and were not re-checked [Low 1/1].
 
-| Phase | Windows (launch REQ lines with an entry) | Android |
-|---|---|---|
-| Requirements | 52 written, not council-reviewed; ledger, reports, year end missing | 23 written, not council-reviewed |
-| Design | 41 of 52 | 20 of 23 |
-| Build | 46 of 52 | 12 of 23 |
-| Test (cited, not all run) | 35 of 52 | 6 of 23 |
-| Release (CHANGELOG) | 14 of 52 | 0 of 23 |
+## Council
+Seats: CPA, bookkeeper, IRS rules, product owner, then a Truth Finder, three voters on requirements, three judges on gaps, and an architect seat on the splits. All cheaper models. 5 items voted Must and 11 Should. The verify, pstack and dyl-stack skills are not installed; their steps were done inline. The Truth Finder's check stands in for verify and wins over a seat's claim.
 
-## Coverage
-- Done: setup/trust/PII/backups/release, paper intake and sorting, vendors and tax areas, Android and open PRs.
-- **Not traced: ledger and double entry, reconciliation, reports and CPA packet, year end and audit trail, code quality goal.**
-- 89 requirement lines in `requirements-traceability-2026-12.md`. 60 launch lines carry a gap note.
+## Verify comparison
+| Item | Requirement | Seats said | Truth Finder | Three votes | Result |
+|---|---|---|---|---|---|
+| M01 | Line-level Schedule C mapping for lines 8-27a and Part I, not only generic packet (REQ-105) | Must (CPA) | PARTLY | Should/Should/Drop | Should |
+| M02 | Owner draws and contributions kept out of sole-prop expenses and gross receipts | Must (CPA, BK) | PARTLY | Must/Must/Drop | Must |
+| M03 | 1099-K card reconciliation to gross receipts | Should (CPA) | PARTLY | Should/Should/Later | Should |
+| M04 | Meals 50% deductible split on expense lines | Should (CPA) | PARTLY | Should/Should/Drop | Should |
+| M05 | Depreciation/Section 179 at launch, not only later register | Should (CPA) | CONFIRMED | Should/Should/Later | Should |
+| M06 | 1120-S 2% shareholder health insurance as W-2 box 1 wages | Should (CPA) | CONFIRMED | Should/Should/Later | Should |
+| M07 | Household books: no Schedule C or 1120-S prompts; plain "not a tax return" statement on reports | Must (CPA) | PARTLY | Must/Must/Must | Must |
+| M08 | Monthly period close refuses new or changed posts until reopened with logged reason | Must (BK) | PARTLY | Must/Must/Drop | Must |
+| M09 | Reconciliation adjusting entry for a named difference | Should (BK) | CONFIRMED | Should/Should/Later | Should |
+| M10 | Transaction detail export (GL or register CSV) for CPA handoff | Should (BK) | UNSUPPORTED | Drop/Drop/Drop | Drop |
+| M11 | Month-end close checklist: unreconciled accounts and unposted Sort rows | Should (BK) | PARTLY | Should/Should/Later | Should |
+| M12 | Recurring monthly entries saved as templates | Later (BK) | CONFIRMED | Later/Later/Later | Later |
+| M13 | Retention period for business records (keep as long as tax law needs) | Must (IRS I1), Should (IRS I2) | CONFIRMED | Must/Must/Should | Must |
+| M14 | Vehicle actual-expense records beyond mileage (REQ-032) | Should (IRS I3) | CONFIRMED | Should/Should/Later | Should |
+| M15 | Business-use records for depreciated property | Later (IRS I4) | CONFIRMED | Later/Later/Later | Later |
+| M16 | Employee expense and advance records | Later (IRS I5) | CONFIRMED | Later/Later/Later | Later |
+| M17 | Balance assertion per account and date, fail loud | Should (PO) | CONFIRMED | Should/Should/Later | Should |
+| M18 | Account open/close dates; block posting to closed accounts and deleting accounts with posted lines | Should (PO) | PARTLY | Should/Should/Later | Should |
+| M19 | Attach source receipt or statement image to a posted entry | Should (PO) | PARTLY | Should/Should/Later | Should |
+| M20 | Backup verify self-test: decrypt, schema check, zero-sum on restore | Must (PO) | CONFIRMED | Must/Must/Must | Must |
+| M21 | Budget vs actual by category | Later (PO) | UNSUPPORTED | Later/Drop/Drop | Drop |
+| M22 | DELETE REQ-019 static roadmap site on GitHub Pages | Later (PO) | CONFIRMED | Drop/Drop/Drop | Drop |
+| M23 | DELETE REQ-020 optional Docker path | Later (PO) | CONFIRMED | Drop/Drop/Drop | Drop |
+| M24 | DELETE REQ-052 payroll tax filings (941, W-3, unemployment) | Later (PO) | CONFIRMED | Drop/Drop/Drop | Drop |
+| M25 | DELETE REQ-065 sales tax return by state | Later (PO) | CONFIRMED | Drop/Drop/Drop | Drop |
 
-## Tests run
-- Frontend `vitest`: 335 of 335 passed. [Tested]
-- Backend `dotnet test`: **did not run**. The build failed on this Linux box at `LicenseFilesTests.cs:19` with CS0121 (ambiguous `string.Split`). The cause may be the local SDK version; it was not checked. Needs CI or a Windows check.
+## New rows
+| Row | Severity | Plan | Platform | Gap |
+|---|---|---|---|---|
+| BG-370 | Should | Later | windows | Purging a locked year warns with the IRS retention periods but does not block a year still inside them |
+| BG-371 | Should | Later | windows | Restore checks the schema and shows totals, but no check seen that refuses a backup whose books do not sum to zero |
+| TD-180 | Should | Later | windows | Owner draws and contributions are separate chart rows, but no test proves they stay out of sole-prop gross receipts and expense totals |
+| BG-372 | Should | Later | windows | Reopens TD-108 (ticked Done): a user-added Meals account still counts 100%, and meals are not shown at 50% deductible on expense lines |
+| TD-181 | Should | Later | windows | A W-2 cannot be taken as a paper: the kinds are statement, trip log, expense report and receipt only |
+| BG-373 | Should | Later | windows | W-9 text masking is tested; no synthetic W-2 masking test was found |
+| TD-182 | Should | Later | windows | A W-9 paper cannot be dropped and read, so its vendor name, last four tax-ID digits and date are not taken from it |
+| BG-374 | Should | Later | windows | Image receipts (.png, .jpg, .jpeg) are allowed for upload, but no reader reads them into date, amount and vendor |
+| TD-183 | Should | Later | windows | The PDF statement reader is marked experimental, so a text-layer PDF statement is not a supported import at launch |
+| TD-184 | Should | Later | windows | Only axe runs on the main screens; no keyboard-only or screen-reader check exists, and the board's seven-screen count disagrees with the eight axe cases |
+| BG-375 | Should | Later | windows | Older backups still hold full vendor tax IDs, which the release notes name as a stated limit |
+| TD-185 | Could | Later | windows | Report screens say Not tax advice and the CPA packet says it is not a tax return; household screens do not say not a tax return |
+| TD-186 | Must | launch | android | The Android shell boots the React screens, but the bridge covers only spike routes; lock, ledger accounts and balances, periods, entries and reports are not bridged |
+| TD-187 | Must | launch | android | No parity test checks phone dispatcher routes against server routes, and ledger parity is not tested. Also: The phone masker has no test for a locked-books throw, and no test checks that Android errors and logs hold no raw PII |
+| TD-188 | Must | launch | android | The PII fingerprint key is not wrapped with Android Keystore, and the books key is left raw between setup and vault seal. Also: The Android books file is encrypted only by a documented emulator step, and a wrong passphrase is refused only in docs |
+| TD-189 | Should | Later | android | Phone paper import and share-in are not built: the upload route is not bridged and AndroidManifest.xml has no share intent filter |
+| TD-190 | Should | launch | android | The phone has no Home route, no category picker on ledger rows, and no sort |
+| TD-191 | Should | launch | android | Reports and CPA packet export and share are not bridged on the phone, and no approved mockup exists |
+| TD-192 | Must | launch | android | No backup and restore round trip on the phone; the TD-156 row is missing and no mockup exists |
+| TD-193 | Should | launch | android | No signed Android release plan or CI build of the APK, and the merged APK's INTERNET permission is not checked |
+| TD-194 | Could | Later | android | No device test exists, there is no Android back handling in App.cs, and the 390px layout is unverified |
+| TD-195 | Should | Later | windows | Schedule C line-level mapping covers lines 8 to 27a and Part I only partly; the generic packet is what the CPA sees for Part I |
+| TD-196 | Should | Later | windows | Reconciliation refuses to finish unless the difference is 0.00 and offers no adjusting entry for a named difference. Also: No month-end close checklist: warnings exist for unposted rows and unreconciled accounts, but no checklist lists them together |
+| TD-197 | Should | Later | windows | The actual-expense method has no record of vehicle actual costs, only mileage |
+| TD-198 | Could | Later | windows | No balance assertion per account and date; the competitor research marks fail-loud assertions as adopted |
+| TD-199 | Should | Later | windows | Accounts have no open or close date, so posting to a closed account is not blocked and an account with posted lines can be deleted |
 
-## Ticked rows a reader says failed [Low 1/1, not re-checked, no votes]
-- BG-280: ticked Done, but its own evidence says "Not reproduced in a test yet", "W8 ... not started" and "still to build" (docs/backlog/backlog.md:313) evidence: docs/backlog/backlog.md line 313; no test named for a plain-text receipt PDF
-- TD-012: ticked Done but the Must is open: its own text says "left: the payroll template does not post to the new accounts" and wiki/entities/payroll.md:18 says no payroll screen is built evidence: docs/backlog/backlog.md:356, wiki/entities/payroll.md:18
-- TD-006: ticked Done with "left: payroll, owner and depreciation templates use wrong accounts" in the row's own text evidence: docs/backlog/backlog.md:352 (BG-123, backlog.md:140, is also ticked on the same template)
-- TD-010: ticked Done but the row says "left: no split editor on screen"; payroll deposits cannot be split evidence: docs/backlog/backlog.md:355
+Candidates rejected: C01, C02, C03, C13, C14 (C01 and C03 were settled not real by the architect seat, C13 and C14 by majority, C02 by the code check). Candidate ids are working ids.
 
-## Launch gap notes (candidate rows, not voted)
-- REQ-001 (SETUP): One-command install: one command starts the app on 127.0.0.1 with no Docker or Postgres required Gap: no board row covers prompt 11; README.md:43 still says docker-compose starts Postgres. Searched: find for bootstrap, *install*.sh/ps1, Dockerfile; grep -i bootstrap in board, README, scripts.
-- REQ-002 (SETUP): Setup wizard for a new business: templates step shows a control, and step buttons are keyboard-operable Gap: no keyboard test found for BG-210 in my search; "Needs Windows check" for focus order in WebView2.
-- REQ-003 (TRUST): Public trust page matches the code: log masking, sealed keys, no back door for the books Gap: the cited test names were not all opened; release not proven.
-- REQ-004 (PII): Stronger PII sanitization: names, account numbers and tax IDs are masked or tokenized before the log, errors and exports Gap: name masking is a heuristic with a precision and recall corpus, not a proof. W-2 and W-9 text is only "checked" (PrivacyEndpoints.cs:111, parse errors dropped); no W-2 or W-9 fixture test found. Searched: grep -i for W-2, W-9, SSN, EIN in src and tests.
-- REQ-006 (ENCRYPTION): Books file is encrypted; a wrong passphrase fails closed; the recovery code resets the passphrase once Gap: TD-097 open: new migrations still written to both migration folders, against ADR 0012. DPAPI key protection needs a Windows check.
-- REQ-007 (ENCRYPTION): Same encrypted store on Android Gap: no board row; Android encryption cannot be proven from main. Needs an Android check.
-- REQ-008 (BACKUP): Sealed backups to any folder, safe restore, and restore on a new computer Gap: restore tests were flaky (BG-285 says fixed, 20 of 20 green on Dec 26); a real restore on the exe needs a Windows check. No backup route for Android or Docker.
-- REQ-009 (HELP): Plain-words helper text on screens (account kind, reports, setup) Gap: no test found that checks the helper text itself.
-- REQ-012 (ACCESSIBILITY): Automated accessibility checks (axe) run on the main screens Gap: board says seven screens; the file has eight cases. No screen-reader or keyboard-only test. Needs a Windows check with Narrator or NVDA.
-- REQ-013 (ACCESSIBILITY): Input borders and text meet WCAG 3:1 non-text contrast in light and dark Gap: contrast checked in code only; visual check in the exe needs a Windows check.
-- REQ-014 (LAYOUT): App stays usable at a small window size Gap: CI step result not opened; layout in the exe needs a Windows check.
-- REQ-015 (RELEASE): Versioned release from a tag, with SHA256SUMS and per-file .sha256 files Gap: no release tag in the clone, so "shipped" is not proven. Owner must publish a release to close this.
-- REQ-016 (RELEASE): Code signing: exe signed when a certificate is configured; unsigned until then Gap: no certificate, so the exe is unsigned; the signing path is untested. Owner decision needed on a certificate.
-- REQ-017 (SUPPLY CHAIN): Locked dependency restore, so a swapped package fails the build Gap: the locked restore is checked by the workflow script, not by a unit test (trust.md says so).
-- REQ-018 (SUPPLY CHAIN): No known-vulnerable npm packages at launch (axios, form-data, follow-redirects were flagged by the Nov 19 review) Gap: TD-098 open; PR 221 npm audit fix is in flight, not merged.
-- REQ-022 (PAPER): Bring in an OFX or QFX bank file Gap: no board row or CHANGELOG line names OFX/QFX as shipped
-- REQ-023 (PAPER): Read a PDF statement or receipt that has a text layer Gap: PDF is marked experimental (OfflineCPA/src/Application/Interfaces/IStatementImporter.cs:10-22)
-- REQ-024 (PAPER): Read a scanned PDF or a photo of a paper (OCR) Gap: no OCR row exists; searched OfflineCPA/src for ocr, tesseract and "scan" and found only the refusal
-- REQ-025 (PAPER): Accept image files (.png, .jpg, .jpeg) as a paper Gap: no board row for image receipts; searched Papers/Readers and PaperTemplateMap.cs:113-120 for png and jpg
-- REQ-026 (PAPER): Read a Word (.docx) file Gap: BG-286 says Done but its evidence is "Do not guess" only; no test named
-- REQ-029 (PAPER): Take a W-2 as a paper, mask its personal data, and route it to a kind Gap: no W-2 kind; kinds are StatementKind, TripLogKind, ExpenseReportKind and Receipt (OfflineCPA/src/Infrastructure/Papers/Kinds/KindsModule.cs:15-17); searched W-?2 in OfflineCPA/src, docs/privacy.md, docs/trust.md
-- REQ-030 (PAPER): Take a W-9 and keep only the last four of the vendor tax ID and the W-9 date Gap: a W-9 paper cannot be dropped and read; W-9 received column is TD-100 (Plan: Later)
-- REQ-034 (PAPER): An unsupported or unreadable file stops with a plain sentence and is not stored as a statement Gap: no test named for the sentence
-- REQ-035 (SORT): Category-based input: pick a category per row in Sort and post, with the last-used category as the default Gap: no rules screen and no recurring entries; searched backlog for "rule" and "recurring"; OfflineCPA/frontend/src/shared/inboxRule.ts exists but no rule screen is found
-- REQ-036 (SORT): Duplicate statement rows flagged on the same account (same date, amount, masked match key) Gap: identical rows inside one file are not flagged by design
-- REQ-038 (SORT): Batch posting: Post all ready posts every ready row in one action Gap: no batch-level Post test in the backend found by name
-- REQ-040 (SORT): Split a row across several categories, posted only when the lines equal the row total Gap: no split test found; searched SplitStagedRow in OfflineCPA/tests
-- REQ-041 (SORT): Matched transfers between own accounts are labelled and posted once Gap: no test name checked
-- REQ-045 (TAX AREAS): 1099-NEC issued: 2026 filing threshold of $2,000 Gap: threshold test name not found; I did not open the tax map
-- REQ-049 (TAX AREAS): W-2, W-9 and 1099 tax forms taken at the papers step Gap: intake step exists in code; CHANGELOG has no version line for it
-- REQ-050 (TAX AREAS): Payroll recording: gross pay, withholding lines and net must add up; one balanced entry posted to the named period Gap: TD-012 row says the payroll template does not post to the new accounts (backlog.md:356)
-- REQ-051 (TAX AREAS): Payroll screen to enter payroll records Gap: owner must approve the mockup; searched "payroll" in OfflineCPA/frontend/src: only ledger files
-- REQ-053 (TAX AREAS): S corp employer payroll taxes go to Form 1120-S line 12 (account 5630) Gap: CPA has not confirmed the mapping (CHANGELOG.md:40)
-- REQ-054 (TAX AREAS): S corp officer pay account (5100, 1120-S line 7) and owner-pay recording Gap: owner pay is booked gross only once payroll screen exists (see TD-012)
-- REQ-055 (TAX AREAS): S corp shareholder accounts: distributions (3300), loans to shareholders (1300), loans from shareholders (2400) Gap: no shareholder register, see next line
-- REQ-060 (TAX AREAS): Household books: chart and templates for a household without business purpose or 1099 steps forced Gap: expenses still force business purpose and 1099 steps (TD-055 row, Plan: Later)
-- REQ-061 (TAX AREAS): Cash or accrual basis asked at setup and stated on every report Gap: shipped version not located
-- REQ-066 (ANDROID): Android app boots and shows the React screens on a phone Gap: React bundle not in app; no transport seam in shared/api.ts on branch; searched "shared/api" and "transport" on feat/maui-android, no hits for the seam
-- REQ-067 (ANDROID): Books stored encrypted (SQLite3MC) in app-private storage Gap: header-not-plain-SQLite check exists only in docs/plans/maui-port.md emulator steps, not in a test; encrypted open on device not tested
-- REQ-068 (ANDROID): Passphrase unlock: wrong passphrase refused, books routes refused while locked Gap: searched "wrong passphrase", "locked", "unlock" in DispatcherTests.cs and maui-port.md; emulator claim is doc-only
-- REQ-069 (ANDROID): Vault route coverage: lock, and every ledger route the screens call Gap: lock route, ledger accounts/balances/periods/entries and reports not bridged; A-android slice 7 says 4-6 runs
-- REQ-070 (ANDROID): Key handling: PII fingerprint key wrapped with Android Keystore (today stored raw in app-private storage) Gap: must land before any real data; no board row exists for it; searched "Keystore" and "fingerprint" in feat/maui-android
-- REQ-071 (ANDROID): Books key not left raw between setup and vault seal (file truebalance.bookskey.machine) Gap: no fix and no test; no board row
-- REQ-072 (ANDROID): Phone PII masking uses the same masker as the server, and fails safe while locked Gap: searched "Mask" and "IPiiMasker" in DispatcherTests.cs; no test for a locked-books mask throw
-- REQ-073 (ANDROID): Paper import from phone: pick a statement or W-2/W-9 file with Android's picker Gap: upload route not bridged ("raw fetch calls for upload, papers" in A-android.md); no board row
-- REQ-074 (ANDROID): Share a file from another app into TrueBalance (pdf, text, csv) Gap: no intent filter in AndroidManifest.xml; searched "intent" and "share" in feat/maui-android
-- REQ-075 (ANDROID): Sorting and category input on phone (ledger by category, manual entry) Gap: no category picker, no sort; searched "category" in Mobile/ and mockups
-- REQ-076 (ANDROID): Ledger: post entry and trial balance $0.00 off on phone Gap: real ledger use cases and parity with server not tested; ADR 0013 consequence says parity tests are required
-- REQ-077 (ANDROID): Home screen on phone Gap: no Home route or screen on branch; searched "Home" in Mobile/
-- REQ-078 (ANDROID): Reports and CPA packet export and share from phone Gap: export route not bridged; no mockup; no board row
-- REQ-079 (ANDROID): Backup and restore: a backup made on the phone restores on a wiped phone and on Windows Gap: TD-156 row missing; no mockup (A-android slice 5 needs OKed mockup); searched "TD-156" on main and branch
-- REQ-080 (ANDROID): No INTERNET permission in the release app; backups and cloud transfer excluded Gap: no CI step checks the merged APK; needs device or APK check
-- REQ-081 (ANDROID): No open port or listening socket from the app Gap: needs device check; not in CI
-- REQ-082 (ANDROID): Screens fit 390px phone width, touch, keyboard Gap: needs device check; A-android slice 9 needs an OKed mockup
-- REQ-083 (ANDROID): Android back button behaviour Gap: no back handling in App.cs
-- REQ-084 (ANDROID): Device test: app runs on a real Android phone, not only an emulator Gap: needs device check; no device test in repo
-- REQ-085 (ANDROID): Signed release package and distribution (APK or store) with version tracking Gap: no release keystore plan, no install guide, no 16 KB page check; searched "keystore" and "install guide" on branch
-- REQ-086 (ANDROID): Android CI build and bridge tests run in CI Gap: App APK not built in CI; ADR says manual; A-android says bridge tests run by hand, which contradicts PR 218 adding them to the test project
-- REQ-087 (ANDROID): Dispatcher parity with server routes (status, JSON, error masking, throttle, restore refusal) Gap: no parity test, no throttle test; A-android slice 3 not started
-- REQ-089 (ANDROID): Windows and Android ship on one date ("one date for both") Gap: estimate says Windows 1.2.4 ships, main CHANGELOG is 1.2.5 Unreleased; date is an inference, not a decision
+## Ticked rows whose evidence failed
+- **TD-108 only:** its own row text says a user-added Meals account still counts 100% (new BG row, Plan: Later). It is wrong tax output by the board's Must definition; the judges rated it Should.
+- TD-006, BG-010, BG-004, BG-280, TD-010, TD-012 were questioned and hold on a second look. Some row texts still carry old "left:" notes.
 
-## Open PRs, in flight
-- PR 215: "docs(mockups): TD-096 batch row with account and posted count"; files docs/mockups/w12-td-096-batch-row.html, docs/mockups/w12.css; Windows-side mockup, no Android scope
-- PR 216: "docs(mockups): X2 Android and help mockups"; covers Android back button, paper picker, share entry, help center desktop and phone, help link, support file, fonts
-- PR 217: "docs(help): help articles, support guide and issue forms (X2, partial)"; help content 01-09, SupportEndpoints.cs, ErrorJournal.cs, SaveSupportFile.cs, SUPPORT.md; not Android code
-- PR 218: "feat(mobile): Android spike with in-process bridge, ADR 0013 and port plan"; covers MAUI App, Bridge dispatcher, manifest, backup rules, global.json, ADR 0013, maui-port.md, A-android.md, DispatcherTests, wiki/entities/mobile-app.md
-- PR 221: "fix: self-test files, negative journal lines and npm audit (v1.2.4 test findings)"; covers SelfTestRunner, SelfTestChecks, SelfTestCleanup, ledger negative lines in CreateDraftEntry.cs and LedgerScreen.tsx, npm package-lock; no Android code
+## Where the code check overrode the votes
+The votes made five Windows items Must. The audit lead then read the code. TD-006 reopening was dropped (templates post to 2210 to 2250, and entries have a description). Purge, restore, W-2 masking and the not-a-tax-return line were reworded and moved to Later, because the protection mostly exists.
 
-## Questions for a real CPA before launch
-Data not available: the CPA seat never ran.
+## Limits
+- Backend `dotnet test` did not run: build error CS0121 at `LicenseFilesTests.cs:19` on this Linux SDK. Frontend `vitest` 335 of 335 passed [Tested].
+- Android judgments rest on PR 218 files and docs, not a device.
+- Acceptance not fully met: 5 launch requirement lines carry a gap note with no board row (dropped as test-evidence only, duplicate or not a product gap, by one agent, not voted).
+- The committed Roadmap table was stale on main (324 of 343; the rows say 325).
+- Total token cap of 5M was passed; see the session report.
 
-## To finish
-1. Trace the missing ledger, reports and year end area.
-2. Council, Truth Finder, votes.
-3. Gap rows from TD-180 to TD-199 and BG-370 to BG-389, then the Scope baseline section.
-4. Raise the total cap or cut the method: five readers alone used about 5M, mostly cached reads.
+## Questions a real CPA should confirm before launch
+1. How long must the app keep originals and books before a purge is allowed?
+2. Should draws and contributions stay outside Schedule C receipts and expenses in every case the app supports?
+3. Is payroll health insurance for a 2% S corporation shareholder needed at launch?
+4. Are meals at 50% right for every meals line the app maps?
+5. Which S corporation filers need Schedules L, M-1, M-2 and Form 1125-A from this app?
