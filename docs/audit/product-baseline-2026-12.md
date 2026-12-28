@@ -93,6 +93,7 @@ W-2, W-9 and PDF statement support are Must for Windows launch (TD-181, TD-182, 
 The votes made five Windows items Must. The audit lead then read the code. TD-006 reopening was dropped (templates post to 2210 to 2250, and entries have a description). Purge, restore, W-2 masking and the not-a-tax-return line were reworded and moved to Later, because the protection mostly exists.
 
 ## Limits
+- CI on the merged head `95f1c3f` passed the `windows`, `frontend`, `roadmap` and `wiki` jobs. That is main plus docs only, not the audited commit, and it does not prove any requirement line.
 - Backend `dotnet test` did not run: build error CS0121 at `LicenseFilesTests.cs:19` on this Linux SDK. Frontend `vitest` 335 of 335 passed [Tested].
 - Android judgments rest on PR 218 files and docs, not a device.
 - Acceptance not fully met: 5 launch requirement lines carry a gap note with no board row (dropped as test-evidence only, duplicate or not a product gap, by one agent, not voted).
