@@ -26,7 +26,11 @@ Your passphrase is the everyday key. The recovery code is the spare key for the 
 
 The full story is in "Forgot your passphrase?"
 
-## 5. Start with your first paper
+## 5. Enter your opening balances
+
+Do this before you post anything. Open **Ledger**, then the **Opening balances** tab, and enter what each account held on the day your books start. Without them, your balances and your first reconciliation won't match the bank.
+
+## 6. Start with your first paper
 
 Once your books are set up, the next stop is the **Paper inbox**. That's where your statements and other papers go in. The "Your daily flow" article walks through it.
 
@@ -61,7 +65,9 @@ If you're going to get the same kind of file every month, save it as a **templat
 
 ## Step 3: Check the paper, then add it
 
-When a paper's checks show it's ready, press **Add**. For a bank or card statement, Add stages its lines for **Sort and post**. They are not in your books yet. Receipts and expense papers go to your expenses instead.
+When a paper's checks show it's ready, press **Add**. For a bank or card statement, Add stages its lines for **Sort and post**. They are not in your books yet. Receipts and expense papers go to **Expenses** instead.
+
+They aren't in your books yet either. Open **Expenses** and press **Post** on each one. An expense you never post is missing from your year-end numbers.
 
 ## Step 4: Sort and post
 
@@ -69,9 +75,11 @@ Open **Sort and post**. Go through the lines, match the ones that are already in
 
 TrueBalance keeps the books in balance. Every posted entry has equal debits and credits, and a month that's been locked refuses new posts. (Locking is covered in the "Year end and your CPA packet" article.)
 
+Posted something wrong? It happens to all of us. Open **Ledger**, then **Register**, find the entry and press **Reverse entry**. Then post it again the right way.
+
 ## Step 5: Reconcile each bank and card account
 
-Open **Reconcile**. Pick an account and the statement's end date. TrueBalance lists the posted lines up to that date. Compare the balance to your statement.
+Open **Reconcile**. Pick an account, then type the statement's end date and ending balance. TrueBalance lists the posted lines up to that date. Tick each line your statement shows as cleared, and watch the difference shrink.
 
 **Finish stays off until the difference is $0.00.** When it reads $0.00, press Finish. If you finished too early, you can undo it.
 
@@ -89,6 +97,7 @@ Year end is less of a cliff and more of a staircase. You walk up it one step at 
 ## Before you close the year
 
 - **Clear the Paper inbox.** The year won't lock while any paper in the inbox is still waiting to be added, whichever year it's from. Add each one, or tick **Leave out on purpose** and give a short reason.
+- **Post your expenses.** Open **Expenses** and press **Post** on any that are still waiting.
 - **Post everything you can.** Lines still waiting in **Sort and post** don't block the lock. They stay unposted, and they don't get posted by accident.
 - **Reconcile every bank and card account** for the year (see "Your daily flow"). Finish stays off until the difference is $0.00.
 - **Look at the Reports screen** and check the numbers you'd be surprised to see wrong.
@@ -97,7 +106,7 @@ Year end is less of a cliff and more of a staircase. You walk up it one step at 
 
 On the **Reports** screen, open **Close the year**, pick the calendar year, press **Lock calendar year** and confirm. That locks all 12 months of that year. Locked months refuse new posts, so a number you've reported can't quietly change under you.
 
-If you need to change a locked period later, you can reopen it. Reopening asks you to type a confirmation phrase first, so it's hard to do by accident. Your preparer may send adjusting entries after they've seen the packet. To post those into a year you've locked, reopen the months they fall in first.
+If you need to change a locked period later, you can reopen it. Reopening asks you to type a confirmation phrase first, so it's hard to do by accident. Your preparer may send adjusting entries after they've seen the packet. To post those into a year you've locked, reopen the months they fall in first. Then lock the year again, and make a fresh packet (and a fresh Schedule C map, if you send one) so your preparer isn't working from old figures.
 
 ## Make the CPA packet
 
@@ -109,7 +118,7 @@ If you're a sole proprietor, also export the **Schedule C map** from the Reports
 
 ## A quick checklist
 
-1. Every paper in the inbox is added or left out on purpose, and the lines you want are posted.
+1. Every paper in the inbox is added or left out on purpose, and the lines and expenses you want are posted.
 2. Every bank and card account is reconciled to $0.00.
 3. The year is closed.
 4. A fresh backup is made (see "Backups and restore").
@@ -304,7 +313,7 @@ Plain words for the terms you'll see in the app.
 **Template**: a saved picture of how a kind of paper is laid out, so next month's file is faster to read.
 
 **Vault**: the encrypted place where your stored documents live, locked under your passphrase.
-`,c=Object.assign({"../../../../OfflineCPA/frontend/src/features/help/content/01-getting-started.md":k,"../../../../OfflineCPA/frontend/src/features/help/content/02-your-daily-flow.md":w,"../../../../OfflineCPA/frontend/src/features/help/content/03-year-end-and-cpa-packet.md":m,"../../../../OfflineCPA/frontend/src/features/help/content/04-backups-and-restore.md":b,"../../../../OfflineCPA/frontend/src/features/help/content/05-forgot-your-passphrase.md":g,"../../../../OfflineCPA/frontend/src/features/help/content/06-moving-to-a-new-pc.md":v,"../../../../OfflineCPA/frontend/src/features/help/content/07-check-your-download.md":T,"../../../../OfflineCPA/frontend/src/features/help/content/08-what-truebalance-never-does.md":P,"../../../../OfflineCPA/frontend/src/features/help/content/09-glossary.md":x}),d=Object.keys(c).sort().map(t=>{const[n,...e]=c[t].replace(/\r\n/g,`
+`,c=Object.assign({"../../../../OfflineCPA/frontend/src/features/help/content/01-getting-started.md":k,"../../../../OfflineCPA/frontend/src/features/help/content/02-your-daily-flow.md":w,"../../../../OfflineCPA/frontend/src/features/help/content/03-year-end-and-cpa-packet.md":m,"../../../../OfflineCPA/frontend/src/features/help/content/04-backups-and-restore.md":b,"../../../../OfflineCPA/frontend/src/features/help/content/05-forgot-your-passphrase.md":g,"../../../../OfflineCPA/frontend/src/features/help/content/06-moving-to-a-new-pc.md":v,"../../../../OfflineCPA/frontend/src/features/help/content/07-check-your-download.md":T,"../../../../OfflineCPA/frontend/src/features/help/content/08-what-truebalance-never-does.md":P,"../../../../OfflineCPA/frontend/src/features/help/content/09-glossary.md":x}),d=Object.keys(c).sort().map(n=>{const[t,...e]=c[n].replace(/\r\n/g,`
 `).split(`
-`);return{id:t.replace(/^.*\/\d*-?|\.md$/g,""),title:n.replace(/^# /,""),body:e}});function i(t){return t.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/).map((n,e)=>{if(n.startsWith("**"))return o.jsx("strong",{children:i(n.slice(2,-2))},e);if(n.startsWith("`"))return o.jsx("code",{children:n.slice(1,-1)},e);const a=/^\[([^\]]+)\]\(([^)]+)\)$/.exec(n);return a?o.jsx("a",{href:a[2],children:a[1]},e):n})}function C(t){const n=[];for(let e=0;e<t.length;e++){const a=t[e],r=/^(- |\d+\. )/.exec(a)?.[1];if(a.startsWith("```")){const s=[];for(;++e<t.length&&!t[e].startsWith("```");)s.push(t[e]);n.push(o.jsx("pre",{children:s.join(`
-`)},e))}else if(r){const s=r==="- "?/^- /:/^\d+\. /,h=[];for(;e<t.length&&s.test(t[e]);e++)h.push(o.jsx("li",{children:i(t[e].replace(s,""))},e));e--,n.push(r==="- "?o.jsx("ul",{children:h},e):o.jsx("ol",{start:parseInt(r,10),children:h},e))}else a.startsWith("## ")?n.push(o.jsx("h3",{children:i(a.slice(3))},e)):a.trim()&&n.push(o.jsx("p",{children:i(a)},e))}return n}function B(){return o.jsxs(o.Fragment,{children:[o.jsx(p,{active:"Help"}),o.jsxs("main",{className:"main help",children:[o.jsx("section",{className:"masthead",children:o.jsx("h1",{className:"masthead__title",children:"Help"})}),o.jsx("p",{className:"sub",children:"The same articles the app ships with."}),o.jsx("nav",{className:"help__toc","aria-label":"Articles",children:d.map(t=>o.jsx("a",{href:`#${t.id}`,children:t.title},t.id))}),d.map(t=>o.jsxs("article",{id:t.id,className:"help__article",children:[o.jsx("h2",{children:t.title}),C(t.body)]},t.id))]}),o.jsx(u,{})]})}const l=document.getElementById("root");if(!l)throw new Error("no root element");y.createRoot(l).render(o.jsx(f,{children:o.jsx(B,{})}));
+`);return{id:n.replace(/^.*\/\d*-?|\.md$/g,""),title:t.replace(/^# /,""),body:e}});function i(n){return n.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/).map((t,e)=>{if(t.startsWith("**"))return o.jsx("strong",{children:i(t.slice(2,-2))},e);if(t.startsWith("`"))return o.jsx("code",{children:t.slice(1,-1)},e);const a=/^\[([^\]]+)\]\(([^)]+)\)$/.exec(t);return a?o.jsx("a",{href:a[2],children:a[1]},e):t})}function C(n){const t=[];for(let e=0;e<n.length;e++){const a=n[e],r=/^(- |\d+\. )/.exec(a)?.[1];if(a.startsWith("```")){const s=[];for(;++e<n.length&&!n[e].startsWith("```");)s.push(n[e]);t.push(o.jsx("pre",{children:s.join(`
+`)},e))}else if(r){const s=r==="- "?/^- /:/^\d+\. /,h=[];for(;e<n.length&&s.test(n[e]);e++)h.push(o.jsx("li",{children:i(n[e].replace(s,""))},e));e--,t.push(r==="- "?o.jsx("ul",{children:h},e):o.jsx("ol",{start:parseInt(r,10),children:h},e))}else a.startsWith("## ")?t.push(o.jsx("h3",{children:i(a.slice(3))},e)):a.trim()&&t.push(o.jsx("p",{children:i(a)},e))}return t}function B(){return o.jsxs(o.Fragment,{children:[o.jsx(p,{active:"Help"}),o.jsxs("main",{className:"main help",children:[o.jsx("section",{className:"masthead",children:o.jsx("h1",{className:"masthead__title",children:"Help"})}),o.jsx("p",{className:"sub",children:"The same articles the app ships with."}),o.jsx("nav",{className:"help__toc","aria-label":"Articles",children:d.map(n=>o.jsx("a",{href:`#${n.id}`,children:n.title},n.id))}),d.map(n=>o.jsxs("article",{id:n.id,className:"help__article",children:[o.jsx("h2",{children:n.title}),C(n.body)]},n.id))]}),o.jsx(u,{})]})}const l=document.getElementById("root");if(!l)throw new Error("no root element");y.createRoot(l).render(o.jsx(f,{children:o.jsx(B,{})}));
