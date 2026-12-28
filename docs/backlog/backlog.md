@@ -24,7 +24,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
-| Now | Shipped before these waves | every Done row on this board | 324 / 366 |
+| Now | Shipped before these waves | every Done row on this board | 325 / 366 |
 | Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | Done (PR 171) |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 9 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 3 / 3 |
@@ -35,7 +35,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 | Wave 3 (in order) | Chunk 2 Schedule C complete (BG-125 mapped as our own reading) | TD-046, TD-083, TD-084, TD-086, TD-088, BG-125 | 6 / 6 |
 | Wave 3 (in order) | Chunk 3 1099 and vendors | TD-044, TD-045, TD-085 | 3 / 3 |
 | Owner decisions | Code signing and the license pick | TD-077, TD-092 | 2 / 2 |
-| Later | Every row marked Later, counted not listed | Plan: Later | 23 / 60 |
+| Later | Every row marked Later, counted not listed | Plan: Later | 24 / 60 |
 | Every wave | A QA round on the Windows exe after the wave closes | — | — |
 
 TD-088 appears twice on purpose: its screen preview is approved in wave 2, and the screen itself is built inside chunk 2 in wave 3.
@@ -462,7 +462,7 @@ Missing screens, missing features, weak tests and stale docs: nothing is broken,
 - [ ] TD-147 | Should | E6 Quality and docs | F6.6 Help and support | Backlog | Owner | Help center screen in the app: search and offline articles (needs an OKed mockup) | docs/mockups/x2/ (PR 216) · Plan: Later
 - [ ] TD-148 | Should | E6 Quality and docs | F6.6 Help and support | Backlog | Owner | A help link on each screen that opens the matching article (needs an OKed mockup) | docs/mockups/x2/ (PR 216) · Plan: Later
 - [ ] TD-149 | Should | E6 Quality and docs | F6.6 Help and support | Backlog | Owner | Save a support file button with its privacy note; the route exists, the button needs an OKed mockup | docs/mockups/x2/ (PR 216) · Plan: Later
-- [ ] TD-150 | Should | E6 Quality and docs | F6.6 Help and support | Backlog | Owner | A Help page on the project site built from the same articles as the app | docs/plans/x2/B-help.md · Plan: Later
+- [x] TD-150 | Should | E6 Quality and docs | F6.6 Help and support | Done | Owner | A Help page on the project site built from the same articles as the app | docs/plans/x2/B-help.md; site/roadmap/src/pages/help.tsx; test site/roadmap/tests/help.test.tsx "prints every line of every app article" (PR 217) · Plan: Later
 - [x] TD-154 | Must | E6 Quality and docs | F6.6 Help and support | Done | CPA | Help: send full contractor tax IDs to the preparer, separately and before January 31 | docs/audit/council-x2-2026-12.md · Fixed in `feat/help-and-support` (PR 217)
 - [x] TD-155 | Should | E6 Quality and docs | F6.6 Help and support | Done | CPA | Help: say how long to keep records | docs/audit/council-x2-2026-12.md · Fixed in `feat/help-and-support` (PR 217)
 - [ ] TD-156 | Must | E9 Android | F9.2 Books on the phone | Backlog | CPA | Android books have no backup, so losing the phone loses them; synthetic data only until this ships | docs/audit/council-x2-2026-12.md · Plan: Later

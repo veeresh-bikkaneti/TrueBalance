@@ -9,6 +9,7 @@ export const GENERATED = [
   'board',
   'features',
   'screens',
+  'help',
   'shots',
   'index.html',
   '404.html',

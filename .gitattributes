@@ -7,6 +7,7 @@ docs/roadmap/** text eol=lf
 docs/board/** -text
 docs/features/** -text
 docs/screens/** -text
+docs/help/** text eol=lf
 docs/shots/** -text
 docs/index.html -text
 docs/404.html text eol=lf

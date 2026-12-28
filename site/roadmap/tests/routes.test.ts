@@ -16,6 +16,7 @@ describe('the build owns only the generated paths', () => {
       'board',
       'features',
       'screens',
+      'help',
       'shots',
       'index.html',
       '404.html',
@@ -47,13 +48,14 @@ describe('the build owns only the generated paths', () => {
   });
 });
 
-describe('the five entries', () => {
+describe('the six entries', () => {
   const entries = [
     ['index.html', './', 'TrueBalance: free offline bookkeeping for Windows', ''],
     ['screens/index.html', '../', 'Screens - TrueBalance', 'screens/'],
     ['features/index.html', '../', 'Feature map - TrueBalance', 'features/'],
     ['board/index.html', '../', 'Board - TrueBalance', 'board/'],
     ['roadmap/index.html', '../', 'Roadmap - TrueBalance', 'roadmap/'],
+    ['help/index.html', '../', 'Help - TrueBalance', 'help/'],
   ] as const;
 
   it.each(entries)('%s sets data-root, a unique title and the shared share card', (file, root, title, path) => {
@@ -97,9 +99,9 @@ describe('the old road pages redirect to the entries', () => {
     expect(html).toMatch(/<title>[^<]+<\/title>/);
   });
 
-  it('serves a 404 page that links the five pages with full URLs and no script', () => {
+  it('serves a 404 page that links the six pages with full URLs and no script', () => {
     const html = text('public/404.html');
-    for (const path of ['', 'screens/', 'features/', 'board/', 'roadmap/']) {
+    for (const path of ['', 'screens/', 'features/', 'board/', 'roadmap/', 'help/']) {
       expect(html).toContain(`https://veeresh-bikkaneti.github.io/TrueBalance/${path}`);
     }
     expect(html).not.toMatch(/<script/i);

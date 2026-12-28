@@ -30,11 +30,11 @@ describe('siteUrl', () => {
 });
 
 describe('Header', () => {
-  it('lists the five pages in order with the new URLs', () => {
+  it('lists the six pages in order with the new URLs', () => {
     renderHeader({ active: 'Board' });
     const links = screen.getAllByRole('link').filter((a) => a.closest('nav'));
-    expect(links.map((a) => a.textContent)).toEqual(['Home', 'Screens', 'Feature map', 'Board', 'Roadmap']);
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['./', './screens/', './features/', './board/', './roadmap/']);
+    expect(links.map((a) => a.textContent)).toEqual(['Home', 'Screens', 'Feature map', 'Board', 'Roadmap', 'Help']);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['./', './screens/', './features/', './board/', './roadmap/', './help/']);
     expect(screen.getByRole('link', { name: 'Board' }).getAttribute('aria-current')).toBe('page');
   });
 

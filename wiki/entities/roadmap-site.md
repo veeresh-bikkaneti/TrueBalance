@@ -1,7 +1,7 @@
 ---
 checked:
-  site/roadmap/tests/routes.test.ts: a2949d9dfd4ab515aa2559e9d3375ff7ec897f09
-  site/roadmap/src/shell/shell.tsx: 7dde445e0ab4cea0c135384d855a36833df290a6
+  site/roadmap/tests/routes.test.ts: b332dc5b11a6b5856cbd6d11b083990d5bdb37bd
+  site/roadmap/src/shell/shell.tsx: 0b805a22c81bbe1d748ac262ce5e1d7576d46793
   site/roadmap/src/data/loadSite.ts: 5e0170c37d1b2273c6693c9797e9dbdcfd823b5f
   site/roadmap/src/ui/DownloadAction.tsx: 1b882d21e538f7cdb533f0502c97f01a71ed77a1
   site/roadmap/src/data/wording.ts: ec0a558f85b854e452da518768e4cc948732e32f
@@ -11,7 +11,7 @@ checked:
   site/roadmap/src/ui/Donut.tsx: 1363041fcd0ffdd22a09da79bec43a5c6aa7d1e2
   site/roadmap/src/data/boardChart.ts: ec4ae4cc3aed11a40c7d282333a626676fb45fd4
   site/roadmap/tests/boardChart.test.ts: b052c099a7f16304035a1a41e20054301a176d9b
-  .github/workflows/ci.yml: e53c64207f6b8827f6c14bf62860530f7e93c1eb
+  .github/workflows/ci.yml: dfd5fd2e33384e454d1b602238bfcc48b2bbd4f1
   site/roadmap/src/data/stops.ts: 7a0723b5cb73cc8a0b1f45b911197ce614df0db6
   site/roadmap/src/scene/FinishArch.tsx: edea77be3a5e183e67a4146bdb74e42f7d3ab2b0
   site/roadmap/src/state/controls.ts: f1aea42e9444775d66100b9ac560837f17c12b70
@@ -22,15 +22,15 @@ checked:
 ---
 # Roadmap site
 
-The Pages site is one React app (`site/roadmap/`) with five entries that share one shell: Home (`/`), Board (`/board/`), Feature map (`/features/`), Screens (`/screens/`) and the Roadmap road (`/roadmap/`). Vite builds them into `docs/` next to hand-written files, so a build removes and rewrites only the paths listed in `generated.ts` (repo: site/roadmap/generated.ts#L6-L17; repo: site/roadmap/vite.config.ts#L51-L56). The issue list behind this shape, with evidence per ID, is `docs/audit/site-consumer-audit-2026-12.md`.
+The Pages site is one React app (`site/roadmap/`) with six entries that share one shell: Home (`/`), Board (`/board/`), Feature map (`/features/`), Screens (`/screens/`) the Roadmap road (`/roadmap/`) and Help (`/help/`). Help bundles the app's own Markdown articles at build time, so one source feeds both (repo: site/roadmap/src/pages/help.tsx#L4-L18). Vite builds them into `docs/` next to hand-written files, so a build removes and rewrites only the paths listed in `generated.ts` (repo: site/roadmap/generated.ts#L6-L17; repo: site/roadmap/vite.config.ts#L51-L56). The issue list behind this shape, with evidence per ID, is `docs/audit/site-consumer-audit-2026-12.md`.
 
 ## Addresses and links
 
-Pages publishes `docs/` under `/TrueBalance/`, so a root-absolute link breaks. Each HTML entry declares its relative root in `data-root`, and `siteUrl()` resolves every link from it (repo: site/roadmap/src/shell/site.ts#L11-L13; repo: site/roadmap/src/data/root.ts#L8-L15). The old `docs/roadmap/*.html` addresses are redirect pages, and `404.html` links the five pages. `tests/routes.test.ts` checks the entries and `tests/pagesPaths.test.ts` fails on a root-absolute link (repo: site/roadmap/tests/routes.test.ts#L12-L41).
+Pages publishes `docs/` under `/TrueBalance/`, so a root-absolute link breaks. Each HTML entry declares its relative root in `data-root`, and `siteUrl()` resolves every link from it (repo: site/roadmap/src/shell/site.ts#L11-L13; repo: site/roadmap/src/data/root.ts#L8-L15). The old `docs/roadmap/*.html` addresses are redirect pages, and `404.html` links the six pages. `tests/routes.test.ts` checks the entries and `tests/pagesPaths.test.ts` fails on a root-absolute link (repo: site/roadmap/tests/routes.test.ts#L12-L42).
 
 ## Shell
 
-`shell.tsx` renders the header, the small-screen menu and the footer (repo: site/roadmap/src/shell/shell.tsx#L53-L112). The Product/Tech switch appears only where a page sets `views`: Board, Feature map and Roadmap. Home and Screens ignore a stored Tech setting. The footer carries the disclaimer, the data date, and a saved-copy line when GitHub could not be reached (repo: site/roadmap/src/shell/shell.tsx#L116-L133). The approved drawings in `docs/demo/` wear the same header through `docs/shared/header.js` and `docs/shared/site.css`.
+`shell.tsx` renders the header, the small-screen menu and the footer (repo: site/roadmap/src/shell/shell.tsx#L54-L113). The Product/Tech switch appears only where a page sets `views`: Board, Feature map and Roadmap. Home and Screens ignore a stored Tech setting. The footer carries the disclaimer, the data date, and a saved-copy line when GitHub could not be reached (repo: site/roadmap/src/shell/shell.tsx#L117-L134). The approved drawings in `docs/demo/` wear the same header through `docs/shared/header.js` and `docs/shared/site.css`.
 
 ## Data
 
