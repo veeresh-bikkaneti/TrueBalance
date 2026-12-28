@@ -11,6 +11,7 @@ export const route: Route = {
   label: '1099 vendors',
   order: 90,
   section: 'main',
+  books: ['sole-proprietor', 's-corporation'],
   icon: VendorsIcon,
   badge: VendorsBadge,
   footer: { networkCalls: 0 },

@@ -30,3 +30,16 @@
 .expenses button {
   min-height: 44px;
 }
+
+.expenses .money-in label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.expenses .money-in form {
+  max-width: 28rem;
+}
+
+.expenses fieldset input[type='radio'] {
+  margin-right: 6px;
+}

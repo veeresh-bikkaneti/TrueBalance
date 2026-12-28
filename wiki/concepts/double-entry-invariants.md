@@ -2,9 +2,9 @@
 checked:
   OfflineCPA/src/Domain/Entities/Posting.cs: a3ccfafecd9474d5b4f0d7e8f60e1271078a1521
   OfflineCPA/src/Domain/Ledger/Money.cs: b08e63d30eb0d492f57ca86d3da055ebd9653059
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: d12e6296e864153bb44ddaca753bf347b718af29
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 2de39ce5dc36fd64ec61ae57f9acc2a27d4a0141
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 83629e75cb778954866069bc386908cfd85c7604
-  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 57463a2304c40268de4c83d6d8e95954f1284b2c
+  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: d050489c972b0ab21485fb74e92c69558356c73d
   OfflineCPA/src/Domain/Entities/Period.cs: b7cd2732d133fe2d22ee91b54165092b31d34a54
   OfflineCPA/src/Application/Ledger/YearClose.cs: 1a94ad6d6b9433ff1455c1b78cd0a01ee3e9badf
   OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs: e34ede6a6b7091243140bf64c6ebce8b5636551d
@@ -15,7 +15,7 @@ checked:
 ---
 # Double-entry invariants
 
-A posting amount is a signed `decimal`. Positive is a debit and negative is a credit. There is no side column (repo: OfflineCPA/src/Domain/Entities/Posting.cs#L5-L11). Zero amounts are rejected, and amounts with more than two decimal places are rejected without rounding, with one plain sentence that names no parameter (BG-157) (repo: OfflineCPA/src/Domain/Entities/Posting.cs#L22-L31) (repo: OfflineCPA/src/Domain/Ledger/Money.cs#L8-L21). The column type is `numeric(18,2)` (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L114-L117).
+A posting amount is a signed `decimal`. Positive is a debit and negative is a credit. There is no side column (repo: OfflineCPA/src/Domain/Entities/Posting.cs#L5-L11). Zero amounts are rejected, and amounts with more than two decimal places are rejected without rounding, with one plain sentence that names no parameter (BG-157) (repo: OfflineCPA/src/Domain/Entities/Posting.cs#L22-L31) (repo: OfflineCPA/src/Domain/Ledger/Money.cs#L8-L21). The column type is `numeric(18,2)` (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L115-L118).
 
 ## Draft, post, reverse
 
@@ -27,7 +27,7 @@ A posting amount is a signed `decimal`. Positive is a debit and negative is a cr
 
 ## Balances and locks
 
-`IsInLedger` is true for Posted and Reversed. Both must be summed or the reversal would shift the account (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L36-L37) (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L26-L34).
+`IsInLedger` is true for Posted and Reversed. Both must be summed or the reversal would shift the account (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L36-L37) (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L29-L37).
 
 `Period.Lock` throws when the period is already locked (repo: OfflineCPA/src/Domain/Entities/Period.cs#L59-L68). `Reopen` opens it again and does not change posted entries (repo: OfflineCPA/src/Domain/Entities/Period.cs#L70-L79). A locked period rejects new drafts and posts (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L58-L59) (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L94-L95). Closing a calendar year locks each month that is not already locked, and it refuses when debits and credits through 31 December differ (repo: OfflineCPA/src/Application/Ledger/YearClose.cs#L56-L99). Reopening a whole year goes through the same typed gate: `ReopenYear` reopens each locked period of the year through `ReopenPeriod` — one audit row per period — when the caller types exactly `UNLOCK` plus the year, and a wrong phrase leaves every period locked (repo: OfflineCPA/src/Application/Ledger/YearClose.cs#L144-L195).
 

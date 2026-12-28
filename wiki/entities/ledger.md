@@ -5,8 +5,8 @@ checked:
   OfflineCPA/src/Domain/Entities/Posting.cs: a3ccfafecd9474d5b4f0d7e8f60e1271078a1521
   OfflineCPA/src/Domain/Entities/Period.cs: b7cd2732d133fe2d22ee91b54165092b31d34a54
   OfflineCPA/src/Domain/Enums/JournalEntryStatus.cs: 8eb3b37ef9b17fad255980f39c475a6dfcde9fd3
-  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: e2537a31b0e2eebe97c4b5dedbca2213df6fc3fd
-  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: 57463a2304c40268de4c83d6d8e95954f1284b2c
+  OfflineCPA/src/Application/Interfaces/ILedgerStore.cs: a26717ec46423555f9198bb633631a8b0a805f9f
+  OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs: d050489c972b0ab21485fb74e92c69558356c73d
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 41681fa0e87af9753d3298245d573d5d1a84a2aa
   OfflineCPA/src/Application/Ledger/PostEntry.cs: fe7d10caab0365c906656f218304235e94c10ec5
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: d144ea41fb106ee69dcfe1796cd3bbdaa8474643
@@ -16,7 +16,7 @@ checked:
   OfflineCPA/src/Backend/LedgerRequests.cs: cf33c2cc20c414ceb072a5403f665c55661e0eb0
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LockGuardWalkTests.cs: 4854b39434652d5e9d23c1273d8366899789369b
   OfflineCPA/src/Application/Reports/BuildReport.cs: 63fbf0db7bfa682f2ec6326eda174cfd74c95c3b
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 5f745037829d60b42870dbda1309029f363a8375
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 8f5fd711f9528067bdb360f9b5b6b02150b5d0ed
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
   OfflineCPA/src/Backend/Endpoints/ApiErrors.cs: e6c119b1b76e8742a08b0255ba88f6f35aae0d05
   OfflineCPA/tests/TrueBalance.Tests/ApiErrorMapperTests.cs: be4eeb717461471818913d5c7a688eb25bebe60a
@@ -33,7 +33,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs: a9f022879ca0c2f8d77574be628c353a57a5e3a6
   OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs: 60cdad016b4568983400031eeb097fdd6887abd1
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 56ded103bc0ef0405f3b52da6a5636253344281e
-  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 0b760fd160a1ca8c87eaf6cea883d4b66ad65102
+  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: a35c7f5c7654d5cd929f45e0ed4a3d9711111570
   OfflineCPA/src/Application/Ledger/PostSplitEntry.cs: 71ce4dcedebf06f4205110dde552fa65f74f824c
   OfflineCPA/src/Application/Ledger/PostSimpleEntry.cs: 932365ac0b3f7be3708295b7dd76c3b3bdaba212
   OfflineCPA/tests/TrueBalance.Tests/Ledger/AuditLogGapTests.cs: e7125ba852e3d4dce0aef03c3f042366d3cae283
@@ -63,7 +63,7 @@ The ledger is the double-entry book: draft an entry, post it, reverse it, lock a
 
 `JournalEntry` holds the header, an optional source-document reference, postings, and status. `Posting` is one signed line. `Period` is the date window an entry belongs to (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L12-L23) (repo: OfflineCPA/src/Domain/Entities/Posting.cs#L6-L13) (repo: OfflineCPA/src/Domain/Entities/Period.cs#L6-L14). Status is `Draft` (0), `Posted` (1), or `Reversed` (2) (repo: OfflineCPA/src/Domain/Enums/JournalEntryStatus.cs#L3-L8).
 
-`ILedgerStore` is the port: find and add entries, find a period, read balances, append an audit row, and save (repo: OfflineCPA/src/Application/Interfaces/ILedgerStore.cs#L5-L14). `EfLedgerStore` is the Postgres adapter. Balances sum posting amounts on entries whose status is Posted or Reversed (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L8-L40).
+`ILedgerStore` is the port: find and add entries, find a period, read balances, append an audit row, and save (repo: OfflineCPA/src/Application/Interfaces/ILedgerStore.cs#L5-L14). `EfLedgerStore` is the Postgres adapter. Balances sum posting amounts on entries whose status is Posted or Reversed (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L8-L43).
 
 ## Entry points
 
@@ -71,9 +71,9 @@ Use cases are `CreateDraftEntry`, `PostEntry`, `ReverseEntry`, `LockPeriod`, `Cl
 
 `CreateDraftEntry` masks the entry memo, each line memo, and the reference, and `ReverseEntry` masks its reason, so no caller can store them raw; `PostStagedRow` skips a second pass because the importer already masked the description (repo: OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs#L55-L63) (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L35-L36).
 
-A reference is optional and at most 100 characters. Blank stores nothing. A reversal copies the original reference and links both ways (`ReversesEntryId` and `ReversedByEntryId`). The general ledger Entry column is always the entry id, and the reference has its own last column, blank when unset (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L128-L137) (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L57-L63) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L285-L307). A line on `POST /api/ledger/entries` is one signed amount, or `debit` and `credit` as typed. With columns, both must be zero or more and exactly one holds a figure; a minus answers "Use the other column instead of a negative amount." The journal screen sends the columns (repo: OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs#L7-L30) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L236-L241). The route accepts the same optional reference (repo: OfflineCPA/src/Backend/LedgerRequests.cs#L5-L5) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L20-L20).
+A reference is optional and at most 100 characters. Blank stores nothing. A reversal copies the original reference and links both ways (`ReversesEntryId` and `ReversedByEntryId`). The general ledger Entry column is always the entry id, and the reference has its own last column, blank when unset (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L128-L137) (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L60-L66) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L285-L307). A line on `POST /api/ledger/entries` is one signed amount, or `debit` and `credit` as typed. With columns, both must be zero or more and exactly one holds a figure; a minus answers "Use the other column instead of a negative amount." The journal screen sends the columns (repo: OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs#L7-L30) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L236-L241). The route accepts the same optional reference (repo: OfflineCPA/src/Backend/LedgerRequests.cs#L5-L5) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L20-L20).
 
-Release 2 made three cleanups: `LedgerAction` is the one event list and `ToEventName()` next to it derives every stored or shown string (`LedgerEventType` is deleted; stored audit strings are unchanged, and `VendorPaymentLinked=6`/`VendorPaymentUnlinked=7` cover payment links, see [[vendors]]) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L1-L53). The dispatcher is injected as `IDomainEventDispatcher` instead of `new` inside the four use cases (repo: OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs#L1-L8). `Period.LockedAtUtc` records when locking happened, set from `IClock` at lock time, never `DateTime.UtcNow`; periods locked before Release 2 keep null and read as "Lock time not recorded" (repo: OfflineCPA/src/Domain/Entities/Period.cs#L17-L51). Reopen clears that timestamp and does not change posted entries (repo: OfflineCPA/src/Domain/Entities/Period.cs#L55-L63). The audit table and its append-only trigger are untouched.
+Release 2 made three cleanups: `LedgerAction` is the one event list and `ToEventName()` next to it derives every stored or shown string (`LedgerEventType` is deleted; stored audit strings are unchanged, and `VendorPaymentLinked=6`/`VendorPaymentUnlinked=7` cover payment links, see [[vendors]]) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L1-L57). The dispatcher is injected as `IDomainEventDispatcher` instead of `new` inside the four use cases (repo: OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs#L1-L8). `Period.LockedAtUtc` records when locking happened, set from `IClock` at lock time, never `DateTime.UtcNow`; periods locked before Release 2 keep null and read as "Lock time not recorded" (repo: OfflineCPA/src/Domain/Entities/Period.cs#L17-L51). Reopen clears that timestamp and does not change posted entries (repo: OfflineCPA/src/Domain/Entities/Period.cs#L55-L63). The audit table and its append-only trigger are untouched.
 
 Routes stay thin and answer every refusal through the one error mapper `ApiErrors` (BG-157): known domain refusals keep their status and plain sentence, an argument exception loses the " (Parameter 'name')" suffix .NET appends, an out-of-range or null argument becomes one plain sentence, and anything unknown becomes one generic 500 that names no type and quotes no message (repo: OfflineCPA/src/Backend/Endpoints/ApiErrors.cs#L51-L73) (repo: OfflineCPA/tests/TrueBalance.Tests/ApiErrorMapperTests.cs#L43-L126). A ledger rule failure is HTTP 400. A wrong reopen phrase is HTTP 409 and the period stays locked; a wrong whole-year phrase is HTTP 409 and every period stays locked. Until a later prompt there is no auth, so the user id is the constant `local` (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L132):
 
@@ -98,7 +98,7 @@ Routes stay thin and answer every refusal through the one error mapper `ApiError
 
 `GET /api/ledger/accounts/{accountId}/register` returns date, reference, memo, debit, credit, and a running balance for one account. The running balance starts at the signed sum of every posted or reversed line before `from` (the account balance at the start). With no `from`, that start is zero and every posted line is a row. A positive line is a debit; a negative line is a credit. A reversal row carries `reversesEntryId`, the original entry id. An unknown account is 404 (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L112-L121) (repo: OfflineCPA/src/Application/Ledger/RegisterSearch.cs#L46-L68).
 
-`GET /api/ledger/entries/search` returns posted and reversed entries. Date, amount, memo, and reference are optional and combined. Amount matches a line or its opposite sign. Memo is the entry memo. Reference is `JournalEntries.Reference`, not the memo and not the entry id. `text`, which the Find box sends, matches the memo or the reference, spaces included (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L123-L132) (repo: OfflineCPA/src/Application/Ledger/RegisterSearch.cs#L100-L113) (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L59-L64). Drafts stay out of both reads.
+`GET /api/ledger/entries/search` returns posted and reversed entries. Date, amount, memo, and reference are optional and combined. Amount matches a line or its opposite sign. Memo is the entry memo. Reference is `JournalEntries.Reference`, not the memo and not the entry id. `text`, which the Find box sends, matches the memo or the reference, spaces included (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L123-L132) (repo: OfflineCPA/src/Application/Ledger/RegisterSearch.cs#L100-L113) (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L62-L67). Drafts stay out of both reads.
 
 ## Book periods
 

@@ -74,7 +74,7 @@ public sealed class ImportReview(IImportStore store, ILedgerStore ledger, IExpen
         bool includeDiscarded = false)
     {
         var owned = (await ledger.GetAccountsAsync(ct)).Select(a => a.Id).ToHashSet();
-        var (staged, lines, allExpenses) = await TransferGuard.LoadAsync(store, ledger, expenses, ct);
+        var (staged, lines, allExpenses, links) = await TransferGuard.LoadAsync(store, ledger, expenses, ct);
         var pairs = Pairs(staged, owned);
         var accountOf = staged.ToDictionary(r => r.Id, r => r.BankAccountId);
 
@@ -86,7 +86,7 @@ public sealed class ImportReview(IImportStore store, ILedgerStore ledger, IExpen
                 ? null
                 : await store.LastPostedCategoryAsync(row.MatchKey, ct);
             Guid? pair = pairs.TryGetValue(row.Id, out var other) ? other : null;
-            var booked = TransferGuard.FindBooked(row, staged, lines, allExpenses, masker);
+            var booked = TransferGuard.FindBooked(row, staged, lines, allExpenses, masker, links);
             // BG-236: a line an already-posted card expense holds says so in its own words.
             var label = booked is { FromExpense: true } ? BookedExpenseLabel
                 : pair is null ? null : MatchedTransferLabel;

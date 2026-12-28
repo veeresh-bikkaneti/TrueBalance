@@ -7,7 +7,18 @@ public enum PaidWith
     Cash,
     PersonalCard,
     /// <summary>The paper or the person did not say how it was paid. A question, never assumed to be the business card.</summary>
-    NotKnown
+    NotKnown,
+    /// <summary>A debit card or bank transfer: the money left an asset account. Stored as a number, so keep it last.</summary>
+    DebitOrBank
+}
+
+/// <summary>Household healthcare: was it paid back by insurance?</summary>
+public enum InsuranceAnswer
+{
+    None,
+    Yes,
+    No,
+    NotYet
 }
 
 /// <summary>Where an expense record stands.</summary>

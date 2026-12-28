@@ -37,6 +37,9 @@ public class ExpenseRecord
     public ExpenseStatus Status { get; private set; } = ExpenseStatus.NeedsDetails;
     public Guid? PostedEntryId { get; private set; }
     public DateTime CreatedUtc { get; private set; }
+    /// <summary>False in household books, which have no business purpose. A book's kind never changes, so it is stored.</summary>
+    public bool PurposeRequired { get; private set; } = true;
+    public InsuranceAnswer InsuranceAnswer { get; private set; }
 
     private ExpenseRecord()
     {
@@ -51,7 +54,7 @@ public class ExpenseRecord
     /// <param name="maskedPaidTo">Text that has already passed the PII masker.</param>
     /// <param name="maskedPurpose">Text that has already passed the PII masker.</param>
     public static ExpenseRecord Stage(DateOnly date, string maskedPaidTo, decimal amount, string maskedPurpose,
-        PaidWith paidWith, bool receiptKept, Guid? sourcePaperId, DateTime nowUtc)
+        PaidWith paidWith, bool receiptKept, Guid? sourcePaperId, DateTime nowUtc, bool purposeRequired = true)
     {
         if (string.IsNullOrWhiteSpace(maskedPaidTo))
             throw new ArgumentException("An expense needs who was paid.");
@@ -66,7 +69,8 @@ public class ExpenseRecord
             PaidWith = paidWith,
             ReceiptKept = receiptKept,
             SourcePaperId = sourcePaperId,
-            CreatedUtc = nowUtc
+            CreatedUtc = nowUtc,
+            PurposeRequired = purposeRequired
         };
         expense.RecomputeStatus();
         return expense;
@@ -77,8 +81,10 @@ public class ExpenseRecord
     {
         if (Status is ExpenseStatus.Posted or ExpenseStatus.Matched) return;
         if (PaidWith == PaidWith.NotKnown) { Status = ExpenseStatus.NeedsPaidWith; return; }
-        Status = string.IsNullOrWhiteSpace(Purpose) ? ExpenseStatus.NeedsDetails : ExpenseStatus.ReadyToPost;
+        Status = PurposeRequired && string.IsNullOrWhiteSpace(Purpose) ? ExpenseStatus.NeedsDetails : ExpenseStatus.ReadyToPost;
     }
+
+    public void SetInsuranceAnswer(InsuranceAnswer answer) => InsuranceAnswer = answer;
 
     public void SetCategory(Guid accountId) => CategoryAccountId = accountId;
 
@@ -115,13 +121,13 @@ public class ExpenseRecord
     public void SetPaidWith(PaidWith paidWith)
     {
         if (paidWith != PaidWith)
-            CreditAccountId = null;
-        PaidWith = paidWith;
-        if (paidWith != PaidWith.BusinessCard && Status == ExpenseStatus.Matched)
         {
-            MatchedStagedRowId = null;
-            MatchedEntryId = null;
+            CreditAccountId = null;
+            // The match was found for the old way of paying.
+            if (Status == ExpenseStatus.Matched)
+                (MatchedStagedRowId, MatchedEntryId, Status) = (null, null, ExpenseStatus.NeedsDetails);
         }
+        PaidWith = paidWith;
         RecomputeStatus();
     }
 

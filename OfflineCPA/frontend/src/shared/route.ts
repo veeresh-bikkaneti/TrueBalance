@@ -23,6 +23,8 @@ export interface Route {
   section: RouteSection;
   /** Inline SVG icon drawn in-repo (src/shared/icons.tsx). Strokes use currentColor. */
   icon: ComponentType;
+  /** Books kinds that have this screen; missing means all of them. */
+  books?: readonly string[];
   /** Optional count pill rendered inside the menu item, such as how many vendors are on file. */
   badge?: ComponentType;
   /** Footer text for this panel. */

@@ -65,6 +65,48 @@ namespace Infrastructure.Migrations
                     b.ToTable("Accounts");
                 });
 
+            modelBuilder.Entity("Domain.Entities.BookLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("PostedHere")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("ReclassEntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntryId", "Role")
+                        .IsUnique();
+
+                    b.HasIndex("Source", "SourceId")
+                        .IsUnique();
+
+                    b.ToTable("BookLinks");
+                });
+
             modelBuilder.Entity("Domain.Entities.BookSettings", b =>
                 {
                     b.Property<int>("Id")
@@ -168,6 +210,9 @@ namespace Infrastructure.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<int>("InsuranceAnswer")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("MatchedEntryId")
                         .HasColumnType("uuid");
 
@@ -192,6 +237,9 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("PurposeRequired")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("ReceiptKept")
                         .HasColumnType("boolean");
@@ -819,6 +867,15 @@ namespace Infrastructure.Migrations
                     b.HasIndex("VendorId");
 
                     b.ToTable("VendorPayments");
+                });
+
+            modelBuilder.Entity("Domain.Entities.BookLink", b =>
+                {
+                    b.HasOne("Domain.Entities.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Domain.Entities.JournalEntry", b =>

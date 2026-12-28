@@ -1,3 +1,4 @@
+using Application.Charts;
 using Application.Expenses;
 using Application.Ledger;
 using Application.Interfaces;
@@ -17,7 +18,8 @@ namespace Infrastructure.Papers.Kinds.Expense;
 /// rows never match and post their own entry once the person picks the account. A row already in
 /// Expenses (same date, amount and paid to) is skipped. A receipt is kept only when the paper says so.
 /// </summary>
-public sealed class ExpenseDestination(IExpenseStore expenses, IImportStore imports, ILedgerStore ledger, IClock clock, IPiiMasker? masker = null)
+public sealed class ExpenseDestination(IExpenseStore expenses, IImportStore imports, ILedgerStore ledger, IClock clock, IPiiMasker? masker = null,
+    IBookSettingsStore? settings = null)
     : IPaperKindDestination
 {
     public string KindId => ExpenseReportKind.KindId;
@@ -43,22 +45,25 @@ public sealed class ExpenseDestination(IExpenseStore expenses, IImportStore impo
         var claimedRows = existing.Where(e => e.MatchedStagedRowId is not null).Select(e => e.MatchedStagedRowId!.Value).ToHashSet();
         var claimedEntries = existing.Where(e => e.MatchedEntryId is not null).Select(e => e.MatchedEntryId!.Value).ToHashSet();
 
+        claimedEntries.UnionWith((await ledger.ListBookLinksAsync(ct)).Select(l => l.EntryId));
+        var assets = await ledger.AssetAccountIdsAsync(ct);
+        var purposeRequired = !await settings.IsHouseholdAsync(ct);
         var added = 0;
         foreach (var (p, index) in parsed.Select((p, i) => (p, i)))
         {
             if (skipRows is not null && skipRows.Contains(index)) continue;
 
             var expense = ExpenseRecord.Stage(p.Date, p.PaidTo, p.Amount, p.Purpose, p.PaidWith,
-                p.ReceiptKnown && p.ReceiptKept, paper.Id, clock.UtcNow);
+                p.ReceiptKnown && p.ReceiptKept, paper.Id, clock.UtcNow, purposeRequired);
 
-            var row = ExpenseMatcher.MatchStagedRow(p.PaidWith, p.Amount, p.Date, p.PaidTo, stagedRows, claimedRows, masker);
+            var row = ExpenseMatcher.MatchStagedRow(p.PaidWith, p.Amount, p.Date, p.PaidTo, stagedRows, claimedRows, masker, assets);
             if (row is not null)
             {
                 expense.AttachToStagedRow(row.Id);
             }
             else
             {
-                var line = ExpenseMatcher.MatchLedgerLine(p.PaidWith, p.Amount, p.Date, p.PaidTo, ledgerLines, claimedEntries, masker);
+                var line = ExpenseMatcher.MatchLedgerLine(p.PaidWith, p.Amount, p.Date, p.PaidTo, ledgerLines, claimedEntries, masker, assets);
                 if (line is not null) expense.AttachToEntry(line.EntryId);
             }
 

@@ -53,6 +53,8 @@ const ACTION_LABEL: Record<string, string> = {
   ExpenseCreated: 'Expense added',
   ExpenseChanged: 'Expense changed',
   ExpensePosted: 'Expense posted',
+  BookEntryLinked: 'Entry linked',
+  BookEntryUnlinked: 'Entry unlinked',
   TripCreated: 'Trip added',
   TripChanged: 'Trip changed',
   TaxAnswersSaved: 'Tax answers saved',

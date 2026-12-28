@@ -1,3 +1,4 @@
+using Application.Charts;
 using Application.Imports;
 using Application.Interfaces;
 using Application.Ledger;
@@ -12,15 +13,16 @@ public sealed record ExpenseDto(
     Guid Id, DateOnly Date, string PaidTo, decimal Amount, string Purpose, PaidWith PaidWith,
     bool ReceiptKept, Guid? ReceiptPaperId, Guid? CategoryAccountId, Guid? CreditAccountId, Guid? MatchedStagedRowId,
     Guid? MatchedEntryId, PersonalCardChoice? PersonalCardChoice, Guid? SourcePaperId, ExpenseStatus Status,
-    Guid? PostedEntryId, bool WaitingForCardLine = false);
+    Guid? PostedEntryId, bool WaitingForCardLine = false, InsuranceAnswer InsuranceAnswer = InsuranceAnswer.None,
+    bool PurposeRequired = true);
 
 public sealed class GetExpenses(IExpenseStore expenses, IImportStore imports, ILedgerStore ledger, IPiiMasker masker)
 {
     /// <summary>An expense whose card line posted after it was filed is shown as matched, the same answer Post gives.</summary>
     public async Task<IReadOnlyList<ExpenseDto>> HandleAsync(CancellationToken ct = default)
     {
-        var (rows, lines, list) = await TransferGuard.LoadAsync(imports, ledger, expenses, ct);
-        var booked = TransferGuard.FindBookedEntries(list, rows, lines, masker);
+        var (rows, lines, list, links) = await TransferGuard.LoadAsync(imports, ledger, expenses, ct);
+        var booked = TransferGuard.FindBookedEntries(list, rows, lines, masker, links);
         var onFile = rows.ToDictionary(r => r.Id);
         return list.Select(e =>
         {
@@ -45,7 +47,7 @@ public sealed class GetExpenses(IExpenseStore expenses, IImportStore imports, IL
     internal static ExpenseDto ToDto(ExpenseRecord e)
         => new(e.Id, e.Date, e.PaidTo, e.Amount, e.Purpose, e.PaidWith, e.ReceiptKept, e.ReceiptPaperId,
             e.CategoryAccountId, e.CreditAccountId, e.MatchedStagedRowId, e.MatchedEntryId, e.PersonalCardChoice,
-            e.SourcePaperId, e.Status, e.PostedEntryId);
+            e.SourcePaperId, e.Status, e.PostedEntryId, InsuranceAnswer: e.InsuranceAnswer, PurposeRequired: e.PurposeRequired);
 }
 
 public sealed record UpdateExpenseCommand(Guid Id, Guid? CategoryAccountId, string? Purpose,
@@ -91,7 +93,7 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
         {
             expense.SetPaidWith(paidWith);
             changed.Add("paid with");
-            if (paidWith == PaidWith.BusinessCard)
+            if (paidWith is PaidWith.BusinessCard or PaidWith.DebitOrBank)
                 await MatchCardLineAsync(expense, ct);
         }
         if (command.CreditAccountId is { } creditAccountId)
@@ -104,7 +106,7 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
                 throw new LedgerRuleException($"That account is not a {required.ToString().ToLowerInvariant()} account, which is what this expense needs.");
             expense.SetCreditAccount(creditAccountId);
             changed.Add("credit account");
-            if (expense.PaidWith == PaidWith.BusinessCard)
+            if (expense.PaidWith is PaidWith.BusinessCard or PaidWith.DebitOrBank)
             {
                 // The first match ran before the card was known; it may sit on the other card.
                 expense.DetachEntry();
@@ -123,7 +125,7 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
     /// <summary>The account type the expense's credit side needs: asset for cash; liability or equity for a personal card, per the person's choice.</summary>
     internal static AccountType RequiredCreditAccountType(ExpenseRecord expense) => expense.PaidWith switch
     {
-        PaidWith.Cash => AccountType.Asset,
+        PaidWith.Cash or PaidWith.DebitOrBank => AccountType.Asset,
         PaidWith.PersonalCard => expense.PersonalCardChoice is null
             ? throw new LedgerRuleException("Choose how to record this personal-card expense first: pay me back later, or count it as money I put in.")
             : expense.PersonalCardChoice == PersonalCardChoice.PayMeBackLater ? AccountType.Liability : AccountType.Equity,
@@ -147,17 +149,19 @@ public sealed class UpdateExpense(IExpenseStore expenses, ILedgerStore ledger, I
             .Concat(others.Where(e => e.Status == ExpenseStatus.Posted && e.PostedEntryId is not null)
                 .Select(e => e.PostedEntryId!.Value))
             .ToHashSet();
+        claimedEntries.UnionWith((await ledger.ListBookLinksAsync(ct)).Select(l => l.EntryId));
+        var assets = await ledger.AssetAccountIdsAsync(ct);
         if (expense.CreditAccountId is { } card)
         {
             var onCard = ledgerLines.Where(l => l.AccountId == card).Select(l => l.EntryId).ToHashSet();
             ledgerLines = ledgerLines.Where(l => onCard.Contains(l.EntryId)).ToList();
         }
 
-        var row = ExpenseMatcher.MatchStagedRow(PaidWith.BusinessCard, expense.Amount, expense.Date, expense.PaidTo, stagedRows, claimedRows, masker);
+        var row = ExpenseMatcher.MatchStagedRow(expense.PaidWith, expense.Amount, expense.Date, expense.PaidTo, stagedRows, claimedRows, masker, assets);
         if (row is not null) expense.AttachToStagedRow(row.Id);
         else
         {
-            var line = ExpenseMatcher.MatchLedgerLine(PaidWith.BusinessCard, expense.Amount, expense.Date, expense.PaidTo, ledgerLines, claimedEntries, masker);
+            var line = ExpenseMatcher.MatchLedgerLine(expense.PaidWith, expense.Amount, expense.Date, expense.PaidTo, ledgerLines, claimedEntries, masker, assets);
             if (line is not null) expense.AttachToEntry(line.EntryId);
         }
     }
@@ -172,7 +176,8 @@ public sealed record PostExpenseResult(Guid ExpenseId, bool Posted, Guid? EntryI
 /// posts as one entry: one debit line per category, one credit line for the whole amount.
 /// </summary>
 public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, IClock clock, IPiiMasker masker,
-    IVendorPaymentStore vendorPayments, IDomainEventDispatcher dispatcher, IVendorStore vendors, IImportStore imports)
+    IVendorPaymentStore vendorPayments, IDomainEventDispatcher dispatcher, IVendorStore vendors, IImportStore imports,
+    IBookSettingsStore? settings = null)
 {
     public async Task<PostExpenseResult> HandleAsync(Guid id, CancellationToken ct = default, Guid? vendorId = null,
         IReadOnlyList<SplitLine>? splitLines = null)
@@ -184,8 +189,8 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
             throw new LedgerRuleException("That expense is already posted.");
         await GetExpenses.ReleaseDiscardedAsync(expense, imports, ct);
         // The statement line may have posted since this expense was last touched.
-        var (rows, lines, allExpenses) = await TransferGuard.LoadAsync(imports, ledger, expenses, ct);
-        var foundHere = TransferGuard.FindBookedEntries(allExpenses, rows, lines, masker).TryGetValue(expense.Id, out var bookedEntryId);
+        var (rows, lines, allExpenses, links) = await TransferGuard.LoadAsync(imports, ledger, expenses, ct);
+        var foundHere = TransferGuard.FindBookedEntries(allExpenses, rows, lines, masker, links).TryGetValue(expense.Id, out var bookedEntryId);
         if (foundHere) expense.AttachToEntry(bookedEntryId);
         // A link always points at a real vendor: refuse before posting anything.
         await ledger.EnsureOpenForDateAsync(expense.Date, ct);
@@ -199,7 +204,7 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
             if (vendorId is { } matchedVendorId && expense.MatchedEntryId is { } matchedEntryId)
             {
                 await LinkAsync(matchedVendorId, matchedEntryId,
-                    expense.PaidWith == PaidWith.BusinessCard ? PaidBy.Card : PaidBy.NotKnown, ct);
+                    expense.PaidWith is PaidWith.BusinessCard or PaidWith.DebitOrBank ? PaidByFor(expense.PaidWith) : PaidBy.NotKnown, ct);
                 // Save the link and its audit row in one save.
                 await ledger.SaveChangesAsync(ct);
             }
@@ -218,7 +223,8 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
             throw new LedgerRuleException("Pick how this was paid first.");
         if (split is null && expense.CategoryAccountId is null)
             throw new LedgerRuleException("Pick a category account first.");
-        if (string.IsNullOrWhiteSpace(expense.Purpose))
+        // Read the book itself, not the stored flag: business books never post a blank purpose.
+        if (string.IsNullOrWhiteSpace(expense.Purpose) && !await settings.IsHouseholdAsync(ct))
             throw new LedgerRuleException("A business expense needs a business purpose first.");
         if (split is not null)
             await EnsureSplitLinesAsync(expense, split, ct);
@@ -247,7 +253,7 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
     internal static PaidBy PaidByFor(PaidWith paidWith) => paidWith switch
     {
         PaidWith.BusinessCard or PaidWith.PersonalCard => PaidBy.Card,
-        PaidWith.Cash => PaidBy.BankOrCash,
+        PaidWith.Cash or PaidWith.DebitOrBank => PaidBy.BankOrCash,
         _ => PaidBy.NotKnown
     };
 
@@ -311,6 +317,7 @@ public sealed class PostExpense(IExpenseStore expenses, ILedgerStore ledger, ICl
             case PaidWith.Cash:
             case PaidWith.PersonalCard:
             case PaidWith.BusinessCard:
+            case PaidWith.DebitOrBank:
                 if (expense.CreditAccountId is not { } creditAccountId)
                     throw new LedgerRuleException("Pick the account this came out of first.");
                 var required = UpdateExpense.RequiredCreditAccountType(expense);

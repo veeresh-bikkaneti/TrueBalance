@@ -33,7 +33,7 @@ checked:
   OfflineCPA/src/Application/Papers/Headers/HeaderVocabulary.cs: 1aa50196bb8f69c9ff0ddb8eee03e1cb61aaf253
   OfflineCPA/src/Application/Papers/Headers/HeaderDetector.cs: d57903ad55b71b6faa20ac6b3c36cf416fe0fecc
   OfflineCPA/src/Infrastructure/Papers/Readers/CsvPaperReader.cs: abc8e37d9e7c39af8a7d216566943845d82fe8ca
-  OfflineCPA/src/Infrastructure/Papers/Kinds/Expense/ExpenseReportKind.cs: c1b42e5794662fc70eb475b3f0bade14d8caeed0
+  OfflineCPA/src/Infrastructure/Papers/Kinds/Expense/ExpenseReportKind.cs: 22f1045c0025e2530722d5cd072501d20d7428fc
   OfflineCPA/src/Application/Papers/TemplateFix.cs: e42805894e8b36a5e4979f985191515ecefe25b9
   OfflineCPA/src/Application/Papers/TemplateFieldMap.cs: 0753bbcaa5673d02b333553e2a5bf3a255c38fa9
   OfflineCPA/frontend/src/shared/inboxRule.ts: 934b6cffd0623c4f765d0bd18f9c291a584530c9
@@ -45,7 +45,7 @@ checked:
   OfflineCPA/frontend/src/shared/checkStatus.ts: 61f6f946ee026ba1f0304008e5ce28c279fcb54c
   OfflineCPA/src/Infrastructure/Papers/Readers/TxtPaperReader.cs: 899a434c35f51f5f54c24423d396b185b8aa855d
   OfflineCPA/src/Application/Papers/PaperCopies.cs: 90373145d4b04aeaf128f219a07c827fbbcb2dac
-  OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: cdfff7a5be1f0b2b326e82b350cc45396a3d0175
+  OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: ca7a70a5865e541295f4a2fe47e2f458488a3fa5
   OfflineCPA/src/Application/Papers/Headers/HeaderPick.cs: 1094294e0893980ec7ea2d0f73ad59cc838f9998
   OfflineCPA/src/Application/Papers/LinesAsColumns.cs: a106cc4bfd073973ff0015a8748c00c99713fe3f
   OfflineCPA/src/Application/Papers/AddSkippedLine.cs: ccbfab50f6146e4070456622c744f3f5dc317fa8

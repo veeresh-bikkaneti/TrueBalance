@@ -4,6 +4,11 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+### Added
+
+- Household books: expenses need no business purpose, money in can be recorded on the Expenses screen, Healthcare items ask about insurance, and the vendor and 1099 page is hidden (TD-055, part).
+- "Debit or bank" as a way an expense was paid. It matches imported bank lines, so the same payment is not counted twice (TD-055, part).
+
 ## [1.2.5] - Unreleased
 
 ### Added

@@ -51,26 +51,35 @@ public static class ExpenseMatcher
     public static bool AmountMatches(decimal expenseAmount, decimal candidateSigned)
         => Math.Abs(expenseAmount - Math.Abs(candidateSigned)) == 0m;
 
+    /// <summary>A card matches by size. Debit or bank is signed and typed: money out of an asset account only.</summary>
+    private static bool Holds(PaidWith paidWith, decimal amount, decimal signed, Guid accountId, IReadOnlySet<Guid>? assetAccountIds)
+        => paidWith == PaidWith.DebitOrBank
+            ? signed == -amount && assetAccountIds is not null && assetAccountIds.Contains(accountId)
+            : AmountMatches(amount, signed);
+
     public static bool DateWithin(DateOnly expenseDate, DateOnly candidateDate)
         => Math.Abs((expenseDate.DayNumber - candidateDate.DayNumber)) <= DateWindowDays;
 
     /// <summary>Finds the staged statement row this expense matches, if any. Only card/bank-paid rows match; rows another expense already claims are skipped.</summary>
     public static StagedRow? MatchStagedRow(PaidWith paidWith, decimal amount, DateOnly date, string paidTo,
-        IReadOnlyList<StagedRow> rows, ISet<Guid>? claimedRowIds = null, IPiiMasker? masker = null)
+        IReadOnlyList<StagedRow> rows, ISet<Guid>? claimedRowIds = null, IPiiMasker? masker = null,
+        IReadOnlySet<Guid>? assetAccountIds = null)
     {
-        if (paidWith != PaidWith.BusinessCard) return null;
+        if (paidWith is not (PaidWith.BusinessCard or PaidWith.DebitOrBank)) return null;
         return rows.FirstOrDefault(r => r.Status != StagedRowStatus.Discarded
             && (claimedRowIds is null || !claimedRowIds.Contains(r.Id))
-            && AmountMatches(amount, r.Amount) && DateWithin(date, r.Date) && PayeeSimilar(paidTo, r.Description, masker));
+            && Holds(paidWith, amount, r.Amount, r.BankAccountId, assetAccountIds) && DateWithin(date, r.Date) && PayeeSimilar(paidTo, r.Description, masker));
     }
 
     /// <summary>Finds the posted ledger line this expense matches, if any. Only card/bank-paid rows match; lines another expense already claims are skipped.</summary>
     public static LedgerLine? MatchLedgerLine(PaidWith paidWith, decimal amount, DateOnly date, string paidTo,
-        IReadOnlyList<LedgerLine> lines, ISet<Guid>? claimedEntryIds = null, IPiiMasker? masker = null)
+        IReadOnlyList<LedgerLine> lines, ISet<Guid>? claimedEntryIds = null, IPiiMasker? masker = null,
+        IReadOnlySet<Guid>? assetAccountIds = null)
     {
-        if (paidWith != PaidWith.BusinessCard) return null;
+        if (paidWith is not (PaidWith.BusinessCard or PaidWith.DebitOrBank)) return null;
         return lines.FirstOrDefault(l => (claimedEntryIds is null || !claimedEntryIds.Contains(l.EntryId))
-            && AmountMatches(amount, l.Amount) && DateWithin(date, l.Date) && PayeeSimilar(paidTo, l.Memo, masker));
+            && Holds(paidWith, amount, l.Amount, l.AccountId, assetAccountIds)
+            && (paidWith != PaidWith.DebitOrBank || (l.Status == JournalEntryStatus.Posted && l.ReversesEntryId is null)) && DateWithin(date, l.Date) && PayeeSimilar(paidTo, l.Memo, masker));
     }
 
     /// <summary>Finds an expense already on file (any status, including posted) with the same amount, date window and payee.</summary>

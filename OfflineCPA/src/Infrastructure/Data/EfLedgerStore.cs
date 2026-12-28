@@ -11,6 +11,9 @@ public sealed class EfLedgerStore : ILedgerStore
 
     public EfLedgerStore(OfflineCPADbContext db) => _db = db;
 
+    public async Task<IReadOnlyList<BookLink>> ListBookLinksAsync(CancellationToken ct = default)
+        => await _db.BookLinks.AsNoTracking().ToListAsync(ct);
+
     public Task<JournalEntry?> FindEntryAsync(Guid id, CancellationToken ct = default)
         => _db.JournalEntries.Include(e => e.Postings).FirstOrDefaultAsync(e => e.Id == id, ct);
 

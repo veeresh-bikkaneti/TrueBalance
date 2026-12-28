@@ -1,6 +1,6 @@
 ---
 checked:
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: d12e6296e864153bb44ddaca753bf347b718af29
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 2de39ce5dc36fd64ec61ae57f9acc2a27d4a0141
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   docs/adr/0012-one-migration-source.md: 5019e51d6548cbb8782116bcf7ea18df8a36a8b4
   OfflineCPA/tests/TrueBalance.Tests/Data/OneMigrationSourceTests.cs: 0886f82f9d8604704868a5ff684173387df7da18
@@ -31,7 +31,7 @@ checked:
 ---
 # Data and migrations
 
-`OfflineCPADbContext` is the EF Core model. Sets are `Accounts`, `Transactions`, `JournalEntries`, `Periods`, `Postings`, `LedgerAuditRecords`, `BookSettings`, `MileageLog`, `Vendors`, and `VendorPayments` (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L6-L26). Account `Code` is required, max 50, and unique. Posting `Amount` is `numeric(18,2)`. Audit `EventType` is required, max 40 (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L33-L134). Domain event lists are ignored by EF (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L87) (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L109).
+`OfflineCPADbContext` is the EF Core model. Sets are `Accounts`, `Transactions`, `JournalEntries`, `Periods`, `Postings`, `LedgerAuditRecords`, `BookSettings`, `MileageLog`, `Vendors`, and `VendorPayments` (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L6-L27). Account `Code` is required, max 50, and unique. Posting `Amount` is `numeric(18,2)`. Audit `EventType` is required, max 40 (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L34-L135). Domain event lists are ignored by EF (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L88) (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L110).
 
 ## Stores
 
@@ -49,7 +49,7 @@ Two stores can sit behind this model. With `ConnectionStrings:DefaultConnection`
 
 `TripsAndExpenses` adds `Destination`, `StartingPoint`, `Vehicle`, `SourcePaperId` and `IsPersonal` to the mileage log, and creates the `Expenses` table with `CreditAccountId`, in both stores (repo: OfflineCPA/src/Infrastructure/Migrations/20261203124912_TripsAndExpenses.cs#L1-L40). See [[trips-and-expenses]].
 
-`Vendors` creates the vendor table: name, the 1099 flag, tax ID kind, last four, fingerprint, and the sealed tax ID. The fingerprint index is not unique (repo: OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs#L14-L35) (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L135-L143). `DropStoredTaxIds` later drops the fingerprint and sealed columns, and `PurgeStoredTaxIds` runs `VACUUM` (and, on SQLite, truncates the write-ahead log) outside a transaction.
+`Vendors` creates the vendor table: name, the 1099 flag, tax ID kind, last four, fingerprint, and the sealed tax ID. The fingerprint index is not unique (repo: OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs#L14-L35) (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L136-L144). `DropStoredTaxIds` later drops the fingerprint and sealed columns, and `PurgeStoredTaxIds` runs `VACUUM` (and, on SQLite, truncates the write-ahead log) outside a transaction.
 
 `Release2` adds nullable `LockedAtUtc` to `Periods` and creates the `VendorPayments` link table with a unique index on `LedgerEntryId` and foreign keys to `Vendors` and `JournalEntries` (both restrict on delete), in both stores (repo: OfflineCPA/src/Infrastructure/Migrations/20261203175819_Release2.cs#L14-L55) (repo: OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261203175831_Release2.cs#L14-L55). See [[ledger]] and [[vendors]].
 

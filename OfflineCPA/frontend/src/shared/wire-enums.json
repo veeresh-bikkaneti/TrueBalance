@@ -9,7 +9,7 @@
   "ImportBatchStatus": ["queued", "staged", "failed"],
   "StagedRowStatus": ["pending", "duplicate", "posted", "discarded"],
   "ExpenseStatus": ["needsDetails", "needsPaidWith", "matched", "readyToPost", "posted"],
-  "PaidWith": ["businessCard", "cash", "personalCard", "notKnown"],
+  "PaidWith": ["businessCard", "cash", "personalCard", "notKnown", "debitOrBank"],
   "PersonalCardChoice": ["payMeBackLater", "moneyIPutIn"],
   "JournalEntryStatus": ["draft", "posted", "reversed"],
   "AccountType": ["asset", "liability", "equity", "revenue", "expense"],
