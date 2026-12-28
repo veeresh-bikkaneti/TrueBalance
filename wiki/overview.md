@@ -1,7 +1,7 @@
 ---
 checked:
   docs/adr/0011-local-modular-monolith.md: 4792ef60fdc033c952b3dc6d252ba9138881bb26
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d80ca6bd0110c536374697246c6b80b7d611d08c
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 876242a5a20e28857ba8cdb19da640ce5821f0ab
   OfflineCPA/src/Application/Networking/INetworkGate.cs: 77fab7a5d681fe7d25f236857a96c4ab8fe25914
   OfflineCPA/src/Infrastructure/Networking/LocalNetworkGate.cs: 9b776c957e947fa9159fe6cc21371dfa74ae1058
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c

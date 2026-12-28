@@ -24,7 +24,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
-| Now | Shipped before these waves | every Done row on this board | 317 / 346 |
+| Now | Shipped before these waves | every Done row on this board | 318 / 346 |
 | Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | Done (PR 171) |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 9 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 3 / 3 |
@@ -446,7 +446,7 @@ Missing screens, missing features, weak tests and stale docs: nothing is broken,
 - [ ] TD-112 | Should | E4 Tax detail | F4.2 Charts and tax lines | Backlog | CPA | No accounts or Schedule K lines for separately stated items | docs/audit/council-w11-2026-12.md · Plan: Later
 - [ ] TD-113 | Should | E2 Books and ledger | F2.4 Splits, transfers, opening balances | Backlog | Bookkeeper | A net processor deposit cannot be split into gross sales, fee and sales tax | docs/audit/council-w11-2026-12.md · Plan: Later
 - [x] TD-160 | Should | E6 Quality and docs | F6.1 Tests that match the product | Done | QA | The self-test writes its fake export to Documents\TrueBalance\Exports and leaves truebalance.db in its temp folder. | OfflineCPA/src/Desktop/SelfTestRunner.cs · Plan: W12 · Fixed: exports stay in the temp folder, pooled SQLite handles are released before delete (SelfTestFolderTests) [Tested on Linux, not run on Windows]
-- [ ] TD-161 | Must | E2 Books and ledger | F2.2 Journal entries and reversals | Backlog | Architect | The draft-entry route takes one signed amount, so a negative typed into Debit or Credit is refused by the screen only. | DateParserRouteTests.Negative_journal_line_refused was skipped · Plan: W12
+- [x] TD-161 | Must | E2 Books and ledger | F2.2 Journal entries and reversals | Done | Architect | The draft-entry route takes one signed amount, so a negative typed into Debit or Credit is refused by the screen only. | DateParserRouteTests.Negative_journal_line_refused was skipped · Plan: W12 · Fixed: the route takes debit and credit and refuses a negative; the journal screen sends both (DateParserRouteTests) [Tested]
 - [ ] TD-162 | Should | E1 Trust and release | F1.4 Release and supply chain | Backlog | Architect | npm audit reports jsdom and parse5 (high) and semver (moderate) in the frontend's dev dependencies. | OfflineCPA/frontend/package-lock.json · Plan: W12
 
 Note: books created before PR 161 read every balance-sheet account as "not sure" because the migration doesn't fill the kind in. If your test books show that, it's this, not a new bug.

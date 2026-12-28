@@ -236,9 +236,8 @@ export function LedgerScreen() {
     const bodyLines = lines.flatMap((line) => {
       const debit = parseMoney(line.debit) ?? 0;
       const credit = parseMoney(line.credit) ?? 0;
-      const amount = round2(debit - credit);
-      if (!line.accountId || amount === 0) return [];
-      return [{ accountId: line.accountId, amount, memo: line.memo || null }];
+      if (!line.accountId || round2(debit - credit) === 0) return [];
+      return [{ accountId: line.accountId, debit, credit, memo: line.memo || null }];
     });
     try {
       const created = await api<{ id: string }>('/ledger/entries', {

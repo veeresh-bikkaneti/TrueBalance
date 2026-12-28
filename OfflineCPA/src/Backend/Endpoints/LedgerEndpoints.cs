@@ -20,7 +20,7 @@ public static class LedgerEndpoints
                 // BG-157: the date is parsed here, not by JSON binding, so both yyyy-MM-dd
                 // and M/d/yyyy are accepted and a bad date names the field.
                 var date = AppDateParser.Parse(request.Date, "date");
-                var lines = request.Lines.Select(l => new DraftPostingLine(l.AccountId, l.Amount, l.Memo)).ToList();
+                var lines = request.Lines.Select(l => new DraftPostingLine(l.AccountId, l.SignedAmount(), l.Memo)).ToList();
                 var id = await useCase.HandleAsync(new CreateDraftEntryCommand(date, request.Memo ?? string.Empty, request.PeriodId, lines, LocalUserId, request.Reference), ct);
                 return new { id };
             }))

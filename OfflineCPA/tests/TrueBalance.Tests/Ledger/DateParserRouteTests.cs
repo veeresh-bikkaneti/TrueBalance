@@ -149,47 +149,86 @@ public sealed class DateParserRouteTests : IDisposable
         Assert.Equal(-25.00m, row.GetProperty("balance").GetDecimal());
     }
 
-    // SKIPPED — design conflict, needs architect decision. The wire format uses signed amounts
-    // (positive = debit, negative = credit), so the backend cannot distinguish "negative typed
-    // into a Debit column" from a legitimate credit line. Decision 2 says "journal lines refuse
-    // negatives (use the other column)" — that rule lives in the frontend (journalMath in
-    // format.ts) and cannot be enforced at this route without a wire format change (separate
-    // debit/credit fields per line). Flagged for the architect seat.
-    [Fact(Skip = "Design conflict: signed-amount wire format cannot enforce debit-column negativity. Needs architect decision on wire format change.")]
+    private static async Task<(TestHost Host, Guid Bank, Guid Expense)> LinesHostAsync(string root)
+    {
+        var host = await TestHost.OpenAsync(root);
+        var accounts = await AccountsAsync(host);
+        return (host, ByCode(accounts, "1000"), ByType(accounts, "expense"));
+    }
+
+    private static Task<HttpResponseMessage> DraftAsync(TestHost host, params object[] lines)
+        => host.PostResponseAsync("/api/ledger/entries", new { date = "2026-01-15", memo = "Line shape entry", lines });
+
+    private static async Task AssertRefusedAsync(TestHost host, HttpResponseMessage draft, Guid expense, string message)
+    {
+        var body = await TestHost.BodyAsync(draft);
+        Assert.False(draft.IsSuccessStatusCode, $"The draft was accepted: [{(int)draft.StatusCode} {body}]");
+        Assert.Contains(message, body, StringComparison.Ordinal);
+        var register = await host.GetAsync($"/api/ledger/accounts/{expense}/register");
+        Assert.Empty(register.GetProperty("rows").EnumerateArray());
+    }
+
+    private const string NegativeMessage = "Use the other column instead of a negative amount.";
+
+    [Fact]
     public async Task Negative_journal_line_refused()
     {
-        await using var host = await TestHost.OpenAsync(_root);
-        var accounts = await AccountsAsync(host);
-        var bank = ByCode(accounts, "1000");
-        var expense = ByType(accounts, "expense");
+        var (host, bank, expense) = await LinesHostAsync(_root);
+        await using var _ = host;
 
-        // The wire shape of a negative typed into a Debit column: the screen sends
-        // amount = debit - credit per line, so a -25.00 debit line arrives as amount -25.00.
-        // The entry is otherwise complete and balanced, so only the negative line is in question.
-        var draft = await host.PostResponseAsync("/api/ledger/entries", new
-        {
-            date = "2026-01-15",
-            memo = "Negative debit line",
-            lines = new[]
-            {
-                new { accountId = expense, amount = -25.00m },
-                new { accountId = bank, amount = 25.00m },
-            },
-        });
-        var draftBody = await TestHost.BodyAsync(draft);
-        var posted = draft.IsSuccessStatusCode
-            ? await host.PostResponseAsync($"/api/ledger/entries/{JsonDocument.Parse(draftBody).RootElement.GetProperty("id").GetGuid()}/post")
-            : draft;
+        var draft = await DraftAsync(host,
+            new { accountId = expense, debit = -25.00m, credit = 0m },
+            new { accountId = bank, debit = 0m, credit = -25.00m });
 
-        Assert.False(posted.IsSuccessStatusCode,
-            "A journal entry with a negative amount on a debit line posted without any refusal. " +
-            $"Draft: [{(int)draft.StatusCode} {draftBody}] Post: [{(int)posted.StatusCode} {await TestHost.BodyAsync(posted)}]");
-        var error = await TestHost.BodyAsync(posted);
-        Assert.False(string.IsNullOrWhiteSpace(error), "The refusal carried no visible error message.");
+        await AssertRefusedAsync(host, draft, expense, NegativeMessage);
+    }
 
-        // Nothing may land in the register.
+    [Fact]
+    public async Task Negative_credit_line_refused()
+    {
+        var (host, bank, expense) = await LinesHostAsync(_root);
+        await using var _ = host;
+
+        var draft = await DraftAsync(host,
+            new { accountId = expense, debit = 25.00m },
+            new { accountId = bank, credit = -25.00m });
+
+        await AssertRefusedAsync(host, draft, expense, NegativeMessage);
+    }
+
+    [Theory]
+    [InlineData(25, 10, null, "not both")]
+    [InlineData(0, 0, null, "not both")]
+    [InlineData(25, 0, -25, "does not match")]
+    public async Task Bad_debit_credit_pair_refused(int debit, int credit, int? amount, string message)
+    {
+        var (host, bank, expense) = await LinesHostAsync(_root);
+        await using var _ = host;
+
+        var draft = await DraftAsync(host,
+            new { accountId = expense, debit = (decimal)debit, credit = (decimal)credit, amount = (decimal?)amount },
+            new { accountId = bank, amount = -25.00m });
+
+        await AssertRefusedAsync(host, draft, expense, message);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Debit_credit_and_amount_only_lines_both_post(bool columns)
+    {
+        var (host, bank, expense) = await LinesHostAsync(_root);
+        await using var _ = host;
+
+        var draft = columns
+            ? await DraftAsync(host, new { accountId = expense, debit = 25.00m }, new { accountId = bank, debit = 0m, credit = 25.00m })
+            : await DraftAsync(host, new { accountId = expense, amount = 25.00m }, new { accountId = bank, amount = -25.00m });
+        var body = await TestHost.BodyAsync(draft);
+        Assert.True(draft.IsSuccessStatusCode, body);
+        await host.PostAsync($"/api/ledger/entries/{JsonDocument.Parse(body).RootElement.GetProperty("id").GetGuid()}/post");
+
         var register = await host.GetAsync($"/api/ledger/accounts/{expense}/register");
-        Assert.DoesNotContain(register.GetProperty("rows").EnumerateArray(),
-            r => r.GetProperty("memo").GetString() == "Negative debit line");
+        var row = Assert.Single(register.GetProperty("rows").EnumerateArray());
+        Assert.Equal(25.00m, row.GetProperty("debit").GetDecimal());
     }
 }

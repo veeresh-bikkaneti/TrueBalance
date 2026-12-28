@@ -1,11 +1,12 @@
 ---
 checked:
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/DateParserRouteTests.cs: 65630f69275226286332f1f8017f99c211569bd0
   OfflineCPA/src/Application/Ledger/AccountKinds.cs: 290fcffab3056f367f34db861fe83af1b304add7
   OfflineCPA/tests/TrueBalance.Tests/Reports/CostOfGoodsRouteTests.cs: df9e4fcfd7adf45ca0174df62f0d7bccfde2d39c
   OfflineCPA/src/Application/Reports/CostOfGoods.cs: 5c0e5facbd5097b450a0ca1f9ded78b8e43637e8
   OfflineCPA/src/Domain/Entities/CostOfGoodsAnswers.cs: f9672f489f1c0480751f619de9282c69fda7c1fe
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 83629e75cb778954866069bc386908cfd85c7604
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: d80ca6bd0110c536374697246c6b80b7d611d08c
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 876242a5a20e28857ba8cdb19da640ce5821f0ab
   OfflineCPA/src/Domain/Entities/Posting.cs: a3ccfafecd9474d5b4f0d7e8f60e1271078a1521
   OfflineCPA/src/Domain/Entities/Period.cs: b1f38f82f6668a4eba80b9e8d8f9487d3eb3c4d5
   OfflineCPA/src/Domain/Enums/JournalEntryStatus.cs: 8eb3b37ef9b17fad255980f39c475a6dfcde9fd3
@@ -17,7 +18,7 @@ checked:
   OfflineCPA/src/Application/Ledger/LockPeriod.cs: 833e569f4f81c885c9e12ac0fba0a33822b74f06
   OfflineCPA/src/Application/Ledger/YearClose.cs: c0329869d0f1fd3ca0604b12995c67b9ec2a457a
   OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
-  OfflineCPA/src/Backend/LedgerRequests.cs: 10a690f583dfac1930f1f2cc155e834e1bb847eb
+  OfflineCPA/src/Backend/LedgerRequests.cs: 65cef5d986ce8de23f7350a0d7c03a357220b127
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LockGuardWalkTests.cs: 4854b39434652d5e9d23c1273d8366899789369b
   OfflineCPA/src/Application/Reports/BuildReport.cs: f12e39abfe1df80ddf1b35c35f5f15c332893b09
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 5f745037829d60b42870dbda1309029f363a8375
@@ -41,7 +42,7 @@ checked:
   OfflineCPA/src/Application/Ledger/PostSplitEntry.cs: 71ce4dcedebf06f4205110dde552fa65f74f824c
   OfflineCPA/src/Application/Ledger/PostSimpleEntry.cs: 932365ac0b3f7be3708295b7dd76c3b3bdaba212
   OfflineCPA/tests/TrueBalance.Tests/Ledger/AuditLogGapTests.cs: e7125ba852e3d4dce0aef03c3f042366d3cae283
-  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: c836baec0a4b47e0a03c3aaa17d8a5f1eb05e219
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 0aa02376e4b9ef8f6ceee05a5bd380df406305bf
   OfflineCPA/src/Backend/Endpoints/ReconcileEndpoints.cs: 00fe4f2268479763ff4be0f87c7fd4ef8aade6a3
   OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs: e34ede6a6b7091243140bf64c6ebce8b5636551d
   OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: 0cd15a6d6fee3a46aee3accedd38af4f1716bf08
@@ -50,7 +51,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Reconciliation/ReconcileAccountTests.cs: 9f65822eb5184e2881649dd11afb09ed94baf9c7
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
   OfflineCPA/src/Application/Ledger/LedgerReads.cs: dcddedfadaf6a5e6384fa32b2ace9c4fb5304004
-  OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx: 1c6111c64a111a87f2f7ef8c03aa0d2b9cf414f8
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx: ab2d8d931772d821430868c6e79f31610a2c22ad
   OfflineCPA/src/Application/Reports/ReportModels.cs: 2f0ec7a76ead0a8c75ff76e57e0cb07ede4778b2
   OfflineCPA/tests/TrueBalance.Tests/Reports/InventoryCostOfGoodsRouteTests.cs: 8e3323c9306f85cbff21d31b2c7c2a69ab822aca
 ---
@@ -70,7 +71,7 @@ Use cases are `CreateDraftEntry`, `PostEntry`, `ReverseEntry`, `LockPeriod`, `Cl
 
 `CreateDraftEntry` masks the entry memo, each line memo, and the reference, and `ReverseEntry` masks its reason, so no caller can store them raw; `PostStagedRow` skips a second pass because the importer already masked the description (repo: OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs#L33-L41) (repo: OfflineCPA/src/Application/Ledger/ReverseEntry.cs#L35-L36).
 
-A reference is optional and at most 100 characters. Blank stores nothing. A reversal copies the original reference and links both ways (`ReversesEntryId` and `ReversedByEntryId`). The general ledger Entry column is always the entry id, and the reference has its own last column, blank when unset (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L128-L137) (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L57-L63) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L265-L287). `POST /api/ledger/entries` accepts the same optional reference (repo: OfflineCPA/src/Backend/LedgerRequests.cs#L5-L5) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L20-L20).
+A reference is optional and at most 100 characters. Blank stores nothing. A reversal copies the original reference and links both ways (`ReversesEntryId` and `ReversedByEntryId`). The general ledger Entry column is always the entry id, and the reference has its own last column, blank when unset (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L128-L137) (repo: OfflineCPA/src/Infrastructure/Data/EfLedgerStore.cs#L57-L63) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L265-L287). Each line of that request carries either one signed `amount` or `debit` and `credit` (TD-161). With columns, both must be 0 or more, exactly one non-zero, and a given `amount` must equal debit minus credit; the journal screen sends the columns (repo: OfflineCPA/src/Backend/LedgerRequests.cs#L7-L39) (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/DateParserRouteTests.cs#L147-L234). `POST /api/ledger/entries` accepts the same optional reference (repo: OfflineCPA/src/Backend/LedgerRequests.cs#L5-L5) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L20-L20).
 
 Release 2 made three cleanups: `LedgerAction` is the one event list and `ToEventName()` next to it derives every stored or shown string (`LedgerEventType` is deleted; stored audit strings are unchanged, and `VendorPaymentLinked=6`/`VendorPaymentUnlinked=7` cover payment links, see [[vendors]]) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L1-L53). The dispatcher is injected as `IDomainEventDispatcher` instead of `new` inside the four use cases (repo: OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs#L1-L8). `Period.LockedAtUtc` records when locking happened, set from `IClock` at lock time, never `DateTime.UtcNow`; periods locked before Release 2 keep null and read as "Lock time not recorded" (repo: OfflineCPA/src/Domain/Entities/Period.cs#L17-L51). Reopen clears that timestamp and does not change posted entries (repo: OfflineCPA/src/Domain/Entities/Period.cs#L55-L63). The audit table and its append-only trigger are untouched.
 
@@ -115,7 +116,7 @@ A refused post writes an audit row of its own before the original exception is r
 
 ## The journal screen (BG-138, BG-143, BG-145)
 
-The journal form starts from `blankLines()` — two empty lines with no sample figures (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L205-L211). `parseBookDate` accepts ISO `yyyy-MM-dd` as well as month-name dates and returns null for text that is not a real date, and the screen shows an inline hint next to the date field while the typed text does not parse (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L154-L182) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L853-L855). The draft persists to sessionStorage under the key `truebalance.journal.draft` and is restored on mount, so a nav-away or a reload loses nothing; it is cleared after a post, because a successful post resets the form to blank and the save effect removes the stored key whenever the draft is blank (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L66-L66) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L76-L79) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L149-L157) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L246-L250).
+The journal form starts from `blankLines()` — two empty lines with no sample figures (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L205-L211). `parseBookDate` accepts ISO `yyyy-MM-dd` as well as month-name dates and returns null for text that is not a real date, and the screen shows an inline hint next to the date field while the typed text does not parse (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L154-L182) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L852-L854). The draft persists to sessionStorage under the key `truebalance.journal.draft` and is restored on mount, so a nav-away or a reload loses nothing; it is cleared after a post, because a successful post resets the form to blank and the save effect removes the stored key whenever the draft is blank (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L66-L66) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L76-L79) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L149-L157) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L245-L249).
 
 ## Bank reconciliation (TD-069, BG-237)
 
@@ -146,11 +147,11 @@ BG-238/BG-243: the reports layer also reads reconciliation state, through `Recon
 
 ## A credit opening balance is confirmed (BG-203)
 
-A minus amount in Opening balances means that account starts with a credit balance, so the tab names the accounts and says the opposite side posts against Opening balance equity, and Post waits for a tick that reads "Yes, that account starts with a credit balance". Any amount edit asks again instead of carrying the old yes forward (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L1010-L1024) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L1117-L1141). `LedgerScreen.test.tsx` holds the whole step (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx#L254-L290).
+A minus amount in Opening balances means that account starts with a credit balance, so the tab names the accounts and says the opposite side posts against Opening balance equity, and Post waits for a tick that reads "Yes, that account starts with a credit balance". Any amount edit asks again instead of carrying the old yes forward (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L1009-L1023) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L1116-L1140). `LedgerScreen.test.tsx` holds the whole step (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx#L259-L295).
 
 ## The register refetches after a post (BG-133)
 
-A posted entry used to appear only after the account was picked again: the register effect keys on the screen and the account, and posting refreshed the balances alone. One helper, `reloadRegister`, now runs after a post and after a reversal, so the new row is on screen either way (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L215-L223) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L263-L281). The reversal panel's "Reason required" pill clears the moment the reason box has text, instead of staying on screen, and the two buttons say which one opens the panel and which one posts it: "Reverse entry" on the row, "Confirm reversal" in the panel (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L743-L770). `LedgerScreen.test.tsx` holds both: a post reads the register again, and typing a reason clears the pill and enables the confirm (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx#L290-L340).
+A posted entry used to appear only after the account was picked again: the register effect keys on the screen and the account, and posting refreshed the balances alone. One helper, `reloadRegister`, now runs after a post and after a reversal, so the new row is on screen either way (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L215-L223) (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L262-L280). The reversal panel's "Reason required" pill clears the moment the reason box has text, instead of staying on screen, and the two buttons say which one opens the panel and which one posts it: "Reverse entry" on the row, "Confirm reversal" in the panel (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L742-L769). `LedgerScreen.test.tsx` holds both: a post reads the register again, and typing a reason clears the pill and enables the confirm (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.test.tsx#L295-L345).
 
 ## Account kinds a person can set (TD-088)
 
