@@ -106,3 +106,65 @@ The votes made five Windows items Must. The audit lead then read the code. TD-00
 3. Is payroll health insurance for a 2% S corporation shareholder needed at launch?
 4. Are meals at 50% right for every meals line the app maps?
 5. Which S corporation filers need Schedules L, M-1, M-2 and Form 1125-A from this app?
+
+
+---
+
+## Expert council gap review (second pass, Dec 28)
+
+AI seats, not licensed CPAs, bookkeepers, IRS or legal advisers: CPA, bookkeeper, IRS rules, policy, money flow, then a Truth Finder and three voters. Question: what does the whole plan lack? Seats read every board row in condensed form. **No board rows were added and the baseline counts above are unchanged.**
+
+### The main finding
+The books handle plain income and expenses. They do not guide money that moves in more than one step. Accounts mostly exist, so someone who knows double entry can post these by hand in the journal. Nothing walks a normal user through them.
+
+| Gap | Council | Code check by the audit lead |
+|---|---|---|
+| G14 Loan and card payments split into principal and interest | Must 3/3 | Interest accounts exist; no schedule or guided split |
+| G13 Card deposit split into sales, fee and sales tax | Must 3/3 | Fee account exists; TD-113 is Later |
+| G12 Bounced payments, refunds, chargebacks, customer deposits | Must 3/3 | A returns account exists; no reversal or deposit flow |
+| G08 Paying sales tax to the state | Must 3/3 | No remit step found on screen; payable account exists |
+| G01 Payroll year-end totals and paying the payroll liabilities | Must 3/3 | Withholding posts; no totals or payment step found |
+| G04 1099 lists | Must 3/3 | **Mostly built:** the issuing summary uses a per-year limit (2,000 dollars for 2026, docs/tax-facts.md). Matching received 1099s is TD-043 |
+
+So five new Must gaps: G01, G08, G12, G13, G14.
+
+### Scope: cash basis, no invoices or bills
+Voters kept it, 3 of 3. The money-flow seat disagreed: contractors and businesses holding customer deposits cannot see who owes what.
+
+### Split call
+G03 (shareholder basis and K-1 detail) split Must, Should and Later. It turns on whether the app must produce K-1 figures or only hand records to a preparer. TD-037 already covers the register.
+
+### Not required (policy seat, mostly [Inferred]; the FTC site was blocked)
+FTC Safeguards program, IRS e-file provider duties, and privacy-law request handling, because the app is self-bookkeeping and sends nothing.
+
+### All items
+| Id | Function | Result | Votes | State | Evidence in repo | IRS evidence |
+|---|---|---|---|---|---|---|
+| G01 | Payroll year-end totals (W-2, 941/940) and payroll tax deposit/liability payment | Must | Must/Must/Must | PARTLY | PayrollRecords migration exists; withholding only (FL4: PayrollRecord.cs:82, PayrollEndpoints.cs:41, not re-run); TD-012 done gross-to-net only; no 941/940 or deposit hit | https://www.irs.gov/pub/irs-pdf/p583.pdf "Purchases, sales, payroll, and other transactions" (PDF, not checked) |
+| G04 | 1099 issuing list with NEC/MISC threshold, and received 1099/1099-K match to gross receipts | Must | Must/Must/Must | PARTLY | 1099 vendor summary built (VendorEndpoints.cs:49); TD-044 done; received 1099s TD-043 Later; $2,000 threshold value not found in code (not re-run) | https://www.irs.gov/publications/p15 "payment threshold from $600 to $2,000" (OK); https://www.irs.gov/forms-pubs/about-form-1099-k "dollar limit reverts to $20,000" (OK) |
+| G08 | Sales-tax remittance step and sales-tax period return report | Must | Must/Must/Must | PARTLY | SalesTaxPayable account exists (AccountKind.cs:22-23, TD-041 done); no payment step, no report | none |
+| G12 | Refunds, chargebacks, bounced payments (returned-check reversal) and customer deposits held | Must | Must/Must/Must | MISSING | grep "bounce/NSF/returned check/nonsufficient" no bounce flow (BK1); chargeback grep 0 hits (FL2); VendorPayments.cs:357 only excludes refunds; first "refund" grep hits unrelated (ImportEndpoints.cs:15) | none |
+| G13 | Card sale net deposit split (gross sales, processor fee, sales tax) | Must | Must/Must/Must | PLANNED-LATER | TD-113 Later; grep "net deposit/processor fee/merchant fee" 0 hits | none |
+| G14 | Loan and card payment split into principal and interest, with amortization schedule | Must | Must/Must/Must | MISSING | BuildReport.cs:615-617 excludes principal (FL6); amortization grep no real hit; TD-010 done for splits only; TD-111 Later (S-corp card account) | none (interest-deduction treatment not fetched) |
+| G02 | Owner pay vs distribution check (reasonable-compensation flag) | Should | Should/Should/Should | MISSING | grep "reasonable comp/officer pay" hits only LedgerScreen.tsx:965 help text; TD-101 Later | none (no IRS claim) |
+| G05 | Fixed-asset register and depreciation (Form 4562, placed-in-service date, disposal) | Should | Should/Should/Should | MISSING | no fixed-asset entity; "depreciat" hits only AccountKind.cs:9 and reports; TD-039 Later | https://www.irs.gov/publications/p946 "Placed in Service" (OK) |
+| G06 | Estimated tax payment log (date, quarter, amount) | Should | Should/Should/Should | PLANNED-LATER | grep "estimated tax" 0 hits; TD-038 Backlog, mockup approved per BK8 | none (IRS not fetched) |
+| G07 | Home office inputs and accountable-plan reimbursement report | Should | Should/Should/Later | PLANNED-LATER | TD-040 Later; "home office" hits only BuildReport.cs:797 and a test string | https://www.irs.gov/publications/p587 "Exclusive Use" and "Exceptions to Exclusive Use" (OK) |
+| G11 | Owner draw and contribution tracking, kept out of gross receipts | Should | Should/Should/Must | PARTLY | OwnerDraws and OwnerContributions accounts exist (AccountKind.cs:14-15); TD-180 Later: no test proves exclusion from gross receipts | none |
+| G17 | Recurring entries and savings goals | Should | Should/Should/Later | PLANNED-LATER | TD-094 Backlog (recurring entries, rules); grep "recurring/savings goal" 0 hits; no savings-goal board row | none |
+| G18 | Reconciliation adjusting entry for a named difference, and per-account balance assertions | Should | Must/Should/Should | PLANNED-LATER | ReconcileEndpoints.cs:64 "refused unless the difference is exactly 0.00"; TD-196 Later, TD-198 Later | none |
+| G19 | Undo a posted import batch, and search posted entries | Should | Should/Should/Should | PARTLY | DiscardStagedBatch via ImportEndpoints.cs:72 covers staged rows only; no unpost hit; search exists (FT-031), paging left in TD-026 | none |
+| G20 | Petty cash count and over/short account | Should | Should/Should/Should | MISSING | grep "petty/over.?short/cash count/cash drawer" 0 hits; no board row | none |
+| G22 | Export all user data in open formats, outside the app | Should | Should/Should/Should | PARTLY | CPA packet and report exports exist (FT-015, BG-149); backup bundle FT-026; no full-data export row on board | none |
+| G23 | One-step delete of everything including backups and leftover processed files | Should | Should/Should/Should | PARTLY | per-year purge (VaultEndpoints.cs:16, BG-010 done); LocalFileProcessorService.cs:122 removes plain staging file; TD-068 marked done yet POL3 cites processed/ leftovers | none |
+| G24 | Retention periods with purge warning, and records-retention guidance including payroll 4-year note | Should | Should/Should/Should | PLANNED-LATER | BG-370 Later (warns but does not block); TD-105 marked done, footer text unverified; RollingFileLogger retention is logs only | https://www.irs.gov/publications/p583 "Kinds of Records To Keep" (OK), "Electronic records" (OK); retention table "3 years", "6 years", "Not limited" (OK); 4-year payroll wording not found |
+| G25 | "Not tax advice, recordkeeping only" notice on household screens | Should | Should/Should/Should | PARTLY | exports carry it (VendorEndpoints.cs:63); TD-185 Could Backlog says household screens lack it | none |
+| G26 | Keyboard-only and screen-reader checks on all screens | Should | Should/Should/Later | PLANNED-LATER | TD-184 Later; axe only (TD-061 done); test-a11y.ts exists (1006 bytes, content not read) | none |
+| G28 | Receipt proof, adequate records, and scanned-copy storage controls | Should | Should/Should/Should | PARTLY | receipts built (FT-022, TD-073 done); no board row for scanned-copy controls; "scan/imag" grep noisy | https://www.irs.gov/publications/p463 "What Are Adequate Records?" (OK), "How To Prove Expenses" (OK); IRS10 irb97-22 not fetched |
+| G03 | Shareholder register, stock/debt basis (Form 7203), K-1 and K-2/K-3 separately stated items | Split | Must/Should/Later | PLANNED-LATER | TD-037 Backlog, TD-112 Later, TD-110 Later; grep "shareholder/K-1/7203" hits only seed chart rows s-corporation.json:30,38 | https://www.irs.gov/forms-pubs/about-form-1120-s "code H, on Form 7203, S Corporation Shareholder Stock and Debt Basis Limitations" (OK); "The S corporation files a copy of this schedule with the IRS to report your share" (OK); K-2/K-3 page says "Expanded and new filing exceptions for Schedules K-2 and K-3 (Form 1120-S) beginning tax yea-" — "required from 2024" wording NOT found, IRS4 needs rewording |
+| G09 | Household deduction summary by category | Later | Later/Later/Later | MISSING | grep "deduction summary" 0 hits; TD-055 Later | none |
+| G10 | Form 1125-A COGS for S corp with inventory | Later | Later/Later/Later | PLANNED-LATER | TD-102 Later; Schedule C COGS exists (CostOfGoodsEndpoints.cs:9, TD-084 done) | none |
+| G16 | Cash forecast and household budget versus actual | Later | Later/Later/Drop | MISSING | "forecast/budget" hits only weatherforecast and BookKinds.cs:10 label; TD-082 done is a cash-flow report, not a forecast | none |
+| G15 | Unpaid bills and receivables tracking (not full AR/AP) | Drop | Later/Drop/Drop | MISSING | README.md:9 excludes bills and aging (FL10); TD-076 done as scope note; board F7.1 "Invoices and bills (owner decides)" Later | none |
+| G21 | Written information security plan (maintainer and preparer documentation) | Drop | Drop/Drop/Drop | MISSING | grep "security plan" 0 hits; no board row | https://www.irs.gov/pub/irs-pdf/p4557.pdf "written information security plan" (local copy p4557.txt; PDF not curl-grepped) |
+| G27 | Cash or accrual method recorded at setup | Drop | Drop/Drop/Drop | BUILT | BookEndpoints.cs:28-29 accepts cash or accrual only; TD-033 done; BG-175 done | https://www.irs.gov/publications/p583 "Choosing an Accounting Method" (OK) |
