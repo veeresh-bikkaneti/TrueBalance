@@ -1,7 +1,7 @@
 ---
 checked:
   docs/adr/0011-local-modular-monolith.md: 4792ef60fdc033c952b3dc6d252ba9138881bb26
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 6f3931f5b9d0681042163f014ec07b680cb0358d
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 67f056ab6c4c3b38a65f8653c3fa5bb8cbb06a62
   OfflineCPA/src/Application/Networking/INetworkGate.cs: 77fab7a5d681fe7d25f236857a96c4ab8fe25914
   OfflineCPA/src/Infrastructure/Networking/LocalNetworkGate.cs: 9b776c957e947fa9159fe6cc21371dfa74ae1058
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c
@@ -16,7 +16,7 @@ checked:
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
-  OfflineCPA/frontend/package.json: c6e0c93f29d06db9de9a7685da33068a3836cab1
+  OfflineCPA/frontend/package.json: 4be5d9123b28428ffe5da78e8db3a73dc6c7c3ea
 ---
 # Knowledge Base Overview
 

@@ -4,6 +4,8 @@ Main `6d3cfa97fadd363ddba09ab3822abf7a6347bf71` (v1.2.5). This is an AI review, 
 
 **Windows: 295 of 301 launch rows done (98.0%). Android: 0 of 7. The audit added 26 rows.** [Tested: counted from the board]
 
+Main moved to `04e7c20` (PR 221) after the audit. It is merged into this branch but was not audited. Its rows TD-160 to TD-162 are done and tagged Later, so the launch counts are unchanged; the whole board is 328 of 372.
+
 ## Waterfall picture
 | Phase | Windows done / total | What blocks Windows | Android done / total | What blocks Android |
 |---|---|---|---|---|

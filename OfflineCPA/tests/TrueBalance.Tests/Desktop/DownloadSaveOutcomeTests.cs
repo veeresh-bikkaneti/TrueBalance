@@ -115,7 +115,8 @@ public sealed class DesktopExportDiskTests : SqliteStoreTestBase
 
         var notes = new List<string>();
         WebApplication app;
-        using (var scope = DesktopLaunch.Open(Array.Empty<string>(), screens, notes, Root))
+        using (var scope = DesktopLaunch.Open(
+            new[] { "--Exports:Directory=" + Path.Combine(Root, "data", "exports") }, screens, notes, Root))
         {
             app = BackendHost.Build(scope.Args, HostMode.Desktop, Path.Combine(Root, "data"));
         }
@@ -133,7 +134,7 @@ public sealed class DesktopExportDiskTests : SqliteStoreTestBase
                 var db = serviceScope.ServiceProvider.GetRequiredService<OfflineCPADbContext>();
                 db.Periods.Add(Period.Create("Fake year", new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31)));
                 await db.SaveChangesAsync();
-            }, _ => { });
+            }, _ => { }, Path.Combine(Root, "data"));
 
             var exportDir = Path.Combine(Root, "saved-exports");
             Directory.CreateDirectory(exportDir);

@@ -41,6 +41,7 @@ public sealed class LockedBooksHttpTests : SqliteStoreTestBase
             // The folder watcher's default input directory (/app/data/input in a
             // container) is not writable on CI; keep it inside the test's sandbox.
             "--Bookkeeping:InputDirectory", Path.Combine(Root, "data", "input"),
+            "--Exports:Directory", Path.Combine(Root, "data", "exports"),
             "--ConnectionStrings:DefaultConnection=",
         };
         var app = BackendHost.Build(args, HostMode.Server, dataFolder: null);
