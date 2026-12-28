@@ -2,19 +2,19 @@
 
 Main `6d3cfa97fadd363ddba09ab3822abf7a6347bf71` (v1.2.5). This is an AI review, not a licensed professional's sign-off. Recordkeeping support, not tax advice.
 
-**Windows: 295 of 306 launch rows done (96.4%). Android: 0 of 7. The audit added 40 rows.** [Tested: counted from the board]
+**Windows: 295 of 311 launch rows done (94.9%). Android: 0 of 7. The audit added 69 rows.** [Tested: counted from the board]
 
-Main moved to `04e7c20` (PR 221) after the audit. It is merged into this branch but was not audited. Its rows TD-160 to TD-162 are done and tagged Later, so the launch counts are unchanged; the whole board is 328 of 386.
+Main moved to `04e7c20` (PR 221) after the audit. It is merged into this branch but was not audited. Its rows TD-160 to TD-162 are done and tagged Later, so the launch counts are unchanged; the whole board is 328 of 415.
 
 ## Waterfall picture
 | Phase | Windows done / total | What blocks Windows | Android done / total | What blocks Android |
 |---|---|---|---|---|
 | Requirements | 66 of 66 listed, additions reviewed | nothing (owner made W-2, W-9, PDF statements Must) | 23 of 23 listed, additions reviewed | nothing |
 | Design | 53 of 66 | lines with no ADR, plan or mockup | 20 of 23 | phone backup, export mockups |
-| Build | 59 of 66 | TD-096, TD-097, TD-098, TD-181, TD-182, TD-183, BG-376, BG-377, BG-378, BG-379, BG-380 | 12 of 23 | only a spike, in open PR 218 |
+| Build | 59 of 66 | TD-096, TD-097, TD-098, TD-181, TD-182, TD-183, BG-376, BG-377, BG-378, BG-379, BG-380, TD-300, TD-301, TD-302, TD-316, TD-319 | 12 of 23 | only a spike, in open PR 218 |
 | Test (cited) | 45 of 66 | backend not run here; exe needs Windows check | 6 of 23 | no device test |
 | Release | 28 of 66 lines name a CHANGELOG version | CHANGELOG says Unreleased | 0 of 23 | nothing shipped |
-| **Board launch rows** | **295 of 306** | TD-096, TD-097, TD-098, TD-181, TD-182, TD-183, BG-376, BG-377, BG-378, BG-379, BG-380 | **0 of 7** | TD-186, TD-187, TD-188, TD-190, TD-191, TD-192, TD-193 |
+| **Board launch rows** | **295 of 311** | TD-096, TD-097, TD-098, TD-181, TD-182, TD-183, BG-376, BG-377, BG-378, BG-379, BG-380, TD-300, TD-301, TD-302, TD-316, TD-319 | **0 of 7** | TD-186, TD-187, TD-188, TD-190, TD-191, TD-192, TD-193 |
 
 The last row is counted from the board. The phase rows count reader-written requirement lines and were not re-checked [Low 1/1].
 
@@ -201,3 +201,49 @@ Must have counts toward launch. Good to have is Plan: Later.
 | G27 | none: already built | not a gap |
 
 Also left off because the claim did not hold: year-end carry-forward (reports roll earnings forward), transfers posted twice (a guard and test exist), and the code-signing decision (TD-092 is done). The new rows use BG ids because the reserved TD ids ran out; they are missing features, not all bugs. All reserved ids are now used.
+
+---
+
+## Entity types and modules (third council, Dec 28)
+
+AI seats: individual and sole proprietor, partnership and LLC, S and C corporation, nonprofit, family money, product comparison, a product owner who merged and checked, and three voters. Not licensed advice. Claims about other products are from memory [Inferred] unless the repo research says so.
+
+**Built for today:** household categories, sole proprietor and S corporation. No support for partnership, C corporation, nonprofit, trust, or an individual's Form 1040.
+
+**Offline limit:** Splitwise-style sharing can work on one computer or by passing files between people. Live shared balances and bank feeds need a network, which the app does not use.
+
+**Ids:** these rows use TD-300 upward, outside the ranges in the audit brief, because TD-180 to 199 and BG-370 to 389 are full. No branch used an id above 199 in that series.
+
+| Row | Module | Who | Tag | Gap |
+|---|---|---|---|---|
+| TD-300 | Entity | Individual (Form 1040) | Must have | Wages, 1099-INT and 1099-DIV income and Schedule 1 adjustments (HSA, IRA, self-employed health insurance) have no line map, so these amounts cannot reach the return |
+| TD-301 | Entity | Individual (Schedule A, Schedule B) | Must have | There are no itemized categories (medical, state and local taxes, mortgage interest, gifts) and no payer list for interest or dividends |
+| TD-302 | Entity | Individual (Schedule D, Form 8949) | Must have | There is no sale ledger with cost basis, dates, proceeds and holding period, so capital gains cannot be built |
+| TD-303 | Entity | Rental (Schedule E Part I) | Good to have | Rental income and expenses have no per-property chart or line map, so rent, repairs, insurance, mortgage interest and depreciation cannot be split by property |
+| TD-304 | Entity | Rental (Schedule E report) | Good to have | There is no per-property report showing rents, expenses and net for each property beside the Schedule E total |
+| TD-305 | Entity | Farm (Schedule F) | Good to have | There is no Schedule F chart or line map for farm income (livestock, produce) or farm expenses (feed, seed, fertilizer, veterinary) |
+| TD-306 | Entity | Farm (livestock and feed records) | Good to have | There is no livestock count, feed purchase or crop inventory record for the year |
+| TD-307 | Entity | Partnership (Form 1065) | Good to have | There is no Form 1065 chart or line map, and setup offers only household, sole-proprietor and S-corp kinds |
+| TD-308 | Entity | Partnership (guaranteed payments, general-partner SE tag) | Good to have | There is no income or expense kind for guaranteed payments to partners, separate from owner draws, and no self-employment flag for general partners |
+| TD-309 | Entity | C corporation (Form 1120 chart and Schedule L) | Good to have | There is no C-corporation chart, seed or 1120 line map; tax-maps/ has only 1120s-2026.json |
+| TD-310 | Entity | C corporation (retained earnings and dividends) | Good to have | There is no retained-earnings roll-forward (beginning, net income, dividends, ending) and no dividends-paid account |
+| TD-311 | Entity | Nonprofit (chart and net-asset classes) | Good to have | There is no nonprofit chart seed and no restricted or unrestricted class on accounts or entries |
+| TD-312 | Entity | Nonprofit (donor and gift register) | Good to have | There is no donor or gift record, so no acknowledgment letter for gifts of $250 or more and no disclosure when a donor receives goods or services |
+| TD-313 | Entity | Nonprofit (990 tier and functional expenses) | Good to have | There is no gross-receipts or total-assets test to pick 990-N, 990-EZ or 990, and no program, management and fundraising expense split |
+| TD-314 | Entity | Trust or estate (Form 1041 chart and line map) | Good to have | There is no trust or estate kind, chart or 1041 map |
+| TD-315 | Entity | Trust or estate (distributable net income and beneficiaries) | Good to have | There is no record of distributable net income or distributions per beneficiary, so accumulated income cannot be split from distributed income |
+| TD-316 | Tax | Sole proprietor, single-member LLC (Schedule SE) | Must have | There is no Schedule SE line, so net profit from Schedule C or F never becomes self-employment earnings |
+| TD-317 | Tax | Multi-member LLC, partnership, corporation (Form 8832, Form 2553) | Good to have | There is no record of a tax-classification election (Form 8832) or S election (Form 2553) with its effective date |
+| TD-318 | Tax | Nonprofit (Form 990-T) | Good to have | There is no unrelated business income by activity and no fiscal period for Form 990-T |
+| TD-319 | Tax | Owner with several businesses (multiple Schedule C copies) | Must have | One file cannot print a separate Schedule C copy for each business |
+| TD-320 | Tax | Nonprofit 501(c)(3) (public support test) | Good to have | There is no public-support data for the Schedule A (Form 990) public charity test |
+| TD-321 | Household | Household (bills calendar) | Good to have | There are no recurring bills with due dates and paid or unpaid status |
+| TD-322 | Household | Household (savings goals) | Good to have | There is no goal with target amount, target date and progress |
+| TD-323 | Household | Household (net worth by date) | Good to have | There is no asset and liability snapshot per date; TD-014 carry-forward is Done but gives one balance sheet at a time |
+| TD-324 | Household | Household (debt payoff) | Good to have | There is no loan balance, rate, payment or payoff schedule |
+| TD-325 | Shared | Household (shared expenses by person) | Good to have | There is no record of who paid each shared expense or how it splits between members |
+| TD-326 | Shared | Household (settle up) | Good to have | There is no net amount one member owes another after shared expenses |
+| TD-327 | Shared | Household (groups for trips and roommates) | Good to have | There is no named group that tags shared expenses |
+| TD-328 | Books | Nonprofit (pledges and grants) | Good to have | There is no pledge or grant receivable and no release from restricted to unrestricted when money is spent |
+
+Already covered by an existing row: There is no property record (address, placed-in-service date, cost, land share, personal-u (TD-039); There is no partner register with ownership percent, capital account (contributions, incom (TD-037); The C-corporation packet has no Schedule L by line and no yearly totals (TD-110); There is no monthly budget per category with rollover or unassigned amount; BG-381 asks on (BG-381); A member who does not own the book has no import of their shared expenses into the owner's (BG-385).
