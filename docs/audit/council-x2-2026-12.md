@@ -64,3 +64,20 @@ No IRS or code contradiction was found in the "recordkeeping support only" state
 4. For 1120-S: what does the preparer need that the 12-report packet does not hold (officer wages, shareholder distributions and basis, Schedule L / M-2 support)?
 5. Is the packet without the Schedule C mapping report enough to prepare Schedule C?
 6. How should full vendor TINs reach the preparer, given the app keeps only four digits?
+
+## Second sitting (2026-12-27): PR 217 at 377bb04, PR 218 at b321dfd
+
+**Still an AI review, not a licensed professional's sign-off.** A lean sitting: two seats in place of four (bookkeeper; CPA with the IRS check). The orchestrator checked the bookkeeper's findings 1 to 4 against the code, in place of a separate Truth Finder seat. The Help page's site code was not reviewed. Nothing below is fixed yet.
+
+| Row (proposed) | Item | Council verdict | Verify result | Seat | Fix | Tag |
+|---|---|---|---|---|---|---|
+| BG-358 | 02-your-daily-flow.md:25 sends receipts to Expenses but never says to Post them there | Must | Confirmed: `ExpensesScreen.tsx` has its own Post button and no article mentions it | Bookkeeper | Add the step here and in the 03 checklist | [High 1/1] |
+| BG-359 | No article mentions opening balances (01, 02) | Must | Downgraded to Should: Home already asks for them (`Home.tsx:120`) | Bookkeeper | Add the step before the first posting | [High 1/1] |
+| TD-151 | 02: reconcile also needs the statement ending balance and ticked cleared lines | Should | Confirmed in `ReconcileScreen.tsx` | Bookkeeper | Say both | [High 1/1] |
+| TD-152 | 02: no way to correct a wrong posting is explained | Should | Confirmed: `LedgerScreen.tsx` offers Reverse | Bookkeeper | Say to reverse, then post again | [High 1/1] |
+| TD-153 | 03:16: after reopening, nothing says to lock again and export a fresh packet | Should | Not separately checked | CPA | Add the sentence | [Moderate 1/1] [Inferred] |
+| BG-343 | Android build does not tell its user "made-up data only" (ADR 0013) | Should | Not separately checked | CPA | Show a test-build banner | [Moderate 1/1] |
+| none | 04: does not say how to undo a restore from the safety copy | Could | Not separately checked | Bookkeeper | Add one line | [Moderate 1/1] |
+| none | maui-port.md: the real-data gate names backup but not the recovery code | Could | Not separately checked | Bookkeeper | Require both | [Inferred] |
+
+The CPA seat found no Must. It confirmed the mileage lines against Publication 463, the retention periods against the IRS "How long should I keep records?" page, and the 1099-NEC date and full-TIN rule against the 1099 instructions and Publication 1099 [High].
