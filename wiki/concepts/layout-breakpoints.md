@@ -1,7 +1,7 @@
 ---
 checked:
   OfflineCPA/frontend/src/shared/theme.css: a438f9deac9a4229e4bc9a823f21e1a0ac1920a7
-  OfflineCPA/frontend/scripts/layout-check.mjs: 4bfdafb16b402aa85c8adc56d0de1a95bc4251ec
+  OfflineCPA/frontend/scripts/layout-check.mjs: 9ea6907616de67e492cc3d672eb5f26c4d27dbc1
   OfflineCPA/frontend/package.json: 4be5d9123b28428ffe5da78e8db3a73dc6c7c3ea
   .github/workflows/ci.yml: e53c64207f6b8827f6c14bf62860530f7e93c1eb
   OfflineCPA/frontend/scripts/layout-seed.mjs: 286a919fdf733eec9d5b517592f6f1cb41e17312

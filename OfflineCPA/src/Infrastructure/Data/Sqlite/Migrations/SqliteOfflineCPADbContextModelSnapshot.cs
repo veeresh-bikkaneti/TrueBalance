@@ -153,6 +153,42 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.ToTable("BookSettings");
                 });
 
+            modelBuilder.Entity("Domain.Entities.CategoryRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CategoryAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Learned")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("MoneyAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("MoneyIn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PayeeContains")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Learned", "SortOrder");
+
+                    b.ToTable("CategoryRules");
+                });
+
             modelBuilder.Entity("Domain.Entities.CostOfGoodsAnswers", b =>
                 {
                     b.Property<int>("TaxYear")
@@ -678,6 +714,81 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.ToTable("Postings");
                 });
 
+            modelBuilder.Entity("Domain.Entities.RecurringEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("AnchorDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CategoryAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Frequency")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("MoneyAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("MoneyIn")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Payee")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Stopped")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("RecurringEntries");
+                });
+
+            modelBuilder.Entity("Domain.Entities.RecurringOccurrence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PeriodKey")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RecurringEntryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecurringEntryId", "PeriodKey")
+                        .IsUnique();
+
+                    b.ToTable("RecurringOccurrences");
+                });
+
             modelBuilder.Entity("Domain.Entities.StagedRow", b =>
                 {
                     b.Property<Guid>("Id")
@@ -932,6 +1043,15 @@ namespace Infrastructure.Data.Sqlite.Migrations
                         .IsRequired();
 
                     b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("Domain.Entities.RecurringOccurrence", b =>
+                {
+                    b.HasOne("Domain.Entities.RecurringEntry", null)
+                        .WithMany()
+                        .HasForeignKey("RecurringEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Domain.Entities.StagedRow", b =>

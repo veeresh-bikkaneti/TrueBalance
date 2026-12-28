@@ -28,6 +28,9 @@ public class OfflineCPADbContext : DbContext
     public DbSet<PaperTemplate> PaperTemplates { get; set; } = null!;
     public DbSet<PaperRecord> PaperRecords { get; set; } = null!;
     public DbSet<PayrollRecord> PayrollRecords { get; set; } = null!;
+    public DbSet<CategoryRule> CategoryRules { get; set; } = null!;
+    public DbSet<RecurringEntry> RecurringEntries { get; set; } = null!;
+    public DbSet<RecurringOccurrence> RecurringOccurrences { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -178,6 +181,30 @@ public class OfflineCPADbContext : DbContext
             // A link always points at a real vendor and a real entry; neither can be deleted while linked.
             entity.HasOne<Vendor>().WithMany().HasForeignKey(p => p.VendorId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<JournalEntry>().WithMany().HasForeignKey(p => p.LedgerEntryId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<CategoryRule>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.PayeeContains).IsRequired().HasMaxLength(CategoryRule.MaxPayeeLength);
+            entity.HasIndex(e => new { e.Learned, e.SortOrder });
+        });
+
+        modelBuilder.Entity<RecurringEntry>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Payee).IsRequired().HasMaxLength(RecurringEntry.MaxPayeeLength);
+            entity.Property(e => e.Amount).HasColumnType("numeric(18,2)");
+            entity.Property(e => e.Frequency).HasConversion<string>().HasMaxLength(16);
+        });
+
+        modelBuilder.Entity<RecurringOccurrence>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.PeriodKey).IsRequired().HasMaxLength(16);
+            entity.Property(e => e.State).IsRequired().HasMaxLength(16);
+            entity.HasIndex(e => new { e.RecurringEntryId, e.PeriodKey }).IsUnique();
+            entity.HasOne<RecurringEntry>().WithMany().HasForeignKey(o => o.RecurringEntryId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

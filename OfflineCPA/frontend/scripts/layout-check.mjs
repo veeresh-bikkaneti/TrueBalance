@@ -18,6 +18,7 @@ const screens = [
   { id: 'expenses', hash: '#/expenses', shows: 'office supply' },
   { id: 'expenses-edit', hash: '#/expenses', click: 'Edit Sample office supply shop with a long name', shows: 'Save changes' },
   { id: 'expenses-delete', hash: '#/expenses', click: 'Delete Sample office supply shop with a long name', shows: 'Delete expense?' },
+  { id: 'recurring', hash: '#/recurring' },
   { id: 'mileage', hash: '#/mileage' },
   { id: 'papers', hash: '#/papers', shows: 'still-waiting' },
   { id: 'papers-skipped', hash: '#/papers', click: 'Open sample-statement-with-skipped-lines.csv', then: 'Use this template', shows: 'above the header' },

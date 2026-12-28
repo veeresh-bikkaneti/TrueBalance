@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Application.Backups;
 using Application.Interfaces;
 using Application.Ledger;
+using Application.Recurring;
 using Application.Uploads;
 using Application.Vendors;
 using Domain.Ledger;
@@ -52,7 +53,7 @@ public static class ApiErrors
     {
         PeriodReopenConflictException or YearReopenConflictException
             => Results.Conflict(new { error = masker.Mask(Plain(ex.Message)) }),
-        VendorPaymentConflictException or BackupConflictException
+        VendorPaymentConflictException or BackupConflictException or RecurringConflictException
             => Results.Conflict(new { error = masker.Mask(Plain(ex.Message)) }),
         DbUpdateConcurrencyException
             => Results.Conflict(new { error = "Someone else changed this item first. Reload and try again." }),
