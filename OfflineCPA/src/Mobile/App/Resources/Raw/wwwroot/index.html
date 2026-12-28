@@ -19,7 +19,7 @@ async function run() {
   say('created ' + status.created + ' unlocked ' + status.unlocked);
   const pass = 'synthetic spike passphrase 1';
   if (!status.created) {
-    say('setup ' + (await call('POST', '/vault/setup', { passphrase: pass })).status);
+    const made = await call('POST', '/vault/setup', { passphrase: pass }); say('setup ' + made.status + (made.status === 200 ? '' : ' ' + made.body));
     const books = await call('POST', '/books/setup', { kind: 'business', taxYear: 2026 });
     say('books ' + books.status + ' ' + books.body);
   } else {

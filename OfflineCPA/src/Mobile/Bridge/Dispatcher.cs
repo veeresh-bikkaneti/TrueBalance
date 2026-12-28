@@ -76,7 +76,12 @@ public sealed class Dispatcher
         if (route is "POST /vault/setup" or "POST /vault/unlock")
         {
             var passphrase = Read<Passphrase>().Value;
-            if (route == "POST /vault/setup") await vault.SetupAsync(passphrase);
+            if (route == "POST /vault/setup")
+            {
+                // Setup seals a books key that already exists (the server makes it on first open). Without one the books can never open.
+                if (!vault.Created) sp.GetRequiredService<IBooksKeyStore>().GetKey();
+                await vault.SetupAsync(passphrase);
+            }
             else await vault.UnlockAsync(passphrase);
             sp.GetService<IBooksKeyStore>()?.RewrapWithVault();
             return (200, Status());
