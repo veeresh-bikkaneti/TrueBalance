@@ -53,6 +53,24 @@ const TTL = 15 * 60 * 1000;
 /** Where the spent budget is remembered, and how long after the reset before asking again. */
 const LIMIT_KEY = 'tb.ratelimit';
 const LIMIT_SLACK = 1000;
+export const DATA_CACHE_KEYS = ['tb.board', 'tb.releases', 'tb.pulls', 'tb.changelog', 'tb.board.bundled'] as const;
+
+/** Drop the cached data entries so the next load re-fetches from GitHub, keeping the rate-limit gate intact. */
+export function dropSiteCache(io: Io = defaultIo()): void {
+  for (const key of DATA_CACHE_KEYS) {
+    try {
+      io.storage.remove(key);
+    } catch {
+      // A blocked storage loses only the cache drop, never the page.
+    }
+  }
+}
+
+/** Epoch ms when the rate-limit gate opens again, or null when the gate is open. */
+export function rateLimitResetAt(io: Io = defaultIo()): number | null {
+  const until = closedUntil(io);
+  return until > io.now() ? until : null;
+}
 
 type Entry = { at: number; etag?: string; body: string };
 

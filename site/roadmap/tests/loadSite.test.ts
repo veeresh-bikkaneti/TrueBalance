@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   RELEASES_PAGE,
+  dropSiteCache,
   fetchText,
   publicationOf,
+  rateLimitResetAt,
   releasesOf,
   type GithubRelease,
   type Io,
@@ -216,5 +218,28 @@ describe('the GitHub shapes', () => {
   it('reads every PR number the evidence column names', () => {
     expect(evidencePrs('shipped on feat/x (PR 174); follow-up #171 and PR 174 again')).toEqual([174, 171]);
     expect(evidencePrs('no pull request here')).toEqual([]);
+  });
+});
+
+describe('dropSiteCache and rateLimitResetAt', () => {
+  it('drops the five data keys and keeps tb.ratelimit', () => {
+    const { io } = makeIo();
+    for (const key of ['tb.board', 'tb.releases', 'tb.pulls', 'tb.changelog', 'tb.board.bundled', 'tb.ratelimit']) {
+      io.storage.set(key, '{"at":1}');
+    }
+    dropSiteCache(io);
+    for (const key of ['tb.board', 'tb.releases', 'tb.pulls', 'tb.changelog', 'tb.board.bundled']) {
+      expect(io.storage.get(key)).toBeNull();
+    }
+    expect(io.storage.get('tb.ratelimit')).toBe('{"at":1}');
+  });
+
+  it('reports the reset time only while tb.ratelimit is closed', () => {
+    const { io } = makeIo([], 100_000);
+    expect(rateLimitResetAt(io)).toBeNull();
+    io.storage.set('tb.ratelimit', JSON.stringify({ until: 200_000 }));
+    expect(rateLimitResetAt(io)).toBe(200_000);
+    io.now = () => 250_000;
+    expect(rateLimitResetAt(io)).toBeNull();
   });
 });

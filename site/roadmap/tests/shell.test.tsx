@@ -1,15 +1,19 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Footer, Header, ViewProvider } from '../src/shell/shell';
 import { siteUrl } from '../src/shell/site';
+import { resetSiteDataForTest, useSiteData } from '../src/shell/useSiteData';
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
+  resetSiteDataForTest();
   delete document.documentElement.dataset.view;
   document.documentElement.dataset.root = './';
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   document.documentElement.dataset.root = './';
 });
 
@@ -96,5 +100,112 @@ describe('Footer', () => {
   it('shows the saved-copy line even with no date', () => {
     render(<Footer stale />);
     expect(screen.getByText('Project data is a saved copy; GitHub could not be reached.')).toBeTruthy();
+  });
+
+  it('shows the Refresh button and 5-minute note when data is loaded', () => {
+    render(<Footer asOf="2026-12-01" stale={false} />);
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeTruthy();
+    expect(screen.getByText('GitHub can take up to 5 minutes to show a change.')).toBeTruthy();
+  });
+
+  it('drops the five data keys, keeps tb.ratelimit, ignores a second press while busy, and updates asOf', async () => {
+    let calls = 0;
+    let resolveSecond!: () => void;
+    const secondWait = new Promise<void>((r) => {
+      resolveSecond = r;
+    });
+    const onRefresh = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) await secondWait;
+    });
+    const { rerender } = render(<Footer asOf="2026-12-01" stale={false} onRefresh={onRefresh} />);
+    const btn = screen.getByRole('button', { name: 'Refresh' });
+    fireEvent.click(btn);
+    expect(btn.getAttribute('aria-busy')).toBe('true');
+    expect((btn as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(btn);
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+
+    resolveSecond();
+    await waitFor(() => expect(btn.getAttribute('aria-busy')).toBeNull());
+    rerender(<Footer asOf="2026-12-28" stale={false} onRefresh={onRefresh} />);
+    expect(screen.getByText('Project data as of 2026-12-28.')).toBeTruthy();
+  });
+
+  it('disables Refresh with aria-describedby when tb.ratelimit is closed', () => {
+    const until = Date.now() + 30 * 60 * 1000;
+    sessionStorage.setItem('tb.ratelimit', JSON.stringify({ until }));
+    render(<Footer asOf="2026-12-01" stale />);
+    const btn = screen.getByRole('button', { name: 'Refresh' }) as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    const describedBy = btn.getAttribute('aria-describedby');
+    expect(describedBy).toBeTruthy();
+    const reason = document.getElementById(describedBy!);
+    expect(reason?.textContent).toMatch(/GitHub's hourly limit for this network is used up\. Try again after /);
+  });
+
+  it('keeps the old data line and shows an error when refresh fails', async () => {
+    const onRefresh = vi.fn().mockRejectedValue(new Error('network down'));
+    render(<Footer asOf="2026-12-01" stale={false} onRefresh={onRefresh} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await waitFor(() =>
+      expect(screen.getByText('Could not refresh from GitHub. Showing the last loaded data.')).toBeTruthy(),
+    );
+    expect(screen.getByText('Project data as of 2026-12-01.')).toBeTruthy();
+  });
+
+  it('reloads via useSiteData on Refresh, keeps old data on GitHub failure, and preserves tb.ratelimit', async () => {
+    const boardMd = [
+      '# Backlog',
+      '- [x] TD-001 | Low | Core | Core | Done | Core | None | PR 1',
+    ].join('\n');
+    const yesterdayMs = Date.now() - 86_400_000;
+    const todayMs = Date.now();
+    const yesterday = new Date(yesterdayMs).toISOString().slice(0, 10);
+    const today = new Date(todayMs).toISOString().slice(0, 10);
+    const cachedBoard = { at: yesterdayMs, body: boardMd };
+    sessionStorage.setItem('tb.board', JSON.stringify(cachedBoard));
+    sessionStorage.setItem('tb.releases', JSON.stringify({ at: yesterdayMs, body: '[]' }));
+    sessionStorage.setItem('tb.pulls', JSON.stringify({ at: yesterdayMs, body: '[]' }));
+    sessionStorage.setItem('tb.changelog', JSON.stringify({ at: yesterdayMs, body: '# Changelog\n' }));
+    sessionStorage.setItem('tb.board.bundled', JSON.stringify(cachedBoard));
+    sessionStorage.setItem('tb.ratelimit', JSON.stringify({ until: yesterdayMs - 1000 }));
+
+    let nowMs = yesterdayMs;
+    vi.spyOn(Date, 'now').mockImplementation(() => nowMs);
+
+    let failGithub = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('raw.githubusercontent.com')) {
+          return failGithub ? new Response(null, { status: 500 }) : new Response(boardMd, { status: 200 });
+        }
+        if (url.includes('api.github.com')) return new Response('[]', { status: 200 });
+        if (url.includes('backlog.md')) return new Response(boardMd, { status: 200 });
+        return new Response('# Changelog\n', { status: 200 });
+      }),
+    );
+
+    function Harness() {
+      const { data } = useSiteData();
+      return <Footer asOf={data ? data.boardSource.asOf || undefined : undefined} stale={data?.boardSource.stale} />;
+    }
+
+    render(<Harness />);
+    await waitFor(() => expect(screen.getByText(`Project data as of ${yesterday}.`)).toBeTruthy());
+
+    nowMs = todayMs;
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await waitFor(() => expect(screen.getByText(`Project data as of ${today}.`)).toBeTruthy());
+    expect(sessionStorage.getItem('tb.ratelimit')).not.toBeNull();
+
+    failGithub = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await waitFor(() =>
+      expect(screen.getByText('Could not refresh from GitHub. Showing the last loaded data.')).toBeTruthy(),
+    );
+    expect(screen.getByText(`Project data as of ${today}.`)).toBeTruthy();
   });
 });
