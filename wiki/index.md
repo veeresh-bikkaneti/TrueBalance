@@ -21,6 +21,7 @@ Catalog of all wiki pages. Updated on every ingest and analysis.
 - [[payroll]] — Payroll periods, gross to net, withholding lines, and the mockup that waits for a yes.
 - [[frontend-shell]] — The screen that exists, and the ADR 0003 layout that is planned.
 - [[roadmap-site]] — The published roadmap as a road: shell, scene, live board data, and the 2D fallback.
+- [[mobile-app]] — The Android spike: shell, in-process bridge, and its desktop tests.
 
 ## Concepts
 - [[double-entry-invariants]] — Signed amounts, balance, post, reverse, and period lock.

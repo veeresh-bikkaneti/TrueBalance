@@ -1,7 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Application.Interfaces;
+using Application.Ledger;
 using Application.Uploads;
+using Domain.Enums;
 using Domain.Ledger;
 using Infrastructure;
 using Infrastructure.Data.Sqlite;
@@ -15,7 +17,7 @@ public sealed record BridgeResponse(string Id, int Status, string Body);
 
 /// <summary>
 /// The phone's stand-in for the server: a small route table that calls the same use cases. No socket.
-/// Spike scope: vault and books setup only, without the server's unlock throttle or restore checks yet.
+/// Spike scope: vault, books setup and two throwaway spike routes, without the server's unlock throttle or restore checks yet.
 /// </summary>
 public sealed class Dispatcher
 {
@@ -37,6 +39,9 @@ public sealed class Dispatcher
         services.Configure<UploadOptions>(o => o.Directory = Path.Combine(dataFolder, "user-assets"));
         services.Configure<PiiOptions>(o => o.FingerprintKeyPath = Path.Combine(dataFolder, "pii-fingerprint.key"));
         services.AddScoped<Application.Charts.GetBookSettings>();
+        services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
+        services.AddScoped<PostSimpleEntry>();
+        services.AddScoped<GetAccountBalances>();
         _services = services.BuildServiceProvider();
     }
 
@@ -45,14 +50,28 @@ public sealed class Dispatcher
         var request = JsonSerializer.Deserialize<BridgeRequest>(message, Json)!;
         int status;
         object body;
+        var masker = _services.GetRequiredService<IPiiMasker>();
         try
         {
             using var scope = _services.CreateScope();
             (status, body) = await RouteAsync(scope.ServiceProvider, request);
         }
-        catch (Exception ex) when (ex is VaultException or LedgerRuleException)
+        // Vault refusals are fixed sentences. Never mask them: the masker reads names from the books,
+        // which are locked here, and a throw inside a catch takes the whole app down.
+        catch (VaultException ex)
         {
             (status, body) = (400, new { error = ex.Message });
+        }
+        catch (LedgerRuleException ex)
+        {
+            (status, body) = (400, new { error = masker.Mask(ex.Message) });
+        }
+        // The same refusals the server's ApiErrors gives: a 400 without .NET's "(Parameter 'x')" tail.
+        catch (ArgumentException ex) when (ex is not (ArgumentNullException or ArgumentOutOfRangeException)
+            && _services.GetRequiredService<IVaultControl>().Unlocked)
+        {
+            var plain = ex.ParamName is null ? ex.Message : ex.Message.Replace($" (Parameter '{ex.ParamName}')", string.Empty);
+            (status, body) = (400, new { error = masker.Mask(plain) });
         }
         catch (Exception ex)
         {
@@ -99,9 +118,30 @@ public sealed class Dispatcher
             return (200, new { kind = setup.Kind, accountsAdded = added });
         }
 
+        // Spike only, to prove the money path on a phone. Slice 7 bridges the real ledger routes.
+        if (route == "POST /spike/entry")
+        {
+            var entry = Read<SpikeEntry>();
+            var accounts = await sp.GetRequiredService<ILedgerStore>().GetAccountsAsync();
+            var id = await sp.GetRequiredService<PostSimpleEntry>().HandleAsync(new PostSimpleEntryCommand(
+                entry.Date, "Synthetic spike entry",
+                accounts.First(a => a.Type == AccountType.Asset).Id,
+                accounts.First(a => a.Type == AccountType.Revenue).Id,
+                entry.Amount, null, "local"));
+            return (200, new { id });
+        }
+        if (route == "GET /spike/trial-balance")
+        {
+            var balances = await sp.GetRequiredService<GetAccountBalances>().HandleAsync();
+            var debits = balances.Where(b => b.Balance > 0).Sum(b => b.Balance);
+            var credits = -balances.Where(b => b.Balance < 0).Sum(b => b.Balance);
+            return (200, new { debits, credits, difference = debits - credits });
+        }
+
         return (404, new { error = "That is not available in the app yet." });
     }
 
     private sealed record Passphrase([property: JsonPropertyName("passphrase")] string Value);
     private sealed record BooksSetup(string Kind, int? TaxYear);
+    private sealed record SpikeEntry(DateOnly Date, decimal Amount);
 }

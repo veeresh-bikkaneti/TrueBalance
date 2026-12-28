@@ -20,8 +20,11 @@ async function run() {
   const pass = 'synthetic spike passphrase 1';
   if (!status.created) {
     const made = await call('POST', '/vault/setup', { passphrase: pass }); say('setup ' + made.status + (made.status === 200 ? '' : ' ' + made.body));
-    const books = await call('POST', '/books/setup', { kind: 'business', taxYear: 2026 });
+    say('bad-kind ' + (await call('POST', '/books/setup', { kind: 'business', taxYear: 2026 })).status);
+    const books = await call('POST', '/books/setup', { kind: 'sole-proprietor', taxYear: 2026 });
     say('books ' + books.status + ' ' + books.body);
+    const entry = await call('POST', '/spike/entry', { date: '2026-03-02', amount: 125.50 });
+    say('entry ' + entry.status + (entry.status === 200 ? '' : ' ' + entry.body));
   } else {
     say('locked-settings ' + (await call('GET', '/books/settings')).status);
     say('wrong ' + (await call('POST', '/vault/unlock', { passphrase: 'wrong passphrase here' })).status);
@@ -29,6 +32,8 @@ async function run() {
   }
   const s = await call('GET', '/books/settings'); const c = JSON.parse(s.body).current;
   say('settings ' + s.status + ' accounts ' + (c && c.accountCount) + (s.status === 200 ? '' : ' ' + s.body));
+  const tb = await call('GET', '/spike/trial-balance');
+  say('trial ' + tb.status + ' ' + tb.body);
 }
 window.addEventListener('load', () => setTimeout(() => run().catch(e => say('fail ' + e)), 500));
 </script>

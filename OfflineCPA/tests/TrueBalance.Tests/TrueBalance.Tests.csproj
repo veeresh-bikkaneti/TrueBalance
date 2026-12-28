@@ -29,6 +29,7 @@
     <ProjectReference Include="..\..\src\Backend\Backend.csproj" />
     <ProjectReference Include="..\..\src\Domain\Domain.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Mobile\Bridge\Bridge.csproj" />
   </ItemGroup>
 
   <!-- The desktop app targets net8.0-windows, which this project cannot reference,

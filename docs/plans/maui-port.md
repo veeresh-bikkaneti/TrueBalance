@@ -4,7 +4,15 @@ Good news first: the books engine does not care that it is on a phone. The work 
 
 **Synthetic data only for now.** Android books have no backup path. Lose or reset the phone and the books are gone, so a backup slice (TD-156) comes before anyone types in a real number.
 
-Status of the first slice: see PR 218. Only what is marked [Tested] there has run.
+Status of the first slice (2026-12-27, synthetic data, x86_64 emulator, Release APK):
+
+- [Tested] Vault setup, books setup, one posted entry, force-stop, unlock, trial balance $0.00 off.
+- [Tested] Wrong passphrase refused; books routes refused while locked.
+- [Tested] No INTERNET permission, no TCP or UDP socket owned by the app, database header is not plain SQLite, backups off.
+- arm64-v8a compiles only. It has not run on a device.
+- Open: there is no Home screen yet (slice 2), so "Home shows" is untested.
+
+**Must risks before real data:** the PII fingerprint key is stored unwrapped, and the books key is raw between creation and vault seal (ADR 0013, slice 6).
 
 ## Slices
 An "agent run" is one focused agent session ending in a reviewable draft PR. Estimates are [Inferred] guesses, not measurements.
