@@ -3,7 +3,7 @@ checked:
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: d12e6296e864153bb44ddaca753bf347b718af29
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   docs/adr/0012-one-migration-source.md: 5019e51d6548cbb8782116bcf7ea18df8a36a8b4
-  OfflineCPA/tests/TrueBalance.Tests/Data/OneMigrationSourceTests.cs: 0886f82f9d8604704868a5ff684173387df7da18
+  OfflineCPA/tests/TrueBalance.Tests/Data/OneMigrationSourceTests.cs: e8796c4c711af6ece53a5b79373d12a9cddc9819
   OfflineCPA/tests/TrueBalance.Tests/Sqlite/BooksHeaderBytesTests.cs: 283d4f71d2832f272485c2e93a08a9e6abcfdc04
   OfflineCPA/src/Infrastructure/Migrations/20261218014308_BusinessName.cs: 590486c8d99c27886550c2f5cb5da054ad36f888
   OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261218014314_BusinessName.cs: 6b2806f4739167ae26220d23e506884f2238b5bc
@@ -65,7 +65,7 @@ Change the entity and `OnModelCreating` together, add a migration, and keep the 
 
 ## Accounting basis (Release 2)
 
-`BookSettings.AccountingBasis` is a text column defaulting to `cash`, so the basis picked on the reports screen survives a restart (repo: OfflineCPA/src/Domain/Entities/BookSettings.cs#L13-L13).
+`BookSettings.AccountingBasis` is a text column defaulting to `cash`, so the basis picked on the reports screen survives a restart (repo: OfflineCPA/src/Domain/Entities/BookSettings.cs#L16-L16).
 
 ## Payroll records
 
