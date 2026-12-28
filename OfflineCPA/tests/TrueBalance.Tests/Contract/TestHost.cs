@@ -25,9 +25,9 @@ internal sealed class TestHost : IAsyncDisposable
         _client = client;
     }
 
-    public static async Task<TestHost> OpenAsync(string root)
+    public static async Task<TestHost> OpenAsync(string root, Action<WebApplication>? beforeStart = null)
     {
-        var host = await OpenFreshAsync(root);
+        var host = await OpenFreshAsync(root, beforeStart);
         await host.PostAsync("/api/books/setup", new { kind = "sole-proprietor" });
         await host.PostAsync("/api/vault/setup", new { passphrase = "fake passphrase for tests" });
         return host;
@@ -37,7 +37,7 @@ internal sealed class TestHost : IAsyncDisposable
     /// BG-164: a host on a completely fresh data folder — no books setup, no vault setup.
     /// The first call the setup screen makes must not 500.
     /// </summary>
-    public static async Task<TestHost> OpenFreshAsync(string root)
+    public static async Task<TestHost> OpenFreshAsync(string root, Action<WebApplication>? beforeStart = null)
     {
         var args = new[]
         {
@@ -48,6 +48,7 @@ internal sealed class TestHost : IAsyncDisposable
             "--ConnectionStrings:DefaultConnection=",
         };
         var app = BackendHost.Build(args, HostMode.Server, dataFolder: null);
+        beforeStart?.Invoke(app); // a test-only route behind the real middleware
         await app.StartAsync();
         var port = app.Services.GetRequiredService<LocalServerOptions>().Port;
         var token = app.Services.GetRequiredService<LaunchToken>();

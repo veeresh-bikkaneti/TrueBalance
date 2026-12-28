@@ -1,0 +1,28 @@
+name: Question
+description: Ask how something works in TrueBalance
+title: "[Question]: "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Privacy first.** Issues on GitHub are public. Do not paste your passphrase, recovery code, full tax ID, bank or card account numbers, or any statement, receipt or other paper from your books. Ask with made-up examples instead. Check the Help articles in the app first. See SUPPORT.md.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What are you trying to do, and what have you tried?
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: TrueBalance version
+      placeholder: "for example 1.2.4"
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I have removed passphrases, recovery codes, tax IDs, account numbers and statement or receipt contents from this question, including screenshots.
+          required: true

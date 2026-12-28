@@ -82,7 +82,7 @@ jobs:
         working-directory: .
         env:
           # The build's generated paths, as site/roadmap/generated.ts lists them.
-          GENERATED: docs/assets docs/roadmap docs/board docs/features docs/screens docs/shots docs/index.html docs/404.html docs/favicon.svg docs/share.png
+          GENERATED: docs/assets docs/roadmap docs/board docs/features docs/screens docs/help docs/shots docs/index.html docs/404.html docs/favicon.svg docs/share.png
         run: |
           git add -A $GENERATED docs/CHANGELOG.md
           git diff --cached --exit-code $GENERATED docs/CHANGELOG.md

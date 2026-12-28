@@ -18,7 +18,7 @@ checked:
   OfflineCPA/src/Infrastructure/Throttle/ThrottleModule.cs: c93d3bd375057cdb2533a14ce45e9e0de35c55ac
   OfflineCPA/src/Infrastructure/Vendors/VendorsModule.cs: bcf5892b14a4a33e139b83483f9745521bfc500d
   OfflineCPA/tests/TrueBalance.Tests/Networking/NetworkGateTests.cs: 9462be3d36fd4af7a920053bc0c86173e91c2ad1
-  OfflineCPA/tests/TrueBalance.Tests/Networking/AdapterModuleTests.cs: 5d2aed7c914506f4b712d33c93dcc1e64583d9e4
+  OfflineCPA/tests/TrueBalance.Tests/Networking/AdapterModuleTests.cs: dbc8d205aa35f010a57997d9ae7946990f1a9d2f
   OfflineCPA/tests/TrueBalance.Tests/Networking/GateLogIsolationTests.cs: 6fc0135e933a05e783edb15705f3b48891f0e462
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 56ded103bc0ef0405f3b52da6a5636253344281e
   OfflineCPA/tests/TrueBalance.Tests/Ledger/TypeNameHelper.cs: f04a70cc2a904c6be3bc1426315b5f50a10bf8d4

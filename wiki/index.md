@@ -18,6 +18,7 @@ Catalog of all wiki pages. Updated on every ingest and analysis.
 - [[data-and-migrations]] — DbContext, migrations, triggers, and the snapshot test.
 - [[backend-host]] — Program wiring, `.env` loading, errors, and compose.
 - [[network-gate]] — Ports, the default-deny network gate, and adapter registration.
+- [[support-file]] — The allowlisted support file and the help articles.
 - [[payroll]] — Payroll periods, gross to net, withholding lines, and the mockup that waits for a yes.
 - [[frontend-shell]] — The screen that exists, and the ADR 0003 layout that is planned.
 - [[roadmap-site]] — The published roadmap as a road: shell, scene, live board data, and the 2D fallback.

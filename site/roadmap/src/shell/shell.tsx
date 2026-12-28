@@ -36,13 +36,14 @@ export function ViewProvider({ children }: { children: ReactNode }) {
 
 export const useView = () => useContext(ViewContext);
 
-/** The five pages, in the order the header shows them. Paths are from the site root. */
+/** The six pages, in the order the header shows them. Paths are from the site root. */
 const NAV = [
   ['', 'Home'],
   ['screens/', 'Screens'],
   ['features/', 'Feature map'],
   ['board/', 'Board'],
   ['roadmap/', 'Roadmap'],
+  ['help/', 'Help'],
 ] as const;
 
 /**

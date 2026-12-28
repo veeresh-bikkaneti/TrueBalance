@@ -73,13 +73,14 @@ function bundleChangelog(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [react(), repoFiles(), cleanGenerated(), bundleChangelog()],
-  server: { port: 5177 },
+  // The Help page reads the app's own articles, which sit outside this folder.
+  server: { port: 5177, fs: { allow: [here, resolve(repo, 'OfflineCPA/frontend/src/features/help/content')] } },
   build: {
     outDir: docs,
     // Never empty docs/: it holds the hand-written docs. cleanGenerated removes only what it owns.
     emptyOutDir: false,
     target: 'es2022',
-    // One app, five entries: Home, Board, Feature map, Screens, Roadmap. Each shares the shell.
+    // One app, six entries: Home, Board, Feature map, Screens, Roadmap, Help. Each shares the shell.
     rollupOptions: {
       input: {
         index: resolve(here, 'index.html'),
@@ -87,6 +88,7 @@ export default defineConfig({
         features: resolve(here, 'features/index.html'),
         screens: resolve(here, 'screens/index.html'),
         roadmap: resolve(here, 'roadmap/index.html'),
+        help: resolve(here, 'help/index.html'),
       },
     },
   },

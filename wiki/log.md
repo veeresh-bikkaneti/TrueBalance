@@ -115,3 +115,6 @@ Four findings from round 6 on main ed93d59, each with a test that fails on that 
 
 ## [2026-12-27] fix | Names, counts and dates that agree (W10 queue)
 - [[frontend-shell]] and [[statement-import]]: new sections for BG-147 and BG-267. Other pages: line numbers refreshed.
+
+## [2026-12-27] feature | Support file and help articles
+- New page [[support-file]]. Other pages: line numbers refreshed.
