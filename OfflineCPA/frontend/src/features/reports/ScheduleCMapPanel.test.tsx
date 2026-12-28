@@ -54,7 +54,7 @@ const BASIS_LABEL = 'Basis as recorded; your preparer confirms line F.';
 const BASIS_VALUE = 'Cash';
 const PAYROLL_WARNING = 'Employer payroll taxes usually go on line 23; check with your CPA.';
 const RECORDS_FOOTER =
-  'Keep receipts, invoices, deposit slips and canceled checks, generally for 3 years (IRS Pub 583).';
+  'Keep receipts, invoices, deposit slips and canceled checks, generally for 3 years (IRS Pub 583). Keep employment tax records for at least 4 years after filing the 4th quarter for the year (IRS employment tax recordkeeping).';
 
 // Form labels word for word (irs.gov/pub/irs-pdf/f1040sc.pdf), as the backend emits them.
 const L1 = 'Line 1: Gross receipts or sales';

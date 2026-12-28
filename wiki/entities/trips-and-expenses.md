@@ -11,14 +11,14 @@ checked:
   OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 9a2396e4c6112c11a6c0da1aef718f8daec00cf4
   OfflineCPA/src/Domain/Entities/ExpenseRecord.cs: d28a8ec8dd51144aff2257d646d50d8fa76b0951
   OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 41f04fe5c0dbde28b0d15e660a52ab052c3676e3
-  OfflineCPA/src/Application/Reports/BuildReport.cs: f12e39abfe1df80ddf1b35c35f5f15c332893b09
-  OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 197180ca6729ad5c9ef8cb8b1cfe27fa853f957b
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 63fbf0db7bfa682f2ec6326eda174cfd74c95c3b
+  OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: d073752fbe0897640f370f91284d33450050e1c2
   OfflineCPA/src/Application/Mileage/MileageLog.cs: 12bfffd519dcfe3a5cd75afd10cc093deaa00bfb
   OfflineCPA/src/Application/Mileage/TripYearGuard.cs: 63e7f7ab1aa504566c2942dcbeca66a742ddf1d3
   OfflineCPA/src/Infrastructure/Papers/Kinds/Trip/TripDestination.cs: 5e79a152ce0460d1f78bfd091f859d3c577495d3
   OfflineCPA/tests/TrueBalance.Tests/Papers/MileageYearTests.cs: db69fffb3aaa2c4e9db9fd90bebd57e638c21a30
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 5f745037829d60b42870dbda1309029f363a8375
-  OfflineCPA/frontend/src/features/expenses/ExpensesScreen.tsx: 4944a26d0854825f43774719c7d35073e0171cc4
+  OfflineCPA/frontend/src/features/expenses/ExpensesScreen.tsx: fa2edc91473583d96bc3c00ba5b43d1064c99ca5
   OfflineCPA/src/Application/Ledger/PostSplitEntry.cs: 71ce4dcedebf06f4205110dde552fa65f74f824c
   OfflineCPA/frontend/src/shared/splits.ts: fa11841cde4477a291c3f958eaf7a9e7ef81f74c
   OfflineCPA/frontend/src/features/mileage/MileageScreen.tsx: 771b8f8ae6dec7d292a57afb2dbb8e0a8e3c4574
@@ -48,7 +48,7 @@ Trip logs, expense reports and receipts enter through the M5 paper inbox pipelin
 
 ## Reports
 
-`ReportKind.MileageLog` ("mileage-log": by date, business miles by vehicle and in total, plus "Total miles for the year" with personal trips included, personal rows marked "personal (not business miles)") and `ReportKind.ExpenseList` ("expense-list": by category with receipt kept yes/no) are built in `BuildReport`, exported as CSV and XLSX with the formula-safe cells from PR 75, and added to the CPA packet (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L434-L494) (repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L20-L30). Mileage totals are summed exactly, with no rounding, and the report formats miles `0.###` (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L22-L40) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L455-L462). Recordkeeping support only; not tax or legal advice.
+`ReportKind.MileageLog` ("mileage-log": by date, business miles by vehicle and in total, plus "Total miles for the year" with personal trips included, personal rows marked "personal (not business miles)") and `ReportKind.ExpenseList` ("expense-list": by category with receipt kept yes/no) are built in `BuildReport`, exported as CSV and XLSX with the formula-safe cells from PR 75, and added to the CPA packet (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L454-L514) (repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L20-L30). Mileage totals are summed exactly, with no rounding, and the report formats miles `0.###` (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L22-L40) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L475-L482). Recordkeeping support only; not tax or legal advice.
 
 ## The tax-year guard (BG-142)
 
@@ -68,7 +68,7 @@ Creating an expense writes `ExpenseCreated` (13), editing one writes `ExpenseCha
 
 ## Splits
 
-An expense can be filed under more than one category. Each row carries a split editor and Post is offered only when the lines add up to the expense (repo: OfflineCPA/frontend/src/features/expenses/ExpensesScreen.tsx#L407-L427). The backend posts one entry: one debit line per category and one credit line for the whole amount (repo: OfflineCPA/src/Application/Expenses/Expenses.cs#L217-L241). The entry is built in the ledger namespace (repo: OfflineCPA/src/Application/Ledger/PostSplitEntry.cs#L1-L33), because only ledger namespaces may hold a period or a posting and `LedgerArchitectureTests` rejects the rest. The split maths is shared with the statement sorter (repo: OfflineCPA/frontend/src/shared/splits.ts#L1-L52).
+An expense can be filed under more than one category. Each row carries a split editor and Post is offered only when the lines add up to the expense (repo: OfflineCPA/frontend/src/features/expenses/ExpensesScreen.tsx#L398-L430). The backend posts one entry: one debit line per category and one credit line for the whole amount (repo: OfflineCPA/src/Application/Expenses/Expenses.cs#L217-L241). The entry is built in the ledger namespace (repo: OfflineCPA/src/Application/Ledger/PostSplitEntry.cs#L1-L33), because only ledger namespaces may hold a period or a posting and `LedgerArchitectureTests` rejects the rest. The split maths is shared with the statement sorter (repo: OfflineCPA/frontend/src/shared/splits.ts#L1-L52).
 
 The posted entry keeps the full detail. The expense row keeps its first category only; persisting the per-line split needs a new table and is not built.
 
@@ -85,3 +85,9 @@ The paper port gained two members for the statement kind and left these kinds al
 ## When the matched card line goes away (BG-300)
 
 Discarding an import releases every expense matched to its rows, in the same save: the expense returns to needs paid with and keeps its category and purpose. The exception is a row that only repeats a posted card line: the expense then moves to the posted entry and stays matched, and the expense list and Post give the same answer before any discard (repo: OfflineCPA/src/Application/Imports/TransferGuard.cs#L67-L112) (repo: OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs#L47-L64). Expenses that an older version left matched to a discarded row are released when they are read, edited or posted (repo: OfflineCPA/src/Application/Expenses/Expenses.cs#L38-L42).
+
+## Hotel receipts and the CPA packet (BG-310, TD-099)
+
+A lodging expense under $75 with no receipt gets an "if this was a hotel stay" reminder, judged by the payee, purpose or category name (repo: OfflineCPA/frontend/src/features/expenses/ExpensesScreen.tsx#L35-L38).
+
+The CPA packet also holds the chart of accounts, and for sole-proprietor books the Schedule C map (repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L61-L66).

@@ -6,7 +6,7 @@ interface AccountKindRow {
   accountId: string;
   code: string;
   name: string;
-  type: 'asset' | 'liability' | 'equity';
+  type: 'asset' | 'liability' | 'equity' | 'expense';
   kind: string;
   choices: string[];
 }
@@ -25,9 +25,10 @@ const WORDS: Record<string, { label: string; help: string }> = {
   loan: { label: 'Loan', help: 'Borrowed money you pay back over time' },
   ownerDraws: { label: 'Owner draws', help: 'Money you took out for yourself' },
   ownerContributions: { label: 'Owner contributions', help: 'Your own money, put into the business' },
+  meals: { label: 'Meals', help: 'Half of it counts toward taxes. Your CPA confirms what qualifies' },
   notSure: { label: 'Not sure', help: 'Leave it for your CPA to sort out' },
 };
-const TYPES = { asset: ['Asset', 'an asset'], liability: ['Liability', 'a liability'], equity: ['Equity', 'an equity account'] } as const;
+const TYPES = { asset: ['Asset', 'an asset'], liability: ['Liability', 'a liability'], equity: ['Equity', 'an equity account'], expense: ['Expense', 'an expense'] } as const;
 
 /** TD-088: say what an account you added really holds, so reports stop calling it "Not sure what this is". */
 export function AccountKindPanel({ onSaved }: { onSaved: () => Promise<void> }) {

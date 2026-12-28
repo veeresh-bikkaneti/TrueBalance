@@ -73,6 +73,26 @@ public sealed class BuildReport(
         return new ReportResult(report with { PeriodLabel = $"{report.PeriodLabel}, {basis} basis" }, warnings, basis);
     }
 
+    /// <summary>Only sole-proprietor books file Schedule C, so only they get its map in the CPA packet.</summary>
+    public async Task<bool> FilesScheduleCAsync(CancellationToken ct = default) =>
+        (await settings.GetAsync(ct))?.Chart == "sole-proprietor";
+
+    /// <summary>The chart of accounts for the CPA packet, with the tax line each account feeds. Names are masked.</summary>
+    public async Task<ReportData> ChartOfAccountsAsync(int taxYear, CancellationToken ct = default)
+    {
+        var book = await settings.GetAsync(ct);
+        var map = book is null ? null : taxMaps.Find(book.Chart, taxYear);
+        var basis = string.IsNullOrWhiteSpace(book?.AccountingBasis) ? "cash" : book.AccountingBasis;
+        var rows = (await ledger.GetAccountsAsync(ct))
+            .OrderBy(a => a.Code, StringComparer.Ordinal)
+            .Select(a => Row(a.Code, masker.Mask(a.Name), a.Type.ToString(),
+                a.TaxLineId ?? (map is not null && map.AccountLines.TryGetValue(a.Code, out var line) ? line : string.Empty),
+                a.IsActive ? "active" : "inactive"))
+            .ToList();
+        return new ReportData("chart-of-accounts", "Chart of accounts", $"Tax year {taxYear}, {basis} basis",
+            Cols("Code", "Name", "Type", "Tax line", "Status"), rows);
+    }
+
     /// <summary>
     /// Accounts that owe or are owed money — the seeded 2000 Accounts Payable and any
     /// receivables account, by their seeded kind only — with a non-zero balance through
@@ -888,7 +908,7 @@ public sealed class BuildReport(
         // Records footer (SC1b council decision). Section "Final Note" so the screen renders it
         // as the footer above the action bar, not as a worksheet note.
         rows.Add(Row(string.Empty,
-            "Keep receipts, invoices, deposit slips and canceled checks, generally for 3 years (IRS Pub 583).",
+            "Keep receipts, invoices, deposit slips and canceled checks, generally for 3 years (IRS Pub 583). Keep employment tax records for at least 4 years after filing the 4th quarter for the year (IRS employment tax recordkeeping).",
             string.Empty, string.Empty, string.Empty, string.Empty, "Final Note"));
 
         return new ReportData("schedule-c-map", title, PeriodLabel(query),

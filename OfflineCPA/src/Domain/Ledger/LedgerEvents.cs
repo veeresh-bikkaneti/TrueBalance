@@ -8,4 +8,4 @@ public sealed record EntryReversed(Guid ReversalEntryId, Guid OriginalEntryId, G
 
 public sealed record PeriodLocked(Guid PeriodId) : IDomainEvent;
 
-public sealed record PeriodReopened(Guid PeriodId) : IDomainEvent;
+public sealed record PeriodReopened(Guid PeriodId, string Reason = "") : IDomainEvent;

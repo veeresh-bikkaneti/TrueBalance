@@ -156,7 +156,7 @@ public class ScheduleCMapTests
         Assert.Contains(rows, r => r[6] == "Header" && r[1] == "Basis as recorded; your preparer confirms line F." && r[3] == "cash");
         Assert.Contains(rows, r => r[6] == "Header" && r[3] == "Numbers can still change until you lock the year");
         Assert.Contains(rows, r => r[6] == "Note" && r[1].StartsWith("Meals are recorded at 100%", StringComparison.Ordinal));
-        Assert.Contains(rows, r => r[6] == "Final Note" && r[1] == "Keep receipts, invoices, deposit slips and canceled checks, generally for 3 years (IRS Pub 583).");
+        Assert.Contains(rows, r => r[6] == "Final Note" && r[1] == "Keep receipts, invoices, deposit slips and canceled checks, generally for 3 years (IRS Pub 583). Keep employment tax records for at least 4 years after filing the 4th quarter for the year (IRS employment tax recordkeeping).");
     }
 
     [Fact]
@@ -985,7 +985,7 @@ public class ScheduleCMapTests
             Assert.Contains("Line 29: $-100.00", csv);
             Assert.Contains("Basis as recorded; your preparer confirms line F.", csv);
             Assert.Contains("Your books show $100.00 loss; the form shows $-100.00.", csv);
-            Assert.Contains("Keep receipts, invoices, deposit slips and canceled checks, generally for 3 years (IRS Pub 583).", csv);
+            Assert.Contains("Keep receipts, invoices, deposit slips and canceled checks, generally for 3 years (IRS Pub 583). Keep employment tax records for at least 4 years after filing the 4th quarter for the year (IRS employment tax recordkeeping).", csv);
             // OWASP CSV injection: a cell starting with = gets the leading single-quote prefix.
             Assert.Contains("'=Fake Business", csv);
             // No cell that a spreadsheet would read as a formula survives unneutralized; plain

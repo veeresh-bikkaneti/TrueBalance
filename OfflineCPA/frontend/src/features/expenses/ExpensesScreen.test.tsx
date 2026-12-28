@@ -101,6 +101,25 @@ describe('ExpensesScreen', () => {
     expect(await screen.findByText('all (4)')).toBeTruthy();
   });
 
+  it('asks for the receipt on a hotel stay under $75, and not on other small expenses', async () => {
+    const hotel = { ...rows[1], id: 'h1', paidTo: 'Harbor Hotel', amount: 60, purpose: 'One night', categoryAccountId: null };
+    const travel = { ...rows[1], id: 'h2', paidTo: 'Night desk', amount: 40, purpose: 'Conference stay', categoryAccountId: 'a9' };
+    const taxi = { ...rows[1], id: 'h3', paidTo: 'Taxi', amount: 23 };
+    const travelAccount = { accountId: 'a9', code: '5900', name: 'Travel', type: 'expense', isActive: true };
+    install((call) => {
+      if (call.url === '/api/expenses') return json([hotel, travel, taxi]);
+      if (call.url === '/api/ledger/accounts') return json([...accounts, travelAccount]);
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ExpensesScreen />);
+
+    const rowOf = async (name: string) => (await screen.findByText(name)).closest('tr') as HTMLElement;
+    expect((await rowOf('Harbor Hotel')).textContent).toMatch(/hotel stay, find the receipt/i);
+    await waitFor(async () => expect((await rowOf('Night desk')).textContent).toMatch(/hotel stay, find the receipt/i));
+    expect((await rowOf('Taxi')).textContent).not.toMatch(/find the receipt/i);
+  });
+
   it('offers only active expense accounts as a category', async () => {
     install((call) => {
       if (call.url === '/api/expenses' && call.method === 'GET') return json(rows);

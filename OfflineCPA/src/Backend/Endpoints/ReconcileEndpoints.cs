@@ -1,6 +1,7 @@
 using Application.Interfaces;
 using Application.Reconciliation;
 using Domain.Ledger;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Backend.Endpoints;
@@ -50,6 +51,15 @@ public sealed class ReconcileEndpoints : IEndpointModule
                 };
             }))
             .WithName("GetReconciliationWorksheet");
+
+        // TD-104: what the lock confirm step warns about. It never blocks the lock.
+        app.MapGet("/api/reconcile/unreconciled", async (
+            DateOnly through, [FromServices] ILedgerStore ledger, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, async () =>
+                (await new ReconciliationSummary(ledger).UnreconciledAsync(through, ct))
+                    .Select(a => new { code = a.Code, name = masker.Mask(a.Name) })
+                    .ToList()))
+            .WithName("GetUnreconciledAccounts");
 
         // Finish: refused unless the difference is exactly 0.00. Writes one audit row.
         app.MapPost("/api/reconcile/accounts/{accountId:guid}/finish", async (

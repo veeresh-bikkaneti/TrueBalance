@@ -32,6 +32,9 @@ const errorText = (error: unknown) =>
 
 /** TD-073: IRS Pub 463, documentary evidence: not needed when an expense other than lodging is under $75. */
 const RECEIPT_FROM = 75;
+/** BG-310: lodging needs a receipt at any amount. The hint is worded as "if", because a travel line is not always a hotel. */
+const LODGING_PAYEE = /\b(hotel|motel|inn|lodging)\b/i;
+const LODGING_ACCOUNT = /travel|lodging|hotel/i;
 
 type Filter = 'all' | 'needs a category' | 'needs paid with' | 'no receipt' | 'matched' | 'posted';
 
@@ -382,6 +385,14 @@ export function ExpensesScreen() {
                     <a className="help-link" href="https://www.irs.gov/publications/p463" target="_blank" rel="noreferrer">Pub 463</a>).
                   </small>
                 )}
+                {!r.receiptKept && Number(r.amount) < RECEIPT_FROM &&
+                  (LODGING_PAYEE.test(`${r.paidTo} ${r.purpose}`) ||
+                    LODGING_ACCOUNT.test(accounts.find((a) => a.accountId === r.categoryAccountId)?.name ?? '')) && (
+                    <small style={{ display: 'block' }}>
+                      If this was a hotel stay, find the receipt. The IRS asks for one for any hotel stay (
+                      <a className="help-link" href="https://www.irs.gov/publications/p463" target="_blank" rel="noreferrer">Pub 463</a>).
+                    </small>
+                  )}
               </td>
               <td>
                 {lines ? (

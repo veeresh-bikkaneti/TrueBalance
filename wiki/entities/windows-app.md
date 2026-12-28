@@ -9,14 +9,13 @@ checked:
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   OfflineCPA/src/Desktop/Core/AppArgs.cs: 4a9e760f08cc09f4f4baff6e684d015158ad4113
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
-  docs/trust.md: 381bee2633b1678801e0182cb6af854d961dbcb9
+  docs/trust.md: 6c710db4ac4b92985f9fa35f4fec577acacddbb6
   OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
   OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs: 4fb02bfbd741996b1b430531af350e29ae491747
   OfflineCPA/frontend/src/shell/Shell.tsx: 34a711cf05499199ce1e8b81ef74bb7996e167b5
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
   OfflineCPA/src/Desktop/SelfTestRunner.cs: e69b94aba06fe12e4a28e604f9067e21b5c28410
   OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: 28b993b5dc1ef4c3ea379c197b6b7f75d5d26627
-  OfflineCPA/src/Desktop/Core/SelfTestCleanup.cs: 4eb9b13fcc25d7ae0037b101a77e693e18ba43b9
   OfflineCPA/src/Desktop/AppHost.cs: 43830c8213b9bec06df240e7dee025ede8798d34
   .github/workflows/ci.yml: e53c64207f6b8827f6c14bf62860530f7e93c1eb
   .github/workflows/release.yml: 8133e2a5c3242878515b605e65b5f69443897572
@@ -25,6 +24,7 @@ checked:
   OfflineCPA/frontend/scripts/version.mjs: aa46f017be9806903d984e2a5db6e6852cb84740
   OfflineCPA/frontend/src/shared/version.ts: 8c85672e16473ac28ca501d171a4a8b0f4231c55
   .agent/scripts/check_release_workflow.py: 86333003ae9ef87f908ff06ada9a37529e338e8b
+  OfflineCPA/src/Desktop/Core/SelfTestCleanup.cs: 4eb9b13fcc25d7ae0037b101a77e693e18ba43b9
 ---
 # Windows app
 

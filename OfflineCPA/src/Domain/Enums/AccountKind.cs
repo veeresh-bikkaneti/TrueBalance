@@ -20,5 +20,7 @@ public enum AccountKind
     /// </summary>
     StartingBalances,
     /// <summary>TD-041: sales tax charged to the buyer and owed to the state. Not a bill, so not Payable.</summary>
-    SalesTaxPayable
+    SalesTaxPayable,
+    /// <summary>TD-108: an expense the owner marked as meals. Sets <c>Account.IsMeals</c>.</summary>
+    Meals
 }
