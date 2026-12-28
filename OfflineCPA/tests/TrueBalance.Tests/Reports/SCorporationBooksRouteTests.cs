@@ -177,6 +177,32 @@ public sealed class SCorporationBooksRouteTests : IDisposable
         Assert.Equal("100.00", (await TaxLinesAsync(host)).Single(r => r[0] == "1120S-20")[2]);
     }
 
+    // TD-108: a person's own account on a movable built-in code keeps the code. The built-in account moves to the next free code.
+    [Theory]
+    [InlineData("1200", "1201", "inventory")]
+    [InlineData("2260", "2261", "salesTaxPayable")]
+    public async Task A_persons_own_account_on_a_built_in_code_keeps_it_and_the_built_in_moves(string code, string movedTo, string kind)
+    {
+        await OlderBooksAsync(async db =>
+        {
+            var built = await db.Accounts.SingleAsync(a => a.Code == code);
+            built.Name = "Sample own account";
+            built.Kind = null;
+            built.TaxLineId = null;
+        });
+
+        await using var host = await ReopenAsync();
+        var accounts = (await host.GetAsync("/api/ledger/accounts")).EnumerateArray()
+            .ToDictionary(a => a.GetProperty("code").GetString()!, a => a);
+        Assert.Equal("Sample own account", accounts[code].GetProperty("name").GetString());
+        Assert.Equal(kind, accounts[movedTo].GetProperty("accountKind").GetString());
+
+        // Posting to the person's own account keeps the books balanced.
+        await PostAsync(host, code, "1000", 100m);
+        var trial = await host.GetAsync("/api/reports/trial-balance?year=2026&format=json");
+        Assert.DoesNotContain(trial.GetProperty("warnings").EnumerateArray(), w => w.GetString()!.Contains("does not balance", StringComparison.Ordinal));
+    }
+
     // TD-104: warn before a lock. Nothing posted means nothing to reconcile.
     [Fact]
     public async Task Unreconciled_bank_and_card_accounts_are_listed_through_a_date()
