@@ -2,8 +2,9 @@
 checked:
   OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: d12e6296e864153bb44ddaca753bf347b718af29
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
-  docs/adr/0012-one-migration-source.md: 5019e51d6548cbb8782116bcf7ea18df8a36a8b4
-  OfflineCPA/tests/TrueBalance.Tests/Data/OneMigrationSourceTests.cs: 0886f82f9d8604704868a5ff684173387df7da18
+  docs/adr/0012-one-migration-source.md: d9c94b178053e428e7239f43365bd683fc2bcff7
+  OfflineCPA/tests/TrueBalance.Tests/Data/OneMigrationSourceTests.cs: 47cf39eeea50790ac8fa95e28a3a7692bfb0c99c
+  OfflineCPA/tests/TrueBalance.Tests/Sqlite/V125UpgradeTests.cs: 45b3ebe6848f89c4c4e8f8b0869f6e5eece5d14a
   OfflineCPA/tests/TrueBalance.Tests/Sqlite/BooksHeaderBytesTests.cs: 283d4f71d2832f272485c2e93a08a9e6abcfdc04
   OfflineCPA/src/Infrastructure/Migrations/20261218014308_BusinessName.cs: 590486c8d99c27886550c2f5cb5da054ad36f888
   OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261218014314_BusinessName.cs: 6b2806f4739167ae26220d23e506884f2238b5bc
@@ -65,7 +66,7 @@ Change the entity and `OnModelCreating` together, add a migration, and keep the 
 
 ## Accounting basis (Release 2)
 
-`BookSettings.AccountingBasis` is a text column defaulting to `cash`, so the basis picked on the reports screen survives a restart (repo: OfflineCPA/src/Domain/Entities/BookSettings.cs#L13-L13).
+`BookSettings.AccountingBasis` is a text column defaulting to `cash`, so the basis picked on the reports screen survives a restart (repo: OfflineCPA/src/Domain/Entities/BookSettings.cs#L16-L16).
 
 ## Payroll records
 
@@ -73,7 +74,7 @@ Change the entity and `OnModelCreating` together, add a migration, and keep the 
 
 ## One migration source (TD-023)
 
-ADR 0012 keeps SQLite as the default store and names `OfflineCPA/src/Infrastructure/Migrations` as the only folder for new work (repo: docs/adr/0012-one-migration-source.md#L1-L18). The historical folder `OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations` stays. Deleting it would make existing encrypted books look unmigrated. `OneMigrationSourceTests` allows exactly those two folders and compares the `UseSqlite` and `UseNpgsql` migration id lists. No live Postgres server is required (repo: OfflineCPA/tests/TrueBalance.Tests/Data/OneMigrationSourceTests.cs#L7-L14). Vote: approach A, unanimous. ADR 0006 is unchanged.
+ADR 0012 keeps SQLite as the default store. A new migration is written in both folders, `OfflineCPA/src/Infrastructure/Migrations` and `OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations`, with the same name after the timestamp (repo: docs/adr/0012-one-migration-source.md#L10-L16). The encrypted store only runs the second folder, so a migration missing there never reaches existing books. `OneMigrationSourceTests` allows exactly those two folders, compares the `UseSqlite` and `UseNpgsql` id lists, and checks the pairs in both directions; no live Postgres server is required (repo: OfflineCPA/tests/TrueBalance.Tests/Data/OneMigrationSourceTests.cs#L6-L62). `V125UpgradeTests` opens v1.2.5 books and looks for every column this build reads (repo: OfflineCPA/tests/TrueBalance.Tests/Sqlite/V125UpgradeTests.cs#L11-L52). ADR 0006 is unchanged.
 
 ## Books file header (TD-089)
 
