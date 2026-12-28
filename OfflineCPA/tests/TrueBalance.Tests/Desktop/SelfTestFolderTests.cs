@@ -87,4 +87,13 @@ public sealed class SelfTestFolderTests : SqliteStoreTestBase
         Assert.Contains("TrueBalance-selftest-fake", line);
         Assert.DoesNotContain(Root, line);
     }
+
+    [Fact]
+    public void The_self_test_runner_starts_its_server_with_the_self_test_arguments()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AGENTS.md"))) dir = dir.Parent;
+        var runner = File.ReadAllText(Path.Combine(dir!.FullName, "OfflineCPA", "src", "Desktop", "SelfTestRunner.cs"));
+        Assert.Contains("AppHost.StartAsync(AppFolders.SelfTestArgs(tempFolder), tempFolder)", runner);
+    }
 }
