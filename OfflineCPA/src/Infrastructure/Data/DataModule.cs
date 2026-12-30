@@ -19,5 +19,6 @@ public sealed class DataModule : IAdapterModule
         services.AddScoped<IPayrollStore, EfPayrollStore>();
         services.AddScoped<IChartStore, EfChartStore>();
         services.AddScoped<IBookLinkStore, EfBookLinkStore>();
+        services.AddScoped<IRecurringStore, EfRecurringStore>();
     }
 }

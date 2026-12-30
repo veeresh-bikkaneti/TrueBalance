@@ -18,7 +18,7 @@ checked:
   OfflineCPA/src/Application/Reports/BuildReport.cs: 63fbf0db7bfa682f2ec6326eda174cfd74c95c3b
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 8f5fd711f9528067bdb360f9b5b6b02150b5d0ed
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
-  OfflineCPA/src/Backend/Endpoints/ApiErrors.cs: e6c119b1b76e8742a08b0255ba88f6f35aae0d05
+  OfflineCPA/src/Backend/Endpoints/ApiErrors.cs: 40cc76bba1f82b353f06bfb46a68a304af5b050a
   OfflineCPA/tests/TrueBalance.Tests/ApiErrorMapperTests.cs: be4eeb717461471818913d5c7a688eb25bebe60a
   OfflineCPA/src/Backend/Endpoints/AccountEndpoints.cs: fe25d188bd1f2162ad1c9a20eb1342e1a8b9a18f
   OfflineCPA/src/Application/Ledger/AddAccount.cs: b8db26e56c9fdd41bc563aa58971b9cc0d5ed0ee
@@ -33,7 +33,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Ledger/JournalReferenceTests.cs: a9f022879ca0c2f8d77574be628c353a57a5e3a6
   OfflineCPA/tests/TrueBalance.Tests/Ledger/RegisterSearchTests.cs: 60cdad016b4568983400031eeb097fdd6887abd1
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 56ded103bc0ef0405f3b52da6a5636253344281e
-  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: a35c7f5c7654d5cd929f45e0ed4a3d9711111570
+  OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 8d581f121d02ecbeb7cb33db804524233efe83a5
   OfflineCPA/src/Application/Ledger/PostSplitEntry.cs: 71ce4dcedebf06f4205110dde552fa65f74f824c
   OfflineCPA/src/Application/Ledger/PostSimpleEntry.cs: 932365ac0b3f7be3708295b7dd76c3b3bdaba212
   OfflineCPA/tests/TrueBalance.Tests/Ledger/AuditLogGapTests.cs: e7125ba852e3d4dce0aef03c3f042366d3cae283
@@ -75,7 +75,7 @@ A reference is optional and at most 100 characters. Blank stores nothing. A reve
 
 Release 2 made three cleanups: `LedgerAction` is the one event list and `ToEventName()` next to it derives every stored or shown string (`LedgerEventType` is deleted; stored audit strings are unchanged, and `VendorPaymentLinked=6`/`VendorPaymentUnlinked=7` cover payment links, see [[vendors]]) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L1-L57). The dispatcher is injected as `IDomainEventDispatcher` instead of `new` inside the four use cases (repo: OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs#L1-L8). `Period.LockedAtUtc` records when locking happened, set from `IClock` at lock time, never `DateTime.UtcNow`; periods locked before Release 2 keep null and read as "Lock time not recorded" (repo: OfflineCPA/src/Domain/Entities/Period.cs#L17-L51). Reopen clears that timestamp and does not change posted entries (repo: OfflineCPA/src/Domain/Entities/Period.cs#L55-L63). The audit table and its append-only trigger are untouched.
 
-Routes stay thin and answer every refusal through the one error mapper `ApiErrors` (BG-157): known domain refusals keep their status and plain sentence, an argument exception loses the " (Parameter 'name')" suffix .NET appends, an out-of-range or null argument becomes one plain sentence, and anything unknown becomes one generic 500 that names no type and quotes no message (repo: OfflineCPA/src/Backend/Endpoints/ApiErrors.cs#L51-L73) (repo: OfflineCPA/tests/TrueBalance.Tests/ApiErrorMapperTests.cs#L43-L126). A ledger rule failure is HTTP 400. A wrong reopen phrase is HTTP 409 and the period stays locked; a wrong whole-year phrase is HTTP 409 and every period stays locked. Until a later prompt there is no auth, so the user id is the constant `local` (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L132):
+Routes stay thin and answer every refusal through the one error mapper `ApiErrors` (BG-157): known domain refusals keep their status and plain sentence, an argument exception loses the " (Parameter 'name')" suffix .NET appends, an out-of-range or null argument becomes one plain sentence, and anything unknown becomes one generic 500 that names no type and quotes no message (repo: OfflineCPA/src/Backend/Endpoints/ApiErrors.cs#L52-L74) (repo: OfflineCPA/tests/TrueBalance.Tests/ApiErrorMapperTests.cs#L43-L126). A ledger rule failure is HTTP 400. A wrong reopen phrase is HTTP 409 and the period stays locked; a wrong whole-year phrase is HTTP 409 and every period stays locked. Until a later prompt there is no auth, so the user id is the constant `local` (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L132):
 
 - `POST /api/ledger/entries`
 - `POST /api/ledger/entries/{id}/post`
@@ -112,7 +112,7 @@ Behavior tests live in `LedgerTests` (reject unbalanced posts, reversals, locked
 
 ## Refused posts leave a row (BG-141)
 
-A refused post writes an audit row of its own before the original exception is rethrown: `PostEntry` catches the rule failure, appends a `PostRefused` row (`LedgerAction` 17) carrying the entry id, the period id and the masked reason, saves, and rethrows; the audit write itself never masks the refusal (repo: OfflineCPA/src/Application/Ledger/PostEntry.cs#L36-L53) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L22-L22). Every posting path goes through `PostEntry` — `PostStagedRow`, `PostSplitEntry`, `PostSimpleEntry` and `PostOpeningBalances` all call it — so the row appears for imports, splits, expenses and opening balances too (repo: OfflineCPA/src/Application/Ledger/PostStagedRow.cs#L55-L55) (repo: OfflineCPA/src/Application/Ledger/PostSplitEntry.cs#L31-L31) (repo: OfflineCPA/src/Application/Ledger/PostSimpleEntry.cs#L31-L31) (repo: OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs#L69-L69). `AuditLogGapTests` holds the locked-period and unbalanced refusals and the event-log report's Entry date and Period columns (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/AuditLogGapTests.cs#L31-L51) (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/AuditLogGapTests.cs#L75-L100).
+A refused post writes an audit row of its own before the original exception is rethrown: `PostEntry` catches the rule failure, appends a `PostRefused` row (`LedgerAction` 17) carrying the entry id, the period id and the masked reason, saves, and rethrows; the audit write itself never masks the refusal (repo: OfflineCPA/src/Application/Ledger/PostEntry.cs#L36-L53) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L22-L22). Every posting path goes through `PostEntry` — `PostStagedRow`, `PostSplitEntry`, `PostSimpleEntry` and `PostOpeningBalances` all call it — so the row appears for imports, splits, expenses and opening balances too (repo: OfflineCPA/src/Application/Ledger/PostStagedRow.cs#L56-L56) (repo: OfflineCPA/src/Application/Ledger/PostSplitEntry.cs#L31-L31) (repo: OfflineCPA/src/Application/Ledger/PostSimpleEntry.cs#L31-L31) (repo: OfflineCPA/src/Application/Ledger/PostOpeningBalances.cs#L69-L69). `AuditLogGapTests` holds the locked-period and unbalanced refusals and the event-log report's Entry date and Period columns (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/AuditLogGapTests.cs#L31-L51) (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/AuditLogGapTests.cs#L75-L100).
 
 ## The journal screen (BG-138, BG-143, BG-145)
 

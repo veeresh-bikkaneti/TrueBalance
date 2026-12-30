@@ -102,10 +102,11 @@ a{color:var(--accent)}
 .menu-btn{display:none}
 .menu .menu-close{display:none}
 
-.menu{position:sticky;top:58px;display:grid;gap:2px;align-content:start;padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel)}
-.menu ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.menu{position:sticky;top:58px;display:grid;gap:2px;align-content:start;min-width:0;padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel)}
+.menu ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;min-width:0}
+.menu li{min-width:0}
 .menu-group{font-family:var(--font-mono);font-size:.875rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:12px 10px 4px}
-.menu-item{display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 12px;border-radius:var(--r-btn);color:var(--ink2);text-decoration:none;font-size:.92rem}
+.menu-item{display:flex;align-items:center;gap:10px;min-width:0;min-height:44px;padding:10px 12px;border-radius:var(--r-btn);color:var(--ink2);text-decoration:none;font-size:.92rem}
 .menu-item svg{width:18px;height:18px;flex:none}
 .menu-item:hover{background:var(--surface2);color:var(--ink)}
 .menu-item[aria-current="page"]{background:var(--accentSoft);color:var(--accent);font-weight:600}

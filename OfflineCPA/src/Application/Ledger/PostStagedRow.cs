@@ -1,5 +1,6 @@
 using Application.Imports;
 using Application.Interfaces;
+using Application.Recurring;
 using Application.Vendors;
 
 using Domain.Entities;
@@ -15,7 +16,7 @@ public sealed record PostStagedRowCommand(
 
 /// <summary>Turns one staged row into one balanced entry: bank account against the chosen category.
 /// A money-out row with a vendor picked links the new entry to that vendor in the same unit of work.</summary>
-public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, IExpenseStore expenses, IClock clock, IVendorPaymentStore vendorPayments, IVendorStore vendors, IPiiMasker? masker = null)
+public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, IExpenseStore expenses, IClock clock, IVendorPaymentStore vendorPayments, IVendorStore vendors, IPiiMasker? masker = null, IRecurringStore? recurring = null)
 {
     public async Task<Guid> HandleAsync(PostStagedRowCommand command, CancellationToken ct = default)
     {
@@ -62,6 +63,10 @@ public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, IEx
             await VendorPaymentAudit.AppendAsync(once, LedgerAction.VendorPaymentLinked, command.LocalUserId,
                 clock.UtcNow, entryId, "vendor payment linked", ct);
         }
+
+        if (recurring is not null && !string.IsNullOrWhiteSpace(row.Description))
+            await CategoryRules.UpsertLearnedAsync(recurring, row.Description, row.Amount > 0m,
+                command.CategoryAccountId, row.BankAccountId, clock.UtcNow, ct);
 
         await ledger.SaveChangesAsync(ct);
         return entryId;

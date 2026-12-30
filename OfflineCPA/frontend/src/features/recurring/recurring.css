@@ -1,0 +1,320 @@
+/* Rules and repeating entries. Uses only theme tokens from shared/theme.css for light & dark contrast. */
+.recurring {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.recurring-lede {
+  color: var(--muted);
+  margin: 0;
+}
+
+.recurring-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.recurring-tab {
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--field);
+  border-radius: var(--r-btn);
+  background: var(--surface);
+  color: var(--ink2);
+  cursor: pointer;
+}
+
+.recurring-tab[aria-selected='true'] {
+  background: var(--accentSoft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.recurring-panel {
+  container-type: inline-size;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  padding: clamp(12px, 2vw, 18px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+
+.recurring-panel h2 {
+  font-size: 1.25rem;
+}
+
+.recurring-card {
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn);
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+}
+
+.recurring-form {
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn);
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+  background: var(--surface2);
+  min-width: 0;
+}
+
+.recurring-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+}
+
+.recurring-field {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  font-size: 0.9rem;
+  color: var(--ink2);
+  min-width: 0;
+}
+
+.recurring-field > label {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+}
+
+.recurring-field input,
+.recurring-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.recurring-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.recurring .note {
+  padding: 10px 12px;
+  border-radius: var(--r-btn);
+  background: var(--surface2);
+  color: var(--ink2);
+  font-size: 0.9rem;
+}
+
+.recurring .note.warn {
+  background: var(--warnSoft);
+  color: var(--warn);
+}
+
+.recurring .note.ok {
+  background: var(--okSoft);
+  color: var(--ok);
+}
+
+.recurring .note.bad {
+  background: var(--badSoft);
+  color: var(--bad);
+}
+
+.recurring .pill {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  font-size: 0.875rem;
+  background: var(--surface2);
+  color: var(--ink2);
+  max-width: 100%;
+}
+
+.recurring .pill.ok {
+  background: var(--okSoft);
+  color: var(--ok);
+}
+
+.recurring .pill.warn {
+  background: var(--warnSoft);
+  color: var(--warn);
+}
+
+.recurring .err {
+  color: var(--bad);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.recurring .recurring-field [aria-invalid='true'],
+.recurring [aria-invalid='true'] {
+  border: 2px solid var(--bad);
+}
+
+.recurring-footnote {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.recurring-confirm {
+  border: 1px solid var(--lineStrong);
+  border-radius: var(--r-btn);
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  background: var(--surface2);
+  min-width: 0;
+}
+
+.recurring-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.recurring-table caption {
+  text-align: left;
+  color: var(--muted);
+  padding-bottom: 6px;
+}
+
+.recurring-table th,
+.recurring-table td {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.recurring-table th {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.recurring-table td.num,
+.recurring-table th.num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.recurring-table td .recurring-row {
+  justify-content: flex-end;
+}
+
+.recurring-skipped {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: var(--r-btn);
+  background: var(--surface2);
+}
+
+.recurring-skipped p {
+  color: var(--ink2);
+  font-size: 0.9rem;
+}
+
+.recurring-toggle {
+  justify-self: start;
+}
+
+.recurring-form fieldset {
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn);
+  padding: 10px 12px;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.recurring-form legend {
+  font-size: 0.9rem;
+  color: var(--ink2);
+  padding: 0 4px;
+}
+
+@container (max-width: 780px) {
+  .recurring-table,
+  .recurring-table caption,
+  .recurring-table tbody,
+  .recurring-table tr,
+  .recurring-table td {
+    display: block;
+  }
+
+  .recurring-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .recurring-table tr {
+    border: 1px solid var(--line);
+    border-radius: var(--r-btn);
+    margin-bottom: 10px;
+    padding: 6px 10px;
+  }
+
+  .recurring-table td,
+  .recurring-table td.num {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    text-align: right;
+    padding: 6px 0;
+  }
+
+  .recurring-table td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    text-align: left;
+  }
+
+  .recurring-table td[colspan],
+  .recurring-table td[colspan].num {
+    display: block;
+    text-align: left;
+  }
+
+  .recurring-table td[colspan]::before {
+    content: none;
+  }
+
+  .recurring-table tr td:last-child {
+    border-bottom: 0;
+  }
+
+  .recurring-table td .recurring-row {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 420px) {
+  .recurring-table td[data-label] {
+    flex-wrap: wrap;
+  }
+}
