@@ -22,3 +22,17 @@ No 1099 row; "Add shareholder name" input; Add payment is a button, not details;
 
 ## Resume
 cd .worktrees/w14d && git log HEAD..origin/main
+
+## Window 4 (2026-12-30, 30-turn cap): supersedes "Left, in order" above
+Done: the four council Musts, then the re-vote (CPA, bookkeeper, accessibility: all NO-SHIP on two points), then both points fixed. Backend full run 1396 pass, 1 fail (`LockGuardRouteTests.Opening_balance_refused_after_year_locked`, passes alone, looks flaky); frontend tax tests 21/21, lint and tsc clean.
+
+Left:
+1. Confirm the two last fixes (CSV "Counted amount", delete confirmation focus). No seat has voted on them.
+2. Mid-tier architect review.
+3. test:layout again (focus and CSV only since the last pass at b50cc3b, but run it).
+4. Server QA with Backend.dll: --contentRoot a temp folder (books land in <root>/data), set Export__Directory there too, never the exe, hash real books before and after.
+5. TD-038 tick, board rows, CHANGELOG, wiki, Docker docs rebuild, wiki_lint, push, PR 235 body (mockup differences).
+
+Board rows to add: "Post new entry" double counts an already imported bank line with no warning (shared EntryChoice; CPA and bookkeeper: not a Must); "Payment saved." can be off screen at the top; the earlier "Later" list.
+gstack-checks says UNMAPPED for C# files (no .gstack/pregate.json), so run the suites directly.
+Untracked, not committed, not deleted: OfflineCPA/.claude-tmp, OfflineCPA/data, OfflineCPA/frontend/data.
