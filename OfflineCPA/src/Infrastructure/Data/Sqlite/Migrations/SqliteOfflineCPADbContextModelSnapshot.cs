@@ -789,6 +789,25 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.ToTable("RecurringOccurrences");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Shareholder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Shareholders");
+                });
+
             modelBuilder.Entity("Domain.Entities.StagedRow", b =>
                 {
                     b.Property<Guid>("Id")
@@ -854,6 +873,69 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.HasIndex("BankAccountId", "Date");
 
                     b.ToTable("StagedRows");
+                });
+
+            modelBuilder.Entity("Domain.Entities.TaxPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("CompanyAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Confirmation")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("DatePaid")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Federal")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("PaidFromAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("PaperId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Quarter")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("ShareholderId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("StateName")
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TaxYear")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Who")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShareholderId");
+
+                    b.HasIndex("TaxYear");
+
+                    b.ToTable("TaxPayments");
                 });
 
             modelBuilder.Entity("Domain.Entities.Transaction", b =>
@@ -1067,6 +1149,14 @@ namespace Infrastructure.Data.Sqlite.Migrations
                         .HasForeignKey("BatchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Entities.TaxPayment", b =>
+                {
+                    b.HasOne("Domain.Entities.Shareholder", null)
+                        .WithMany()
+                        .HasForeignKey("ShareholderId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Domain.Entities.VendorPayment", b =>

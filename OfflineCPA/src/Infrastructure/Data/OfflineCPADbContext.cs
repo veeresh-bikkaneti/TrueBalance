@@ -31,6 +31,8 @@ public class OfflineCPADbContext : DbContext
     public DbSet<CategoryRule> CategoryRules { get; set; } = null!;
     public DbSet<RecurringEntry> RecurringEntries { get; set; } = null!;
     public DbSet<RecurringOccurrence> RecurringOccurrences { get; set; } = null!;
+    public DbSet<Shareholder> Shareholders { get; set; } = null!;
+    public DbSet<TaxPayment> TaxPayments { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -205,6 +207,24 @@ public class OfflineCPADbContext : DbContext
             entity.Property(e => e.State).IsRequired().HasMaxLength(16);
             entity.HasIndex(e => new { e.RecurringEntryId, e.PeriodKey }).IsUnique();
             entity.HasOne<RecurringEntry>().WithMany().HasForeignKey(o => o.RecurringEntryId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Shareholder>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(400);
+        });
+
+        modelBuilder.Entity<TaxPayment>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.TaxYear);
+            entity.Property(e => e.Who).IsRequired().HasMaxLength(12);
+            entity.Property(e => e.Type).IsRequired().HasMaxLength(12);
+            entity.Property(e => e.StateName).HasMaxLength(60);
+            entity.Property(e => e.Amount).HasColumnType("numeric(18,2)");
+            entity.Property(e => e.Confirmation).HasMaxLength(100);
+            entity.HasOne<Shareholder>().WithMany().HasForeignKey(t => t.ShareholderId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
