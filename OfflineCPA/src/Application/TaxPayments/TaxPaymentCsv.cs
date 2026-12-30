@@ -14,7 +14,7 @@ public static class TaxPaymentCsv
             Line("Books", overview.BooksKind),
             Line("Note", "Entered by you, not calculated"),
             string.Empty,
-            Line("Date paid", "Quarter", "Who", "Shareholder", "Federal or state", "Type", "Amount", "Confirmation", "Entry"),
+            Line("Date paid", "Quarter", "Who", "Shareholder", "Federal or state", "Type", "Amount", "Confirmation", "Entry", "Counted amount"),
         };
         foreach (var p in overview.Payments)
         {
@@ -27,7 +27,8 @@ public static class TaxPaymentCsv
                 p.Type,
                 p.Amount.ToString("0.00", CultureInfo.InvariantCulture),
                 p.Confirmation ?? string.Empty,
-                p.EntryReversed ? "reversed" : p.EntryMode));
+                p.EntryReversed ? "reversed" : p.EntryMode,
+                (p.EntryReversed ? 0m : p.Amount).ToString("0.00", CultureInfo.InvariantCulture)));
         }
         return string.Join("\r\n", lines) + "\r\n";
     }

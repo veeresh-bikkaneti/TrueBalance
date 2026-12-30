@@ -419,3 +419,12 @@ describe('TaxPaymentsScreen, reversed entry', () => {
     expect(await screen.findByText('Entry reversed, not counted')).toBeTruthy();
   });
 });
+
+describe('TaxPaymentsScreen, delete confirmation focus', () => {
+  it('moves focus into the confirmation, on the safe choice', async () => {
+    install(soleOverview);
+    render(<TaxPaymentsScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete payment 1' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Keep payment' }));
+  });
+});

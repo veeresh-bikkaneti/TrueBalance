@@ -519,7 +519,7 @@ export function TaxPaymentsScreen() {
           )}
 
           {confirmRow && (
-            <section className="tp-form" aria-label="Delete payment">
+            <section key={confirmRow.id} className="tp-form" aria-label="Delete payment">
               <p><strong>Delete payment?</strong></p>
               <p className="muted">{DELETE_NOTE}</p>
               {actionError && <p role="alert" className="tp-error">{actionError}</p>}
@@ -527,7 +527,7 @@ export function TaxPaymentsScreen() {
                 <button type="button" className="btn btn-primary" disabled={busy} onClick={confirmDelete}>Delete payment</button>
                 <button
                   type="button"
-                  className="btn"
+                  className="btn" autoFocus
                   onClick={() => {
                     const { id } = confirmRow;
                     setConfirmRow(null);

@@ -359,8 +359,8 @@ public sealed class TaxPaymentRouteTests : IDisposable
 
         var csv = await (await host.GetRawAsync($"/api/tax-payments/export?taxYear={Day.Year}")).Content.ReadAsStringAsync();
         var lines = csv.Split("\r\n");
-        Assert.EndsWith(",500.00,,reversed", lines.Single(l => l.Contains(",500.00,")));
-        Assert.EndsWith(",200.00,,recordOnly", lines.Single(l => l.Contains(",200.00,")));
+        Assert.EndsWith(",500.00,,reversed,0.00", lines.Single(l => l.Contains(",500.00,")));
+        Assert.EndsWith(",200.00,,recordOnly,200.00", lines.Single(l => l.Contains(",200.00,")));
     }
 
     [Fact]
@@ -438,7 +438,7 @@ public sealed class TaxPaymentRouteTests : IDisposable
         Assert.Equal("linked", row.GetProperty("entryMode").GetString());
         Assert.True(row.GetProperty("entryReversed").GetBoolean());
         var csv = await (await host.GetRawAsync($"/api/tax-payments/export?taxYear={Day.Year}")).Content.ReadAsStringAsync();
-        Assert.EndsWith(",500.00,,reversed", csv.Split("\r\n").Single(l => l.Contains(",500.00,")));
+        Assert.EndsWith(",500.00,,reversed,0.00", csv.Split("\r\n").Single(l => l.Contains(",500.00,")));
 
         var removed = await host.DeleteResponseAsync($"/api/tax-payments/{row.GetProperty("id").GetGuid()}");
         Assert.Equal(HttpStatusCode.OK, removed.StatusCode);
