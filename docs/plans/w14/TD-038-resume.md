@@ -5,7 +5,7 @@
 - Full backend suite before the fixes finished: 1388 passed, 0 failed, 3 skipped. After the fixes: targeted tax payment and report tests passed: Passed:   192.
 
 ## Left, in order
-1. Screen: a builder was stopped partway. The wip commit is unverified: not typechecked, not tested.
+1. Screen: not started. A builder was stopped before it wrote any file.
    Its findings: there is no yearEnd value in RouteSection (use main, or add the section);
    cross-feature imports are banned, so the paper upload call must move to shared/; export returns a raw file.
 2. Screen test, typecheck, lint, add /estimated-tax to the layout check, test:layout.
