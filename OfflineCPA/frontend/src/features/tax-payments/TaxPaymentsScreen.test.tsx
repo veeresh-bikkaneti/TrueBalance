@@ -1,0 +1,248 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+// eslint-disable-next-line no-restricted-imports
+import { brokenRules } from '../../test-a11y';
+import { TaxPaymentsScreen } from './TaxPaymentsScreen';
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+interface Call {
+  url: string;
+  method: string;
+  body: Record<string, unknown> | null;
+}
+
+/** Stubs fetch with the real camelCase JSON the endpoints return (TaxPaymentEndpoints.cs, TaxPaymentModels.cs). */
+function install(overview: object, shareholderName = 'Example Shareholder') {
+  const calls: Call[] = [];
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const call: Call = {
+      url,
+      method: init?.method ?? 'GET',
+      body: init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null,
+    };
+    calls.push(call);
+    if (url.startsWith('/api/books/settings')) return json({ kinds: [], current: { kind: 'sole-proprietor', taxYear: 2026 } });
+    if (url.startsWith('/api/tax-payments?')) return json(overview);
+    if (url === '/api/ledger/accounts') return json(accounts);
+    if (url === '/api/tax-payments' && call.method === 'POST') return json({ id: 'tp-new', ...call.body, entryMode: 'posted' });
+    if (url === '/api/shareholders' && call.method === 'POST') return json({ id: 'sh-new', name: shareholderName });
+    return json({ error: `unexpected ${call.method} ${url}` }, 404);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return calls;
+}
+
+const accounts = [
+  { accountId: 'a-bank', code: '1000', name: 'Operating Checking', type: 'asset', isActive: true, accountKind: 'bank' },
+  { accountId: 'a-card', code: '2000', name: 'Business Card', type: 'liability', isActive: true, accountKind: 'creditcard' },
+  { accountId: 'a-rent', code: '5700', name: 'Rent', type: 'expense', isActive: true, accountKind: null },
+  { accountId: 'a-5600', code: '5600', name: 'Taxes and Licenses', type: 'expense', isActive: true, accountKind: null },
+  { accountId: 'a-fed', code: '3900', name: 'Preparer Tax Account', type: 'equity', isActive: true, accountKind: null },
+];
+
+const quarters = [
+  { quarter: 1, federal: 1800, state: 0 },
+  { quarter: 2, federal: 0, state: 400 },
+  { quarter: 3, federal: 0, state: 0 },
+  { quarter: 4, federal: 0, state: 0 },
+];
+
+const row = (overrides: object) => ({
+  id: 'tp-1',
+  taxYear: 2026,
+  datePaid: '2026-04-10',
+  quarter: 1,
+  who: 'you',
+  shareholderId: null,
+  shareholderName: null,
+  federal: true,
+  stateName: null,
+  type: 'estimated',
+  amount: 1500,
+  confirmation: 'SAMPLE-0001',
+  paidFromAccountId: 'a-bank',
+  companyAccountId: null,
+  paperId: 'paper-1',
+  entryId: 'ent-1',
+  entryMode: 'posted',
+  ...overrides,
+});
+
+const soleOverview = {
+  taxYear: 2026,
+  booksKind: 'sole-proprietor',
+  federalTotal: 1800,
+  stateTotal: 400,
+  quarters,
+  payments: [
+    row({}),
+    row({ id: 'tp-2', datePaid: '2026-04-15', type: 'overpayment', amount: 300, paperId: null, paidFromAccountId: null, entryId: null, entryMode: 'recordOnly' }),
+    row({ id: 'tp-3', quarter: 2, federal: false, stateName: 'Example State', amount: 400, paperId: null, paidFromAccountId: null, entryId: null, entryMode: 'recordOnly' }),
+  ],
+  shareholders: [],
+};
+
+const sCorpOverview = {
+  ...soleOverview,
+  booksKind: 's-corporation',
+  payments: [],
+  federalTotal: 0,
+  stateTotal: 0,
+  quarters: quarters.map((q) => ({ ...q, federal: 0, state: 0 })),
+  shareholders: [{ id: 'sh-1', name: 'Example Shareholder' }],
+};
+
+const householdOverview = { ...soleOverview, booksKind: 'household' };
+
+const addBodyKeys = [
+  'amount', 'companyAccountId', 'confirmation', 'datePaid', 'entry', 'federal', 'paidFromAccountId', 'paperId',
+  'quarter', 'shareholderId', 'stateName', 'taxYear', 'type', 'who',
+];
+
+describe('TaxPaymentsScreen, sole proprietor books', () => {
+  it('shows federal and state totals apart, the list, and the proof of each payment', async () => {
+    install(soleOverview);
+    render(<TaxPaymentsScreen />);
+
+    const federal = await screen.findByText('IRS (federal) total');
+    expect(federal.parentElement?.textContent).toContain('$1,800.00');
+    expect(screen.getByText('State total').parentElement?.textContent).toContain('$400.00');
+    expect(screen.getByText('In paper inbox')).toBeTruthy();
+    expect(screen.getAllByText('None attached')).toHaveLength(2);
+    expect(screen.queryByText(/withheld/i)).toBeNull();
+    expect(await brokenRules(document.querySelector<HTMLElement>('.tax-payments') ?? document.body)).toEqual([]);
+  });
+
+  it('offers You and Spouse, and refuses to save an empty amount or date', async () => {
+    const calls = install(soleOverview);
+    render(<TaxPaymentsScreen />);
+    await screen.findByText('IRS (federal) total');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add payment' }));
+    const who = within(screen.getByLabelText('Who it is for')).getAllByRole('option').map((o) => o.textContent);
+    expect(who).toEqual(['Choose one', 'You', 'Spouse']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+    expect(await screen.findByText('Enter an amount, like 1500.00.')).toBeTruthy();
+    expect(screen.getByText('Choose the date you paid.')).toBeTruthy();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
+  it('posts a federal estimate from the business bank with no owner-draw account in the body', async () => {
+    const calls = install(soleOverview);
+    render(<TaxPaymentsScreen />);
+    await screen.findByText('IRS (federal) total');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add payment' }));
+    fireEvent.change(screen.getByLabelText('Who it is for'), { target: { value: 'you' } });
+    fireEvent.change(screen.getByLabelText('Paid to'), { target: { value: 'federal' } });
+    fireEvent.change(screen.getByLabelText('Quarter it counts toward'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('Date paid'), { target: { value: '2026-09-11' } });
+    fireEvent.change(screen.getByLabelText('Amount ($)'), { target: { value: '1500.00' } });
+    fireEvent.change(screen.getByLabelText('Paid from'), { target: { value: 'a-bank' } });
+    fireEvent.click(screen.getByLabelText('Post new entry'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url === '/api/tax-payments')).toBe(true));
+    const body = calls.find((c) => c.method === 'POST' && c.url === '/api/tax-payments')?.body ?? {};
+    expect(Object.keys(body).sort()).toEqual(addBodyKeys);
+    expect(body).toMatchObject({ taxYear: 2026, who: 'you', federal: true, quarter: 3, amount: 1500, paidFromAccountId: 'a-bank', entry: { mode: 'new' } });
+    expect(await screen.findByText('Payment saved.')).toBeTruthy();
+  });
+
+  it('records an overpayment from a personal account with no entry', async () => {
+    const calls = install(soleOverview);
+    render(<TaxPaymentsScreen />);
+    await screen.findByText('IRS (federal) total');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add payment' }));
+    fireEvent.change(screen.getByLabelText('Who it is for'), { target: { value: 'spouse' } });
+    fireEvent.change(screen.getByLabelText('Paid to'), { target: { value: 'federal' } });
+    fireEvent.change(screen.getByLabelText('Payment type'), { target: { value: 'overpayment' } });
+    fireEvent.change(screen.getByLabelText('Quarter it counts toward'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('Date paid'), { target: { value: '2026-04-15' } });
+    fireEvent.change(screen.getByLabelText('Amount ($)'), { target: { value: '300' } });
+    fireEvent.change(screen.getByLabelText('Paid from'), { target: { value: 'personal' } });
+    expect(screen.queryByLabelText('Post new entry')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    const body = calls.find((c) => c.method === 'POST')?.body ?? {};
+    expect(body).toMatchObject({ who: 'spouse', type: 'overpayment', paidFromAccountId: null, entry: null });
+  });
+});
+
+describe('TaxPaymentsScreen, S corporation books', () => {
+  it('offers a shareholder or the company, and lists only federal accounts that are not expenses or banks', async () => {
+    install(sCorpOverview);
+    render(<TaxPaymentsScreen />);
+    await screen.findByText('IRS (federal) total');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add payment' }));
+    const who = within(screen.getByLabelText('Who it is for')).getAllByRole('option').map((o) => o.textContent);
+    expect(who).toEqual(['Choose one', 'A shareholder', 'The company only']);
+
+    fireEvent.change(screen.getByLabelText('Who it is for'), { target: { value: 'company' } });
+    fireEvent.change(screen.getByLabelText('Paid to'), { target: { value: 'federal' } });
+    const federal = within(screen.getByLabelText('Company federal tax account')).getAllByRole('option').map((o) => o.textContent);
+    expect(federal).toEqual(['Choose one', '3900 Preparer Tax Account']);
+  });
+
+  it('adds a shareholder name and posts a shareholder payment without a client owner-draw id', async () => {
+    const calls = install(sCorpOverview);
+    render(<TaxPaymentsScreen />);
+    await screen.findByText('IRS (federal) total');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add payment' }));
+    fireEvent.change(screen.getByLabelText('Who it is for'), { target: { value: 'shareholder' } });
+    fireEvent.change(screen.getByLabelText('Add shareholder name'), { target: { value: 'Example Shareholder' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add shareholder' }));
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/shareholders')).toBe(true));
+    expect(calls.find((c) => c.url === '/api/shareholders')?.body).toEqual({ name: 'Example Shareholder' });
+
+    fireEvent.change(screen.getByLabelText('Paid to'), { target: { value: 'state' } });
+    fireEvent.change(screen.getByLabelText('State name'), { target: { value: 'Example State' } });
+    fireEvent.change(screen.getByLabelText('Date paid'), { target: { value: '2026-06-12' } });
+    fireEvent.change(screen.getByLabelText('Amount ($)'), { target: { value: '400' } });
+    fireEvent.change(screen.getByLabelText('Paid from'), { target: { value: 'a-bank' } });
+    fireEvent.click(screen.getByLabelText('Post new entry'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url === '/api/tax-payments')).toBe(true));
+    const body = calls.find((c) => c.method === 'POST' && c.url === '/api/tax-payments')?.body ?? {};
+    expect(body).toMatchObject({ who: 'shareholder', shareholderId: 'sh-new', federal: false, stateName: 'Example State', entry: { mode: 'new' } });
+    expect(Object.keys(body).sort()).toEqual(addBodyKeys);
+  });
+});
+
+describe('TaxPaymentsScreen, household books', () => {
+  it('offers only "Use an entry already in books", and records a payment with no entry by default', async () => {
+    const calls = install(householdOverview);
+    render(<TaxPaymentsScreen />);
+    await screen.findByText('IRS (federal) total');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add payment' }));
+    expect(screen.queryByLabelText('Post new entry')).toBeNull();
+    expect(screen.getByLabelText('Use an entry already in books')).toBeTruthy();
+    const who = within(screen.getByLabelText('Who it is for')).getAllByRole('option').map((o) => o.textContent);
+    expect(who).toEqual(['Choose one', 'You', 'Spouse']);
+
+    fireEvent.change(screen.getByLabelText('Who it is for'), { target: { value: 'you' } });
+    fireEvent.change(screen.getByLabelText('Paid to'), { target: { value: 'federal' } });
+    fireEvent.change(screen.getByLabelText('Quarter it counts toward'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('Date paid'), { target: { value: '2026-04-10' } });
+    fireEvent.change(screen.getByLabelText('Amount ($)'), { target: { value: '1500' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    const body = calls.find((c) => c.method === 'POST')?.body ?? {};
+    expect(body).toMatchObject({ who: 'you', federal: true, entry: null });
+  });
+});
