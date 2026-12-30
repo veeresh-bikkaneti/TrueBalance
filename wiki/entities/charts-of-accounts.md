@@ -5,7 +5,7 @@ checked:
   OfflineCPA/src/Domain/Enums/AccountKind.cs: 63e822ebcb6113d42f716a7c5c2a6bf6d17f5a76
   OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json: a45385ac0be2a1b9605abfaa3756cfb4ad3956ed
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 82d6b2de5638a101724333598e347bdb9159a938
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: f648f3de27a55c046f1b7eb8bf4314a54e7e09c5
   OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs: 3db046dc32ffb0f9d44ad026644ef34aaa5f6a50
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8a351de64725b58cff525a71018ef6916fcc4aaf
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 73c8679955c7953ec8f2b6c2473566598b420ee5
@@ -30,7 +30,7 @@ Three seed files ship with the app: `household.json`, `sole-proprietor.json`, an
 
 ## Seeder and route
 
-`JsonChartOfAccountsSeeder` loads `Seed/<kind>.json` from `ContentFolder.Root`, which is the program folder by default and, in the desktop app, the folder where the exe unpacked its embedded copy at start (repo: OfflineCPA/src/Infrastructure/Services/ContentFolder.cs#L1-L11) with a case-insensitive JSON reader (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L31-L43). `SeedAsync` takes the tax year from the book settings. For a new set of books it takes the year given, which must have a map, or the newest map when none is given. It refuses a year with no map, and a second year for books already set up, before anything is written. It skips codes that already exist, refuses a line ID that the map does not have and an account kind that is not in `AccountKind`, and writes the book settings once (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L2-L179). Account codes are unique in the database (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L37-L42).
+`JsonChartOfAccountsSeeder` loads `Seed/<kind>.json` from `ContentFolder.Root`, which is the program folder by default and, in the desktop app, the folder where the exe unpacked its embedded copy at start (repo: OfflineCPA/src/Infrastructure/Services/ContentFolder.cs#L1-L11) with a case-insensitive JSON reader (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L31-L43). `SeedAsync` takes the tax year from the book settings. For a new set of books it takes the year given, which must have a map, or the newest map when none is given. It refuses a year with no map, and a second year for books already set up, before anything is written. It skips codes that already exist, refuses a line ID that the map does not have and an account kind that is not in `AccountKind`, and writes the book settings once (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L2-L179). Account codes are unique in the database (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L39-L44).
 
 When book settings already exist, the next open adds seed codes that are missing and does not rewrite an account row or a posted entry. SQLite does that after migrate, and skips it when there are no settings yet (repo: OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs#L45-L51). Postgres does the same just after its startup migrate (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L235-L251).
 
