@@ -30,3 +30,8 @@ Facts the plan relies on, verified 2026-11-19. Voting rule: 3+ agreeing primary 
 - Frontend hardcodes `http://localhost:5030/api`; backend listens on 5159 (launchSettings) or 8080 (Docker).
 - Frontend: build passes; eslint 3 errors; npm audit (prod): axios high, form-data high, follow-redirects moderate.
 - No outbound network calls found in app code. Compose publishes Postgres 5432, API 8080 and UI 3000 on all interfaces, hardcodes the DB password and runs in Development mode.
+
+## Owner income tax is not a business expense (TD-038, checked 2026-12-30)
+- Federal income tax and self-employment tax are not deducted on Schedule C. [High 2/2] (https://www.irs.gov/instructions/i1040sc, line 23; https://www.irs.gov/publications/p334, "Income taxes")
+- An owner's state income tax goes on Schedule A if itemized, not Schedule C. The exception is a state tax on gross income tied to the business. [Moderate 1/1] (https://www.irs.gov/publications/p334, "Income taxes")
+- No irs.gov sentence found for a shareholder's personal tax paid by an S corporation, so that help line stays dropped. [Tested] (i1120s searched)

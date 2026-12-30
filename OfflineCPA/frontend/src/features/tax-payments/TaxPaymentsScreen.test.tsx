@@ -25,7 +25,7 @@ function install(overview: object, shareholderName = 'Example Shareholder') {
     const call: Call = {
       url,
       method: init?.method ?? 'GET',
-      body: init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null,
+      body: typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null,
     };
     calls.push(call);
     if (url.startsWith('/api/books/settings')) return json({ kinds: [], current: { kind: 'sole-proprietor', taxYear: 2026 } });
@@ -33,6 +33,9 @@ function install(overview: object, shareholderName = 'Example Shareholder') {
     if (url === '/api/ledger/accounts') return json(accounts);
     if (url === '/api/tax-payments' && call.method === 'POST') return json({ id: 'tp-new', ...call.body, entryMode: 'posted' });
     if (url === '/api/shareholders' && call.method === 'POST') return json({ id: 'sh-new', name: shareholderName });
+    if (url === '/api/papers' && call.method === 'POST') return json({ ids: ['paper-new'] });
+    if (url === '/api/tax-payments/tp-1' && call.method === 'PUT') return json(row({}));
+    if (url === '/api/tax-payments/tp-1' && call.method === 'DELETE') return json({ removed: 'tp-1' });
     return json({ error: `unexpected ${call.method} ${url}` }, 404);
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -244,5 +247,61 @@ describe('TaxPaymentsScreen, household books', () => {
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     const body = calls.find((c) => c.method === 'POST')?.body ?? {};
     expect(body).toMatchObject({ who: 'you', federal: true, entry: null });
+  });
+});
+
+describe('TaxPaymentsScreen, change, delete and attach', () => {
+  const open = async (overview: object = soleOverview) => {
+    const calls = install(overview);
+    render(<TaxPaymentsScreen />);
+    await screen.findByText('IRS (federal) total');
+    return calls;
+  };
+
+  it.each([
+    ['posted', { mode: 'new' }],
+    ['linked', { mode: 'existing', entryId: 'ent-1' }],
+    ['recordOnly', null],
+  ])('changes a %s payment, keeping the fields the form does not show', async (entryMode, entry) => {
+    const calls = await open({ ...soleOverview, payments: [row({ entryMode })] });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit payment 1' }));
+    fireEvent.change(screen.getByLabelText('Amount ($)'), { target: { value: '1600' } });
+    fireEvent.change(screen.getByLabelText('Quarter it counts toward'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull());
+    const put = calls.find((c) => c.method === 'PUT');
+    expect(put?.url).toBe('/api/tax-payments/tp-1');
+    expect(put?.body).toMatchObject({ amount: 1600, quarter: 2, datePaid: '2026-04-10', paperId: 'paper-1', confirmation: 'SAMPLE-0001', paidFromAccountId: 'a-bank', entry });
+  });
+
+  it('deletes only after the confirmation, and "Keep payment" sends nothing', async () => {
+    const calls = await open();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete payment 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep payment' }));
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete payment 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete payment' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Keep payment' })).toBeNull());
+    expect(calls.filter((c) => c.method === 'DELETE').map((c) => c.url)).toEqual(['/api/tax-payments/tp-1']);
+  });
+
+  it('uploads the confirmation and saves its paper id with the payment', async () => {
+    const calls = await open();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add payment' }));
+    fireEvent.change(screen.getByLabelText('Date paid'), { target: { value: '2026-04-10' } });
+    fireEvent.change(screen.getByLabelText('Amount ($)'), { target: { value: '300' } });
+    const file = new File(['sample'], 'confirmation.pdf', { type: 'application/pdf' });
+    fireEvent.change(screen.getByLabelText('Confirmation file'), { target: { files: [file] } });
+    expect(await screen.findByText('Confirmation attached.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/tax-payments' && c.method === 'POST')).toBe(true));
+    const body = calls.find((c) => c.url === '/api/tax-payments' && c.method === 'POST')?.body;
+    expect(body).toMatchObject({ paperId: 'paper-new' });
   });
 });
