@@ -1,19 +1,19 @@
-# TD-038 resume (stopped 2026-12-30: token cap passed, about 5.2M of 3M)
+# TD-038 resume (stopped 2026-12-30, second window: about 2.3M of 3M, stop line 2.4M)
 
 ## Done
-- Plan and architect rulings: `TD-038.md`.
-- Server: commit 9672d05 (tables, twin migrations, use cases, routes, CSV export, route and upgrade tests).
+- Server: 9672d05, then the fix commit (PaperId check, CsvCell reuse, linked-change and locked-period tests).
+- Full backend suite before the fixes finished: 1388 passed, 0 failed, 3 skipped. After the fixes: targeted tax payment and report tests passed: Passed:   192.
 
 ## Left, in order
-1. Confirm full `dotnet test` passes (builder never saw the totals).
-2. Check that a change (RemoveAsync then RecordAsync) is one transaction (Decision 5), and that a linked payment change only changes its tag.
-3. Server gaps: PaperId is not validated and uploads do not take it; backup summary does not count the new tables; ReportFileExporter still has its own CSV formula guard next to Application/Csv/CsvCell.cs.
-4. Screen at /estimated-tax with screen test (API shapes: read TaxPaymentEndpoints.cs).
-5. Full checks, test:layout, draft PR, council, QA, board tick, CHANGELOG, docs/, wiki.
+1. Screen: a builder was stopped partway. The wip commit is unverified: not typechecked, not tested.
+   Its findings: there is no yearEnd value in RouteSection (use main, or add the section);
+   cross-feature imports are banned, so the paper upload call must move to shared/; export returns a raw file.
+2. Screen test, typecheck, lint, add /estimated-tax to the layout check, test:layout.
+3. IRS sources for the help lines (Schedule C instructions line 23; Form 1120-S instructions) in docs/research/verified-facts.md.
+4. Council, black-box QA, board tick, row TD-330 (backup summary counts no newer tables), CHANGELOG, docs/, wiki.
 
 ## Owner to confirm
 - Ruling 3 (editing a linked amount) and ruling 5 (household bank-entry picker is not in the mockup).
 
 ## Resume
-Open a fresh window: "Read ..\TrueBalance-notes\docs\W14d-estimated-tax-payments-local.md, then .worktrees\w14d\docs\plans\w14\TD-038-resume.md, and continue with a new cap."
-Real books hash before the run: `.scratch/w14d/books-before.txt` in the main checkout (backend never started).
+"Read docs\W14d-estimated-tax-payments-local.md and .worktrees\w14d\docs\plans\w14\TD-038-resume.md, then continue with a new cap."
