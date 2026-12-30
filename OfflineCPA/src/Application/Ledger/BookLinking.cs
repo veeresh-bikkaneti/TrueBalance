@@ -52,6 +52,15 @@ public sealed class BookLinking(IBookLinkStore links, ILedgerStore ledger, IExpe
             .ToList();
     }
 
+    /// <summary>Records whose entry was reversed on the Ledger screen. Those hold no money any more.</summary>
+    public async Task<HashSet<Guid>> ReversedSourceIdsAsync(IEnumerable<BookLink> records, CancellationToken ct = default)
+    {
+        var reversed = new HashSet<Guid>();
+        foreach (var link in records)
+            if (await ledger.FindEntryAsync(link.EntryId, ct) is { Status: JournalEntryStatus.Reversed }) reversed.Add(link.SourceId);
+        return reversed;
+    }
+
     public Task<Guid> RecordAsync(LinkRequest request, CancellationToken ct = default) => request.Entry?.Mode switch
     {
         "new" => PostAsync(request, ct),

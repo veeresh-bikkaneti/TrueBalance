@@ -78,8 +78,8 @@ internal static class TaxPaymentRules
     {
         var account = id is { } accountId ? accounts.FirstOrDefault(a => a.Id == accountId && a.IsActive) : null;
         if (account is null) throw new LedgerRuleException("Pick the company account this tax is paid to.");
-        if (account.Kind == AccountKind.Bank)
-            throw new LedgerRuleException("A company tax can't go to a bank account. Pick the account your preparer names.");
+        if (account.Kind is AccountKind.Bank or AccountKind.CreditCard)
+            throw new LedgerRuleException("A company tax can't go to a bank or card account. Pick the account your preparer names.");
         if (federal && (account.Type == AccountType.Expense || account.Code == TaxesAndLicensesCode))
             throw new LedgerRuleException("Federal income tax is not a deductible expense. Pick an account your preparer names that is not an expense.");
         return account;

@@ -58,7 +58,7 @@ const ENTRY_NOTE = 'Changing the amount or date reverses the old entry and posts
 const DELETE_NOTE = 'The record is removed. Totals skip reversed entries. An entry this record posted is reversed once. An entry that was already in books is only untagged, never reversed.';
 const HOUSEHOLD_HELP = 'Recorded only. Nothing posts. A linked bank payment keeps its own entry and category, so it is counted once.';
 const RECORD_ONLY_HELP = 'Personal account or overpayment applied: recorded only, nothing posts.';
-const OWNER_HELP = 'Your own tax from the business bank: posts to Owner Draws.';
+const OWNER_HELP = 'Your own tax from the business bank: posts to Owner Draws. It is not a business expense.';
 const SHAREHOLDER_HELP = "A shareholder's tax posts as their distribution.";
 
 function whoOptions(booksKind: string | null): [string, string][] {
@@ -193,6 +193,13 @@ export function TaxPaymentsScreen() {
   const [editError, setEditError] = useState('');
   const [confirmRow, setConfirmRow] = useState<TaxPaymentRow | null>(null);
   const [actionError, setActionError] = useState('');
+  // The element to focus once the next overview lands: a reload can unmount the list the key press came from.
+  const focusAfterLoad = useRef<string | null>(null);
+  useEffect(() => {
+    if (!focusAfterLoad.current || (!overview && !loadError)) return;
+    document.getElementById(focusAfterLoad.current)?.focus();
+    focusAfterLoad.current = null;
+  }, [overview, loadError]);
 
   useEffect(() => {
     let active = true;
@@ -328,6 +335,7 @@ export function TaxPaymentsScreen() {
     setBusy(true);
     try {
       await updateTaxPayment(editing.id, editBody(editing, editDate, amount, editQuarter));
+      focusAfterLoad.current = `tp-change-${editing.id}`;
       setEditing(null);
       setVersion((count) => count + 1);
     } catch (error) {
@@ -342,6 +350,7 @@ export function TaxPaymentsScreen() {
     setBusy(true);
     try {
       await deleteTaxPayment(confirmRow.id);
+      focusAfterLoad.current = 'tp-payments';
       setConfirmRow(null);
       setVersion((count) => count + 1);
     } catch (error) {
@@ -362,6 +371,16 @@ export function TaxPaymentsScreen() {
 
   const who = (row: TaxPaymentRow) =>
     row.who === 'shareholder' ? row.shareholderName ?? 'Shareholder' : row.who === 'company' ? 'The company' : row.who === 'spouse' ? 'Spouse' : 'You';
+
+  const loading = !overview && !loadError;
+  // The one status region: always mounted, so a screen reader hears each new message as its text changes.
+  const statusText = loading
+    ? 'Loading your payments…'
+    : saved
+      ? 'Payment saved.'
+      : addOpen && draft.paperId
+        ? 'Confirmation attached.'
+        : '';
 
   return (
     <div className="tax-payments">
@@ -385,11 +404,11 @@ export function TaxPaymentsScreen() {
       </label>
 
       {loadError && <p role="alert" className="tp-error">{loadError}</p>}
-      {!overview && !loadError && <p role="status" className="muted">Loading your payments…</p>}
+      <p role="status" className={loading ? 'muted' : 'tp-ok'}>{statusText}</p>
 
       {overview && (
         <section className="tp-panel" aria-labelledby="tp-payments">
-          <h2 id="tp-payments">Payments</h2>
+          <h2 id="tp-payments" tabIndex={-1}>Payments</h2>
           <div className="tp-stats">
             <div className="tp-stat">
               <span>IRS (federal) total</span>
@@ -427,16 +446,20 @@ export function TaxPaymentsScreen() {
                       <td data-label="For">{who(row)}</td>
                       <td data-label="Paid to">{row.federal ? 'IRS (federal)' : `State: ${row.stateName ?? ''}`}</td>
                       <td data-label="Type">{TYPE_LABEL[row.type] ?? row.type}</td>
-                      <td data-label="Amount" className="num">{usd(row.amount)}</td>
+                      <td data-label="Amount" className="num">
+                        {usd(row.amount)}
+                        {row.entryReversed && <small> Entry reversed, not counted</small>}
+                      </td>
                       <td data-label="Proof">{row.paperId ? 'In paper inbox' : 'None attached'}</td>
                       <td data-label="Actions">
                         <span className="tp-row">
-                          <button type="button" className="btn" aria-label={`Edit payment ${index + 1}`} onClick={() => startEdit(row)}>
+                          <button type="button" className="btn" id={`tp-change-${row.id}`} aria-label={`Edit payment ${index + 1}`} onClick={() => startEdit(row)}>
                             Edit
                           </button>
                           <button
                             type="button"
                             className="btn"
+                            id={`tp-delete-${row.id}`}
                             aria-label={`Delete payment ${index + 1}`}
                             onClick={() => {
                               setEditing(null);
@@ -477,7 +500,16 @@ export function TaxPaymentsScreen() {
               {editError && <p role="alert" className="tp-error">{editError}</p>}
               <div className="tp-row">
                 <button type="button" className="btn btn-primary" disabled={busy} onClick={saveEdit}>Save changes</button>
-                <button type="button" className="btn" onClick={() => setEditing(null)}>Cancel</button>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    setEditing(null);
+                    document.getElementById(`tp-change-${editing.id}`)?.focus();
+                  }}
+                >
+                  Cancel
+                </button>
                 <button type="button" className="btn" onClick={() => {
                   setConfirmRow(editing);
                   setEditing(null);
@@ -493,7 +525,17 @@ export function TaxPaymentsScreen() {
               {actionError && <p role="alert" className="tp-error">{actionError}</p>}
               <div className="tp-row">
                 <button type="button" className="btn btn-primary" disabled={busy} onClick={confirmDelete}>Delete payment</button>
-                <button type="button" className="btn" onClick={() => setConfirmRow(null)}>Keep payment</button>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    const { id } = confirmRow;
+                    setConfirmRow(null);
+                    document.getElementById(`tp-delete-${id}`)?.focus();
+                  }}
+                >
+                  Keep payment
+                </button>
               </div>
             </section>
           )}
@@ -700,8 +742,6 @@ export function TaxPaymentsScreen() {
               )}
 
               {formError && <p role="alert" className="tp-error">{formError}</p>}
-              {saved && <p role="status" className="tp-ok">Payment saved.</p>}
-              {draft.paperId && <p className="muted">Confirmation attached.</p>}
 
               <div className="tp-row">
                 <button type="button" className="btn btn-primary" disabled={busy} onClick={saveDraft}>Save payment</button>

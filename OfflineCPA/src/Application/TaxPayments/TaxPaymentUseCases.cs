@@ -2,6 +2,7 @@ using Application.Interfaces;
 using Application.Ledger;
 using Application.Papers.Ports;
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Ledger;
 
 namespace Application.TaxPayments;
@@ -20,18 +21,20 @@ public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderSt
         var rows = (await payments.ListAsync(taxYear, ct))
             .OrderBy(p => p.DatePaid).ThenBy(p => p.CreatedUtc).ThenBy(p => p.Id).ToList();
         var linkMap = await LinkMapAsync(ct);
+        var reversed = await linking.ReversedSourceIdsAsync(linkMap.Values, ct);
+        var counted = rows.Where(p => !reversed.Contains(p.Id)).ToList();
         var allShareholders = await shareholders.ListAsync(ct);
         var names = allShareholders.ToDictionary(s => s.Id, s => s.Name);
         var quarters = Enumerable.Range(1, 4)
             .Select(q => new QuarterTotal(q,
-                rows.Where(p => p.Quarter == q && p.Federal).Sum(p => p.Amount),
-                rows.Where(p => p.Quarter == q && p.StateName is not null).Sum(p => p.Amount)))
+                counted.Where(p => p.Quarter == q && p.Federal).Sum(p => p.Amount),
+                counted.Where(p => p.Quarter == q && p.StateName is not null).Sum(p => p.Amount)))
             .ToList();
         return new TaxPaymentOverview(taxYear, booksKind,
-            rows.Where(p => p.Federal).Sum(p => p.Amount),
-            rows.Where(p => p.StateName is not null).Sum(p => p.Amount),
+            counted.Where(p => p.Federal).Sum(p => p.Amount),
+            counted.Where(p => p.StateName is not null).Sum(p => p.Amount),
             quarters,
-            rows.Select(p => ToRow(p, linkMap, names)).ToList(),
+            rows.Select(p => ToRow(p, linkMap, names, reversed)).ToList(),
             allShareholders.Select(s => new ShareholderRow(s.Id, s.Name)).ToList());
     }
 
@@ -158,16 +161,18 @@ public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderSt
     private async Task<TaxPaymentRow> RowAsync(TaxPayment payment, CancellationToken ct)
     {
         var names = (await shareholders.ListAsync(ct)).ToDictionary(s => s.Id, s => s.Name);
-        return ToRow(payment, await LinkMapAsync(ct), names);
+        var linkMap = await LinkMapAsync(ct);
+        return ToRow(payment, linkMap, names, await linking.ReversedSourceIdsAsync(linkMap.Values, ct));
     }
 
-    private static TaxPaymentRow ToRow(TaxPayment p, IReadOnlyDictionary<Guid, BookLink> links, IReadOnlyDictionary<Guid, string> names)
+    private static TaxPaymentRow ToRow(TaxPayment p, IReadOnlyDictionary<Guid, BookLink> links, IReadOnlyDictionary<Guid, string> names,
+        IReadOnlySet<Guid> reversed)
     {
         var link = links.GetValueOrDefault(p.Id);
         var mode = link is null ? "recordOnly" : link.PostedHere ? "posted" : "linked";
         return new TaxPaymentRow(p.Id, p.TaxYear, p.DatePaid, p.Quarter, p.Who, p.ShareholderId,
             p.ShareholderId is { } sid ? names.GetValueOrDefault(sid) : null, p.Federal, p.StateName, p.Type, p.Amount,
-            p.Confirmation, p.PaidFromAccountId, p.CompanyAccountId, p.PaperId, link?.EntryId, mode);
+            p.Confirmation, p.PaidFromAccountId, p.CompanyAccountId, p.PaperId, link?.EntryId, mode, reversed.Contains(p.Id));
     }
 
     private static LedgerRuleException NotFound() => new("That tax payment was not found.");

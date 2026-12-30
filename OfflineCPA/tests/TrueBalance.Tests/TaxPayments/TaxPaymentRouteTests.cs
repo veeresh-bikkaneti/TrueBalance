@@ -339,4 +339,109 @@ public sealed class TaxPaymentRouteTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Equal(1, await EntryCountAsync(host));
     }
+
+    [Fact]
+    public async Task Entry_reversed_on_the_ledger_leaves_the_totals_and_is_marked_in_the_export()
+    {
+        await using var host = await OpenAsync();
+        var checking = await AccountAsync(host, "1000");
+        var saved = await host.PostAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("new")));
+        await host.PostAsync("/api/tax-payments", Pay("you", 200m, paidFrom: null));
+        await host.PostAsync($"/api/ledger/entries/{saved.GetProperty("entryId").GetGuid()}/reverse",
+            new { reversalDate = Day.ToString("yyyy-MM-dd"), memo = "Paid from the wrong account" });
+
+        var overview = await host.GetAsync($"/api/tax-payments?taxYear={Day.Year}");
+        Assert.Equal(200m, overview.GetProperty("federalTotal").GetDecimal());
+        Assert.Equal(200m, overview.GetProperty("quarters").EnumerateArray().First().GetProperty("federal").GetDecimal());
+        var reversed = overview.GetProperty("payments").EnumerateArray().Single(p => p.GetProperty("amount").GetDecimal() == 500m);
+        Assert.True(reversed.GetProperty("entryReversed").GetBoolean());
+        Assert.Equal("posted", reversed.GetProperty("entryMode").GetString());
+
+        var csv = await (await host.GetRawAsync($"/api/tax-payments/export?taxYear={Day.Year}")).Content.ReadAsStringAsync();
+        var lines = csv.Split("\r\n");
+        Assert.EndsWith(",500.00,,reversed", lines.Single(l => l.Contains(",500.00,")));
+        Assert.EndsWith(",200.00,,recordOnly", lines.Single(l => l.Contains(",200.00,")));
+    }
+
+    [Fact]
+    public async Task Delete_of_a_reversed_payment_does_not_reverse_its_entry_again()
+    {
+        await using var host = await OpenAsync();
+        var checking = await AccountAsync(host, "1000");
+        var saved = await host.PostAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("new")));
+        var route = $"/api/tax-payments/{saved.GetProperty("id").GetGuid()}";
+        await host.PostAsync($"/api/ledger/entries/{saved.GetProperty("entryId").GetGuid()}/reverse",
+            new { reversalDate = Day.ToString("yyyy-MM-dd"), memo = "Wrong account" });
+
+        var removed = await host.DeleteResponseAsync(route);
+
+        Assert.Equal(HttpStatusCode.OK, removed.StatusCode);
+        Assert.Equal(2, await EntryCountAsync(host));
+        Assert.Equal(0m, await BalanceAsync(host, "3200"));
+    }
+
+    [Fact]
+    public async Task Change_of_a_reversed_payment_never_reverses_again_and_posts_only_the_new_amount()
+    {
+        await using var host = await OpenAsync();
+        var checking = await AccountAsync(host, "1000");
+        var saved = await host.PostAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("new")));
+        var route = $"/api/tax-payments/{saved.GetProperty("id").GetGuid()}";
+        await host.PostAsync($"/api/ledger/entries/{saved.GetProperty("entryId").GetGuid()}/reverse",
+            new { reversalDate = Day.ToString("yyyy-MM-dd"), memo = "Wrong account" });
+
+        var sameAmount = await host.PutAsync(route, Pay("you", 500m, quarter: 2, paidFrom: checking, entry: Mode("new")));
+        Assert.True(sameAmount.GetProperty("entryReversed").GetBoolean());
+        Assert.Equal(2, await EntryCountAsync(host));
+        Assert.Equal(0m, (await host.GetAsync($"/api/tax-payments?taxYear={Day.Year}")).GetProperty("federalTotal").GetDecimal());
+
+        var newAmount = await host.PutAsync(route, Pay("you", 700m, quarter: 2, paidFrom: checking, entry: Mode("new")));
+        Assert.Equal("posted", newAmount.GetProperty("entryMode").GetString());
+        Assert.False(newAmount.GetProperty("entryReversed").GetBoolean());
+        Assert.Equal(3, await EntryCountAsync(host));
+        Assert.Equal(700m, await BalanceAsync(host, "3200"));
+        Assert.Equal(700m, (await host.GetAsync($"/api/tax-payments?taxYear={Day.Year}")).GetProperty("federalTotal").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Company_tax_refuses_a_credit_card_account_for_federal_and_state()
+    {
+        await using var host = await OpenAsync("s-corporation");
+        var checking = await AccountAsync(host, "1000");
+        var card = await AccountAsync(host, "2300");
+
+        var federal = await host.PostResponseAsync("/api/tax-payments",
+            Pay("company", 300m, paidFrom: checking, company: card, entry: Mode("new")));
+        var state = await host.PostResponseAsync("/api/tax-payments",
+            Pay("company", 90m, federal: false, state: "Ohio", paidFrom: checking, company: card, entry: Mode("new")));
+
+        Assert.Equal(HttpStatusCode.BadRequest, federal.StatusCode);
+        Assert.Contains("card", await TestHost.BodyAsync(federal));
+        Assert.Equal(HttpStatusCode.BadRequest, state.StatusCode);
+        Assert.Equal(0, await EntryCountAsync(host));
+    }
+
+    [Fact]
+    public async Task Linked_entry_reversed_on_the_ledger_leaves_the_totals_and_delete_adds_no_reversal()
+    {
+        await using var host = await OpenAsync();
+        var checking = await AccountAsync(host, "1000");
+        var draws = await AccountAsync(host, "3200");
+        var imported = await PostImportedAsync(host, await ImportRowAsync(host, checking, "IRS USATAXPYMT", -500m), draws);
+        await host.PostAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("existing", imported)));
+        await host.PostAsync($"/api/ledger/entries/{imported}/reverse",
+            new { reversalDate = Day.ToString("yyyy-MM-dd"), memo = "Wrong account" });
+
+        var overview = await host.GetAsync($"/api/tax-payments?taxYear={Day.Year}");
+        Assert.Equal(0m, overview.GetProperty("federalTotal").GetDecimal());
+        var row = overview.GetProperty("payments")[0];
+        Assert.Equal("linked", row.GetProperty("entryMode").GetString());
+        Assert.True(row.GetProperty("entryReversed").GetBoolean());
+        var csv = await (await host.GetRawAsync($"/api/tax-payments/export?taxYear={Day.Year}")).Content.ReadAsStringAsync();
+        Assert.EndsWith(",500.00,,reversed", csv.Split("\r\n").Single(l => l.Contains(",500.00,")));
+
+        var removed = await host.DeleteResponseAsync($"/api/tax-payments/{row.GetProperty("id").GetGuid()}");
+        Assert.Equal(HttpStatusCode.OK, removed.StatusCode);
+        Assert.Equal(2, await EntryCountAsync(host));
+    }
 }

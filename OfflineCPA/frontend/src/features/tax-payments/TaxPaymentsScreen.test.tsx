@@ -19,8 +19,10 @@ interface Call {
 }
 
 /** Stubs fetch with the real camelCase JSON the endpoints return (TaxPaymentEndpoints.cs, TaxPaymentModels.cs). */
-function install(overview: object, shareholderName = 'Example Shareholder') {
+function install(overview: object, shareholderName = 'Example Shareholder', accountList: object[] = accounts) {
   const calls: Call[] = [];
+  // What the GET serves. A DELETE drops its row here, so the reload after it shows the list without that row.
+  let served = overview as typeof soleOverview;
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const call: Call = {
       url,
@@ -29,13 +31,16 @@ function install(overview: object, shareholderName = 'Example Shareholder') {
     };
     calls.push(call);
     if (url.startsWith('/api/books/settings')) return json({ kinds: [], current: { kind: 'sole-proprietor', taxYear: 2026 } });
-    if (url.startsWith('/api/tax-payments?')) return json(overview);
-    if (url === '/api/ledger/accounts') return json(accounts);
+    if (url.startsWith('/api/tax-payments?')) return json(served);
+    if (url === '/api/ledger/accounts') return json(accountList);
     if (url === '/api/tax-payments' && call.method === 'POST') return json({ id: 'tp-new', ...call.body, entryMode: 'posted' });
     if (url === '/api/shareholders' && call.method === 'POST') return json({ id: 'sh-new', name: shareholderName });
     if (url === '/api/papers' && call.method === 'POST') return json({ ids: ['paper-new'] });
     if (url === '/api/tax-payments/tp-1' && call.method === 'PUT') return json(row({}));
-    if (url === '/api/tax-payments/tp-1' && call.method === 'DELETE') return json({ removed: 'tp-1' });
+    if (url === '/api/tax-payments/tp-1' && call.method === 'DELETE') {
+      served = { ...served, payments: served.payments.filter((p) => p.id !== 'tp-1') };
+      return json({ removed: 'tp-1' });
+    }
     return json({ error: `unexpected ${call.method} ${url}` }, 404);
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -303,5 +308,114 @@ describe('TaxPaymentsScreen, change, delete and attach', () => {
     await waitFor(() => expect(calls.some((c) => c.url === '/api/tax-payments' && c.method === 'POST')).toBe(true));
     const body = calls.find((c) => c.url === '/api/tax-payments' && c.method === 'POST')?.body;
     expect(body).toMatchObject({ paperId: 'paper-new' });
+  });
+
+  // WCAG 2.4.3: when the control a key press came from goes away, focus must not fall back to the body.
+  const reloads = (calls: Call[]) => calls.filter((c) => c.url.startsWith('/api/tax-payments?')).length;
+
+  it('after Save changes, focuses that row\'s Edit button once the reload has landed', async () => {
+    const calls = await open();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit payment 1' }));
+    fireEvent.change(screen.getByLabelText('Amount ($)'), { target: { value: '1600' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(reloads(calls)).toBe(2));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit payment 1' })));
+  });
+
+  it('after Cancel, focuses that row\'s Edit button', async () => {
+    await open();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit payment 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit payment 1' }));
+  });
+
+  it('after Keep payment, focuses that row\'s Delete button', async () => {
+    await open();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete payment 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep payment' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Delete payment 1' }));
+  });
+
+  it('after Delete payment, the row is gone and focus lands on the Payments heading after the reload', async () => {
+    const calls = await open();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete payment 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete payment' }));
+
+    await waitFor(() => expect(reloads(calls)).toBe(2));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Delete payment 3' })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Payments' })));
+  });
+
+  it('after deleting the only payment, the list unmounts and focus still lands on the heading', async () => {
+    const calls = await open({ ...soleOverview, payments: [row({})] });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete payment 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete payment' }));
+
+    await waitFor(() => expect(screen.getByText('No payments yet. Record your first payment below.')).toBeTruthy());
+    expect(reloads(calls)).toBe(2);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Payments' })));
+  });
+});
+
+// WCAG 4.1.3: one status region stays mounted, and only its text changes, so screen readers announce every message.
+describe('TaxPaymentsScreen, status region', () => {
+  it('keeps the same status node through loading, attaching and saving', async () => {
+    install(soleOverview);
+    render(<TaxPaymentsScreen />);
+
+    const status = screen.getByRole('status');
+    expect(status.textContent).toBe('Loading your payments…');
+
+    await screen.findByText('IRS (federal) total');
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status.textContent).toBe('');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add payment' }));
+    fireEvent.change(screen.getByLabelText('Date paid'), { target: { value: '2026-04-10' } });
+    fireEvent.change(screen.getByLabelText('Amount ($)'), { target: { value: '300' } });
+    fireEvent.change(screen.getByLabelText('Confirmation file'), {
+      target: { files: [new File(['sample'], 'confirmation.pdf', { type: 'application/pdf' })] },
+    });
+    await waitFor(() => expect(status.textContent).toBe('Confirmation attached.'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+    await waitFor(() => expect(status.textContent).toBe('Payment saved.'));
+    expect(screen.getByRole('status')).toBe(status);
+  });
+});
+
+// C: the company account pickers must hide bank and credit card accounts (in both spellings of the kind).
+describe('TaxPaymentsScreen, company account pickers', () => {
+  it('leaves bank and card accounts out of the company federal list, and expenses and 5600 too', async () => {
+    install(sCorpOverview, 'Example Shareholder', [
+      { accountId: 'a-bank', code: '1000', name: 'Operating Checking', type: 'asset', isActive: true, accountKind: 'bank' },
+      { accountId: 'a-card', code: '2000', name: 'Business Card', type: 'liability', isActive: true, accountKind: 'creditCard' },
+      { accountId: 'a-card-open', code: '2100', name: 'Old Card', type: 'liability', isActive: true, accountKind: null },
+      { accountId: 'a-rent', code: '5700', name: 'Rent', type: 'expense', isActive: true, accountKind: null },
+      { accountId: 'a-5600', code: '5600', name: 'Taxes and Licenses', type: 'expense', isActive: true, accountKind: null },
+      { accountId: 'a-fed', code: '3900', name: 'Preparer Tax Account', type: 'equity', isActive: true, accountKind: null },
+    ]);
+    render(<TaxPaymentsScreen />);
+    await screen.findByText('IRS (federal) total');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add payment' }));
+    fireEvent.change(screen.getByLabelText('Who it is for'), { target: { value: 'company' } });
+    fireEvent.change(screen.getByLabelText('Paid to'), { target: { value: 'federal' } });
+    const federal = within(screen.getByLabelText('Company federal tax account')).getAllByRole('option').map((o) => o.textContent);
+    expect(federal).toEqual(['Choose one', '3900 Preparer Tax Account']);
+  });
+});
+
+describe('TaxPaymentsScreen, reversed entry', () => {
+  it('says a payment whose entry was reversed is not counted', async () => {
+    install({ ...soleOverview, payments: [row({ entryReversed: true })] });
+    render(<TaxPaymentsScreen />);
+    expect(await screen.findByText('Entry reversed, not counted')).toBeTruthy();
   });
 });

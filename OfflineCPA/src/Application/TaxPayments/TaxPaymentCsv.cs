@@ -27,7 +27,7 @@ public static class TaxPaymentCsv
                 p.Type,
                 p.Amount.ToString("0.00", CultureInfo.InvariantCulture),
                 p.Confirmation ?? string.Empty,
-                p.EntryMode));
+                p.EntryReversed ? "reversed" : p.EntryMode));
         }
         return string.Join("\r\n", lines) + "\r\n";
     }

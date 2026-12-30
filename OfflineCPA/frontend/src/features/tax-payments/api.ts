@@ -23,6 +23,7 @@ export interface TaxPaymentRow {
   paperId: string | null;
   entryId: string | null;
   entryMode: EntryMode;
+  entryReversed?: boolean;
 }
 
 export interface QuarterTotal {

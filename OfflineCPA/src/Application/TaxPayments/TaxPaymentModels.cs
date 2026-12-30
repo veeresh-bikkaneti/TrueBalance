@@ -10,11 +10,14 @@ public sealed record TaxPaymentInput(
     DateOnly DatePaid, decimal Amount, string? Confirmation, Guid? PaidFromAccountId, Guid? CompanyAccountId,
     Guid? PaperId, EntryChoice? Entry);
 
-/// <summary>One saved payment. <c>EntryMode</c> is "posted", "linked", or "recordOnly".</summary>
+/// <summary>
+/// One saved payment. <c>EntryMode</c> is "posted", "linked", or "recordOnly". <c>EntryReversed</c> is true when the
+/// linked entry was reversed on the Ledger screen: the row is listed but not counted in the totals.
+/// </summary>
 public sealed record TaxPaymentRow(
     Guid Id, int TaxYear, DateOnly DatePaid, int? Quarter, string Who, Guid? ShareholderId, string? ShareholderName,
     bool Federal, string? StateName, string Type, decimal Amount, string? Confirmation, Guid? PaidFromAccountId,
-    Guid? CompanyAccountId, Guid? PaperId, Guid? EntryId, string EntryMode);
+    Guid? CompanyAccountId, Guid? PaperId, Guid? EntryId, string EntryMode, bool EntryReversed);
 
 public sealed record QuarterTotal(int Quarter, decimal Federal, decimal State);
 
