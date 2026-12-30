@@ -36,3 +36,24 @@ Left:
 Board rows to add: "Post new entry" double counts an already imported bank line with no warning (shared EntryChoice; CPA and bookkeeper: not a Must); "Payment saved." can be off screen at the top; the earlier "Later" list.
 gstack-checks says UNMAPPED for C# files (no .gstack/pregate.json), so run the suites directly.
 Untracked, not committed, not deleted: OfflineCPA/.claude-tmp, OfflineCPA/data, OfflineCPA/frontend/data.
+
+## Window 5 (2026-12-30): supersedes everything above
+Done at 1810405 (pushed):
+- Re-vote on 5a82640: CPA SHIP; accessibility's one condition (focus after Delete) checked in code: it goes to the Payments heading. No browser check yet.
+- Architect review: one Must, confirmation and state name stored unmasked. Fixed, TaxPaymentRouteTests 20/20. Its Later: Change on a "reversed, not counted" row posts a new entry with no warning (add to the board rows).
+- Full backend suite not rerun locally after the fix; CI on 1810405 is the check. /verify not run (UNMAPPED for this repo).
+
+Open question for the owner: masking now hides a 15 digit EFTPS acknowledgement number in the Confirmation field. Keep it masked, or let that field keep long digit runs?
+
+Left, in order:
+1. CI on PR 235.
+2. test:layout (it has never run on the final code; the earlier "pass" at b50cc3b is the note's word only). Server QA.
+3. Board rows, TD-038 tick, CHANGELOG, wiki, Docker docs rebuild (Docker 29.7.2 was up), wiki_lint, PR 235 body (mockup differences; drop nothing about "partial" until all pass).
+
+How to run the servers safely:
+- Backend: `cd` INTO the temp root first. The uploads folder and vault are relative to the current directory, not --contentRoot.
+  `cd OfflineCPA/.claude-tmp/qa/root && ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://127.0.0.1:8080 Exports__Directory=<abs temp>/exports dotnet <abs>/src/Backend/bin/Debug/net8.0/Backend.dll --contentRoot .`
+  The variable is Exports__Directory, plural. Copy appsettings*.json into the root (already there).
+  The root holds only a fingerprint key; no books were seeded, so it is fresh.
+- Frontend: `cd OfflineCPA/frontend && npx vite --port 5173 --strictPort`, then `node scripts/layout-seed.mjs && npm run test:layout`.
+- Real books baseline: OfflineCPA/.claude-tmp/qa/real-before.sha (unchanged at end of window 5).
