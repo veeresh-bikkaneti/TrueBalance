@@ -41,12 +41,13 @@ public sealed class TaxPaymentRouteTests : IDisposable
             .Single(a => a.GetProperty("code").GetString() == code).GetProperty("balance").GetDecimal());
 
     private static object Pay(string who, decimal amount, bool federal = true, string? state = null, string type = "estimated",
-        int? quarter = 1, Guid? paidFrom = null, Guid? company = null, Guid? shareholder = null, object? entry = null)
+        int? quarter = 1, Guid? paidFrom = null, Guid? company = null, Guid? shareholder = null, object? entry = null,
+        Guid? paper = null)
         => new
         {
             taxYear = Day.Year, who, shareholderId = shareholder, federal, stateName = state, type, quarter,
             datePaid = Day, amount, confirmation = (string?)null, paidFromAccountId = paidFrom,
-            companyAccountId = company, paperId = (Guid?)null, entry
+            companyAccountId = company, paperId = paper, entry
         };
 
     private static object Mode(string mode, Guid? entryId = null) => new { mode, entryId };
@@ -239,6 +240,67 @@ public sealed class TaxPaymentRouteTests : IDisposable
         Assert.Equal("posted", changed.GetProperty("entryMode").GetString());
         Assert.Equal(3, await EntryCountAsync(host));
         Assert.Equal(700m, await BalanceAsync(host, "3200"));
+    }
+
+    [Fact]
+    public async Task Linked_payment_retags_only_and_refuses_an_amount_that_no_longer_matches()
+    {
+        await using var host = await OpenAsync();
+        var checking = await AccountAsync(host, "1000");
+        var draws = await AccountAsync(host, "3200");
+        var imported = await PostImportedAsync(host, await ImportRowAsync(host, checking, "IRS USATAXPYMT", -500m), draws);
+        var linked = await host.PostAsync("/api/tax-payments",
+            Pay("you", 500m, paidFrom: checking, entry: Mode("existing", imported)));
+        var route = $"/api/tax-payments/{linked.GetProperty("id").GetGuid()}";
+
+        var retagged = await host.PutAsync(route, Pay("you", 500m, quarter: 2, paidFrom: checking, entry: Mode("existing", imported)));
+        Assert.Equal(2, retagged.GetProperty("quarter").GetInt32());
+        Assert.Equal("linked", retagged.GetProperty("entryMode").GetString());
+        Assert.Equal(1, await EntryCountAsync(host));
+
+        var refused = await host.PutResponseAsync(route, Pay("you", 600m, paidFrom: checking, entry: Mode("existing", imported)));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        var row = (await host.GetAsync($"/api/tax-payments?taxYear={Day.Year}")).GetProperty("payments")[0];
+        Assert.Equal(500m, row.GetProperty("amount").GetDecimal());
+        Assert.Equal("linked", row.GetProperty("entryMode").GetString());
+        Assert.Equal(1, await EntryCountAsync(host));
+    }
+
+    [Fact]
+    public async Task Change_in_a_locked_period_is_refused_and_the_original_stays_posted()
+    {
+        await using var host = await OpenAsync();
+        var checking = await AccountAsync(host, "1000");
+        var saved = await host.PostAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("new")));
+        foreach (var period in await host.WithServicesAsync(s => s.GetRequiredService<ILedgerStore>().ListPeriodsAsync()))
+            Assert.Equal(HttpStatusCode.OK, (await host.PostResponseAsync($"/api/ledger/periods/{period.Id}/lock")).StatusCode);
+
+        var refused = await host.PutResponseAsync($"/api/tax-payments/{saved.GetProperty("id").GetGuid()}",
+            Pay("you", 700m, paidFrom: checking, entry: Mode("new")));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        var row = (await host.GetAsync($"/api/tax-payments?taxYear={Day.Year}")).GetProperty("payments")[0];
+        Assert.Equal(500m, row.GetProperty("amount").GetDecimal());
+        Assert.Equal("posted", row.GetProperty("entryMode").GetString());
+        Assert.Equal(1, await EntryCountAsync(host));
+        Assert.Equal(500m, await BalanceAsync(host, "3200"));
+    }
+
+    [Fact]
+    public async Task Attached_paper_must_exist()
+    {
+        await using var host = await OpenAsync();
+        var checking = await AccountAsync(host, "1000");
+
+        var refused = await host.PostResponseAsync("/api/tax-payments",
+            Pay("you", 500m, paidFrom: checking, entry: Mode("new"), paper: Guid.NewGuid()));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Equal(0, await EntryCountAsync(host));
+
+        var paper = await host.UploadAsync("Date,Description,Amount\n2026-06-15,receipt,-500.00\n", "confirmation.csv");
+        var saved = await host.PostAsync("/api/tax-payments",
+            Pay("you", 500m, paidFrom: checking, entry: Mode("new"), paper: paper));
+        Assert.Equal(paper, saved.GetProperty("paperId").GetGuid());
     }
 
     [Fact]

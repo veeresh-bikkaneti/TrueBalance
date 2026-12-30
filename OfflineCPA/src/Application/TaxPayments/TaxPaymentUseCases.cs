@@ -1,5 +1,6 @@
 using Application.Interfaces;
 using Application.Ledger;
+using Application.Papers.Ports;
 using Domain.Entities;
 using Domain.Ledger;
 
@@ -10,7 +11,8 @@ namespace Application.TaxPayments;
 /// <see cref="BookLinking"/>, and keeps the tie in step with edits and deletes.
 /// </summary>
 public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderStore shareholders, IBookLinkStore links,
-    ILedgerStore ledger, IBookSettingsStore settings, BookLinking linking, IClock clock, IPiiMasker masker)
+    ILedgerStore ledger, IBookSettingsStore settings, BookLinking linking, IClock clock, IPiiMasker masker,
+    IPaperStore papers)
 {
     public async Task<TaxPaymentOverview> GetAsync(int taxYear, CancellationToken ct = default)
     {
@@ -94,6 +96,8 @@ public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderSt
         if (payment.Who == TaxPaymentChoices.Shareholder
             && await shareholders.FindAsync(payment.ShareholderId!.Value, ct) is null)
             throw new LedgerRuleException("Pick the shareholder this payment is for.");
+        if (payment.PaperId is { } paperId && await papers.FindAsync(paperId, ct) is null)
+            throw new LedgerRuleException("That attached paper was not found. Attach it again.");
 
         var accounts = await ledger.GetAccountsAsync(ct);
         var memo = masker.Mask($"{TaxPaymentRules.TypeLabel(payment.Type)}, {(payment.Federal ? "federal" : payment.StateName)}");
