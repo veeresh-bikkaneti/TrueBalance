@@ -287,6 +287,30 @@ public sealed class TaxPaymentRouteTests : IDisposable
     }
 
     [Fact]
+    public async Task Typed_text_is_masked_before_it_is_stored()
+    {
+        await using var host = await OpenAsync();
+
+        await host.PostAsync("/api/tax-payments", new
+        {
+            taxYear = Day.Year, who = "you", federal = false, stateName = "Sample state 123-45-6789", type = "estimated",
+            quarter = 1, datePaid = Day, amount = 10m, confirmation = "123-45-6789"
+        });
+
+        var saved = (await host.WithServicesAsync(s => s.GetRequiredService<OfflineCPADbContext>().TaxPayments.ToListAsync())).Single();
+        Assert.DoesNotContain("123-45-6789", saved.Confirmation);
+        Assert.DoesNotContain("123-45-6789", saved.StateName);
+
+        // A 15 digit EFTPS number looks like an account number, so it is masked too. Owner decision open.
+        var eftps = await host.PostAsync("/api/tax-payments", new
+        {
+            taxYear = Day.Year, who = "you", federal = true, type = "estimated", quarter = 1, datePaid = Day,
+            amount = 11m, confirmation = "240612345678901"
+        });
+        Assert.DoesNotContain("240612345678901", eftps.ToString());
+    }
+
+    [Fact]
     public async Task Attached_paper_must_exist()
     {
         await using var host = await OpenAsync();

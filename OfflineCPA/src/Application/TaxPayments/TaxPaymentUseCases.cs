@@ -132,19 +132,19 @@ public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderSt
             payment.DatePaid, bankAccount.Id, -payment.Amount, debit.Id, memo, entry));
     }
 
-    private static void Apply(TaxPayment payment, TaxPaymentInput input, string booksKind)
+    private void Apply(TaxPayment payment, TaxPaymentInput input, string booksKind)
     {
         TaxPaymentRules.ValidateFields(input, booksKind);
         payment.TaxYear = input.TaxYear;
         payment.Who = input.Who;
         payment.ShareholderId = input.Who == TaxPaymentChoices.Shareholder ? input.ShareholderId : null;
         payment.Federal = input.Federal;
-        payment.StateName = input.Federal ? null : input.StateName!.Trim();
+        payment.StateName = input.Federal ? null : masker.Mask(input.StateName!.Trim());
         payment.Type = input.Type;
         payment.Quarter = input.Type == TaxPaymentChoices.Extension ? null : input.Quarter;
         payment.DatePaid = input.DatePaid;
         payment.Amount = input.Amount;
-        payment.Confirmation = string.IsNullOrWhiteSpace(input.Confirmation) ? null : input.Confirmation.Trim();
+        payment.Confirmation = string.IsNullOrWhiteSpace(input.Confirmation) ? null : masker.Mask(input.Confirmation.Trim());
         payment.PaidFromAccountId = input.PaidFromAccountId;
         payment.CompanyAccountId = input.Who == TaxPaymentChoices.Company ? input.CompanyAccountId : null;
         payment.PaperId = input.PaperId;
