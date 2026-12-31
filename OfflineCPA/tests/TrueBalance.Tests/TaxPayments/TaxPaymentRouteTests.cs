@@ -301,13 +301,15 @@ public sealed class TaxPaymentRouteTests : IDisposable
         Assert.DoesNotContain("123-45-6789", saved.Confirmation);
         Assert.DoesNotContain("123-45-6789", saved.StateName);
 
-        // A 15 digit EFTPS number looks like an account number, so it is masked too. Owner decision open.
+        // Owner ruling: the EFTPS number stays readable; an SSN or EIN typed beside it does not.
         var eftps = await host.PostAsync("/api/tax-payments", new
         {
             taxYear = Day.Year, who = "you", federal = true, type = "estimated", quarter = 1, datePaid = Day,
-            amount = 11m, confirmation = "240612345678901"
+            amount = 11m, confirmation = "240612345678901 SSN 123-45-6789 EIN 12-3456789"
         });
-        Assert.DoesNotContain("240612345678901", eftps.ToString());
+        Assert.Contains("240612345678901", eftps.ToString());
+        Assert.DoesNotContain("123-45-6789", eftps.ToString());
+        Assert.DoesNotContain("12-3456789", eftps.ToString());
     }
 
     [Fact]

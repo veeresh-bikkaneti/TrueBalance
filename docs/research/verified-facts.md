@@ -35,3 +35,5 @@ Facts the plan relies on, verified 2026-11-19. Voting rule: 3+ agreeing primary 
 - Federal income tax and self-employment tax are not deducted on Schedule C. [High 2/2] (https://www.irs.gov/instructions/i1040sc, line 23; https://www.irs.gov/publications/p334, "Income taxes")
 - An owner's state income tax goes on Schedule A if itemized, not Schedule C. The exception is a state tax on gross income tied to the business. [Moderate 1/1] (https://www.irs.gov/publications/p334, "Income taxes")
 - No irs.gov sentence found for a shareholder's personal tax paid by an S corporation, so that help line stays dropped. [Tested] (i1120s searched)
+
+- The EFTPS EFT (acknowledgment) number is 15 digits. [High 2/2] (https://www.irs.gov/irm/part3/irm_03-017-277 ; https://www.irs.gov/pub/foia/ig/spder/ts-21-0125-0115.pdf ; checked 2026-12-30)

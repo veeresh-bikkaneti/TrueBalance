@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Application.Interfaces;
 using Application.Ledger;
 using Application.Papers.Ports;
@@ -132,6 +133,12 @@ public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderSt
             payment.DatePaid, bankAccount.Id, -payment.Amount, debit.Id, memo, entry));
     }
 
+    // Owner ruling: the 15 digit EFTPS number (IRS IRM 3.17.277) stays readable, everything around it is masked.
+    // A 15 digit run starting 34 or 37 is an American Express card, so that one is masked too.
+    private string MaskConfirmation(string text) =>
+        string.Concat(Regex.Split(text, "(?<![0-9])((?!3[47])[0-9]{15})(?![0-9])")
+            .Select((part, i) => i % 2 == 1 || part.Length == 0 ? part : masker.Mask(part)));
+
     private void Apply(TaxPayment payment, TaxPaymentInput input, string booksKind)
     {
         TaxPaymentRules.ValidateFields(input, booksKind);
@@ -144,7 +151,7 @@ public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderSt
         payment.Quarter = input.Type == TaxPaymentChoices.Extension ? null : input.Quarter;
         payment.DatePaid = input.DatePaid;
         payment.Amount = input.Amount;
-        payment.Confirmation = string.IsNullOrWhiteSpace(input.Confirmation) ? null : masker.Mask(input.Confirmation.Trim());
+        payment.Confirmation = string.IsNullOrWhiteSpace(input.Confirmation) ? null : MaskConfirmation(input.Confirmation.Trim());
         payment.PaidFromAccountId = input.PaidFromAccountId;
         payment.CompanyAccountId = input.Who == TaxPaymentChoices.Company ? input.CompanyAccountId : null;
         payment.PaperId = input.PaperId;
