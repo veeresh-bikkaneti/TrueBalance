@@ -57,3 +57,9 @@ How to run the servers safely:
   The root holds only a fingerprint key; no books were seeded, so it is fresh.
 - Frontend: `cd OfflineCPA/frontend && npx vite --port 5173 --strictPort`, then `node scripts/layout-seed.mjs && npm run test:layout`.
 - Real books baseline: OfflineCPA/.claude-tmp/qa/real-before.sha (unchanged at end of window 5).
+
+## Window 6 (2026-12-30): supersedes "Left" above
+Done: bc57338 keeps the 15 digit EFTPS number readable (source in docs/research/verified-facts.md); TaxPayment tests 21/21.
+QA script: OfflineCPA/.claude-tmp/qa/qa.py and run.sh (untracked). Sole proprietor 11/13; the two misses look like script errors (it wants "entered by you" lowercase; the ledger reverse route needs a date body). Not rerun, so not proven.
+S corp, household and layout did NOT run: every server started after the first gave an unexpected response. Cause not diagnosed (read run-*/backend.log).
+Left: fix qa.py, rerun all three kinds, test:layout to 0 overlaps, then board rows, TD-038 tick, CHANGELOG, wiki, Docker docs rebuild, wiki_lint, PR 235 body. Add the qa label during QA, remove after.
