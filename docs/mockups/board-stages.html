@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board stages mockup (B5)</title>
+<style>
+  /* Mockup only: shows the Tech view's five stage columns in light and dark. Not wired to data. */
+  :root { --bg:#f7f5f0; --panel:#fff; --ink:#1d1b18; --muted:#6b655c; --line:#d9d3c7; --card:#fbfaf7; }
+  .dark { --bg:#17181b; --panel:#1f2024; --ink:#ecebe7; --muted:#9ea0a6; --line:#34363c; --card:#26282d; }
+  body { margin:0; font:15px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  section.theme { padding:20px; background:var(--bg); color:var(--ink); }
+  h2 { font-size:15px; margin:0 0 10px; color:var(--muted); font-weight:600; }
+  .fallback { margin:0 0 12px; padding:8px 12px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--muted); font-size:13px; }
+  .counts { margin:0 0 12px; font-size:14px; }
+  .board { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:10px; }
+  .col { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px; min-width:0; }
+  .col h3 { font-size:13px; margin:0 0 8px; display:flex; justify-content:space-between; }
+  .col h3 span { color:var(--muted); font-weight:500; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:8px; margin-bottom:8px; font-size:13px; overflow-wrap:anywhere; }
+  .card code { font-size:12px; color:var(--muted); }
+  .card a { color:inherit; text-decoration:underline; }
+  .stage { display:inline-block; margin-top:4px; font-size:11px; color:var(--muted); }
+  .empty { color:var(--muted); font-size:12px; font-style:italic; }
+  @media (max-width: 900px) { .board { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+  @media (max-width: 480px) { .board { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<section class="theme">
+  <h2>Light</h2>
+  <p class="fallback">Live stages unavailable, showing main</p>
+  <p class="counts">3 in progress, 1 in PR, 2 in QA, 41 delivered, 12 new</p>
+  <div class="board">
+    <div class="col"><h3>New <span>1</span></h3>
+      <div class="card"><code>FT-NNN</code><br>Example ticket with no PR yet<br><span class="stage">New</span></div></div>
+    <div class="col"><h3>In progress <span>1</span></h3>
+      <div class="card"><code>FT-NNN</code><br>Example ticket on a draft PR<br><a href="#">PR #000</a><br><span class="stage">In progress</span></div></div>
+    <div class="col"><h3>PR <span>1</span></h3>
+      <div class="card"><code>FT-NNN</code><br>Example ticket ready for review<br><a href="#">PR #000</a><br><span class="stage">PR</span></div></div>
+    <div class="col"><h3>QA <span>1</span></h3>
+      <div class="card"><code>FT-NNN</code><br>Example ticket in black-box QA<br><a href="#">PR #000</a><br><span class="stage">QA</span></div></div>
+    <div class="col"><h3>Delivered <span>1</span></h3>
+      <div class="card"><code>FT-NNN</code><br>Example ticket merged to main<br><a href="#">PR #000</a><br><span class="stage">Delivered</span></div></div>
+  </div>
+</section>
+<section class="theme dark">
+  <h2>Dark</h2>
+  <p class="fallback">Live stages unavailable, showing main</p>
+  <p class="counts">3 in progress, 1 in PR, 2 in QA, 41 delivered, 12 new</p>
+  <div class="board">
+    <div class="col"><h3>New <span>1</span></h3>
+      <div class="card"><code>FT-NNN</code><br>Example ticket with no PR yet<br><span class="stage">New</span></div></div>
+    <div class="col"><h3>In progress <span>1</span></h3>
+      <div class="card"><code>FT-NNN</code><br>Example ticket on a draft PR<br><a href="#">PR #000</a><br><span class="stage">In progress</span></div></div>
+    <div class="col"><h3>PR <span>1</span></h3>
+      <div class="card"><code>FT-NNN</code><br>Example ticket ready for review<br><a href="#">PR #000</a><br><span class="stage">PR</span></div></div>
+    <div class="col"><h3>QA <span>1</span></h3>
+      <div class="card"><code>FT-NNN</code><br>Example ticket in black-box QA<br><a href="#">PR #000</a><br><span class="stage">QA</span></div></div>
+    <div class="col"><h3>Delivered <span>1</span></h3>
+      <div class="card"><code>FT-NNN</code><br>Example ticket merged to main<br><a href="#">PR #000</a><br><span class="stage">Delivered</span></div></div>
+  </div>
+</section>
+</body>
+</html>
