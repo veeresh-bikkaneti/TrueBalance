@@ -21,7 +21,7 @@ Set Dec 28, 2026, on main `6d3cfa9`. An AI review, not a licensed professional's
 
 **The rule: a row added after this baseline goes to Plan: Later unless the council marks it Must, so the launch percent only moves when work is done.**
 
-- **Windows 100%** is 306 rows: every row without the Later tag that is not an Android row. Done at the baseline: 295. Open: TD-096, TD-097, TD-098, TD-181, TD-182, TD-183, BG-376, BG-377, BG-378, BG-379, BG-380. The owner made W-2, W-9 and PDF statement support Must on Dec 28, and the five expert council gaps Must the same day.
+- **Windows 100%** is 308 rows: every row without the Later tag that is not an Android row. Done at the baseline: 295. Open: BG-376, BG-377, BG-378, BG-379, BG-380, TD-096, TD-098, TD-181, TD-182, TD-183, TD-329. The owner made W-2, W-9 and PDF statement support Must on Dec 28, and the five expert council gaps Must the same day.
 - **Android 100%** is 7 rows: TD-186, TD-187, TD-188, TD-190, TD-191, TD-192, TD-193. Done: 0. Android also runs the shared books code, so a shared fix is counted once, on the Windows list.
 
 ## Roadmap
