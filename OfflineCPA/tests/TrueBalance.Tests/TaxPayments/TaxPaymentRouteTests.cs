@@ -564,6 +564,25 @@ public sealed class TaxPaymentRouteTests : IDisposable
         Assert.Equal(0, await EntryCountAsync(host));
     }
 
+    [Theory]
+    [InlineData("4000", true, "estimated", false, "income account")]
+    [InlineData("4000", false, "estimated", false, "income account")]
+    [InlineData("2300", true, "overpayment", true, "bank or card account")]
+    public async Task Company_payment_that_posts_nothing_still_checks_the_account(
+        string code, bool federal, string type, bool withBank, string says)
+    {
+        await using var host = await OpenAsync("s-corporation");
+        Guid? paidFrom = withBank ? await AccountAsync(host, "1000") : null;
+        var account = await AccountAsync(host, code);
+
+        var response = await host.PostResponseAsync("/api/tax-payments", Pay("company", 300m, federal: federal,
+            state: federal ? null : "Ohio", type: type, paidFrom: paidFrom, company: account));
+
+        await AssertRefusedAsync(response, says);
+        var overview = await host.GetAsync($"/api/tax-payments?taxYear={Day.Year}");
+        Assert.Equal(0, overview.GetProperty("payments").GetArrayLength());
+    }
+
     [Fact]
     public async Task Linked_entry_reversed_on_the_ledger_leaves_the_totals_and_delete_adds_no_reversal()
     {

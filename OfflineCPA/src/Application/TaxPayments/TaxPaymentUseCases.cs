@@ -130,6 +130,9 @@ public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderSt
         if (!TaxPaymentRules.Posts(booksKind, payment.Type, payment.PaidFromAccountId))
         {
             if (input.Entry is not null) throw new LedgerRuleException("Nothing posts for this payment, so there is no entry to pick.");
+            // A picked account is saved even when nothing posts, so it gets the same checks.
+            if (payment.Who == TaxPaymentChoices.Company && payment.CompanyAccountId is not null)
+                TaxPaymentRules.CompanyAccount(accounts, payment.CompanyAccountId, payment.Federal);
             return new Resolved(null, null, null);
         }
 
