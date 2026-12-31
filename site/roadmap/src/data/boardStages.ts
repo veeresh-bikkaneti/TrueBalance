@@ -45,18 +45,19 @@ function mentions(text: string | null | undefined): Mention[] {
   });
 }
 
-type Naming = { named: Set<string>; partial: Set<string> };
+type Naming = { named: Set<string>; delivers: Set<string> };
 
-/** The ids a pull names (title, body, head branch), and the ids with a part mark in the title or body. */
+/**
+ * The ids a pull names (title, body, head branch), and the ids it can deliver. Only a title or
+ * head-branch mention can deliver, so a body-only mention never does. A part mark on any title or
+ * branch mention of an id keeps that id from being delivered by this pull.
+ */
 function namingOf(pull: Pull): Naming {
-  const named = new Set<string>();
-  const partial = new Set<string>();
-  for (const mention of [...mentions(pull.title), ...mentions(pull.body)]) {
-    named.add(mention.id);
-    if (mention.partial) partial.add(mention.id);
-  }
-  for (const mention of mentions(pull.headRef)) named.add(mention.id);
-  return { named, partial };
+  const headline = [...mentions(pull.title), ...mentions(pull.headRef)];
+  const named = new Set([...headline, ...mentions(pull.body)].map((mention) => mention.id));
+  const blocked = new Set(headline.filter((mention) => mention.partial).map((mention) => mention.id));
+  const delivers = new Set(headline.map((mention) => mention.id).filter((id) => !blocked.has(id)));
+  return { named, delivers };
 }
 
 const isQa = (pull: Pull) => (pull.labels ?? []).some((label) => label.toLowerCase() === 'qa');
@@ -65,12 +66,11 @@ const newestOf = (pulls: Pull[]): number | null => (pulls.length ? Math.max(...p
 /** The stage of one ticket across every pull. Delivered is checked first, then QA, PR and In progress. */
 function stageOf(row: Row, pulls: { pull: Pull; naming: Naming }[]): StagedRow {
   const id = row.id.toUpperCase();
-  const named = pulls
-    .filter(({ naming }) => naming.named.has(id))
-    .map(({ pull, naming }) => ({ pull, partial: naming.partial.has(id) }));
-  const delivering = named.filter(({ pull, partial }) => pull.merged && !partial).map(({ pull }) => pull);
+  const delivering = pulls.filter(({ pull, naming }) => pull.merged && naming.delivers.has(id)).map(({ pull }) => pull);
   if (row.done || delivering.length) return { row, stage: 'Delivered', pr: newestOf(delivering) };
-  const open = named.filter(({ pull }) => pull.state === 'open').map(({ pull }) => pull);
+  const open = pulls
+    .filter(({ pull, naming }) => pull.state === 'open' && naming.named.has(id))
+    .map(({ pull }) => pull);
   const qa = open.filter(isQa);
   if (qa.length) return { row, stage: 'QA', pr: newestOf(qa) };
   const ready = open.filter((pull) => !pull.draft);

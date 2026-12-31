@@ -90,14 +90,31 @@ describe('the stage rule', () => {
     expect(stageOf('FT-001', [pull(12, { title: 'Part of FT-001', state: 'closed', merged: true })]).stage).toBe('New');
   });
 
-  it('lets a part mark in the body block delivery when the title is clean', () => {
-    expect(stageOf('FT-001', [pull(13, { title: 'FT-001 done', body: 'Part of FT-001 only.', state: 'closed', merged: true })]).stage).toBe('New');
+  it('does not deliver from a body-only mention, even when merged', () => {
+    expect(stageOf('FT-001', [pull(13, { title: 'Something else', body: 'Closes FT-001.', state: 'closed', merged: true })])).toEqual({
+      stage: 'New',
+      pr: null,
+    });
   });
 
-  it('blocks delivery when any mention of the id is marked part', () => {
-    expect(
-      stageOf('FT-001', [pull(14, { title: 'FT-001 done', body: 'FT-001 (part) and FT-001 again', state: 'closed', merged: true })]).stage,
-    ).toBe('New');
+  it('ignores a part mark in the body when the title names the id cleanly', () => {
+    expect(stageOf('FT-001', [pull(14, { title: 'FT-001 done', body: 'Part of FT-001 only.', state: 'closed', merged: true })])).toEqual({
+      stage: 'Delivered',
+      pr: 14,
+    });
+  });
+
+  it('blocks delivery when a title mention is marked part, even if another title mention is clean', () => {
+    expect(stageOf('FT-001', [pull(27, { title: 'FT-001 done, FT-001 part 2', state: 'closed', merged: true })]).stage).toBe('New');
+  });
+
+  it('blocks delivery when a head branch mention is marked part, in lowercase', () => {
+    expect(stageOf('TD-038', [pull(28, { title: 'Other change', headRef: 'feat/td-038-part', state: 'closed', merged: true })], [row('TD-038')]).stage).toBe('New');
+    expect(stageOf('TD-038', [pull(29, { title: 'TD-038 done', headRef: 'td-038-partial-2', state: 'closed', merged: true })], [row('TD-038')]).stage).toBe('New');
+  });
+
+  it('still counts a body-only mention for an open draft', () => {
+    expect(stageOf('FT-001', [pull(30, { title: 'Something else', body: 'Works on FT-001', draft: true })])).toEqual({ stage: 'In progress', pr: 30 });
   });
 
   it('still shows an open PR with a part mark at its stage', () => {

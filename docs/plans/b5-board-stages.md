@@ -16,7 +16,7 @@ States: New, In progress, PR, QA, Delivered. The page reads each ticket from mai
 | In progress | the draft is marked ready | PR |
 | PR | the open PR gets the `qa` label | QA |
 | QA | the `qa` label comes off, PR still open | PR (or In progress if still a draft) |
-| any | a merged PR names the ticket, no part mark | Delivered |
+| any | a merged PR names the ticket in its title or head branch, no part mark there | Delivered |
 | any | the row is ticked on main | Delivered |
 | any | a PR closes unmerged | no change (ignored) |
 
@@ -25,7 +25,7 @@ States: New, In progress, PR, QA, Delivered. The page reads each ticket from mai
 Checks run in this order: Delivered, QA, PR, In progress, New. Each check looks at all PRs; the first match wins. The newest PR that matches the winning stage picks the link.
 
 - **Naming.** An id names a ticket when it appears as a whole word, in any case, in the PR title, body or head branch. `TD-03` never matches `TD-038`.
-- **Delivered.** The row is ticked on main, or a merged PR names the id and no occurrence of that id in the title or body is marked part. A part mark is `part` or `partial` right after the id (`/^[ \t),;:(\u2013-]*part(?:ial)?\b/i`) or right before it (`/\bpart(?:ial)?(?:[ \t]+of)?[ \t(:\u2013-]*$/i`).
+- **Delivered.** The row is ticked on main, or a merged PR names the id in its title or head branch and no title or head-branch mention of that id is marked part. A body-only mention never delivers. A part mark is `part` or `partial` right after the id (`/^[ \t),;:(\u2013-]*part(?:ial)?\b/i`) or right before it (`/\bpart(?:ial)?(?:[ \t]+of)?[ \t(:\u2013-]*$/i`).
 - **QA.** An open PR names the id and carries the `qa` label, draft or not.
 - **PR.** An open, non-draft PR names the id, with no `qa` label.
 - **In progress.** An open draft PR names the id.
@@ -34,7 +34,7 @@ Checks run in this order: Delivered, QA, PR, In progress, New. Each check looks 
 ## Votes (from the launch brief, not re-run here)
 
 - Check order: 2-1 for the order above.
-- Part scope: title-only won 2-1. Overruled: locked Decision 2 names tickets in the body too, so the part check reads the title and the body.
+- Part scope: title-only won 2-1. Overruled at first, because locked Decision 2 named tickets in the body too. Then amended by the owner (Decision 2): Delivered reads only the PR title and head branch, so a body-only mention never delivers and a part mark there blocks delivery. Body mentions still count for In progress, PR and QA on open PRs.
 
 ## Data and cache
 

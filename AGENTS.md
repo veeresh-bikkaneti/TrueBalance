@@ -89,8 +89,8 @@ The Tech board works out each ticket's stage from main's backlog row and the pul
 - **Branch exists (In progress):** open a draft PR. Its title, body or branch name names each id it works on.
 - **Council passes (PR):** mark the PR ready. Never before council passes.
 - **Black-box QA starts (QA):** add the `qa` label. Remove it when QA ends.
-- **Merge (Delivered):** tick the row in `docs/backlog/backlog.md` in the same PR.
-- **Naming:** name only the ids the PR delivers. Write "part" next to an id the PR leaves unfinished, for example `FT-123 part 2`. A part mark stops a merged PR from delivering that id.
+- **Merge (Delivered):** tick the row in `docs/backlog/backlog.md` in the same PR. A merged PR also delivers an id that its title or head branch names, but never an id named only in its body.
+- **Naming:** name in the title or head branch only the ids the PR delivers. Body mentions are fine for In progress, PR and QA, and never deliver. Write "part" next to an id the PR leaves unfinished, in the title or branch, for example `FT-123 part 2` or `ft-123-part`. A part mark there stops a merged PR from delivering that id.
 - Never merge a PR yourself.
 
 ## 7. Owner-Only Decisions
