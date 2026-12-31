@@ -1,8 +1,8 @@
 ---
 checked:
   site/roadmap/tests/routes.test.ts: a2949d9dfd4ab515aa2559e9d3375ff7ec897f09
-  site/roadmap/src/shell/shell.tsx: 7dde445e0ab4cea0c135384d855a36833df290a6
-  site/roadmap/src/data/loadSite.ts: 5e0170c37d1b2273c6693c9797e9dbdcfd823b5f
+  site/roadmap/src/shell/shell.tsx: 05534bda2494667a8638797df22e9477e7fdd2ee
+  site/roadmap/src/data/loadSite.ts: b28ce889d5c17dcfeacec21ef26b6679cf3ff135
   site/roadmap/src/ui/DownloadAction.tsx: 1b882d21e538f7cdb533f0502c97f01a71ed77a1
   site/roadmap/src/data/wording.ts: ec0a558f85b854e452da518768e4cc948732e32f
   site/roadmap/src/data/features.ts: 41dceb7b6beb148f6c227696b01572c4f6108728
@@ -30,13 +30,13 @@ Pages publishes `docs/` under `/TrueBalance/`, so a root-absolute link breaks. E
 
 ## Shell
 
-`shell.tsx` renders the header, the small-screen menu and the footer (repo: site/roadmap/src/shell/shell.tsx#L53-L112). The Product/Tech switch appears only where a page sets `views`: Board, Feature map and Roadmap. Home and Screens ignore a stored Tech setting. The footer carries the disclaimer, the data date, and a saved-copy line when GitHub could not be reached (repo: site/roadmap/src/shell/shell.tsx#L116-L133). The approved drawings in `docs/demo/` wear the same header through `docs/shared/header.js` and `docs/shared/site.css`.
+`shell.tsx` renders the header, the small-screen menu and the footer (repo: site/roadmap/src/shell/shell.tsx#L54-L113). The Product/Tech switch appears only where a page sets `views`: Board, Feature map and Roadmap. Home and Screens ignore a stored Tech setting. The footer carries the disclaimer, the data date, and a saved-copy line when GitHub could not be reached (repo: site/roadmap/src/shell/shell.tsx#L117-L192). The approved drawings in `docs/demo/` wear the same header through `docs/shared/header.js` and `docs/shared/site.css`.
 
 ## Data
 
 Pages never call GitHub directly. `loadSite.ts` reads the board file, the releases and the pull requests without a token, caches them, and falls back to the stale entry and then to the copies bundled at build time (repo: site/roadmap/src/data/loadSite.ts#L115-L156; repo: site/roadmap/src/data/loadSite.ts#L296-L325).
 
-**Published is what GitHub says.** `publicationOf` returns published, none or unknown; a draft is not visible to the page and counts as none (repo: site/roadmap/src/data/loadSite.ts#L226-L237). `DownloadAction` turns that into "Download for Windows", "Download opens soon" or "Open the releases page" (repo: site/roadmap/src/ui/DownloadAction.tsx#L13-L52). `releaseLine` says a version is released only when GitHub lists it (repo: site/roadmap/src/data/wording.ts#L23-L27).
+**Published is what GitHub says.** `publicationOf` returns published, none or unknown; a draft is not visible to the page and counts as none (repo: site/roadmap/src/data/loadSite.ts#L249-L260). `DownloadAction` turns that into "Download for Windows", "Download opens soon" or "Open the releases page" (repo: site/roadmap/src/ui/DownloadAction.tsx#L13-L52). `releaseLine` says a version is released only when GitHub lists it (repo: site/roadmap/src/data/wording.ts#L23-L27).
 
 `features.ts` rolls board rows up into visitor-facing features: working, and what is still improving (repo: site/roadmap/src/data/features.ts#L22-L49). `upcoming` lists only unfinished groups (repo: site/roadmap/src/data/wording.ts#L47-L66). Editable copy is in `content/mission.json`, `home.json` and `screens.json`; every trust row in `mission.json` names its line in `docs/trust.md`.
 
@@ -69,4 +69,4 @@ npm run build   # rewrites the generated paths in ../../docs/
 - One counting rule feeds the cards and the Roadmap: whole board is `overall`, launch scope is `delivery` (Plan: Later left out), and open rows stack by kind and severity (repo: site/roadmap/src/data/boardChart.ts#L99-L127).
 - The Tech view draws two life meters, a stacked histogram and a screen-reader table (repo: site/roadmap/src/ui/Progress.tsx#L19-L96). The Product view leads with one release meter, then the destination and open work grouped Ship, Polish, After launch (repo: site/roadmap/src/ui/ReleaseStory.tsx#L1-L51).
 - Beside that meter, `Donut.tsx` draws overall status from `donutSlices` (Done plus `openGroups`, no second parse), with 80% and 90% milestone ticks and the mission date (repo: site/roadmap/src/ui/Donut.tsx#L20-L70).
-- When GitHub cannot be read, the copy shipped with the site is dated from its `Last-Modified` header, with no extra request (repo: site/roadmap/src/data/loadSite.ts#L309-L323).
+- When GitHub cannot be read, the copy shipped with the site is dated from its `Last-Modified` header, with no extra request (repo: site/roadmap/src/data/loadSite.ts#L340-L354).
