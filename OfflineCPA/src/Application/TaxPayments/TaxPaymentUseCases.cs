@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Application.Expenses;
 using Application.Interfaces;
 using Application.Ledger;
 using Application.Papers.Ports;
@@ -14,7 +15,7 @@ namespace Application.TaxPayments;
 /// </summary>
 public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderStore shareholders, IBookLinkStore links,
     ILedgerStore ledger, IBookSettingsStore settings, BookLinking linking, IClock clock, IPiiMasker masker,
-    IPaperStore papers)
+    IPaperStore papers, IImportStore imports)
 {
     public async Task<TaxPaymentOverview> GetAsync(int taxYear, CancellationToken ct = default)
     {
@@ -46,6 +47,7 @@ public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderSt
         Apply(payment, input, booksKind);
         var resolved = await ResolveAsync(payment, input, booksKind, ct);
         await ledger.EnsureOpenForDateAsync(payment.DatePaid, ct);
+        await RefuseDoubleCountAsync(resolved.Request, ct);
         await payments.AddAsync(payment, ct);
         if (resolved.Request is null) await payments.SaveChangesAsync(ct);
         else await linking.RecordAsync(resolved.Request, ct);
@@ -60,6 +62,9 @@ public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderSt
     {
         var payment = await payments.FindAsync(id, ct) ?? throw NotFound();
         var booksKind = await BooksKindAsync(ct);
+        var own = (await LinkMapAsync(ct)).Values.Where(l => l.SourceId == id);
+        if ((await linking.ReversedSourceIdsAsync(own, ct)).Count > 0)
+            throw new LedgerRuleException("This payment's entry was reversed, so it can't be changed. Delete the payment, then add it again.");
         var before = PostingKey(payment);
         Apply(payment, input, booksKind);
         var resolved = await ResolveAsync(payment, input, booksKind, ct);
@@ -68,6 +73,7 @@ public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderSt
         {
             await ledger.EnsureOpenForDateAsync(payment.DatePaid, ct);
             await linking.RemoveAsync(TaxPaymentRules.Source, id, ct);
+            await RefuseDoubleCountAsync(resolved.Request, ct);
             if (resolved.Request is not null) await linking.RecordAsync(resolved.Request, ct);
         }
         await payments.SaveChangesAsync(ct);
@@ -131,6 +137,22 @@ public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderSt
         var entry = input.Entry ?? throw new LedgerRuleException("Say how to record this: post a new entry, or use one already in your books.");
         return new Resolved(debit.Id, bankAccount.Id, new LinkRequest(TaxPaymentRules.Source, payment.Id, LinkRole.Origin,
             payment.DatePaid, bankAccount.Id, -payment.Amount, debit.Id, memo, entry));
+    }
+
+    /// <summary>An imported bank line for this money is already there, so a new entry would count it twice.</summary>
+    private async Task RefuseDoubleCountAsync(LinkRequest? request, CancellationToken ct)
+    {
+        if (request?.Entry?.Mode != "new") return;
+        var from = request.Date.AddDays(-ExpenseMatcher.DateWindowDays);
+        var to = request.Date.AddDays(ExpenseMatcher.DateWindowDays);
+        var rows = (await imports.GetAccountRowsAsync(request.MoneyAccountId, from, to, ct))
+            .Where(r => r.Amount == request.SignedAmount).ToList();
+        var free = (await linking.Candidates(request.MoneyAccountId, request.SignedAmount, request.Date, ct: ct))
+            .Select(c => c.EntryId).ToHashSet();
+        if (rows.Any(r => r.Status == StagedRowStatus.Posted && r.JournalEntryId is { } entry && free.Contains(entry)))
+            throw new LedgerRuleException("An imported bank line already matches this payment. Use an entry already in books instead.");
+        if (rows.Any(r => r.Status == StagedRowStatus.Pending))
+            throw new LedgerRuleException("A matching bank line is imported but not posted yet. Post it on Sort and post, then use an entry already in books.");
     }
 
     // Owner ruling: the 15 digit EFTPS number (IRS IRM 3.17.277) stays readable, everything around it is masked.

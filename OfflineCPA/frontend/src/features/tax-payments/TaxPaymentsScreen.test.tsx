@@ -8,7 +8,10 @@ import { TaxPaymentsScreen } from './TaxPaymentsScreen';
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
+let refusal = '';
+
 afterEach(() => {
+  refusal = '';
   vi.unstubAllGlobals();
 });
 
@@ -33,6 +36,8 @@ function install(overview: object, shareholderName = 'Example Shareholder', acco
     if (url.startsWith('/api/books/settings')) return json({ kinds: [], current: { kind: 'sole-proprietor', taxYear: 2026 } });
     if (url.startsWith('/api/tax-payments?')) return json(served);
     if (url === '/api/ledger/accounts') return json(accountList);
+    if (refusal && url.startsWith('/api/tax-payments') && (call.method === 'POST' || call.method === 'PUT')) return json({ error: refusal }, 400);
+    if (url.startsWith('/api/links/candidates')) return json([{ entryId: 'ent-9', date: '2026-04-10', accountName: 'Owner Draws', amount: -1500, memo: 'IRS' }]);
     if (url === '/api/tax-payments' && call.method === 'POST') return json({ id: 'tp-new', ...call.body, entryMode: 'posted' });
     if (url === '/api/shareholders' && call.method === 'POST') return json({ id: 'sh-new', name: shareholderName });
     if (url === '/api/papers' && call.method === 'POST') return json({ ids: ['paper-new'] });
@@ -426,5 +431,32 @@ describe('TaxPaymentsScreen, delete confirmation focus', () => {
     render(<TaxPaymentsScreen />);
     fireEvent.click(await screen.findByRole('button', { name: 'Delete payment 1' }));
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Keep payment' }));
+  });
+});
+
+describe('TaxPaymentsScreen, server refusals', () => {
+  const matches = 'An imported bank line already matches this payment. Use an entry already in books instead.';
+
+  it('offers the matching entry when a new post would double count, and sends it', async () => {
+    refusal = matches;
+    const calls = install({ ...soleOverview, payments: [row({})] });
+    render(<TaxPaymentsScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit payment 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use an entry already in books' }));
+    fireEvent.change(await screen.findByLabelText(/Entry already in books \(same amount/), { target: { value: 'ent-9' } });
+    refusal = '';
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PUT').slice(-1)[0]?.body?.entry).toEqual({ mode: 'existing', entryId: 'ent-9' }));
+  });
+
+  it('shows why a reversed payment cannot be changed', async () => {
+    refusal = "This payment's entry was reversed, so it can't be changed. Delete the payment, then add it again.";
+    install({ ...soleOverview, payments: [row({ entryReversed: true })] });
+    render(<TaxPaymentsScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit payment 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(refusal);
+    expect(screen.queryByRole('button', { name: 'Use an entry already in books' })).toBeNull();
   });
 });

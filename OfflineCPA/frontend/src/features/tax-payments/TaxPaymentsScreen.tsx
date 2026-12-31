@@ -24,6 +24,9 @@ import {
 
 import './tax-payments.css';
 
+/** The server's double-count refusals both end by naming this choice. */
+const offersExisting = (message: string) => /entry already in books( instead)?\.$/.test(message);
+
 const HOUSEHOLD = 'household';
 const S_CORP = 's-corporation';
 
@@ -191,6 +194,7 @@ export function TaxPaymentsScreen() {
   const [editAmount, setEditAmount] = useState('');
   const [editQuarter, setEditQuarter] = useState('none');
   const [editError, setEditError] = useState('');
+  const [editEntry, setEditEntry] = useState<Entry | null>(null);
   const [confirmRow, setConfirmRow] = useState<TaxPaymentRow | null>(null);
   const [actionError, setActionError] = useState('');
   // The element to focus once the next overview lands: a reload can unmount the list the key press came from.
@@ -321,6 +325,7 @@ export function TaxPaymentsScreen() {
     setConfirmRow(null);
     setActionError('');
     setEditError('');
+    setEditEntry(null);
     setEditing(row);
     setEditDate(row.datePaid);
     setEditAmount(String(row.amount));
@@ -332,9 +337,11 @@ export function TaxPaymentsScreen() {
     const amount = parseAmount(editAmount);
     if (amount === null) return setEditError('Enter an amount, like 1500.00.');
     if (!editDate) return setEditError('Choose the date you paid.');
+    if (editEntry?.mode === 'existing' && !editEntry.entryId) return setEditError('Choose the entry already in your books.');
     setBusy(true);
     try {
-      await updateTaxPayment(editing.id, editBody(editing, editDate, amount, editQuarter));
+      const body = editBody(editing, editDate, amount, editQuarter);
+      await updateTaxPayment(editing.id, editEntry ? { ...body, entry: editEntry } : body);
       focusAfterLoad.current = `tp-change-${editing.id}`;
       setEditing(null);
       setVersion((count) => count + 1);
@@ -498,6 +505,19 @@ export function TaxPaymentsScreen() {
               </div>
               <p className="muted">{ENTRY_NOTE}</p>
               {editError && <p role="alert" className="tp-error">{editError}</p>}
+              {offersExisting(editError) && !editEntry && (
+                <button type="button" className="btn" onClick={() => {
+                  setEditError('');
+                  setEditEntry({ mode: 'existing', entryId: '' });
+                }}>Use an entry already in books</button>
+              )}
+              {editEntry?.mode === 'existing' && editing.paidFromAccountId && (
+                <CandidateSelect
+                  query={{ accountId: editing.paidFromAccountId, amount: parseAmount(editAmount) ?? 0, date: editDate }}
+                  value={editEntry.entryId}
+                  onChange={(entryId) => setEditEntry({ mode: 'existing', entryId })}
+                />
+              )}
               <div className="tp-row">
                 <button type="button" className="btn btn-primary" disabled={busy} onClick={saveEdit}>Save changes</button>
                 <button
@@ -742,6 +762,11 @@ export function TaxPaymentsScreen() {
               )}
 
               {formError && <p role="alert" className="tp-error">{formError}</p>}
+              {offersExisting(formError) && (
+                <button type="button" className="btn" onClick={() => updateDraft({ entry: { mode: 'existing', entryId: '' } })}>
+                  Use the matching entry
+                </button>
+              )}
 
               <div className="tp-row">
                 <button type="button" className="btn btn-primary" disabled={busy} onClick={saveDraft}>Save payment</button>

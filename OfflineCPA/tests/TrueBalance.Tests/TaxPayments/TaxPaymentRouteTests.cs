@@ -407,7 +407,7 @@ public sealed class TaxPaymentRouteTests : IDisposable
     }
 
     [Fact]
-    public async Task Change_of_a_reversed_payment_never_reverses_again_and_posts_only_the_new_amount()
+    public async Task Change_of_a_reversed_payment_is_refused_and_posts_nothing()
     {
         await using var host = await OpenAsync();
         var checking = await AccountAsync(host, "1000");
@@ -415,18 +415,58 @@ public sealed class TaxPaymentRouteTests : IDisposable
         var route = $"/api/tax-payments/{saved.GetProperty("id").GetGuid()}";
         await host.PostAsync($"/api/ledger/entries/{saved.GetProperty("entryId").GetGuid()}/reverse",
             new { reversalDate = Day.ToString("yyyy-MM-dd"), memo = "Wrong account" });
+        var entries = await EntryCountAsync(host);
 
-        var sameAmount = await host.PutAsync(route, Pay("you", 500m, quarter: 2, paidFrom: checking, entry: Mode("new")));
-        Assert.True(sameAmount.GetProperty("entryReversed").GetBoolean());
-        Assert.Equal(2, await EntryCountAsync(host));
-        Assert.Equal(0m, (await host.GetAsync($"/api/tax-payments?taxYear={Day.Year}")).GetProperty("federalTotal").GetDecimal());
+        var changed = await host.PutResponseAsync($"/api/tax-payments/{saved.GetProperty("id").GetGuid()}",
+            Pay("you", 700m, paidFrom: checking, entry: Mode("new")));
 
-        var newAmount = await host.PutAsync(route, Pay("you", 700m, quarter: 2, paidFrom: checking, entry: Mode("new")));
-        Assert.Equal("posted", newAmount.GetProperty("entryMode").GetString());
-        Assert.False(newAmount.GetProperty("entryReversed").GetBoolean());
-        Assert.Equal(3, await EntryCountAsync(host));
-        Assert.Equal(700m, await BalanceAsync(host, "3200"));
-        Assert.Equal(700m, (await host.GetAsync($"/api/tax-payments?taxYear={Day.Year}")).GetProperty("federalTotal").GetDecimal());
+        await AssertRefusedAsync(changed, "entry was reversed");
+        Assert.Equal(entries, await EntryCountAsync(host));
+    }
+
+    private static async Task AssertRefusedAsync(HttpResponseMessage response, string says)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var body = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Contains(says, body.RootElement.GetProperty("error").GetString());
+    }
+
+    [Fact]
+    public async Task Post_new_is_refused_while_an_imported_line_matches_and_using_it_works()
+    {
+        await using var host = await OpenAsync();
+        var checking = await AccountAsync(host, "1000");
+        var row = await ImportRowAsync(host, checking, "IRS USATAXPYMT", -500m);
+
+        var pending = await host.PostResponseAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("new")));
+        await AssertRefusedAsync(pending, "not posted yet");
+        Assert.Equal(0, await EntryCountAsync(host));
+
+        var imported = await PostImportedAsync(host, row, await AccountAsync(host, "3200"));
+        var posted = await host.PostResponseAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("new")));
+        await AssertRefusedAsync(posted, "Use an entry already in books instead");
+        var linked = await host.PostAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("existing", imported)));
+
+        Assert.Equal("linked", linked.GetProperty("entryMode").GetString());
+        Assert.Equal(1, await EntryCountAsync(host));
+        Assert.Equal(500m, await BalanceAsync(host, "1000"));
+    }
+
+    [Fact]
+    public async Task Change_onto_an_imported_amount_is_refused_and_the_original_stays()
+    {
+        await using var host = await OpenAsync();
+        var checking = await AccountAsync(host, "1000");
+        var saved = await host.PostAsync("/api/tax-payments", Pay("you", 400m, paidFrom: checking, entry: Mode("new")));
+        await PostImportedAsync(host, await ImportRowAsync(host, checking, "IRS USATAXPYMT", -500m), await AccountAsync(host, "3200"));
+        var entries = await EntryCountAsync(host);
+
+        var changed = await host.PutResponseAsync($"/api/tax-payments/{saved.GetProperty("id").GetGuid()}",
+            Pay("you", 500m, paidFrom: checking, entry: Mode("new")));
+
+        await AssertRefusedAsync(changed, "already matches");
+        Assert.Equal(entries, await EntryCountAsync(host));
+        Assert.Equal(900m, await BalanceAsync(host, "1000"));
     }
 
     [Fact]
