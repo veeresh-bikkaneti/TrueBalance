@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platform status mockup</title>
+<meta name="claude:search" content="A mockup of a status section for a product board. It shows how far the Windows app and the Android app are from release, each with a donut for percent done, a stacked bar by work stage, and the work left listed by plain feature name. Ledger-paper look with a serif heading, light and dark themes, and a Product and Tech switch.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fraunces@5.3.0/latin-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist@5.3.0/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist@5.3.0/latin-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-mono@5.3.0/latin-700.css">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#eef1f5, #0a0f17);
+  --paper: light-dark(#fbf8ef, #101a26);
+  --ink: light-dark(#0f1b2b, #e7edf6);
+  --soft: light-dark(#41506a, #b4c0d3);
+  --rule: light-dark(#c9d1dd, #2e3f5a);
+  --done: light-dark(#1f6b4f, #3fcf9f);
+  --sky-1: light-dark(#e9f1e9, #0b1220);
+  --sun: light-dark(#f7e8c8, #1b2a3d);
+  --shadow: 0 22px 48px -34px rgb(15 27 43 / 60%);
+  --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --sans: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'Geist Mono', ui-monospace, Consolas, monospace;
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+.wrap { padding-inline: max(calc((100% - 1040px) / 2), clamp(16px, 4vw, 40px)); }
+
+/* The board's own header, copied so the section is seen in place. */
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block: 8px; border-bottom: 1px solid var(--rule); }
+.brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-right: auto; font: 700 19px/1 var(--sans); }
+.brand svg { width: 22px; height: 22px; }
+nav { display: flex; flex-wrap: wrap; gap: 2px; }
+nav span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font-weight: 700; font-size: 15.5px; border-radius: 5px; }
+nav [aria-current] { background: var(--ink); color: var(--bg); }
+.views { display: inline-flex; border: 1px solid var(--ink); border-radius: 999px; overflow: hidden; }
+.views button { font: 700 14px/1 var(--sans); color: var(--soft); background: var(--paper); border: 0; padding: 0 16px; min-height: 44px; cursor: pointer; }
+.views button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+button:focus-visible { outline: 3px solid var(--done); outline-offset: 2px; }
+
+.mock-note { margin: 14px 0 0; font-size: 13px; color: var(--soft); }
+h1 { font: 600 clamp(28px, 3.4vw, 40px) / 1.06 var(--serif); letter-spacing: -0.015em; margin: 8px 0 4px; }
+.lede { margin: 0 0 6px; max-width: 62ch; color: var(--soft); }
+.lede b { color: var(--ink); }
+
+/* The new section: two platform cards side by side, stacked on a phone. */
+.plat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; margin: 18px 0; }
+.plat { container-type: inline-size; display: flex; flex-direction: column; gap: 16px; padding: clamp(16px, 3vw, 28px); border: 1px solid var(--rule); border-radius: 14px; background: radial-gradient(120% 120% at 0 0, var(--sky-1), var(--paper) 60%); box-shadow: var(--shadow); }
+.plat__top { display: grid; grid-template-columns: minmax(120px, 170px) minmax(0, 1fr); gap: 18px; align-items: center; }
+@container (max-width: 340px) { .plat__top { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; } }
+.plat h2 { margin: 0; font: 600 clamp(22px, 6cqi, 30px) / 1.1 var(--serif); }
+.plat__count { margin: 4px 0 0; font-weight: 700; }
+.plat__state { margin: 2px 0 0; color: var(--soft); font-size: 15px; }
+.ring { display: block; width: 100%; max-width: 170px; }
+.ring__track { stroke: var(--rule); }
+.ring__fill { stroke: var(--done); stroke-linecap: round; }
+.ring__fig { fill: var(--ink); font: 600 34px var(--serif); }
+.ring__sub { fill: var(--soft); font: 700 12px var(--sans); }
+
+.stagebar { display: flex; height: 26px; padding: 3px; gap: 2px; border: 2px solid var(--ink); border-radius: 6px; }
+.stagebar span { border-radius: 2px; }
+.s-New { --fill: var(--rule); }
+.s-In-progress { --fill: var(--sun); }
+.s-PR { --fill: var(--soft); }
+.s-QA { --fill: var(--ink); }
+.s-Delivered { --fill: var(--done); }
+.stagebar span { background: var(--fill); }
+.stagekey { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
+.stagekey li { display: flex; align-items: center; gap: 6px; }
+.stagekey li::before { content: ''; width: 13px; height: 13px; border-radius: 3px; border: 1px solid var(--ink); background: var(--fill); }
+.stagekey li.zero { color: var(--soft); }
+.stagekey b { font-variant-numeric: tabular-nums; }
+
+h3 { margin: 0 0 6px; font: 600 18px/1.2 var(--serif); }
+.left { display: grid; gap: 12px; }
+.group h4 { margin: 0 0 2px; font: 700 14px/1.3 var(--sans); color: var(--soft); }
+.group ul { margin: 0; padding: 0; list-style: none; }
+.group li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 6px 0; border-top: 1px solid var(--rule); }
+.group li:first-child { border-top: 0; }
+.group li .what { flex: 1 1 18ch; }
+.tech { display: none; }
+:root[data-view=tech] .tech { display: inline-flex; }
+.id { font: 700 12.5px/1 var(--mono); color: var(--soft); }
+.chip { align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--rule); }
+.chip::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--fill); border: 1px solid var(--ink); }
+
+.release { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 4px 0 0; padding: 14px 18px; border: 2px dashed var(--ink); border-radius: 10px; background: var(--paper); }
+.release strong { font: 600 22px/1.1 var(--serif); }
+.release span { color: var(--soft); font-size: 15px; }
+.source { margin: 12px 0 40px; font-size: 13px; color: var(--soft); }
+.source code { font-family: var(--mono); overflow-wrap: anywhere; }
+
+@media (max-width: 640px) { nav { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .ring__fill { animation: ring-in 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  @keyframes ring-in { from { stroke-dasharray: 0 100; } }
+}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <span class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="3" width="22" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M2 10h22M2 16h22M10 3v20" stroke="currentColor" stroke-width="2"/></svg>TrueBalance</span>
+  <nav aria-label="Site"><span>Home</span><span>Screens</span><span>Feature map</span><span aria-current="page">Board</span><span>Roadmap</span></nav>
+  <div class="views" role="group" aria-label="Which view to read">
+    <button type="button" id="v-product" aria-pressed="true">Product</button>
+    <button type="button" id="v-tech" aria-pressed="false">Tech</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="mock-note">Mockup of a new Board section. Counts are real, read from main on Dec 31, 2026.</p>
+  <h1>Where each app stands</h1>
+  <p class="lede">The <b>Windows app is close</b>: 10 pieces of work are left before it ships. The <b>Android app is just starting</b>: 7 pieces of work are planned.</p>
+
+  <section class="plat-grid" id="plats" aria-label="Status by platform"></section>
+
+  <p class="release" aria-label="Release date">
+    <strong>Date to be set</strong>
+    <span>One release date for both apps, set by the owner once the remaining work is sized.</span>
+  </p>
+  <p class="source">Counted from launch rows in <code>docs/backlog/backlog.md</code>. Rows tagged Plan: Later are left out. A row whose gap starts with "Android:" counts for Android, every other row for Windows. Stages come from open pull requests, the same rule the board columns use.</p>
+</main>
+
+<script>
+{
+  const STAGES = ['New', 'In progress', 'PR', 'QA', 'Delivered'];
+  const STAGE_WORDS = { 'New': 'New', 'In progress': 'In progress', 'PR': 'Peer review (PR)', 'QA': 'QA', 'Delivered': 'Delivered' };
+  const cls = (s) => 's-' + s.replace(/ /g, '-');
+
+  const PLATFORMS = [
+    {
+      name: 'Windows app',
+      state: 'Close to release',
+      delivered: 298,
+      groups: [
+        { name: 'Papers it can read', items: [
+          ['TD-181', 'Take a W-2 as a paper'],
+          ['TD-182', 'Read a W-9: vendor name, last four of the tax ID, and date'],
+          ['TD-183', 'PDF bank statements as a supported import'] ] },
+        { name: 'Guided money steps', items: [
+          ['BG-376', 'Payroll year-end totals and a step to pay withheld taxes'],
+          ['BG-377', 'Pay collected sales tax to the state'],
+          ['BG-378', 'Bounced payment, refund, chargeback or customer deposit'],
+          ['BG-379', 'Split a card deposit into sales, processor fee and sales tax'],
+          ['BG-380', 'Split a loan or card payment into principal and interest'] ] },
+        { name: 'Polish and safe testing', items: [
+          ['TD-096', 'Import batches show their account and posted count'],
+          ['TD-329', 'A separate data folder for test runs'] ] }
+      ]
+    },
+    {
+      name: 'Android app',
+      state: 'Planned, not started',
+      delivered: 0,
+      groups: [
+        { name: 'Screens on the phone', items: [
+          ['TD-186', 'Home, Ledger and Reports open on the phone'],
+          ['TD-190', 'Home shows what needs you, with categories on ledger rows'],
+          ['TD-191', 'Export reports and the CPA packet from the phone'] ] },
+        { name: 'Locked and private', items: [
+          ['TD-188', 'Books encrypted, with keys held in Android Keystore'],
+          ['TD-192', 'Back up and restore on the phone'] ] },
+        { name: 'Proof and release', items: [
+          ['TD-187', 'Same answers as Windows, and no private data in errors'],
+          ['TD-193', 'Signed release build that cannot reach the internet'] ] }
+      ]
+    }
+  ];
+  // Every open item is New today: no open pull request names any of them.
+  for (const p of PLATFORMS) for (const g of p.groups) g.items = g.items.map(([id, what]) => ({ id, what, stage: 'New' }));
+
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function card(p) {
+    const open = p.groups.flatMap((g) => g.items);
+    const total = p.delivered + open.length;
+    const pct = total ? Math.round((p.delivered / total) * 100) : 0;
+    const counts = Object.fromEntries(STAGES.map((s) => [s, 0]));
+    counts.Delivered = p.delivered;
+    for (const i of open) counts[i.stage]++;
+    const share = total ? (p.delivered / total) * 100 : 0;
+    const spoken = `${p.name}: ${pct}% done, ${p.delivered} of ${total} delivered. ` + STAGES.map((s) => `${STAGE_WORDS[s]} ${counts[s]}`).join(', ');
+    return `<article class="plat" aria-label="${esc(p.name)}">
+      <div class="plat__top">
+        <svg class="ring" viewBox="-60 -60 120 120" role="img" aria-label="${esc(spoken)}">
+          <circle class="ring__track" r="48" fill="none" stroke-width="14"/>
+          ${share > 0 ? `<circle class="ring__fill" r="48" fill="none" stroke-width="14" pathLength="100" stroke-dasharray="${share} 100" transform="rotate(-90)"/>` : ''}
+          <text class="ring__fig" text-anchor="middle" y="8">${pct}%</text>
+          <text class="ring__sub" text-anchor="middle" y="26">done</text>
+        </svg>
+        <div>
+          <h2>${esc(p.name)}</h2>
+          <p class="plat__count">${p.delivered} of ${total} delivered</p>
+          <p class="plat__state">${esc(p.state)}, ${open.length} left</p>
+        </div>
+      </div>
+      <div>
+        <div class="stagebar" aria-hidden="true">${STAGES.filter((s) => counts[s]).map((s) => `<span class="${cls(s)}" style="flex-grow:${counts[s]}"></span>`).join('')}</div>
+        <ul class="stagekey">${STAGES.map((s) => `<li class="${cls(s)}${counts[s] ? '' : ' zero'}">${STAGE_WORDS[s]} <b>${counts[s]}</b></li>`).join('')}</ul>
+      </div>
+      <div class="left">
+        <h3>What is left</h3>
+        ${p.groups.map((g) => `<div class="group"><h4>${esc(g.name)}</h4><ul>${g.items.map((i) =>
+          `<li><span class="what">${esc(i.what)}</span><span class="id tech">${esc(i.id)}</span><span class="chip tech ${cls(i.stage)}">${esc(STAGE_WORDS[i.stage])}</span></li>`).join('')}</ul></div>`).join('')}
+      </div>
+    </article>`;
+  }
+  document.getElementById('plats').innerHTML = PLATFORMS.map(card).join('');
+
+  const setView = (tech) => {
+    document.documentElement.dataset.view = tech ? 'tech' : 'product';
+    document.getElementById('v-product').setAttribute('aria-pressed', String(!tech));
+    document.getElementById('v-tech').setAttribute('aria-pressed', String(tech));
+  };
+  document.getElementById('v-product').addEventListener('click', () => setView(false));
+  document.getElementById('v-tech').addEventListener('click', () => setView(true));
+  setView(false);
+}
+</script>
+</body>
+</html>
