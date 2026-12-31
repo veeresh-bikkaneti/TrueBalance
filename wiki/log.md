@@ -121,3 +121,6 @@ Four findings from round 6 on main ed93d59, each with a test that fails on that 
 
 ## [2026-12-28] update | TD-097 migration pairs
 - [[data-and-migrations]]: new migrations go in both folders, because the encrypted store only runs its own.
+
+## [2026-12-31] update | W17 lane C platform status
+- [[roadmap-site]]: platform counts from the launch rows, a Board section per app, and the Scope baseline lines rewritten by roadmap_counts.py.

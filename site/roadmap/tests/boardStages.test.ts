@@ -16,6 +16,7 @@ const row = (id: string, over: Partial<Row> = {}): Row => ({
   evidence: '',
   prs: [],
   later: false,
+  platform: 'Windows',
   ...over,
 });
 

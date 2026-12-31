@@ -10,7 +10,8 @@ checked:
   site/roadmap/tests/boardChart.test.ts: b052c099a7f16304035a1a41e20054301a176d9b
   .github/workflows/ci.yml: e53c64207f6b8827f6c14bf62860530f7e93c1eb
   site/roadmap/src/data/boardStages.ts: fd4613116678f92df27072ed67bb806db0729d26
-  site/roadmap/src/pages/board.tsx: ae1ffc4e7d059277adbaf895300326ab52855d21
+  site/roadmap/src/data/platformStatus.ts: 8f5b689a234dd7d896aa0503a0d0767513770dbe
+  site/roadmap/src/pages/board.tsx: bb6399352304fca7d5fe0cc66f679c91055fbc69
   site/roadmap/src/data/stops.ts: 7a0723b5cb73cc8a0b1f45b911197ce614df0db6
   site/roadmap/src/scene/FinishArch.tsx: edea77be3a5e183e67a4146bdb74e42f7d3ab2b0
   site/roadmap/src/state/controls.ts: f1aea42e9444775d66100b9ac560837f17c12b70
@@ -50,7 +51,7 @@ Pages never call GitHub directly. `loadSite.ts` reads the board file, the releas
 
 The Tech board puts each ticket in one of five stages: New, In progress, PR, QA and Delivered. `boardStages.ts` works them out on the page from main's backlog row and the pull request list, with no fetch of its own (repo: site/roadmap/src/data/boardStages.ts#L4-L8). A pull names a ticket from its title, body or head branch, but only a title or branch mention can deliver it, and a part mark on that mention blocks delivery (repo: site/roadmap/src/data/boardStages.ts#L55-L61). `stageOf` checks Delivered first, then QA, PR and In progress. A Delivered row with no merged pull naming it links the newest PR its backlog evidence names (repo: site/roadmap/src/data/boardStages.ts#L71-L84).
 
-`board.tsx` passes the pull list to `stageRows` only when it is live, meaning the pull source exists and is not a stale copy (repo: site/roadmap/src/pages/board.tsx#L37-L41). Otherwise `stageRows` maps the backlog's own status to a stage and links no PR, except that a Delivered row links the newest PR in its backlog evidence, and the page says "Live stages unavailable, showing main" (repo: site/roadmap/src/data/boardStages.ts#L90-L101; repo: site/roadmap/src/pages/board.tsx#L51-L56). The Tech view's PR links are drawn in `Columns` (repo: site/roadmap/src/pages/board.tsx#L292-L329).
+`board.tsx` passes the pull list to `stageRows` only when it is live, meaning the pull source exists and is not a stale copy (repo: site/roadmap/src/pages/board.tsx#L38-L42). Otherwise `stageRows` maps the backlog's own status to a stage and links no PR, except that a Delivered row links the newest PR in its backlog evidence, and the page says "Live stages unavailable, showing main" (repo: site/roadmap/src/data/boardStages.ts#L90-L101; repo: site/roadmap/src/pages/board.tsx#L51-L56). The Tech view's PR links are drawn in `Columns` (repo: site/roadmap/src/pages/board.tsx#L294-L331).
 
 ## The road
 
@@ -78,3 +79,9 @@ npm run build   # rewrites the generated paths in ../../docs/
 - The Tech view draws two life meters, a stacked histogram and a screen-reader table (repo: site/roadmap/src/ui/Progress.tsx#L19-L96). The Product view leads with one release meter, then the destination and open work grouped Ship, Polish, After launch (repo: site/roadmap/src/ui/ReleaseStory.tsx#L1-L51).
 - Beside that meter, `Donut.tsx` draws overall status from `donutSlices` (Done plus `openGroups`, no second parse), with 80% and 90% milestone ticks and the mission date (repo: site/roadmap/src/ui/Donut.tsx#L20-L70).
 - When GitHub cannot be read, the copy shipped with the site is dated from its `Last-Modified` header, with no extra request (repo: site/roadmap/src/data/loadSite.ts#L340-L354).
+
+## Platform status (W17 lane C)
+- Each app's count comes from the launch rows: `Plan: Later` rows are left out, a row is done when its box is checked or its status is Done, and an Android row is one whose gap starts "Android:" (repo: site/roadmap/src/data/parseBacklog.ts#L117-L117; repo: site/roadmap/src/data/platformStatus.ts#L19-L29).
+- Open rows get plain names from `site/roadmap/src/content/plain-names.json`; a missing name falls back to the gap's first clause (repo: site/roadmap/src/data/platformStatus.ts#L31-L33).
+- The Board shows one card per app in both views, with the shared release slot from `mission.targetDate` (repo: site/roadmap/src/ui/PlatformStatus.tsx#L21-L37; repo: site/roadmap/src/pages/board.tsx#L49-L49).
+- `.agent/scripts/roadmap_counts.py` prints the Windows and Android counts and rewrites the two Scope baseline lines (repo: .agent/scripts/roadmap_counts.py#L53-L72, #L73-L91). The test `site/roadmap/tests/platformStatus.test.ts` compares the page with the script on the same backlog.md.
