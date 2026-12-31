@@ -73,13 +73,15 @@ internal static class TaxPaymentRules
             .OrderBy(a => a.Code, StringComparer.Ordinal).FirstOrDefault()
         ?? throw new LedgerRuleException("Your books have no owner draws account to post this to.");
 
-    /// <summary>A company's own tax. Federal may never go to an expense, a bank account, or 5600.</summary>
+    /// <summary>A company's own tax. Never a bank, card or income account; federal also never an expense or 5600.</summary>
     public static Account CompanyAccount(IReadOnlyList<Account> accounts, Guid? id, bool federal)
     {
         var account = id is { } accountId ? accounts.FirstOrDefault(a => a.Id == accountId && a.IsActive) : null;
         if (account is null) throw new LedgerRuleException("Pick the company account this tax is paid to.");
         if (account.Kind is AccountKind.Bank or AccountKind.CreditCard)
             throw new LedgerRuleException("A company tax can't go to a bank or card account. Pick the account your preparer names.");
+        if (account.Type == AccountType.Revenue)
+            throw new LedgerRuleException("A company tax can't go to an income account. Pick the account your preparer names.");
         if (federal && (account.Type == AccountType.Expense || account.Code == TaxesAndLicensesCode))
             throw new LedgerRuleException("Federal income tax is not a deductible expense. Pick an account your preparer names that is not an expense.");
         return account;

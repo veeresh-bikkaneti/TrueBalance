@@ -421,6 +421,23 @@ describe('TaxPaymentsScreen, company account pickers', () => {
     const federal = within(screen.getByLabelText('Company federal tax account')).getAllByRole('option').map((o) => o.textContent);
     expect(federal).toEqual(['Choose one', '3900 Preparer Tax Account']);
   });
+
+  it('leaves income accounts out of both company lists', async () => {
+    install(sCorpOverview, 'Example Shareholder', [
+      { accountId: 'a-sales', code: '4000', name: 'Sales', type: 'revenue', isActive: true, accountKind: null },
+      { accountId: 'a-fed', code: '3900', name: 'Preparer Tax Account', type: 'equity', isActive: true, accountKind: null },
+    ]);
+    render(<TaxPaymentsScreen />);
+    await screen.findByText('IRS (federal) total');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add payment' }));
+    fireEvent.change(screen.getByLabelText('Who it is for'), { target: { value: 'company' } });
+    for (const [paidTo, label] of [['federal', 'Company federal tax account'], ['state', 'Company state tax account']]) {
+      fireEvent.change(screen.getByLabelText('Paid to'), { target: { value: paidTo } });
+      const names = within(screen.getByLabelText(label)).getAllByRole('option').map((o) => o.textContent);
+      expect(names).toEqual(['Choose one', '3900 Preparer Tax Account']);
+    }
+  });
 });
 
 describe('TaxPaymentsScreen, reversed entry', () => {

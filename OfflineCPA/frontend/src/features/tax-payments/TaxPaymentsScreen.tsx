@@ -301,8 +301,9 @@ export function TaxPaymentsScreen() {
     const bankIds = new Set(bankAccounts.map((a) => a.accountId));
     return accounts.filter((a) => a.isActive && !bankIds.has(a.accountId));
   }, [accounts, bankAccounts]);
-  // Federal: never an expense account, never account 5600 (the server refuses both as well).
-  const federalAccounts = nonBank.filter((a) => a.type !== 'expense' && a.code !== '5600');
+  // Never income; federal also never an expense or 5600 (the server refuses all of these as well).
+  const stateAccounts = nonBank.filter((a) => a.type !== 'revenue');
+  const federalAccounts = stateAccounts.filter((a) => a.type !== 'expense' && a.code !== '5600');
   const accountName = (a: LedgerAccount) => `${a.code} ${a.name}`;
 
   const draftAmount = parseAmount(draft.amount);
@@ -731,7 +732,7 @@ export function TaxPaymentsScreen() {
                     Company state tax account
                     <select value={draft.companyAccountId} onChange={(e) => updateDraft({ companyAccountId: e.target.value })}>
                       <option value="">Choose one</option>
-                      {nonBank.map((a) => (
+                      {stateAccounts.map((a) => (
                         <option key={a.accountId} value={a.accountId}>{accountName(a)}</option>
                       ))}
                     </select>

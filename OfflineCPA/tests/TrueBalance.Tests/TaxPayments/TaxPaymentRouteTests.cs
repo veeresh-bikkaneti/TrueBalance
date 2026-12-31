@@ -537,6 +537,34 @@ public sealed class TaxPaymentRouteTests : IDisposable
     }
 
     [Fact]
+    public async Task Company_federal_tax_refuses_an_income_account()
+    {
+        await using var host = await OpenAsync("s-corporation");
+        var checking = await AccountAsync(host, "1000");
+        var income = await AccountAsync(host, "4000");
+
+        var response = await host.PostResponseAsync("/api/tax-payments",
+            Pay("company", 300m, paidFrom: checking, company: income, entry: Mode("new")));
+
+        await AssertRefusedAsync(response, "A company tax can't go to an income account. Pick the account your preparer names.");
+        Assert.Equal(0, await EntryCountAsync(host));
+    }
+
+    [Fact]
+    public async Task Company_state_tax_refuses_an_income_account()
+    {
+        await using var host = await OpenAsync("s-corporation");
+        var checking = await AccountAsync(host, "1000");
+        var income = await AccountAsync(host, "4000");
+
+        var response = await host.PostResponseAsync("/api/tax-payments",
+            Pay("company", 90m, federal: false, state: "Ohio", paidFrom: checking, company: income, entry: Mode("new")));
+
+        await AssertRefusedAsync(response, "A company tax can't go to an income account. Pick the account your preparer names.");
+        Assert.Equal(0, await EntryCountAsync(host));
+    }
+
+    [Fact]
     public async Task Linked_entry_reversed_on_the_ledger_leaves_the_totals_and_delete_adds_no_reversal()
     {
         await using var host = await OpenAsync();
