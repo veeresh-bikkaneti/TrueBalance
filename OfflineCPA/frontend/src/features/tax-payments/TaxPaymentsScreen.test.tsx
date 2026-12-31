@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // eslint-disable-next-line no-restricted-imports
 import { brokenRules } from '../../test-a11y';
+import { appDate } from '../../shared/dates';
 import { TaxPaymentsScreen } from './TaxPaymentsScreen';
 
 const json = (body: unknown, status = 200) =>
@@ -443,7 +444,7 @@ describe('TaxPaymentsScreen, possible duplicate offers', () => {
   const matches = 'A bank line already matches this payment. Use that bank line, or say it is a different payment.';
   const offer = (lineId: string) => {
     refusal = matches;
-    refusalExtra = { code: 'possible_duplicate', matchedLineId: lineId };
+    refusalExtra = { code: 'possible_duplicate', matchedLineId: lineId, matched: { date: '2026-09-10', amount: -1500, memo: 'IRS USATAXPYMT' } };
   };
   const lastPost = (calls: Call[]) => calls.filter((c) => c.method === 'POST' && c.url === '/api/tax-payments').slice(-1)[0]?.body;
   const fillFederal = () => {
@@ -468,6 +469,8 @@ describe('TaxPaymentsScreen, possible duplicate offers', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(matches);
     expect(screen.getByRole('button', { name: 'Use this bank line' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'This is a different payment' })).toBeTruthy();
+    expect(screen.getByText(/^Matching entry:/).textContent)
+      .toBe(`Matching entry: ${appDate('2026-09-10')}, $1,500.00, IRS USATAXPYMT`);
   });
 
   it('"Use this bank line" resubmits with that line as the entry, and nothing else changes', async () => {
@@ -556,6 +559,19 @@ describe('TaxPaymentsScreen, possible duplicate offers', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(matches);
     expect(screen.queryByRole('button', { name: 'Use this bank line' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'This is a different payment' })).toBeNull();
+  });
+
+  it('shows the date, amount and memo of the match before anything is confirmed', async () => {
+    offer('line-1');
+    install({ ...soleOverview, payments: [row({})] });
+    render(<TaxPaymentsScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit payment 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await screen.findByRole('button', { name: 'Use this bank line' });
+    const shown = screen.getByText(/^Matching entry:/).textContent;
+    expect(shown).toContain('$1,500.00');
+    expect(shown).toContain('IRS USATAXPYMT');
+    expect(shown).toContain(appDate('2026-09-10'));
   });
 
   it('in the edit form, "Use this bank line" sends that line as the entry', async () => {

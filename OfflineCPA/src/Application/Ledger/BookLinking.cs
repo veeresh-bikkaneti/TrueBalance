@@ -84,6 +84,14 @@ public sealed class BookLinking(IBookLinkStore links, ILedgerStore ledger, IExpe
         => (await PossibleMatchesAsync(moneyAccountId, signedAmount, date, ct)).Where(id => !ignore.Contains(id))
             .Cast<Guid?>().FirstOrDefault();
 
+    /// <summary>A match is an imported bank line or an entry. Matches are exact, so an entry's amount is the one asked for.</summary>
+    public async Task<MatchedLine> DescribeMatchAsync(Guid id, decimal signedAmount, CancellationToken ct = default)
+    {
+        if (await imports.FindRowAsync(id, ct) is { } row) return new MatchedLine(row.Date, row.Amount, row.Description);
+        var entry = (await ledger.FindEntryAsync(id, ct))!;
+        return new MatchedLine(entry.Date, signedAmount, entry.Memo);
+    }
+
     /// <summary>Notes on the new entry which bank line it was confirmed as different from. The line itself is not changed.</summary>
     public async Task NoteDifferentPaymentAsync(Guid entryId, Guid lineId, CancellationToken ct = default)
     {

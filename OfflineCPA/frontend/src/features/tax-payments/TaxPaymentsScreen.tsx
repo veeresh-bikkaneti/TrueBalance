@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 
 import { filterBankOrCardAccounts } from '../../shared/accounts';
-import { ApiError } from '../../shared/api';
+import { ApiError, type MatchedLine } from '../../shared/api';
 import { appDate } from '../../shared/dates';
 import { CandidateSelect, EntryChoice, type CandidateQuery, type Entry } from '../../shared/EntryChoice';
 import { money, parseCents } from '../../shared/splits';
@@ -24,9 +24,13 @@ import {
 
 import './tax-payments.css';
 
+type Duplicate = { id: string; matched?: MatchedLine };
+
 /** The server's code for a bank line or entry that already holds this money. The screen keys off the code, never the sentence. */
-const duplicateLine = (error: unknown): string | null =>
-  error instanceof ApiError && error.code === 'possible_duplicate' && error.matchedLineId ? error.matchedLineId : null;
+const duplicateLine = (error: unknown): Duplicate | null =>
+  error instanceof ApiError && error.code === 'possible_duplicate' && error.matchedLineId
+    ? { id: error.matchedLineId, matched: error.matched }
+    : null;
 
 /** The entry and the confirmed lines a save sends. Only what the person chose is added. */
 interface Submit {
@@ -41,10 +45,20 @@ const withChoice = (body: SaveTaxPaymentBody, submit: Submit): SaveTaxPaymentBod
 });
 
 /** Two choices after a possible duplicate. "Different payment" asks once before it saves. */
-function DuplicateChoice({ busy, onUse, onDifferent }: { busy: boolean; onUse: () => void; onDifferent: () => void }) {
+function DuplicateChoice({ matched, busy, onUse, onDifferent }: {
+  matched?: MatchedLine;
+  busy: boolean;
+  onUse: () => void;
+  onDifferent: () => void;
+}) {
   const [confirming, setConfirming] = useState(false);
   return (
     <div className="tp-row">
+      {matched && (
+        <p className="tp-match">
+          Matching entry: {[appDate(matched.date), usd(Math.abs(matched.amount)), matched.memo].filter(Boolean).join(', ')}
+        </p>
+      )}
       <button type="button" className="btn" disabled={busy} onClick={onUse}>Use this bank line</button>
       {confirming ? (
         <>
@@ -215,7 +229,7 @@ export function TaxPaymentsScreen() {
   const [amountError, setAmountError] = useState('');
   const [dateError, setDateError] = useState('');
   const [formError, setFormError] = useState('');
-  const [dupLine, setDupLine] = useState<string | null>(null);
+  const [dupLine, setDupLine] = useState<Duplicate | null>(null);
   const [confirmedLines, setConfirmedLines] = useState<string[]>([]);
   const clearDuplicate = () => {
     setDupLine(null);
@@ -231,7 +245,7 @@ export function TaxPaymentsScreen() {
   const [editAmount, setEditAmount] = useState('');
   const [editQuarter, setEditQuarter] = useState('none');
   const [editError, setEditError] = useState('');
-  const [editDupLine, setEditDupLine] = useState<string | null>(null);
+  const [editDupLine, setEditDupLine] = useState<Duplicate | null>(null);
   const [editConfirmed, setEditConfirmed] = useState<string[]>([]);
   /** null: the manual picker is closed. '': open, nothing chosen yet. */
   const [editPick, setEditPick] = useState<string | null>(null);
@@ -558,11 +572,12 @@ export function TaxPaymentsScreen() {
               {editError && <p role="alert" className="tp-error">{editError}</p>}
               {editDupLine && editError && (
                 <DuplicateChoice
-                  key={editDupLine}
+                  key={editDupLine.id}
+                  matched={editDupLine.matched}
                   busy={busy}
-                  onUse={() => saveEdit({ entry: { mode: 'existing', entryId: editDupLine } })}
+                  onUse={() => saveEdit({ entry: { mode: 'existing', entryId: editDupLine.id } })}
                   onDifferent={() => {
-                    const ids = [...editConfirmed, editDupLine];
+                    const ids = [...editConfirmed, editDupLine.id];
                     setEditConfirmed(ids);
                     saveEdit({ entry: { mode: 'new' }, differentFromLineIds: ids });
                   }}
@@ -826,11 +841,12 @@ export function TaxPaymentsScreen() {
               {formError && <p role="alert" className="tp-error">{formError}</p>}
               {dupLine && formError && (
                 <DuplicateChoice
-                  key={dupLine}
+                  key={dupLine.id}
+                  matched={dupLine.matched}
                   busy={busy}
-                  onUse={() => saveDraft({ entry: { mode: 'existing', entryId: dupLine } })}
+                  onUse={() => saveDraft({ entry: { mode: 'existing', entryId: dupLine.id } })}
                   onDifferent={() => {
-                    const ids = [...confirmedLines, dupLine];
+                    const ids = [...confirmedLines, dupLine.id];
                     setConfirmedLines(ids);
                     saveDraft({ entry: { mode: 'new' }, differentFromLineIds: ids });
                   }}

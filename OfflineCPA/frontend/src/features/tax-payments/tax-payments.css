@@ -147,3 +147,9 @@
   padding: 0;
   margin-bottom: 4px;
 }
+
+.tax-payments .tp-match {
+  flex-basis: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}

@@ -266,8 +266,10 @@ public sealed class TaxPaymentRouteTests : IDisposable
 
         // The way out the message names: reverse the entry, then the bank line is free to use once.
         await host.PostAsync($"/api/ledger/entries/{imported}/reverse", new { reversalDate = Day.ToString("yyyy-MM-dd"), memo = "Wrong account" });
-        var line = await AssertPossibleDuplicateAsync(await host.PostResponseAsync("/api/tax-payments",
-            Pay("you", 500m, paidFrom: checking, entry: Mode("new"))));
+        var again = await host.PostResponseAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("new")));
+        var line = await AssertPossibleDuplicateAsync(again);
+        // A pending bank line is described from the statement, not from an entry.
+        Assert.Contains("Office Supply Co", await TestHost.BodyAsync(again));
         await host.PostAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("existing", line)));
         Assert.Equal(500m, await BalanceAsync(host, "1000"));
         Assert.Equal(0m, await BalanceAsync(host, "5600"));
@@ -568,6 +570,11 @@ public sealed class TaxPaymentRouteTests : IDisposable
         var refused = await host.PostResponseAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("new")));
 
         Assert.Equal(entry, await AssertPossibleDuplicateAsync(refused));
+        using var body = JsonDocument.Parse(await refused.Content.ReadAsStringAsync());
+        var matched = body.RootElement.GetProperty("matched");
+        Assert.Equal(Day.ToString("yyyy-MM-dd"), matched.GetProperty("date").GetString());
+        Assert.Equal(-500m, matched.GetProperty("amount").GetDecimal());
+        Assert.Equal("Bank payment", matched.GetProperty("memo").GetString());
         Assert.Equal(1, await EntryCountAsync(host));
     }
 

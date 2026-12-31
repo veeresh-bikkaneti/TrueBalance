@@ -155,7 +155,8 @@ public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderSt
         var first = await linking.FirstMatchAsync(request.MoneyAccountId, request.SignedAmount, request.Date, ignore, ct);
         if (first is { } line)
             throw new PossibleDuplicateException(
-                "A bank line already matches this payment. Use that bank line, or say it is a different payment.", line);
+                "A bank line already matches this payment. Use that bank line, or say it is a different payment.",
+                line, await linking.DescribeMatchAsync(line, request.SignedAmount, ct));
         var matches = await linking.PossibleMatchesAsync(request.MoneyAccountId, request.SignedAmount, request.Date, ct);
         var confirmed = (confirmedNow ?? Array.Empty<Guid>()).Distinct().Where(id => matches.Contains(id)).ToList();
         payment.DifferentFromLineIds = JoinLineIds(stored.Concat(confirmed));
