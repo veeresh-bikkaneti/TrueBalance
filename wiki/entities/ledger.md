@@ -18,7 +18,7 @@ checked:
   OfflineCPA/src/Application/Reports/BuildReport.cs: 63fbf0db7bfa682f2ec6326eda174cfd74c95c3b
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 8f5fd711f9528067bdb360f9b5b6b02150b5d0ed
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
-  OfflineCPA/src/Backend/Endpoints/ApiErrors.cs: 40cc76bba1f82b353f06bfb46a68a304af5b050a
+  OfflineCPA/src/Backend/Endpoints/ApiErrors.cs: 722fa684e85f0707dc93e45bdc53920582de3077
   OfflineCPA/tests/TrueBalance.Tests/ApiErrorMapperTests.cs: be4eeb717461471818913d5c7a688eb25bebe60a
   OfflineCPA/src/Backend/Endpoints/AccountEndpoints.cs: fe25d188bd1f2162ad1c9a20eb1342e1a8b9a18f
   OfflineCPA/src/Application/Ledger/AddAccount.cs: b8db26e56c9fdd41bc563aa58971b9cc0d5ed0ee
@@ -75,7 +75,7 @@ A reference is optional and at most 100 characters. Blank stores nothing. A reve
 
 Release 2 made three cleanups: `LedgerAction` is the one event list and `ToEventName()` next to it derives every stored or shown string (`LedgerEventType` is deleted; stored audit strings are unchanged, and `VendorPaymentLinked=6`/`VendorPaymentUnlinked=7` cover payment links, see [[vendors]]) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L1-L57). The dispatcher is injected as `IDomainEventDispatcher` instead of `new` inside the four use cases (repo: OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs#L1-L8). `Period.LockedAtUtc` records when locking happened, set from `IClock` at lock time, never `DateTime.UtcNow`; periods locked before Release 2 keep null and read as "Lock time not recorded" (repo: OfflineCPA/src/Domain/Entities/Period.cs#L17-L51). Reopen clears that timestamp and does not change posted entries (repo: OfflineCPA/src/Domain/Entities/Period.cs#L55-L63). The audit table and its append-only trigger are untouched.
 
-Routes stay thin and answer every refusal through the one error mapper `ApiErrors` (BG-157): known domain refusals keep their status and plain sentence, an argument exception loses the " (Parameter 'name')" suffix .NET appends, an out-of-range or null argument becomes one plain sentence, and anything unknown becomes one generic 500 that names no type and quotes no message (repo: OfflineCPA/src/Backend/Endpoints/ApiErrors.cs#L52-L74) (repo: OfflineCPA/tests/TrueBalance.Tests/ApiErrorMapperTests.cs#L43-L126). A ledger rule failure is HTTP 400. A wrong reopen phrase is HTTP 409 and the period stays locked; a wrong whole-year phrase is HTTP 409 and every period stays locked. Until a later prompt there is no auth, so the user id is the constant `local` (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L132):
+Routes stay thin and answer every refusal through the one error mapper `ApiErrors` (BG-157): known domain refusals keep their status and plain sentence, an argument exception loses the " (Parameter 'name')" suffix .NET appends, an out-of-range or null argument becomes one plain sentence, and anything unknown becomes one generic 500 that names no type and quotes no message (repo: OfflineCPA/src/Backend/Endpoints/ApiErrors.cs#L52-L80) (repo: OfflineCPA/tests/TrueBalance.Tests/ApiErrorMapperTests.cs#L43-L126). A ledger rule failure is HTTP 400. A wrong reopen phrase is HTTP 409 and the period stays locked; a wrong whole-year phrase is HTTP 409 and every period stays locked. Until a later prompt there is no auth, so the user id is the constant `local` (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L132):
 
 - `POST /api/ledger/entries`
 - `POST /api/ledger/entries/{id}/post`

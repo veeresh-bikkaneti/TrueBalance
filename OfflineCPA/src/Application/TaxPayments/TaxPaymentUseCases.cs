@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using Application.Expenses;
 using Application.Interfaces;
@@ -199,15 +200,30 @@ public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderSt
         return text.Length == 0 ? null : text;
     }
 
-    // Owner ruling: the 15 digit EFTPS number (IRS IRM 3.17.277) stays readable, everything around it is masked.
-    // A 15 digit run that starts 34 or 37 and passes the Luhn check is an American Express card number, so it is masked too.
-    private string MaskConfirmation(string text) =>
-        string.Concat(Regex.Split(text, "(?<![0-9])([0-9]{15})(?![0-9])")
-            .Select((part, i) => i % 2 == 1 ? (IsAmexNumber(part) ? MaskedDigits(part) : part)
-                : part.Length == 0 ? part : masker.Mask(part)));
+    // Owner ruling: long numbers stay readable in this field only, such as the 15 digit EFTPS number (IRS IRM 3.17.277).
+    // Card numbers are still masked, and so is everything around the long number (SSN, EIN and the rest).
+    // Only an unbroken number of 10 or more digits is kept. Digits joined by spaces or hyphens go to the masker whole,
+    // so a card or SSN can't slip through by being split.
+    private string MaskConfirmation(string text)
+    {
+        var result = new StringBuilder();
+        var from = 0;
+        foreach (Match chain in Regex.Matches(text, "[0-9](?:[ -]*[0-9])*"))
+        {
+            if (chain.Length < 10 || !chain.Value.All(char.IsAsciiDigit)) continue;
+            result.Append(MaskAround(text[from..chain.Index]))
+                .Append(IsCardNumber(chain.Value) ? MaskedDigits(chain.Value) : chain.Value);
+            from = chain.Index + chain.Length;
+        }
+        return result.Append(MaskAround(text[from..])).ToString();
+    }
 
-    private static bool IsAmexNumber(string digits) =>
-        (digits.StartsWith("34", StringComparison.Ordinal) || digits.StartsWith("37", StringComparison.Ordinal)) && PassesLuhn(digits);
+    private string MaskAround(string part) => part.Length == 0 ? part : masker.Mask(part);
+
+    // 15 digits is also the EFTPS length, so only American Express (34 or 37) counts as a card there.
+    private static bool IsCardNumber(string digits) =>
+        digits.Length is >= 13 and <= 19 && PassesLuhn(digits)
+        && (digits.Length != 15 || digits.StartsWith("34", StringComparison.Ordinal) || digits.StartsWith("37", StringComparison.Ordinal));
 
     /// <summary>The masker should mask a bare card number. If it hands the digits back unchanged, a fixed placeholder takes their place.</summary>
     private string MaskedDigits(string digits)

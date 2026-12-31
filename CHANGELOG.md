@@ -6,7 +6,7 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ### Added
 
-- Estimated tax payments: record each one with its date, quarter, amount and confirmation number, post it or link it to an entry already in your books, attach the confirmation, and export the list as CSV. S corporations can name the shareholder. A new entry is refused while an imported bank line already covers the payment, and a reversed payment can't be changed (TD-038).
+- Estimated tax payments: record each one with its date, quarter, amount and confirmation number, post it or link it to an entry already in your books, attach the confirmation, and export the list as CSV. S corporations can name the shareholder. A new entry is refused while an imported bank line already covers the payment, and a reversed payment can't be changed. If a bank line or entry already holds the money, you can use it or say it is a different payment. Long confirmation numbers stay readable; card, Social Security and employer ID numbers are masked (TD-038).
 - A Refresh button in the project site footer to re-fetch live board, release, and pull request data on demand while respecting GitHub's rate-limit window (B4).
 - Household books: expenses need no business purpose, money in can be recorded on the Expenses screen, Healthcare items ask about insurance, and the vendor and 1099 page is hidden (TD-055, part).
 - Edit and Delete on every expense. A posted expense is reversed, never erased, and a bank line matched to it is free to match again (TD-055).

@@ -738,6 +738,15 @@ public sealed class TaxPaymentRouteTests : IDisposable
             "SSN 123-45-6789",   // masked
             "EIN 12-3456789",    // masked
             "CARD 4111111111111111", // a 16 digit card: masked
+            "REF 12345678901234",    // 14 digits, not a card or identity number: stays readable
+            "REF 12345678901234567890", // 20 digits: stays readable
+            "REF 30569309025904",    // a 14 digit card (passes Luhn): masked
+            "4111 111111111111",     // a card typed in odd groups: masked
+            "4 111111111111111",     // a card split after the first digit: masked
+            "4111  111111111111",    // a card with a double space: masked
+            "123456789012345-123-45-6789",   // an SSN joined to a long number: masked
+            "123456789012345-12-3456789",    // an EIN joined to a long number: masked
+            "123456789012345-912-70-1234",   // an ITIN joined to a long number: masked
         };
         for (var i = 0; i < texts.Length; i++)
         {
@@ -757,5 +766,14 @@ public sealed class TaxPaymentRouteTests : IDisposable
         Assert.DoesNotContain("123-45-6789", saved[6m]);
         Assert.DoesNotContain("12-3456789", saved[7m]);
         Assert.DoesNotContain("4111111111111111", saved[8m]);
+        Assert.Contains("12345678901234", saved[9m]);
+        Assert.Contains("12345678901234567890", saved[10m]);
+        Assert.DoesNotContain("30569309025904", saved[11m]);
+        Assert.DoesNotContain("111111111111", saved[12m]);
+        Assert.DoesNotContain("111111111111111", saved[13m]);
+        Assert.DoesNotContain("111111111111", saved[14m]);
+        Assert.DoesNotContain("123-45-6789", saved[15m]);
+        Assert.DoesNotContain("12-3456789", saved[16m]);
+        Assert.DoesNotContain("912-70-1234", saved[17m]);
     }
 }

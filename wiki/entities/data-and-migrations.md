@@ -1,6 +1,6 @@
 ---
 checked:
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: f648f3de27a55c046f1b7eb8bf4314a54e7e09c5
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 287d906389f32dfa14f2b532ecce9051dda6b54b
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   docs/adr/0012-one-migration-source.md: d9c94b178053e428e7239f43365bd683fc2bcff7
   OfflineCPA/tests/TrueBalance.Tests/Data/OneMigrationSourceTests.cs: 47cf39eeea50790ac8fa95e28a3a7692bfb0c99c
