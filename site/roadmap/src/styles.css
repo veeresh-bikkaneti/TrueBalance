@@ -337,3 +337,8 @@ a { color: inherit; text-decoration-color: var(--done); text-underline-offset: 3
 figure { margin: 0; }
 .promise li a, .list td a, .fact li a { display: inline-flex; align-items: center; min-height: 44px; }
 .scol > a { min-height: 44px; }
+
+/* Board stages (B5): the fallback line, the Product counts and the stage tag on each card. */
+.board-fallback { margin: 0 0 12px; font-size: 13px; opacity: 0.8; }
+.board-stage-counts { margin: 0 0 16px; }
+.card-stage { display: inline-block; font-size: 11px; opacity: 0.8; }
