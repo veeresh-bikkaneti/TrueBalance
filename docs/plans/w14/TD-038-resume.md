@@ -63,3 +63,9 @@ Done: bc57338 keeps the 15 digit EFTPS number readable (source in docs/research/
 QA script: OfflineCPA/.claude-tmp/qa/qa.py and run.sh (untracked). Sole proprietor 11/13; the two misses look like script errors (it wants "entered by you" lowercase; the ledger reverse route needs a date body). Not rerun, so not proven.
 S corp, household and layout did NOT run: every server started after the first gave an unexpected response. Cause not diagnosed (read run-*/backend.log).
 Left: fix qa.py, rerun all three kinds, test:layout to 0 overlaps, then board rows, TD-038 tick, CHANGELOG, wiki, Docker docs rebuild, wiki_lint, PR 235 body. Add the qa label during QA, remove after.
+
+## Window 7 (2026-12-30): corrects windows 5 and 6
+- QA passed: sole proprietor 14/14, s-corporation 6/6, household 5/5. Real books hash unchanged.
+- `--contentRoot .` is WRONG: a relative path resolves against the DLL's bin folder, so runs shared one database. Pass an absolute path. Leftover synthetic data sits in src/Backend/bin/Debug/net8.0/data.
+- test:layout: 4 failures, all papers-skipped (480, 1280@1.25, 1440@1.5: seeded row or button missing). layout-menu.mjs did not run. Cause not diagnosed.
+- PR 235 now CONFLICTS with main, so CI does not run on new heads. Fix with `gh pr update-branch 235` (may need hand resolution), before anything else.
