@@ -222,6 +222,9 @@ public sealed class TaxPaymentRouteTests : IDisposable
         var row = (await host.GetAsync($"/api/imports/{batch}/rows")).EnumerateArray().Single();
 
         Assert.Equal(saved.GetProperty("entryId").GetGuid(), row.GetProperty("bookedEntryId").GetGuid());
+        var posted = await host.PostResponseAsync($"/api/imports/rows/{row.GetProperty("row").GetProperty("id").GetGuid()}/post",
+            new { categoryAccountId = await AccountAsync(host, "3200"), reviewed = true });
+        Assert.Equal(HttpStatusCode.BadRequest, posted.StatusCode);
         Assert.Equal(1, await EntryCountAsync(host));
     }
 
@@ -256,8 +259,18 @@ public sealed class TaxPaymentRouteTests : IDisposable
             Pay("you", 500m, paidFrom: checking, entry: Mode("existing", imported)));
 
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        Assert.Contains("Office Expense", await TestHost.BodyAsync(refused));
+        var body = await TestHost.BodyAsync(refused);
+        Assert.Contains("Office Expense", body);
+        Assert.Contains("reverse it on the Ledger screen", body);
         Assert.Equal(1, await EntryCountAsync(host));
+
+        // The way out the message names: reverse the entry, then the bank line is free to use once.
+        await host.PostAsync($"/api/ledger/entries/{imported}/reverse", new { reversalDate = Day.ToString("yyyy-MM-dd"), memo = "Wrong account" });
+        var line = await AssertPossibleDuplicateAsync(await host.PostResponseAsync("/api/tax-payments",
+            Pay("you", 500m, paidFrom: checking, entry: Mode("new"))));
+        await host.PostAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("existing", line)));
+        Assert.Equal(500m, await BalanceAsync(host, "1000"));
+        Assert.Equal(0m, await BalanceAsync(host, "5600"));
     }
 
     [Fact]

@@ -128,7 +128,8 @@ public sealed class BookLinking(IBookLinkStore links, ILedgerStore ledger, IExpe
         {
             var entry = (await ledger.FindEntryAsync(entryId, ct))!;
             if (entry.Postings.Any(p => p.AccountId != request.MoneyAccountId && p.AccountId != request.OtherAccountId))
-                throw new LedgerRuleException($"That entry is filed under {found.AccountName}.");
+                throw new LedgerRuleException(
+                    $"That entry is filed under {found.AccountName}. If that is wrong, reverse it on the Ledger screen, then save this again.");
         }
         await AddAsync(request, entryId, postedHere: false, ct);
         return entryId;
