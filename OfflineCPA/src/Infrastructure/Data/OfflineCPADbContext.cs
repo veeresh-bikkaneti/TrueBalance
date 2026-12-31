@@ -224,6 +224,7 @@ public class OfflineCPADbContext : DbContext
             entity.Property(e => e.StateName).HasMaxLength(60);
             entity.Property(e => e.Amount).HasColumnType("numeric(18,2)");
             entity.Property(e => e.Confirmation).HasMaxLength(100);
+            entity.Property(e => e.DifferentFromLineIds).HasMaxLength(400);
             entity.HasOne<Shareholder>().WithMany().HasForeignKey(t => t.ShareholderId).OnDelete(DeleteBehavior.Restrict);
         });
     }

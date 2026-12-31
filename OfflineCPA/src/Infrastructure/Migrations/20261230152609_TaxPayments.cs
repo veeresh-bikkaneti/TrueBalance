@@ -42,6 +42,7 @@ namespace Infrastructure.Migrations
                     PaidFromAccountId = table.Column<Guid>(type: "uuid", nullable: true),
                     CompanyAccountId = table.Column<Guid>(type: "uuid", nullable: true),
                     PaperId = table.Column<Guid>(type: "uuid", nullable: true),
+                    DifferentFromLineIds = table.Column<string>(type: "character varying(400)", maxLength: 400, nullable: true),
                     CreatedUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>

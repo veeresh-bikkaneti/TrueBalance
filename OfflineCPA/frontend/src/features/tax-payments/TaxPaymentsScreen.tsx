@@ -24,8 +24,39 @@ import {
 
 import './tax-payments.css';
 
-/** The server's double-count refusals both end by naming this choice. */
-const offersExisting = (message: string) => /entry already in books( instead)?\.$/.test(message);
+/** The server's code for a bank line or entry that already holds this money. The screen keys off the code, never the sentence. */
+const duplicateLine = (error: unknown): string | null =>
+  error instanceof ApiError && error.code === 'possible_duplicate' && error.matchedLineId ? error.matchedLineId : null;
+
+/** The entry and the confirmed lines a save sends. Only what the person chose is added. */
+interface Submit {
+  entry?: Entry;
+  differentFromLineIds?: string[];
+}
+
+const withChoice = (body: SaveTaxPaymentBody, submit: Submit): SaveTaxPaymentBody => ({
+  ...body,
+  ...(submit.entry ? { entry: submit.entry } : {}),
+  ...(submit.differentFromLineIds?.length ? { differentFromLineIds: submit.differentFromLineIds } : {}),
+});
+
+/** Two choices after a possible duplicate. "Different payment" asks once before it saves. */
+function DuplicateChoice({ busy, onUse, onDifferent }: { busy: boolean; onUse: () => void; onDifferent: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <div className="tp-row">
+      <button type="button" className="btn" disabled={busy} onClick={onUse}>Use this bank line</button>
+      {confirming ? (
+        <>
+          <p className="muted">Both will count in your totals. The bank line stays as it is.</p>
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={onDifferent}>Save as a different payment</button>
+        </>
+      ) : (
+        <button type="button" className="btn" disabled={busy} onClick={() => setConfirming(true)}>This is a different payment</button>
+      )}
+    </div>
+  );
+}
 
 const HOUSEHOLD = 'household';
 const S_CORP = 's-corporation';
@@ -184,6 +215,12 @@ export function TaxPaymentsScreen() {
   const [amountError, setAmountError] = useState('');
   const [dateError, setDateError] = useState('');
   const [formError, setFormError] = useState('');
+  const [dupLine, setDupLine] = useState<string | null>(null);
+  const [confirmedLines, setConfirmedLines] = useState<string[]>([]);
+  const clearDuplicate = () => {
+    setDupLine(null);
+    setConfirmedLines([]);
+  };
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [newShareholder, setNewShareholder] = useState('');
@@ -194,7 +231,16 @@ export function TaxPaymentsScreen() {
   const [editAmount, setEditAmount] = useState('');
   const [editQuarter, setEditQuarter] = useState('none');
   const [editError, setEditError] = useState('');
-  const [editEntry, setEditEntry] = useState<Entry | null>(null);
+  const [editDupLine, setEditDupLine] = useState<string | null>(null);
+  const [editConfirmed, setEditConfirmed] = useState<string[]>([]);
+  /** null: the manual picker is closed. '': open, nothing chosen yet. */
+  const [editPick, setEditPick] = useState<string | null>(null);
+  const clearEditDuplicate = () => {
+    // A new date or amount makes the chosen entry stale, so the choice goes and the picker stays.
+    setEditPick((pick) => (pick === null ? null : ''));
+    setEditDupLine(null);
+    setEditConfirmed([]);
+  };
   const [confirmRow, setConfirmRow] = useState<TaxPaymentRow | null>(null);
   const [actionError, setActionError] = useState('');
   // The element to focus once the next overview lands: a reload can unmount the list the key press came from.
@@ -255,6 +301,7 @@ export function TaxPaymentsScreen() {
   const updateDraft = (patch: Partial<Draft>) => {
     setSaved(false);
     setFormError('');
+    if ('amount' in patch || 'datePaid' in patch || 'paidFrom' in patch) clearDuplicate();
     setDraft((current) => ({ ...current, ...patch }));
   };
 
@@ -269,7 +316,7 @@ export function TaxPaymentsScreen() {
             ? SHAREHOLDER_HELP
             : null;
 
-  const saveDraft = async () => {
+  const saveDraft = async (submit: Submit = {}) => {
     const amount = parseAmount(draft.amount);
     setAmountError(amount === null ? 'Enter an amount, like 1500.00.' : '');
     setDateError(draft.datePaid ? '' : 'Choose the date you paid.');
@@ -280,12 +327,14 @@ export function TaxPaymentsScreen() {
     }
     setBusy(true);
     try {
-      await createTaxPayment(addBody(draft, booksKind, year, amount));
+      await createTaxPayment(withChoice(addBody(draft, booksKind, year, amount), submit));
       setDraft(EMPTY_DRAFT);
+      clearDuplicate();
       setSaved(true);
       setVersion((count) => count + 1);
     } catch (error) {
       setFormError(errorText(error));
+      setDupLine(duplicateLine(error));
     } finally {
       setBusy(false);
     }
@@ -325,28 +374,30 @@ export function TaxPaymentsScreen() {
     setConfirmRow(null);
     setActionError('');
     setEditError('');
-    setEditEntry(null);
+    clearEditDuplicate();
+    setEditPick(null);
     setEditing(row);
     setEditDate(row.datePaid);
     setEditAmount(String(row.amount));
     setEditQuarter(row.quarter === null ? 'none' : String(row.quarter));
   };
 
-  const saveEdit = async () => {
+  const saveEdit = async (submit: Submit = {}) => {
     if (!editing) return;
     const amount = parseAmount(editAmount);
     if (amount === null) return setEditError('Enter an amount, like 1500.00.');
     if (!editDate) return setEditError('Choose the date you paid.');
-    if (editEntry?.mode === 'existing' && !editEntry.entryId) return setEditError('Choose the entry already in your books.');
+    if (!submit.entry && editPick === '') return setEditError('Choose the entry already in your books.');
     setBusy(true);
     try {
       const body = editBody(editing, editDate, amount, editQuarter);
-      await updateTaxPayment(editing.id, editEntry ? { ...body, entry: editEntry } : body);
+      await updateTaxPayment(editing.id, withChoice(body, editPick && !submit.entry ? { entry: { mode: 'existing', entryId: editPick } } : submit));
       focusAfterLoad.current = `tp-change-${editing.id}`;
       setEditing(null);
       setVersion((count) => count + 1);
     } catch (error) {
       setEditError(errorText(error));
+      setEditDupLine(duplicateLine(error));
     } finally {
       setBusy(false);
     }
@@ -490,11 +541,11 @@ export function TaxPaymentsScreen() {
               <div className="tp-fields">
                 <label className="tp-field">
                   Date paid
-                  <input type="date" value={editDate} onChange={(e) => setEditDate(e.target.value)} />
+                  <input type="date" value={editDate} onChange={(e) => { setEditDate(e.target.value); clearEditDuplicate(); }} />
                 </label>
                 <label className="tp-field">
                   Amount ($)
-                  <input type="text" inputMode="decimal" value={editAmount} onChange={(e) => setEditAmount(e.target.value)} />
+                  <input type="text" inputMode="decimal" value={editAmount} onChange={(e) => { setEditAmount(e.target.value); clearEditDuplicate(); }} />
                 </label>
                 <label className="tp-field">
                   Quarter it counts toward
@@ -505,21 +556,32 @@ export function TaxPaymentsScreen() {
               </div>
               <p className="muted">{ENTRY_NOTE}</p>
               {editError && <p role="alert" className="tp-error">{editError}</p>}
-              {offersExisting(editError) && !editEntry && (
-                <button type="button" className="btn" onClick={() => {
-                  setEditError('');
-                  setEditEntry({ mode: 'existing', entryId: '' });
-                }}>Use an entry already in books</button>
+              {editDupLine && editError && (
+                <DuplicateChoice
+                  key={editDupLine}
+                  busy={busy}
+                  onUse={() => saveEdit({ entry: { mode: 'existing', entryId: editDupLine } })}
+                  onDifferent={() => {
+                    const ids = [...editConfirmed, editDupLine];
+                    setEditConfirmed(ids);
+                    saveEdit({ entry: { mode: 'new' }, differentFromLineIds: ids });
+                  }}
+                />
               )}
-              {editEntry?.mode === 'existing' && editing.paidFromAccountId && (
+              {editDupLine && editError && editPick === null && editing.paidFromAccountId && (
+                <button type="button" className="btn" disabled={busy} onClick={() => { setEditError(''); setEditPick(''); }}>
+                  Use an entry already in books
+                </button>
+              )}
+              {editPick !== null && editing.paidFromAccountId && (
                 <CandidateSelect
                   query={{ accountId: editing.paidFromAccountId, amount: parseAmount(editAmount) ?? 0, date: editDate }}
-                  value={editEntry.entryId}
-                  onChange={(entryId) => setEditEntry({ mode: 'existing', entryId })}
+                  value={editPick}
+                  onChange={setEditPick}
                 />
               )}
               <div className="tp-row">
-                <button type="button" className="btn btn-primary" disabled={busy} onClick={saveEdit}>Save changes</button>
+                <button type="button" className="btn btn-primary" disabled={busy} onClick={() => saveEdit()}>Save changes</button>
                 <button
                   type="button"
                   className="btn"
@@ -762,14 +824,21 @@ export function TaxPaymentsScreen() {
               )}
 
               {formError && <p role="alert" className="tp-error">{formError}</p>}
-              {offersExisting(formError) && (
-                <button type="button" className="btn" onClick={() => updateDraft({ entry: { mode: 'existing', entryId: '' } })}>
-                  Use the matching entry
-                </button>
+              {dupLine && formError && (
+                <DuplicateChoice
+                  key={dupLine}
+                  busy={busy}
+                  onUse={() => saveDraft({ entry: { mode: 'existing', entryId: dupLine } })}
+                  onDifferent={() => {
+                    const ids = [...confirmedLines, dupLine];
+                    setConfirmedLines(ids);
+                    saveDraft({ entry: { mode: 'new' }, differentFromLineIds: ids });
+                  }}
+                />
               )}
 
               <div className="tp-row">
-                <button type="button" className="btn btn-primary" disabled={busy} onClick={saveDraft}>Save payment</button>
+                <button type="button" className="btn btn-primary" disabled={busy} onClick={() => saveDraft()}>Save payment</button>
                 <button type="button" className="btn" disabled={busy} onClick={() => fileInput.current?.click()}>
                   Attach confirmation
                 </button>

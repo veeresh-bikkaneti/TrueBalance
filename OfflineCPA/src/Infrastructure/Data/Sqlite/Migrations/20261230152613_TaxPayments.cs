@@ -42,6 +42,7 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     PaidFromAccountId = table.Column<Guid>(type: "TEXT", nullable: true),
                     CompanyAccountId = table.Column<Guid>(type: "TEXT", nullable: true),
                     PaperId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    DifferentFromLineIds = table.Column<string>(type: "TEXT", maxLength: 400, nullable: true),
                     CreatedUtc = table.Column<DateTime>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>

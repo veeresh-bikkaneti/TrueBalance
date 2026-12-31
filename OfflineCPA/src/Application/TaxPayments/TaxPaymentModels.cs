@@ -8,7 +8,7 @@ namespace Application.TaxPayments;
 public sealed record TaxPaymentInput(
     int TaxYear, string Who, Guid? ShareholderId, bool Federal, string? StateName, string Type, int? Quarter,
     DateOnly DatePaid, decimal Amount, string? Confirmation, Guid? PaidFromAccountId, Guid? CompanyAccountId,
-    Guid? PaperId, EntryChoice? Entry);
+    Guid? PaperId, EntryChoice? Entry, Guid[]? DifferentFromLineIds = null);
 
 /// <summary>
 /// One saved payment. <c>EntryMode</c> is "posted", "linked", or "recordOnly". <c>EntryReversed</c> is true when the

@@ -1,5 +1,8 @@
 using System.Net;
+using System.Text.Json;
 using Application.Interfaces;
+using Domain.Entities;
+using Domain.Enums;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,13 +45,43 @@ public sealed class TaxPaymentRouteTests : IDisposable
 
     private static object Pay(string who, decimal amount, bool federal = true, string? state = null, string type = "estimated",
         int? quarter = 1, Guid? paidFrom = null, Guid? company = null, Guid? shareholder = null, object? entry = null,
-        Guid? paper = null)
+        Guid? paper = null, DateOnly? on = null, Guid[]? differentFrom = null)
         => new
         {
             taxYear = Day.Year, who, shareholderId = shareholder, federal, stateName = state, type, quarter,
-            datePaid = Day, amount, confirmation = (string?)null, paidFromAccountId = paidFrom,
-            companyAccountId = company, paperId = paper, entry
+            datePaid = on ?? Day, amount, confirmation = (string?)null, paidFromAccountId = paidFrom,
+            companyAccountId = company, paperId = paper, entry, differentFromLineIds = differentFrom
         };
+
+    /// <summary>The refusal must carry the code and the line that matched; the plain sentence is only for people.</summary>
+    private static async Task<Guid> AssertPossibleDuplicateAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("possible_duplicate", body.RootElement.GetProperty("code").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(body.RootElement.GetProperty("error").GetString()));
+        return body.RootElement.GetProperty("matchedLineId").GetGuid();
+    }
+
+    /// <summary>A hand-posted entry on the bank account, against Rent, dated like the payment.</summary>
+    private static async Task<Guid> HandPostAsync(TestHost host, Guid bank, decimal bankAmount)
+    {
+        var rent = await AccountAsync(host, "5700");
+        var draft = await host.PostAsync("/api/ledger/entries", new
+        {
+            date = Day.ToString("yyyy-MM-dd"), memo = "Bank payment",
+            lines = new[] { new { accountId = bank, amount = bankAmount }, new { accountId = rent, amount = -bankAmount } },
+        });
+        var id = draft.GetProperty("id").GetGuid();
+        await host.PostAsync($"/api/ledger/entries/{id}/post");
+        return id;
+    }
+
+    private static Task<List<TaxPayment>> SavedPaymentsAsync(TestHost host)
+        => host.WithServicesAsync(s => s.GetRequiredService<OfflineCPADbContext>().TaxPayments.ToListAsync());
+
+    private static Task<StagedRow> StagedRowAsync(TestHost host, Guid id)
+        => host.WithServicesAsync(s => s.GetRequiredService<OfflineCPADbContext>().StagedRows.SingleAsync(r => r.Id == id));
 
     private static object Mode(string mode, Guid? entryId = null) => new { mode, entryId };
 
@@ -439,12 +472,12 @@ public sealed class TaxPaymentRouteTests : IDisposable
         var row = await ImportRowAsync(host, checking, "IRS USATAXPYMT", -500m);
 
         var pending = await host.PostResponseAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("new")));
-        await AssertRefusedAsync(pending, "not posted yet");
+        Assert.Equal(row, await AssertPossibleDuplicateAsync(pending));
         Assert.Equal(0, await EntryCountAsync(host));
 
         var imported = await PostImportedAsync(host, row, await AccountAsync(host, "3200"));
         var posted = await host.PostResponseAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("new")));
-        await AssertRefusedAsync(posted, "Use an entry already in books instead");
+        Assert.Equal(row, await AssertPossibleDuplicateAsync(posted));
         var linked = await host.PostAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("existing", imported)));
 
         Assert.Equal("linked", linked.GetProperty("entryMode").GetString());
@@ -458,13 +491,14 @@ public sealed class TaxPaymentRouteTests : IDisposable
         await using var host = await OpenAsync();
         var checking = await AccountAsync(host, "1000");
         var saved = await host.PostAsync("/api/tax-payments", Pay("you", 400m, paidFrom: checking, entry: Mode("new")));
-        await PostImportedAsync(host, await ImportRowAsync(host, checking, "IRS USATAXPYMT", -500m), await AccountAsync(host, "3200"));
+        var line = await ImportRowAsync(host, checking, "IRS USATAXPYMT", -500m);
+        await PostImportedAsync(host, line, await AccountAsync(host, "3200"));
         var entries = await EntryCountAsync(host);
 
         var changed = await host.PutResponseAsync($"/api/tax-payments/{saved.GetProperty("id").GetGuid()}",
             Pay("you", 500m, paidFrom: checking, entry: Mode("new")));
 
-        await AssertRefusedAsync(changed, "already matches");
+        Assert.Equal(line, await AssertPossibleDuplicateAsync(changed));
         Assert.Equal(entries, await EntryCountAsync(host));
         Assert.Equal(900m, await BalanceAsync(host, "1000"));
     }
@@ -509,5 +543,199 @@ public sealed class TaxPaymentRouteTests : IDisposable
         var removed = await host.DeleteResponseAsync($"/api/tax-payments/{row.GetProperty("id").GetGuid()}");
         Assert.Equal(HttpStatusCode.OK, removed.StatusCode);
         Assert.Equal(2, await EntryCountAsync(host));
+    }
+
+    [Fact]
+    public async Task Hand_posted_entry_matches_and_the_refusal_names_it()
+    {
+        await using var host = await OpenAsync();
+        var checking = await AccountAsync(host, "1000");
+        var entry = await HandPostAsync(host, checking, -500m);
+
+        var refused = await host.PostResponseAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("new")));
+
+        Assert.Equal(entry, await AssertPossibleDuplicateAsync(refused));
+        Assert.Equal(1, await EntryCountAsync(host));
+    }
+
+    [Fact]
+    public async Task Federal_and_state_of_the_same_amount_on_one_day_both_post_with_the_override()
+    {
+        await using var host = await OpenAsync();
+        var checking = await AccountAsync(host, "1000");
+        var line = await ImportRowAsync(host, checking, "IRS USATAXPYMT", -500m);
+
+        var federal = await host.PostResponseAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("new")));
+        Assert.Equal(line, await AssertPossibleDuplicateAsync(federal));
+        var federalSaved = await host.PostAsync("/api/tax-payments",
+            Pay("you", 500m, paidFrom: checking, entry: Mode("new"), differentFrom: new[] { line }));
+
+        var state = await host.PostResponseAsync("/api/tax-payments",
+            Pay("you", 500m, federal: false, state: "Ohio", paidFrom: checking, entry: Mode("new")));
+        Assert.Equal(line, await AssertPossibleDuplicateAsync(state));
+        var stateSaved = await host.PostAsync("/api/tax-payments",
+            Pay("you", 500m, federal: false, state: "Ohio", paidFrom: checking, entry: Mode("new"), differentFrom: new[] { line }));
+
+        Assert.Equal("posted", federalSaved.GetProperty("entryMode").GetString());
+        Assert.Equal("posted", stateSaved.GetProperty("entryMode").GetString());
+        Assert.Equal(2, await EntryCountAsync(host));
+        var overview = await host.GetAsync($"/api/tax-payments?taxYear={Day.Year}");
+        Assert.Equal(500m, overview.GetProperty("federalTotal").GetDecimal());
+        Assert.Equal(500m, overview.GetProperty("stateTotal").GetDecimal());
+        Assert.Equal(StagedRowStatus.Pending, (await StagedRowAsync(host, line)).Status);
+    }
+
+    [Fact]
+    public async Task Override_is_stored_on_the_payment_and_audited_on_the_new_entry()
+    {
+        await using var host = await OpenAsync();
+        var checking = await AccountAsync(host, "1000");
+        var line = await ImportRowAsync(host, checking, "IRS USATAXPYMT", -500m);
+
+        var saved = await host.PostAsync("/api/tax-payments",
+            Pay("you", 500m, paidFrom: checking, entry: Mode("new"), differentFrom: new[] { line }));
+
+        var stored = (await SavedPaymentsAsync(host)).Single();
+        Assert.Contains(line.ToString(), stored.DifferentFromLineIds);
+        var entryId = saved.GetProperty("entryId").GetGuid();
+        var details = await host.WithServicesAsync(s => s.GetRequiredService<OfflineCPADbContext>().LedgerAuditRecords
+            .Where(a => a.JournalEntryId == entryId).Select(a => a.Details).ToListAsync());
+        Assert.Contains(details, d => d.Contains(line.ToString()));
+        Assert.Equal(StagedRowStatus.Pending, (await StagedRowAsync(host, line)).Status);
+    }
+
+    [Fact]
+    public async Task Overridden_payment_is_not_blocked_again_when_its_money_moves_or_its_line_is_posted()
+    {
+        await using var host = await OpenAsync();
+        var checking = await AccountAsync(host, "1000");
+        var line = await ImportRowAsync(host, checking, "IRS USATAXPYMT", -500m);
+        var saved = await host.PostAsync("/api/tax-payments",
+            Pay("you", 500m, paidFrom: checking, entry: Mode("new"), differentFrom: new[] { line }));
+        var id = saved.GetProperty("id").GetGuid();
+
+        var moved = await host.PutAsync($"/api/tax-payments/{id}",
+            Pay("you", 500m, paidFrom: checking, entry: Mode("new"), on: Day.AddDays(1)));
+        Assert.Equal("posted", moved.GetProperty("entryMode").GetString());
+
+        // The line posts on its own, so the stored id now points at a posted line.
+        await host.PostAsync($"/api/imports/rows/{line}/post",
+            new { categoryAccountId = await AccountAsync(host, "3200"), reviewed = true, allowSecondTransfer = true });
+        var afterPosting = await host.PutAsync($"/api/tax-payments/{id}",
+            Pay("you", 500m, paidFrom: checking, entry: Mode("new"), on: Day));
+        Assert.Equal("posted", afterPosting.GetProperty("entryMode").GetString());
+    }
+
+    [Fact]
+    public async Task Two_matching_lines_each_need_their_own_override()
+    {
+        await using var host = await OpenAsync();
+        var checking = await AccountAsync(host, "1000");
+        var first = await ImportRowAsync(host, checking, "IRS USATAXPYMT", -500m);
+        var second = await ImportRowAsync(host, checking, "IRS ESTIMATED PAY", -500m);
+
+        var reported = await AssertPossibleDuplicateAsync(await host.PostResponseAsync("/api/tax-payments",
+            Pay("you", 500m, paidFrom: checking, entry: Mode("new"))));
+        Assert.Contains(reported, new[] { first, second });
+        var other = reported == first ? second : first;
+
+        var stillBlocked = await host.PostResponseAsync("/api/tax-payments",
+            Pay("you", 500m, paidFrom: checking, entry: Mode("new"), differentFrom: new[] { reported }));
+        Assert.Equal(other, await AssertPossibleDuplicateAsync(stillBlocked));
+
+        var saved = await host.PostAsync("/api/tax-payments",
+            Pay("you", 500m, paidFrom: checking, entry: Mode("new"), differentFrom: new[] { reported, other }));
+        Assert.Equal("posted", saved.GetProperty("entryMode").GetString());
+    }
+
+    [Fact]
+    public async Task Use_this_bank_line_posts_a_pending_row_once_and_links_it()
+    {
+        await using var host = await OpenAsync();
+        var checking = await AccountAsync(host, "1000");
+        var line = await ImportRowAsync(host, checking, "IRS USATAXPYMT", -500m);
+
+        var saved = await host.PostAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("existing", line)));
+
+        Assert.Equal("linked", saved.GetProperty("entryMode").GetString());
+        Assert.Equal(1, await EntryCountAsync(host));
+        Assert.Equal(500m, await BalanceAsync(host, "1000"));
+        Assert.Equal(500m, await BalanceAsync(host, "3200"));
+        var row = await StagedRowAsync(host, line);
+        Assert.Equal(StagedRowStatus.Posted, row.Status);
+        Assert.Equal(saved.GetProperty("entryId").GetGuid(), row.JournalEntryId);
+    }
+
+    [Fact]
+    public async Task Use_this_bank_line_is_refused_when_the_amount_differs_and_posts_nothing()
+    {
+        await using var host = await OpenAsync();
+        var checking = await AccountAsync(host, "1000");
+        var line = await ImportRowAsync(host, checking, "IRS USATAXPYMT", -400m);
+
+        var refused = await host.PostResponseAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("existing", line)));
+
+        await AssertRefusedAsync(refused, "can't be used here");
+        Assert.Equal(0, await EntryCountAsync(host));
+        Assert.Equal(StagedRowStatus.Pending, (await StagedRowAsync(host, line)).Status);
+    }
+
+    [Fact]
+    public async Task A_repeat_line_flagged_as_duplicate_is_never_a_match()
+    {
+        await using var host = await OpenAsync();
+        var checking = await AccountAsync(host, "1000");
+        var csv = $"Date,Description,Amount\n{Day:yyyy-MM-dd},IRS USATAXPYMT,-500.00\n";
+        var firstBatch = await host.AddStatementAsync(await host.UploadAsync(csv, "statement.csv"), checking);
+        var firstRow = (await host.GetAsync($"/api/imports/{firstBatch}/rows")).EnumerateArray().Single()
+            .GetProperty("row").GetProperty("id").GetGuid();
+        // A second file with the same line plus one more, so the upload is not refused as the same paper.
+        var again = $"Date,Description,Amount\n{Day:yyyy-MM-dd},IRS USATAXPYMT,-500.00\n{Day:yyyy-MM-dd},GROCERY TEST,-1.00\n";
+        var repeatBatch = await host.AddStatementAsync(await host.UploadAsync(again, "statement-again.csv"), checking);
+        var repeat = await host.WithServicesAsync(s => s.GetRequiredService<OfflineCPADbContext>().StagedRows
+            .SingleAsync(r => r.BatchId == repeatBatch && r.Amount == -500m));
+        Assert.Equal(StagedRowStatus.Duplicate, repeat.Status);
+        await host.PostAsync($"/api/imports/{firstBatch}/discard");
+        Assert.Equal(StagedRowStatus.Discarded, (await StagedRowAsync(host, firstRow)).Status);
+
+        var saved = await host.PostAsync("/api/tax-payments", Pay("you", 500m, paidFrom: checking, entry: Mode("new")));
+
+        Assert.Equal("posted", saved.GetProperty("entryMode").GetString());
+        Assert.Equal(1, await EntryCountAsync(host));
+    }
+
+    [Fact]
+    public async Task Confirmation_numbers_stay_readable_only_when_they_are_not_a_card_or_identity_number()
+    {
+        await using var host = await OpenAsync();
+        var texts = new[]
+        {
+            "378282246310005",   // 15 digits, starts 37, passes Luhn: an American Express number, masked
+            "340000000000009",   // 15 digits, starts 34, passes Luhn: masked
+            "340000000000001",   // 15 digits, starts 34, fails Luhn: stays readable
+            "370000000000001",   // 15 digits, starts 37, fails Luhn: stays readable
+            "240612345678901",   // the 15 digit EFTPS number: stays readable
+            "SSN 123-45-6789",   // masked
+            "EIN 12-3456789",    // masked
+            "CARD 4111111111111111", // a 16 digit card: masked
+        };
+        for (var i = 0; i < texts.Length; i++)
+        {
+            await host.PostAsync("/api/tax-payments", new
+            {
+                taxYear = Day.Year, who = "you", federal = true, type = "estimated", quarter = 1, datePaid = Day,
+                amount = i + 1m, confirmation = texts[i],
+            });
+        }
+
+        var saved = (await SavedPaymentsAsync(host)).ToDictionary(p => p.Amount, p => p.Confirmation ?? string.Empty);
+        Assert.DoesNotContain("378282246310005", saved[1m]);
+        Assert.DoesNotContain("340000000000009", saved[2m]);
+        Assert.Contains("340000000000001", saved[3m]);
+        Assert.Contains("370000000000001", saved[4m]);
+        Assert.Contains("240612345678901", saved[5m]);
+        Assert.DoesNotContain("123-45-6789", saved[6m]);
+        Assert.DoesNotContain("12-3456789", saved[7m]);
+        Assert.DoesNotContain("4111111111111111", saved[8m]);
     }
 }

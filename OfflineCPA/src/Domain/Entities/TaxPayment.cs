@@ -58,5 +58,8 @@ public class TaxPayment
 
     public Guid? PaperId { get; set; }
 
+    /// <summary>Bank lines the person confirmed as a different payment (comma separated Guids). Kept so a later edit is not blocked again.</summary>
+    public string? DifferentFromLineIds { get; set; }
+
     public DateTime CreatedUtc { get; set; }
 }

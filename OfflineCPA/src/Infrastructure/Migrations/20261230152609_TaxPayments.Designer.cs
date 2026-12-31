@@ -905,6 +905,10 @@ namespace Infrastructure.Migrations
                     b.Property<DateOnly>("DatePaid")
                         .HasColumnType("date");
 
+                    b.Property<string>("DifferentFromLineIds")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
                     b.Property<bool>("Federal")
                         .HasColumnType("boolean");
 

@@ -73,6 +73,8 @@ export interface SaveTaxPaymentBody {
   companyAccountId: string | null;
   paperId: string | null;
   entry?: Entry | null;
+  /** Bank lines the person confirmed as a different payment, sent only after a possible-duplicate refusal. */
+  differentFromLineIds?: string[];
 }
 
 export const getTaxPayments = (taxYear: number) =>

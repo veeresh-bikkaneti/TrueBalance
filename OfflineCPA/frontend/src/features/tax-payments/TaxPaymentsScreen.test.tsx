@@ -9,9 +9,12 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 let refusal = '';
+/** Extra fields the refusal body carries, such as the server's code and matchedLineId. */
+let refusalExtra: Record<string, unknown> = {};
 
 afterEach(() => {
   refusal = '';
+  refusalExtra = {};
   vi.unstubAllGlobals();
 });
 
@@ -36,7 +39,9 @@ function install(overview: object, shareholderName = 'Example Shareholder', acco
     if (url.startsWith('/api/books/settings')) return json({ kinds: [], current: { kind: 'sole-proprietor', taxYear: 2026 } });
     if (url.startsWith('/api/tax-payments?')) return json(served);
     if (url === '/api/ledger/accounts') return json(accountList);
-    if (refusal && url.startsWith('/api/tax-payments') && (call.method === 'POST' || call.method === 'PUT')) return json({ error: refusal }, 400);
+    if (refusal && url.startsWith('/api/tax-payments') && (call.method === 'POST' || call.method === 'PUT')) {
+      return json({ error: refusal, ...refusalExtra }, 400);
+    }
     if (url.startsWith('/api/links/candidates')) return json([{ entryId: 'ent-9', date: '2026-04-10', accountName: 'Owner Draws', amount: -1500, memo: 'IRS' }]);
     if (url === '/api/tax-payments' && call.method === 'POST') return json({ id: 'tp-new', ...call.body, entryMode: 'posted' });
     if (url === '/api/shareholders' && call.method === 'POST') return json({ id: 'sh-new', name: shareholderName });
@@ -434,21 +439,162 @@ describe('TaxPaymentsScreen, delete confirmation focus', () => {
   });
 });
 
-describe('TaxPaymentsScreen, server refusals', () => {
-  const matches = 'An imported bank line already matches this payment. Use an entry already in books instead.';
-
-  it('offers the matching entry when a new post would double count, and sends it', async () => {
+describe('TaxPaymentsScreen, possible duplicate offers', () => {
+  const matches = 'A bank line already matches this payment. Use that bank line, or say it is a different payment.';
+  const offer = (lineId: string) => {
     refusal = matches;
+    refusalExtra = { code: 'possible_duplicate', matchedLineId: lineId };
+  };
+  const lastPost = (calls: Call[]) => calls.filter((c) => c.method === 'POST' && c.url === '/api/tax-payments').slice(-1)[0]?.body;
+  const fillFederal = () => {
+    fireEvent.change(screen.getByLabelText('Who it is for'), { target: { value: 'you' } });
+    fireEvent.change(screen.getByLabelText('Paid to'), { target: { value: 'federal' } });
+    fireEvent.change(screen.getByLabelText('Quarter it counts toward'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('Date paid'), { target: { value: '2026-09-11' } });
+    fireEvent.change(screen.getByLabelText('Amount ($)'), { target: { value: '1500.00' } });
+    fireEvent.change(screen.getByLabelText('Paid from'), { target: { value: 'a-bank' } });
+    fireEvent.click(screen.getByLabelText('Post new entry'));
+  };
+
+  it('shows the server sentence and both choices for the real {error, code, matchedLineId} shape', async () => {
+    offer('line-1');
+    install(soleOverview);
+    render(<TaxPaymentsScreen />);
+    await screen.findByText('IRS (federal) total');
+    fireEvent.click(screen.getByRole('button', { name: 'Add payment' }));
+    fillFederal();
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(matches);
+    expect(screen.getByRole('button', { name: 'Use this bank line' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'This is a different payment' })).toBeTruthy();
+  });
+
+  it('"Use this bank line" resubmits with that line as the entry, and nothing else changes', async () => {
+    offer('line-1');
+    const calls = install(soleOverview);
+    render(<TaxPaymentsScreen />);
+    await screen.findByText('IRS (federal) total');
+    fireEvent.click(screen.getByRole('button', { name: 'Add payment' }));
+    fillFederal();
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+    await screen.findByRole('button', { name: 'Use this bank line' });
+
+    refusal = '';
+    fireEvent.click(screen.getByRole('button', { name: 'Use this bank line' }));
+
+    await waitFor(() => expect(lastPost(calls)?.entry).toEqual({ mode: 'existing', entryId: 'line-1' }));
+    expect(lastPost(calls)).not.toHaveProperty('differentFromLineIds');
+    expect(await screen.findByText('Payment saved.')).toBeTruthy();
+  });
+
+  it('"This is a different payment" asks first, then sends the line as a new entry', async () => {
+    offer('line-1');
+    const calls = install(soleOverview);
+    render(<TaxPaymentsScreen />);
+    await screen.findByText('IRS (federal) total');
+    fireEvent.click(screen.getByRole('button', { name: 'Add payment' }));
+    fillFederal();
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+    await screen.findByRole('button', { name: 'This is a different payment' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'This is a different payment' }));
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+
+    refusal = '';
+    fireEvent.click(screen.getByRole('button', { name: 'Save as a different payment' }));
+    await waitFor(() => expect(lastPost(calls)).toMatchObject({ entry: { mode: 'new' }, differentFromLineIds: ['line-1'] }));
+  });
+
+  it('keeps every confirmed line when a second matching line comes back', async () => {
+    offer('line-1');
+    const calls = install(soleOverview);
+    render(<TaxPaymentsScreen />);
+    await screen.findByText('IRS (federal) total');
+    fireEvent.click(screen.getByRole('button', { name: 'Add payment' }));
+    fillFederal();
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+    await screen.findByRole('button', { name: 'This is a different payment' });
+
+    refusalExtra = { code: 'possible_duplicate', matchedLineId: 'line-2' };
+    fireEvent.click(screen.getByRole('button', { name: 'This is a different payment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as a different payment' }));
+    await waitFor(() => expect(lastPost(calls)?.differentFromLineIds).toEqual(['line-1']));
+    expect((await screen.findByRole('alert')).textContent).toBe(matches);
+
+    refusal = '';
+    fireEvent.click(screen.getByRole('button', { name: 'This is a different payment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as a different payment' }));
+    await waitFor(() => expect(lastPost(calls)).toMatchObject({ differentFromLineIds: ['line-1', 'line-2'] }));
+  });
+
+  it('changing the amount clears the offer', async () => {
+    offer('line-1');
+    install(soleOverview);
+    render(<TaxPaymentsScreen />);
+    await screen.findByText('IRS (federal) total');
+    fireEvent.click(screen.getByRole('button', { name: 'Add payment' }));
+    fillFederal();
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+    await screen.findByRole('button', { name: 'Use this bank line' });
+
+    fireEvent.change(screen.getByLabelText('Amount ($)'), { target: { value: '900.00' } });
+
+    expect(screen.queryByRole('button', { name: 'Use this bank line' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'This is a different payment' })).toBeNull();
+  });
+
+  it('offers nothing for the matching sentence when the server sends no code', async () => {
+    refusal = matches;
+    install(soleOverview);
+    render(<TaxPaymentsScreen />);
+    await screen.findByText('IRS (federal) total');
+    fireEvent.click(screen.getByRole('button', { name: 'Add payment' }));
+    fillFederal();
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(matches);
+    expect(screen.queryByRole('button', { name: 'Use this bank line' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'This is a different payment' })).toBeNull();
+  });
+
+  it('in the edit form, "Use this bank line" sends that line as the entry', async () => {
+    offer('line-1');
     const calls = install({ ...soleOverview, payments: [row({})] });
     render(<TaxPaymentsScreen />);
     fireEvent.click(await screen.findByRole('button', { name: 'Edit payment 1' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use this bank line' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PUT').slice(-1)[0]?.body?.entry).toEqual({ mode: 'existing', entryId: 'line-1' }));
+  });
+
+  it('in the edit form, lets you pick a different entry yourself after the refusal', async () => {
+    offer('line-1');
+    const calls = install({ ...soleOverview, payments: [row({})] });
+    render(<TaxPaymentsScreen />);
+    const puts = () => calls.filter((c) => c.method === 'PUT');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit payment 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Use an entry already in books' }));
-    fireEvent.change(await screen.findByLabelText(/Entry already in books \(same amount/), { target: { value: 'ent-9' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Choose the entry already in your books.');
+    expect(puts()).toHaveLength(1);
+
+    const picker = () => screen.getByLabelText(/Entry already in books \(same amount/) as HTMLSelectElement;
+    await screen.findByRole('option', { name: /Owner Draws/ });
+    fireEvent.change(picker(), { target: { value: 'ent-9' } });
+    fireEvent.change(screen.getByLabelText('Amount ($)'), { target: { value: '1600' } });
+    await screen.findByRole('option', { name: /Owner Draws/ });
+    expect(picker().value).toBe('');
+    fireEvent.change(picker(), { target: { value: 'ent-9' } });
     refusal = '';
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(calls.filter((c) => c.method === 'PUT').slice(-1)[0]?.body?.entry).toEqual({ mode: 'existing', entryId: 'ent-9' }));
+    await waitFor(() => expect(puts().slice(-1)[0]?.body?.entry).toEqual({ mode: 'existing', entryId: 'ent-9' }));
   });
+});
+
+describe('TaxPaymentsScreen, server refusals', () => {
 
   it('shows why a reversed payment cannot be changed', async () => {
     refusal = "This payment's entry was reversed, so it can't be changed. Delete the payment, then add it again.";

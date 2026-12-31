@@ -1,6 +1,9 @@
-/** A failed call. `message` is the server's `error` text when it sent one. */
+/**
+ * A failed call. `message` is the server's `error` text when it sent one. `code` and `matchedLineId` come from the
+ * server's refusal body when it sends them (for example a possible duplicate).
+ */
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly code?: string, readonly matchedLineId?: string) {
     super(message);
     this.name = 'ApiError';
   }
@@ -47,10 +50,12 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   }
 
   if (!response.ok || !isJson) {
-    const serverText = (data as { error?: unknown } | null | undefined)?.error;
+    const body = data as { error?: unknown; code?: unknown; matchedLineId?: unknown } | null | undefined;
     throw new ApiError(
-      typeof serverText === 'string' ? serverText : `Request failed (${response.status})`,
+      typeof body?.error === 'string' ? body.error : `Request failed (${response.status})`,
       response.status,
+      typeof body?.code === 'string' ? body.code : undefined,
+      typeof body?.matchedLineId === 'string' ? body.matchedLineId : undefined,
     );
   }
   return data as T;

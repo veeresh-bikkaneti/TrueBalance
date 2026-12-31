@@ -900,6 +900,10 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.Property<DateOnly>("DatePaid")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("DifferentFromLineIds")
+                        .HasMaxLength(400)
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("Federal")
                         .HasColumnType("INTEGER");
 

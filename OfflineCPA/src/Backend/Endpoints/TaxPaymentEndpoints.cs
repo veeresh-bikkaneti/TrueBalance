@@ -10,7 +10,7 @@ namespace Backend.Endpoints;
 public sealed record SaveTaxPaymentRequest(
     int TaxYear, string Who, Guid? ShareholderId, bool Federal, string? StateName, string Type, int? Quarter,
     DateOnly DatePaid, decimal Amount, string? Confirmation, Guid? PaidFromAccountId, Guid? CompanyAccountId,
-    Guid? PaperId, EntryChoice? Entry);
+    Guid? PaperId, EntryChoice? Entry, Guid[]? DifferentFromLineIds = null);
 
 public sealed record AddShareholderRequest(string? Name);
 
@@ -66,5 +66,5 @@ public sealed class TaxPaymentEndpoints : IEndpointModule
 
     private static TaxPaymentInput ToInput(SaveTaxPaymentRequest r) => new(
         r.TaxYear, r.Who, r.ShareholderId, r.Federal, r.StateName, r.Type, r.Quarter, r.DatePaid, r.Amount,
-        r.Confirmation, r.PaidFromAccountId, r.CompanyAccountId, r.PaperId, r.Entry);
+        r.Confirmation, r.PaidFromAccountId, r.CompanyAccountId, r.PaperId, r.Entry, r.DifferentFromLineIds);
 }

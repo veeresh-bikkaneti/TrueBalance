@@ -15,7 +15,7 @@ namespace Application.TaxPayments;
 /// </summary>
 public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderStore shareholders, IBookLinkStore links,
     ILedgerStore ledger, IBookSettingsStore settings, BookLinking linking, IClock clock, IPiiMasker masker,
-    IPaperStore papers, IImportStore imports)
+    IPaperStore papers, IImportStore imports, PostStagedRow posting)
 {
     public async Task<TaxPaymentOverview> GetAsync(int taxYear, CancellationToken ct = default)
     {
@@ -47,10 +47,11 @@ public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderSt
         Apply(payment, input, booksKind);
         var resolved = await ResolveAsync(payment, input, booksKind, ct);
         await ledger.EnsureOpenForDateAsync(payment.DatePaid, ct);
-        await RefuseDoubleCountAsync(resolved.Request, ct);
+        var request = await UseBankLineAsync(resolved.Request, ct);
+        var confirmed = await EnsureNotDuplicateAsync(payment, request, input.DifferentFromLineIds, ct);
         await payments.AddAsync(payment, ct);
-        if (resolved.Request is null) await payments.SaveChangesAsync(ct);
-        else await linking.RecordAsync(resolved.Request, ct);
+        if (request is null) await payments.SaveChangesAsync(ct);
+        else await RecordWithNotesAsync(request, confirmed, ct);
         return await RowAsync(payment, ct);
     }, ct);
 
@@ -73,8 +74,9 @@ public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderSt
         {
             await ledger.EnsureOpenForDateAsync(payment.DatePaid, ct);
             await linking.RemoveAsync(TaxPaymentRules.Source, id, ct);
-            await RefuseDoubleCountAsync(resolved.Request, ct);
-            if (resolved.Request is not null) await linking.RecordAsync(resolved.Request, ct);
+            var request = await UseBankLineAsync(resolved.Request, ct);
+            var confirmed = await EnsureNotDuplicateAsync(payment, request, input.DifferentFromLineIds, ct);
+            if (request is not null) await RecordWithNotesAsync(request, confirmed, ct);
         }
         await payments.SaveChangesAsync(ct);
         return await RowAsync(payment, ct);
@@ -139,27 +141,91 @@ public sealed class TaxPaymentUseCases(ITaxPaymentStore payments, IShareholderSt
             payment.DatePaid, bankAccount.Id, -payment.Amount, debit.Id, memo, entry));
     }
 
-    /// <summary>An imported bank line for this money is already there, so a new entry would count it twice.</summary>
-    private async Task RefuseDoubleCountAsync(LinkRequest? request, CancellationToken ct)
+    /// <summary>
+    /// The duplicate check for a new posting. Refuses with <see cref="PossibleDuplicateException"/> for the first bank line or
+    /// entry that holds this money and was not confirmed as a different payment. Returns the confirmed lines that really
+    /// matched, and stores them on the payment, so a later edit is not blocked again.
+    /// </summary>
+    private async Task<IReadOnlyList<Guid>> EnsureNotDuplicateAsync(TaxPayment payment, LinkRequest? request,
+        IReadOnlyList<Guid>? confirmedNow, CancellationToken ct)
     {
-        if (request?.Entry?.Mode != "new") return;
-        var from = request.Date.AddDays(-ExpenseMatcher.DateWindowDays);
-        var to = request.Date.AddDays(ExpenseMatcher.DateWindowDays);
-        var rows = (await imports.GetAccountRowsAsync(request.MoneyAccountId, from, to, ct))
-            .Where(r => r.Amount == request.SignedAmount).ToList();
-        var free = (await linking.Candidates(request.MoneyAccountId, request.SignedAmount, request.Date, ct: ct))
-            .Select(c => c.EntryId).ToHashSet();
-        if (rows.Any(r => r.Status == StagedRowStatus.Posted && r.JournalEntryId is { } entry && free.Contains(entry)))
-            throw new LedgerRuleException("An imported bank line already matches this payment. Use an entry already in books instead.");
-        if (rows.Any(r => r.Status == StagedRowStatus.Pending))
-            throw new LedgerRuleException("A matching bank line is imported but not posted yet. Post it on Sort and post, then use an entry already in books.");
+        if (request?.Entry.Mode != "new") return Array.Empty<Guid>();
+        var stored = ParseLineIds(payment.DifferentFromLineIds);
+        var ignore = stored.Concat(confirmedNow ?? Array.Empty<Guid>()).ToHashSet();
+        var first = await linking.FirstMatchAsync(request.MoneyAccountId, request.SignedAmount, request.Date, ignore, ct);
+        if (first is { } line)
+            throw new PossibleDuplicateException(
+                "A bank line already matches this payment. Use that bank line, or say it is a different payment.", line);
+        var matches = await linking.PossibleMatchesAsync(request.MoneyAccountId, request.SignedAmount, request.Date, ct);
+        var confirmed = (confirmedNow ?? Array.Empty<Guid>()).Distinct().Where(id => matches.Contains(id)).ToList();
+        payment.DifferentFromLineIds = JoinLineIds(stored.Concat(confirmed));
+        return confirmed;
+    }
+
+    /// <summary>
+    /// "Use this bank line". A pending imported line is posted now, in this same save, against the payment's debit account,
+    /// and the payment links to that new entry. A posted line links to its own entry. Anything else is refused.
+    /// Record-only links (household books) never post, so they pass through unchanged.
+    /// </summary>
+    private async Task<LinkRequest?> UseBankLineAsync(LinkRequest? request, CancellationToken ct)
+    {
+        if (request is null || request.RecordOnly || request.Entry.Mode != "existing" || request.Entry.EntryId is not { } id)
+            return request;
+        if (await imports.FindRowAsync(id, ct) is not { } row) return request;
+        if (row.Status == StagedRowStatus.Posted && row.JournalEntryId is { } posted)
+            return request with { Entry = new EntryChoice("existing", posted) };
+        var sameLine = row.Status == StagedRowStatus.Pending && row.BankAccountId == request.MoneyAccountId
+            && row.Amount == request.SignedAmount && Math.Abs(row.Date.DayNumber - request.Date.DayNumber) <= ExpenseMatcher.DateWindowDays;
+        if (!sameLine)
+            throw new LedgerRuleException("That bank line can't be used here. It needs the same account and amount, within 3 days.");
+        var entryId = await posting.HandleAsync(new PostStagedRowCommand(row.Id, request.OtherAccountId, false, false, "local"), ct);
+        return request with { Entry = new EntryChoice("existing", entryId) };
+    }
+
+    /// <summary>Posts or links the request, then notes on the new entry each bank line confirmed as a different payment.</summary>
+    private async Task RecordWithNotesAsync(LinkRequest request, IReadOnlyList<Guid> confirmed, CancellationToken ct)
+    {
+        var entryId = await linking.RecordAsync(request, ct);
+        foreach (var line in confirmed) await linking.NoteDifferentPaymentAsync(entryId, line, ct);
+    }
+
+    private static List<Guid> ParseLineIds(string? text) =>
+        (text ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => Guid.Parse(s)).ToList();
+
+    private static string? JoinLineIds(IEnumerable<Guid> ids)
+    {
+        var text = string.Join(',', ids.Distinct());
+        return text.Length == 0 ? null : text;
     }
 
     // Owner ruling: the 15 digit EFTPS number (IRS IRM 3.17.277) stays readable, everything around it is masked.
-    // A 15 digit run starting 34 or 37 is an American Express card, so that one is masked too.
+    // A 15 digit run that starts 34 or 37 and passes the Luhn check is an American Express card number, so it is masked too.
     private string MaskConfirmation(string text) =>
-        string.Concat(Regex.Split(text, "(?<![0-9])((?!3[47])[0-9]{15})(?![0-9])")
-            .Select((part, i) => i % 2 == 1 || part.Length == 0 ? part : masker.Mask(part)));
+        string.Concat(Regex.Split(text, "(?<![0-9])([0-9]{15})(?![0-9])")
+            .Select((part, i) => i % 2 == 1 ? (IsAmexNumber(part) ? MaskedDigits(part) : part)
+                : part.Length == 0 ? part : masker.Mask(part)));
+
+    private static bool IsAmexNumber(string digits) =>
+        (digits.StartsWith("34", StringComparison.Ordinal) || digits.StartsWith("37", StringComparison.Ordinal)) && PassesLuhn(digits);
+
+    /// <summary>The masker should mask a bare card number. If it hands the digits back unchanged, a fixed placeholder takes their place.</summary>
+    private string MaskedDigits(string digits)
+    {
+        var masked = masker.Mask(digits);
+        return masked == digits ? "[card number masked]" : masked;
+    }
+
+    private static bool PassesLuhn(string digits)
+    {
+        var sum = 0;
+        for (var i = 0; i < digits.Length; i++)
+        {
+            var digit = digits[digits.Length - 1 - i] - '0';
+            if (i % 2 == 1) digit = digit * 2 > 9 ? digit * 2 - 9 : digit * 2;
+            sum += digit;
+        }
+        return sum % 10 == 0;
+    }
 
     private void Apply(TaxPayment payment, TaxPaymentInput input, string booksKind)
     {

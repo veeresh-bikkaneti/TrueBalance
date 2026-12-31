@@ -52,6 +52,45 @@ public sealed class BookLinking(IBookLinkStore links, ILedgerStore ledger, IExpe
             .ToList();
     }
 
+    /// <summary>
+    /// Every bank line or entry that already holds this money, nearest date first. Matches are: a pending imported line of
+    /// this account and amount, a posted line whose entry is still free, and any other free entry. Repeat-flagged and
+    /// discarded lines never count, and neither does an entry they hold.
+    /// </summary>
+    public async Task<IReadOnlyList<Guid>> PossibleMatchesAsync(Guid moneyAccountId, decimal signedAmount, DateOnly date,
+        CancellationToken ct = default)
+    {
+        var window = ExpenseMatcher.DateWindowDays;
+        var rows = await imports.GetAccountRowsAsync(moneyAccountId, date.AddDays(-window), date.AddDays(window), ct);
+        var candidates = await Candidates(moneyAccountId, signedAmount, date, ct: ct);
+        var freeEntries = candidates.Select(c => c.EntryId).ToHashSet();
+        var rowEntries = rows.Where(r => r.JournalEntryId is not null).Select(r => r.JournalEntryId!.Value).ToHashSet();
+        var matches = new List<(int Distance, Guid Id)>();
+        foreach (var row in rows.Where(r => r.Amount == signedAmount))
+        {
+            var distance = Math.Abs(row.Date.DayNumber - date.DayNumber);
+            if (row.Status == StagedRowStatus.Pending
+                || (row.Status == StagedRowStatus.Posted && row.JournalEntryId is { } entry && freeEntries.Contains(entry)))
+                matches.Add((distance, row.Id));
+        }
+        matches.AddRange(candidates.Where(c => !rowEntries.Contains(c.EntryId))
+            .Select(c => (Math.Abs(c.Date.DayNumber - date.DayNumber), c.EntryId)));
+        return matches.OrderBy(m => m.Distance).ThenBy(m => m.Id).Select(m => m.Id).ToList();
+    }
+
+    /// <summary>The first match nobody has confirmed as a different payment, or null.</summary>
+    public async Task<Guid?> FirstMatchAsync(Guid moneyAccountId, decimal signedAmount, DateOnly date, IReadOnlySet<Guid> ignore,
+        CancellationToken ct = default)
+        => (await PossibleMatchesAsync(moneyAccountId, signedAmount, date, ct)).Where(id => !ignore.Contains(id))
+            .Cast<Guid?>().FirstOrDefault();
+
+    /// <summary>Notes on the new entry which bank line it was confirmed as different from. The line itself is not changed.</summary>
+    public async Task NoteDifferentPaymentAsync(Guid entryId, Guid lineId, CancellationToken ct = default)
+    {
+        await AuditAsync(entryId, LedgerAction.BookEntryLinked, $"confirmed as a different payment from bank line {lineId}", ct);
+        await ledger.SaveChangesAsync(ct);
+    }
+
     /// <summary>Records whose entry was reversed on the Ledger screen. Those hold no money any more.</summary>
     public async Task<HashSet<Guid>> ReversedSourceIdsAsync(IEnumerable<BookLink> records, CancellationToken ct = default)
     {
