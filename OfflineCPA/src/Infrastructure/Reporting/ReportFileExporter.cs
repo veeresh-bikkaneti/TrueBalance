@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Application.Csv;
 using Application.Interfaces;
 using Application.Reports;
 using ClosedXML.Excel;
@@ -15,10 +16,10 @@ public sealed class ReportFileExporter : IReportExporter
     public Task<byte[]> ExportCsvAsync(ReportData report, CancellationToken cancellationToken = default)
     {
         var sb = new StringBuilder();
-        sb.AppendLine(string.Join(',', report.Columns.Select(Csv)));
+        sb.AppendLine(string.Join(',', report.Columns.Select(CsvCell.Escape)));
         foreach (var row in report.Rows)
         {
-            sb.AppendLine(string.Join(',', row.Select(Csv)));
+            sb.AppendLine(string.Join(',', row.Select(CsvCell.Escape)));
         }
         return Task.FromResult(Encoding.UTF8.GetBytes(sb.ToString()));
     }
@@ -66,13 +67,7 @@ public sealed class ReportFileExporter : IReportExporter
         return Task.FromResult(stream.ToArray());
     }
 
-    private static string Csv(string value)
-    {
-        var cell = StartsLikeFormula(value) ? "'" + value : value;
-        return cell.Contains(',') || cell.Contains('"') || cell.Contains('\n') || cell.Contains('\r')
-            ? "\"" + cell.Replace("\"", "\"\"") + "\""
-            : cell;
-    }
+
 
     /// <summary>Money and mile columns. A code column is not one of these, so "0100" stays text.</summary>
     private static bool IsAmountColumn(string header) =>
@@ -107,19 +102,5 @@ public sealed class ReportFileExporter : IReportExporter
         var dot = text.IndexOf('.');
         var places = dot < 0 ? 0 : text.Length - dot - 1;
         return places == 0 ? "0" : "0." + new string('0', places);
-    }
-
-    /// <summary>
-    /// A cell starting with =, +, -, @, a tab or a carriage return is read as a
-    /// formula when the CSV is opened in a spreadsheet (OWASP CSV injection), so a
-    /// single-quote prefix forces text. Plain numbers such as -12.50 stay numeric.
-    /// </summary>
-    private static bool StartsLikeFormula(string value)
-    {
-        if (value.Length == 0 || value[0] is not ('=' or '+' or '-' or '@' or '\t' or '\r'))
-        {
-            return false;
-        }
-        return !decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out _);
     }
 }

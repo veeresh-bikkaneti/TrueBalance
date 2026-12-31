@@ -62,4 +62,14 @@ const withPreamble = await upload(
   'Sample account summary for the whole statement period with a long heading line\nReference REF0123456789012345678901234567890123456789012345678901234567890123456789\n03/02/2026,Sample line above the header with a long description,-10.00\nDate,Description,Amount\n03/12/2026,Sample later line,-20.00\n',
 );
 await api('POST', `/api/papers/${withPreamble}/kind`, { kindId: 'statement' });
+// TD-038: estimated tax payments, so the screen has rows to lay out. Synthetic amounts and names only.
+const confirmationPaper = await upload('sample-tax-confirmation.csv', 'Sample confirmation line\n');
+const payment = (body) => api('POST', '/api/tax-payments', {
+  taxYear: 2026, who: 'you', shareholderId: null, federal: true, stateName: null, type: 'estimated', quarter: 1,
+  datePaid: '2026-04-10', amount: 1500, confirmation: null, paidFromAccountId: null, companyAccountId: null,
+  paperId: null, entry: null, ...body,
+});
+await payment({ paidFromAccountId: cash.accountId, entry: { mode: 'new' }, confirmation: 'SAMPLE-0001', paperId: confirmationPaper });
+await payment({ type: 'overpayment', datePaid: '2026-04-15', amount: 300 });
+await payment({ quarter: 2, datePaid: '2026-06-12', federal: false, stateName: 'Example State', amount: 400 });
 console.log('seeded');

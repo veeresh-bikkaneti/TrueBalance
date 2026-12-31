@@ -19,6 +19,8 @@ const screens = [
   { id: 'expenses-edit', hash: '#/expenses', click: 'Edit Sample office supply shop with a long name', shows: 'Save changes' },
   { id: 'expenses-delete', hash: '#/expenses', click: 'Delete Sample office supply shop with a long name', shows: 'Delete expense?' },
   { id: 'recurring', hash: '#/recurring' },
+  { id: 'tax-payments', hash: '#/estimated-tax', shows: 'Estimated payment' },
+  { id: 'tax-payments-add', hash: '#/estimated-tax', click: 'Add payment', shows: 'Save payment' },
   { id: 'mileage', hash: '#/mileage' },
   { id: 'papers', hash: '#/papers', shows: 'still-waiting' },
   { id: 'papers-skipped', hash: '#/papers', click: 'Open sample-statement-with-skipped-lines.csv', then: 'Use this template', shows: 'above the header' },
@@ -111,7 +113,22 @@ ws.addEventListener('message', (event) => {
     else hold.resolve(msg.result);
   }
 });
-const send = (method, params = {}) => new Promise((resolve, reject) => {
+// Edge now and then never answers a command. Without a limit the whole check waits forever.
+async function send(method, params = {}) {
+  for (let attempt = 1; ; attempt++) {
+    let timer;
+    const late = new Promise((resolve) => { timer = setTimeout(resolve, 20000, 'late'); });
+    const answer = await Promise.race([sendOnce(method, params), late]);
+    clearTimeout(timer);
+    if (answer !== 'late') return answer;
+    const what = `${method} ${JSON.stringify(params).slice(0, 200)}`;
+    if (attempt === 3) throw new Error(`Edge did not answer after 3 tries: ${what}`);
+    console.log(`no answer from Edge, trying again: ${what}`);
+  }
+}
+// A leftover Edge holds the port and the shell's output open.
+process.on('exit', () => child.kill());
+const sendOnce = (method, params = {}) => new Promise((resolve, reject) => {
   const id = ++seq;
   pending.set(id, { resolve, reject });
   ws.send(JSON.stringify({ id, method, params }));
@@ -194,6 +211,16 @@ const expr = `(() => {
   };
 })()`;
 
+// Poll the page until the expression is true. A fixed wait is too short on a slow machine.
+async function until(expression, ms = 15000) {
+  for (const end = Date.now() + ms; ;) {
+    const result = await send('Runtime.evaluate', { expression, returnByValue: true });
+    if (result.result?.value) return true;
+    if (Date.now() > end) return false;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+}
+
 const failures = [];
 for (const screen of screens) {
   const runs = widths.map((width) => ({ width, zoom: 1 }));
@@ -206,35 +233,24 @@ for (const screen of screens) {
     // A hash move to the same address does not reload, so an opened paper would stay open.
     await send('Page.navigate', { url: 'about:blank' });
     await send('Page.navigate', { url: `${base}/${screen.hash}` });
-    for (let attempt = 0; attempt < 12; attempt++) {
-      await new Promise((r) => setTimeout(r, 250));
-      const ready = await send('Runtime.evaluate', { expression: '!!document.querySelector("h1")', returnByValue: true });
-      if (ready.result?.value) break;
-    }
+    await until('!!document.querySelector("h1")');
     if (screen.click) {
-      let hit;
-      for (let attempt = 0; attempt < 12 && !hit?.result?.value; attempt++) {
-        if (attempt) await new Promise((r) => setTimeout(r, 250)); // the button arrives with the data
-        hit = await send('Runtime.evaluate', {
-        expression: `(() => { const b = [...document.querySelectorAll('button')].find((el) => (el.getAttribute('aria-label') ?? el.textContent.trim()) === ${JSON.stringify(screen.click)}); if (b) b.click(); return !!b; })()`,
-        returnByValue: true,
-      });
-      }
-      if (!hit.result?.value) failures.push(`${screen.id} ${at}: no "${screen.click}" button`);
+      const clicked = await until(`(() => { const b = [...document.querySelectorAll('button')].find((el) => (el.getAttribute('aria-label') ?? el.textContent.trim()) === ${JSON.stringify(screen.click)}); if (b) b.click(); return !!b; })()`);
+      if (!clicked) failures.push(`${screen.id} ${at}: no "${screen.click}" button`);
     }
     if (screen.then) {
-      await new Promise((r) => setTimeout(r, 900));
-      await send('Runtime.evaluate', { expression: `[...document.querySelectorAll('button')].find((el) => el.textContent.trim() === ${JSON.stringify(screen.then)})?.click()` });
+      await until(`(() => { const b = [...document.querySelectorAll('button')].find((el) => el.textContent.trim() === ${JSON.stringify(screen.then)} && !el.disabled); if (b) b.click(); return !!b; })()`);
     }
     if (screen.date) {
-      await new Promise((r) => setTimeout(r, 600));
+      await until(`!!document.querySelector('main input[type="date"]') && !document.querySelector('main').innerText.includes('Loading')`);
       await send('Runtime.evaluate', {
         expression: `(() => { const el = document.querySelector('main input[type="date"]'); if (!el) return;
           Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, ${JSON.stringify(screen.date)});
           el.dispatchEvent(new Event('input', { bubbles: true })); })()`,
       });
     }
-    await new Promise((r) => setTimeout(r, 900)); // hash moves keep the old heading, so give the data time
+    if (screen.shows) await until(`(document.querySelector('main')?.innerText ?? '').toLowerCase().includes(${JSON.stringify(screen.shows.toLowerCase())})`);
+    await new Promise((r) => setTimeout(r, 900)); // the rest of the screen's data
     const evaled = await send('Runtime.evaluate', { expression: expr, returnByValue: true });
     const value = evaled.result?.value;
     if (!value) {
@@ -268,7 +284,7 @@ for (const screen of screens) {
 for (const width of widths.filter((w) => w <= 860)) {
   await send('Emulation.setDeviceMetricsOverride', { width, height: 600, deviceScaleFactor: 1, mobile: width < 768 });
   await send('Page.navigate', { url: `${base}/#/` });
-  await new Promise((r) => setTimeout(r, 900));
+  await until(`!!document.querySelector('.menu-btn')`);
   const out = await send('Runtime.evaluate', {
     awaitPromise: true,
     returnByValue: true,
