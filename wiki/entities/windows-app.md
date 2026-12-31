@@ -1,10 +1,11 @@
 ---
 checked:
+  OfflineCPA/src/Backend/Hosting/DesktopData.cs: 97219ff5c85bda842687f12380ca5eb4d08fe547
   OfflineCPA/src/Backend/Security/LaunchPage.cs: 6fa27a0f8a10eedb62c148690f1a5d44442a6732
   OfflineCPA/frontend/src/shared/api.ts: 664d876b94ee7040599356a4df571492ffe4ccd0
   OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs: 69a9a580a08baf7aec2591a4022c2edc420f1c46
   OfflineCPA/src/Desktop/Core/SingleInstanceGate.cs: 565fb31ff3ef6fdbd68bafaa0702b7ac7570dcc7
-  OfflineCPA/src/Desktop/Program.cs: dca261e8da685a295d478f56f5632b57847064e8
+  OfflineCPA/src/Desktop/Program.cs: cbb2a0eea10c5e3e73e7cc9b82131197b37fbde6
   OfflineCPA/src/Desktop/MainForm.cs: 6fd467b1c68acc5dc71ec413b7db49636a5e28c3
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   OfflineCPA/src/Desktop/Core/AppArgs.cs: 4a9e760f08cc09f4f4baff6e684d015158ad4113
@@ -16,7 +17,7 @@ checked:
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
   OfflineCPA/src/Desktop/SelfTestRunner.cs: e69b94aba06fe12e4a28e604f9067e21b5c28410
   OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: 28b993b5dc1ef4c3ea379c197b6b7f75d5d26627
-  OfflineCPA/src/Desktop/AppHost.cs: 43830c8213b9bec06df240e7dee025ede8798d34
+  OfflineCPA/src/Desktop/AppHost.cs: fc5c05d76d55e20c17c7402964c51d78eea6497e
   .github/workflows/ci.yml: e53c64207f6b8827f6c14bf62860530f7e93c1eb
   .github/workflows/release.yml: 8133e2a5c3242878515b605e65b5f69443897572
   OfflineCPA/src/Backend/Security/LaunchToken.cs: 4b321fb3e9fca2c1104820546941ed8d470b128e
@@ -40,7 +41,7 @@ A second start does not open a second app; it brings the first window forward. T
 
 ## Data folder
 
-Everything the Desktop app writes goes under the data folder: the encrypted SQLite file `truebalance.db`, the vault folder, the fingerprint key and the log files (repo: docs/adr/0006-encrypted-sqlite-default-store.md#L10-L11). The folder is the per-user local application data folder; .NET documents `LocalApplicationData` as the current, non-roaming user's application data directory [Moderate 1/1: https://learn.microsoft.com/en-us/dotnet/api/system.environment.specialfolder]. Nothing is written next to the exe, and the folder is created on first start. The app unpacks its seed charts and tax maps from inside the exe into `<data folder>\content` at each start, so a copied exe has what it needs (repo: OfflineCPA/src/Desktop/Core/AppArgs.cs#L125-L195) (repo: OfflineCPA/src/Infrastructure/Services/ContentFolder.cs#L1-L11). The one thing it leaves outside the data folder is the single-file unpack of native libraries under `%TEMP%\.net\TrueBalance`, which the trust page tells the reader to delete (repo: docs/trust.md#L93-L98). [Tested] The input-folder watcher does not start in Desktop mode. Logs go to one rolling text file in `<data folder>\logs`, Warning and above, kept 7 days, through the same masking redaction provider as the console log (see [[pii-masking]]); a test proves a fake SSN, account number, file name and the launch token never reach that file. [Inferred]
+Everything the Desktop app writes goes under the data folder: the encrypted SQLite file `truebalance.db`, the vault folder, the fingerprint key and the log files (repo: docs/adr/0006-encrypted-sqlite-default-store.md#L10-L11). The folder is the per-user local application data folder; .NET documents `LocalApplicationData` as the current, non-roaming user's application data directory [Moderate 1/1: https://learn.microsoft.com/en-us/dotnet/api/system.environment.specialfolder]. Nothing is written next to the exe, and the folder is created on first start. `--data-folder <full path>` or `TRUEBALANCE_DATA_FOLDER` picks another folder; the argument wins, and a relative or unwritable folder stops the start with a plain message (repo: OfflineCPA/src/Desktop/Program.cs#L27-L40) (repo: OfflineCPA/src/Backend/Hosting/DesktopData.cs#L48-L81). See [[backend-host]]. The app unpacks its seed charts and tax maps from inside the exe into `<data folder>\content` at each start, so a copied exe has what it needs (repo: OfflineCPA/src/Desktop/Core/AppArgs.cs#L125-L195) (repo: OfflineCPA/src/Infrastructure/Services/ContentFolder.cs#L1-L11). The one thing it leaves outside the data folder is the single-file unpack of native libraries under `%TEMP%\.net\TrueBalance`, which the trust page tells the reader to delete (repo: docs/trust.md#L93-L98). [Tested] The input-folder watcher does not start in Desktop mode. Logs go to one rolling text file in `<data folder>\logs`, Warning and above, kept 7 days, through the same masking redaction provider as the console log (see [[pii-masking]]); a test proves a fake SSN, account number, file name and the launch token never reach that file. [Inferred]
 
 Backups write into the backup folder the user picks plus `safety-copies/` and a `.restore` staging folder under the data folder; a restore swaps those files in place (repo: OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs#L1-L131). See [[backups]].
 

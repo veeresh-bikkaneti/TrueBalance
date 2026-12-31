@@ -1,6 +1,8 @@
 ---
 checked:
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8a351de64725b58cff525a71018ef6916fcc4aaf
+  OfflineCPA/src/Backend/Hosting/DesktopData.cs: 97219ff5c85bda842687f12380ca5eb4d08fe547
+  OfflineCPA/src/Backend/Program.cs: 68fa72cc73cc4746d6b46a3ac2669f92216f05d4
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 88729488671dbdb141be0dade793c5aee116f79e
   OfflineCPA/src/Backend/Configuration/DotEnv.cs: 7592be1aa2f9464e5fca5199c849a4b5f852aa25
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c
   OfflineCPA/src/Application/Networking/INetworkGate.cs: 77fab7a5d681fe7d25f236857a96c4ab8fe25914
@@ -49,3 +51,7 @@ A new adapter gets its own folder and module class. A new route gets its own end
 `PUT /api/books/basis` saves the accounting basis, cash or accrual, in book settings (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L25-L35). The label is stated on the report header, in each .xlsx, and in the CPA packet README; each .csv stays a plain table (repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L72-L72).
 
 Setting up books again as a different kind is refused with HTTP 409 before anything is written (TD-109) (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L62-L68).
+
+## Data folder override (TD-329)
+
+`--data-folder <full path>` or `TRUEBALANCE_DATA_FOLDER` moves the books, logs, uploads, fingerprint key, content and screens under that folder; the argument wins, and an empty value counts as not set. `DesktopData.ResolveOverride` refuses a relative path and an unwritable folder with a plain sentence, and nothing falls back to the default (repo: OfflineCPA/src/Backend/Hosting/DesktopData.cs#L48-L81). `Backend/Program.cs` reads it, copies the shipped seed charts, tax maps and screens into the folder, and keeps Server mode (repo: OfflineCPA/src/Backend/Program.cs#L10-L28). With a folder, `BackendHost.Build` writes the books and logs there too (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L275-L280).

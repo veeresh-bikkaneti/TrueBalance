@@ -14,7 +14,7 @@ checked:
   OfflineCPA/src/Application/Ai/IAiAssist.cs: b32faecea493216c82c0db7e88de674f29554945
   OfflineCPA/src/Infrastructure/IAdapterModule.cs: d8fef4533ad154804d873af75694525f05154305
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8a351de64725b58cff525a71018ef6916fcc4aaf
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 88729488671dbdb141be0dade793c5aee116f79e
   OfflineCPA/src/Infrastructure/Throttle/ThrottleModule.cs: c93d3bd375057cdb2533a14ce45e9e0de35c55ac
   OfflineCPA/src/Infrastructure/Vendors/VendorsModule.cs: bcf5892b14a4a33e139b83483f9745521bfc500d
   OfflineCPA/tests/TrueBalance.Tests/Networking/NetworkGateTests.cs: 9462be3d36fd4af7a920053bc0c86173e91c2ad1
@@ -42,7 +42,7 @@ checked:
 
 ## Adapter registration
 
-Each adapter folder in Infrastructure has one `IAdapterModule` class; `AddInfrastructureAdapterModules` finds them by reflection and registers their adapters, so adding one needs no core edit (repo: OfflineCPA/src/Infrastructure/IAdapterModule.cs#L3-L12) (repo: OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs#L8-L22). The host calls it once (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L115). The module list: `Infrastructure.Data`, `Infrastructure.Services`, `Infrastructure.Networking`, `Infrastructure.Reporting` (repo: OfflineCPA/src/Infrastructure/Networking/NetworkingModule.cs#L8-L15). Throttle and Vendors register the same way, one module class in each folder (repo: OfflineCPA/src/Infrastructure/Throttle/ThrottleModule.cs#L1-L12) (repo: OfflineCPA/src/Infrastructure/Vendors/VendorsModule.cs#L1-L12).
+Each adapter folder in Infrastructure has one `IAdapterModule` class; `AddInfrastructureAdapterModules` finds them by reflection and registers their adapters, so adding one needs no core edit (repo: OfflineCPA/src/Infrastructure/IAdapterModule.cs#L3-L12) (repo: OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs#L8-L22). The host calls it once (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L123). The module list: `Infrastructure.Data`, `Infrastructure.Services`, `Infrastructure.Networking`, `Infrastructure.Reporting` (repo: OfflineCPA/src/Infrastructure/Networking/NetworkingModule.cs#L8-L15). Throttle and Vendors register the same way, one module class in each folder (repo: OfflineCPA/src/Infrastructure/Throttle/ThrottleModule.cs#L1-L12) (repo: OfflineCPA/src/Infrastructure/Vendors/VendorsModule.cs#L1-L12).
 
 ## Tests
 

@@ -23,7 +23,7 @@ checked:
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 41681fa0e87af9753d3298245d573d5d1a84a2aa
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: 7819fea84ad8f35608d0445750f7b9e7e1263cef
   OfflineCPA/src/Backend/Extensions/PiiRedactionLoggerProvider.cs: 50ff20605e62fc05011c5f6a16392eeb23aeb600
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8a351de64725b58cff525a71018ef6916fcc4aaf
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 88729488671dbdb141be0dade793c5aee116f79e
   OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 2aaf15f29a7f706cab8951b12d40fd2de90e9d3d
   OfflineCPA/tests/TrueBalance.Tests/Pii/Fixtures/FakePii.cs: 862083bc55b6f480ea7f19694bc08750f2eaacf4
   OfflineCPA/tests/TrueBalance.Tests/Pii/PiiNoLeakTests.cs: 3cb7f82fe297406b2bcdc5db9730e2df14fa31d4
@@ -48,7 +48,7 @@ Prompt 06 adds card numbers (Luhn-checked), dates of birth (only after a birth l
 
 ## Logs and errors
 
-Every console log line is masked before the provider writes it; every message on the exception chain is checked, and a chain that changes under masking is rebuilt from type names and masked messages (repo: OfflineCPA/src/Backend/Extensions/PiiRedactionLoggerProvider.cs#L14-L142). `BackendHost` clears the default providers and wraps the console provider (Server mode) or the rolling Desktop file (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L91-L108). Upload errors quote input, so the route masks the message before returning it (repo: OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs#L41-L43).
+Every console log line is masked before the provider writes it; every message on the exception chain is checked, and a chain that changes under masking is rebuilt from type names and masked messages (repo: OfflineCPA/src/Backend/Extensions/PiiRedactionLoggerProvider.cs#L14-L142). `BackendHost` clears the default providers and wraps the console provider (Server mode) or the rolling Desktop file (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L91-L116). Upload errors quote input, so the route masks the message before returning it (repo: OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs#L41-L43).
 
 ## Tests and fixtures
 

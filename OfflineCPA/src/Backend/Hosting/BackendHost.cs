@@ -102,12 +102,20 @@ public static class BackendHost
             builder.Logging.Services.AddSingleton<ILoggerProvider>(sp => new PiiRedactionLoggerProvider(
                 new ConsoleLoggerProvider(sp.GetRequiredService<IOptionsMonitor<ConsoleLoggerOptions>>()),
                 sp.GetRequiredService<IPiiMasker>()));
+            if (dataFolder is not null)
+            {
+                // A chosen data folder keeps its own log file too, so QA finds every log in one place.
+                var logsFolder = DesktopData.LogsFolder(dataFolder);
+                builder.Logging.Services.AddSingleton<ILoggerProvider>(sp => new PiiRedactionLoggerProvider(
+                    new RollingFileLoggerProvider(logsFolder),
+                    sp.GetRequiredService<IPiiMasker>()));
+            }
         }
 
         // The framework's request log writes the query string, so only its warnings are kept.
         builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 
-        var usePostgresStore = ConfigureStore(builder, mode, dataFolder);
+        var usePostgresStore = ConfigureStore(builder, dataFolder);
 
         // Configure Services. Adapters register themselves: each adapter folder in
         // Infrastructure has one module class, found by convention, so adding an
@@ -149,16 +157,17 @@ public static class BackendHost
         builder.Services.Configure<UploadOptions>(builder.Configuration.GetSection(UploadOptions.SectionName));
         builder.Services.Configure<PiiOptions>(builder.Configuration.GetSection(PiiOptions.SectionName));
         builder.Services.Configure<ExportOptions>(builder.Configuration.GetSection(ExportOptions.SectionName));
-        if (mode == HostMode.Desktop)
+        if (dataFolder is not null)
         {
             // Every path the app writes lives under the data folder, created for
             // the current user only, and the fingerprint key file is DPAPI-wrapped,
             // so a copied data folder cannot be used to work tokens back into numbers.
-            DesktopData.EnsureFolder(dataFolder!);
-            builder.Services.PostConfigure<UploadOptions>(options => options.Directory = DesktopData.UploadsFolder(dataFolder!));
+            // Desktop mode and Server mode with --data-folder both take this path.
+            DesktopData.EnsureFolder(dataFolder);
+            builder.Services.PostConfigure<UploadOptions>(options => options.Directory = DesktopData.UploadsFolder(dataFolder));
             builder.Services.PostConfigure<PiiOptions>(options =>
             {
-                options.FingerprintKeyPath = DesktopData.FingerprintKeyFile(dataFolder!);
+                options.FingerprintKeyPath = DesktopData.FingerprintKeyFile(dataFolder);
                 options.ProtectKeyFile = true;
             });
         }
@@ -259,10 +268,11 @@ public static class BackendHost
     /// <summary>
     /// Picks the store in one place, so nothing else knows which store it got:
     /// a configured connection string means Postgres, as today; otherwise the
-    /// encrypted SQLite file under the data folder (Desktop) or the content
-    /// root's data folder (Server). Returns true when Postgres was registered.
+    /// encrypted SQLite file under the data folder when one is set (Desktop, or
+    /// Server with --data-folder) or the content root's data folder (Server).
+    /// Returns true when Postgres was registered.
     /// </summary>
-    private static bool ConfigureStore(WebApplicationBuilder builder, HostMode mode, string? dataFolder)
+    private static bool ConfigureStore(WebApplicationBuilder builder, string? dataFolder)
     {
         var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
         if (!string.IsNullOrWhiteSpace(connectionString))
@@ -272,8 +282,8 @@ public static class BackendHost
             return true;
         }
 
-        var databasePath = mode == HostMode.Desktop
-            ? DesktopData.DatabaseFile(dataFolder!)
+        var databasePath = dataFolder is not null
+            ? DesktopData.DatabaseFile(dataFolder)
             : Path.Combine(builder.Environment.ContentRootPath, "data", "truebalance.db");
         builder.Services.AddEncryptedSqliteStore(databasePath);
         return false;
