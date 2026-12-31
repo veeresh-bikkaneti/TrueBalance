@@ -178,6 +178,23 @@ describe('the fallback and the empty list', () => {
   });
 });
 
+describe('the PR a Delivered card links', () => {
+  it('links the newest PR the backlog evidence names when no pull names the ticket', () => {
+    const found = stageRows([row('FT-001', { done: true, status: 'Done', prs: [12, 30] })], []).items[0];
+    expect(found).toMatchObject({ stage: 'Delivered', pr: 30 });
+  });
+
+  it('keeps the evidence PR when the pull list did not load', () => {
+    const found = stageRows([row('FT-001', { done: true, status: 'Done', prs: [12] })], null).items[0];
+    expect(found).toMatchObject({ stage: 'Delivered', pr: 12 });
+  });
+
+  it('prefers a merged PR that names the ticket over the evidence', () => {
+    const rows = [row('FT-001', { done: true, status: 'Done', prs: [12] })];
+    expect(stageOf('FT-001', [pull(40, { title: 'FT-001 done', merged: true, state: 'closed' })], rows)).toEqual({ stage: 'Delivered', pr: 40 });
+  });
+});
+
 describe('the plain counts', () => {
   it('says how many tickets sit in each stage', () => {
     const rows = [row('FT-001'), row('FT-002', { done: true, status: 'Done' }), row('FT-003')];

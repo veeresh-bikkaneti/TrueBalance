@@ -34,7 +34,11 @@ export function BoardPage() {
 
 function BoardBody({ data }: { data: Loaded }) {
   const { tech } = useView();
-  const staging = useMemo(() => stageRows(data.board.rows, data.pullSource ? data.pulls : null), [data]);
+  // A stale copy of the pull list (for example after a 403) is not live: show the backlog's own status.
+  const staging = useMemo(
+    () => stageRows(data.board.rows, data.pullSource !== null && !data.pullSource.stale ? data.pulls : null),
+    [data],
+  );
   // The heading and the cards sit above the view switch, so the bars fill once and not per view.
   return (
     <>

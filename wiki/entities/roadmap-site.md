@@ -6,12 +6,11 @@ checked:
   site/roadmap/src/ui/DownloadAction.tsx: 1b882d21e538f7cdb533f0502c97f01a71ed77a1
   site/roadmap/src/data/wording.ts: ec0a558f85b854e452da518768e4cc948732e32f
   site/roadmap/src/data/features.ts: 41dceb7b6beb148f6c227696b01572c4f6108728
-  site/roadmap/src/ui/Progress.tsx: 384cd579e9614e08947d9aa22807da1b19e03e71
-  site/roadmap/src/ui/ReleaseStory.tsx: 71affc746896ba5740a903e291c974e726eff18c
-  site/roadmap/src/ui/Donut.tsx: 1363041fcd0ffdd22a09da79bec43a5c6aa7d1e2
   site/roadmap/src/data/boardChart.ts: ec4ae4cc3aed11a40c7d282333a626676fb45fd4
   site/roadmap/tests/boardChart.test.ts: b052c099a7f16304035a1a41e20054301a176d9b
   .github/workflows/ci.yml: e53c64207f6b8827f6c14bf62860530f7e93c1eb
+  site/roadmap/src/data/boardStages.ts: fd4613116678f92df27072ed67bb806db0729d26
+  site/roadmap/src/pages/board.tsx: ae1ffc4e7d059277adbaf895300326ab52855d21
   site/roadmap/src/data/stops.ts: 7a0723b5cb73cc8a0b1f45b911197ce614df0db6
   site/roadmap/src/scene/FinishArch.tsx: edea77be3a5e183e67a4146bdb74e42f7d3ab2b0
   site/roadmap/src/state/controls.ts: f1aea42e9444775d66100b9ac560837f17c12b70
@@ -19,6 +18,9 @@ checked:
   site/roadmap/src/scene/occlusion.ts: d95d6efbafed19794f50c3f7f7db039dcf924b71
   site/roadmap/tests/framing.test.ts: 7bb1b6ea00acbc8179fbca897596859807ddbec1
   site/roadmap/src/ui/RoadFallback.tsx: 32429435c48871c556b1899f1b027d8c1731c003
+  site/roadmap/src/ui/Progress.tsx: 384cd579e9614e08947d9aa22807da1b19e03e71
+  site/roadmap/src/ui/ReleaseStory.tsx: 71affc746896ba5740a903e291c974e726eff18c
+  site/roadmap/src/ui/Donut.tsx: 1363041fcd0ffdd22a09da79bec43a5c6aa7d1e2
 ---
 # Roadmap site
 
@@ -43,6 +45,12 @@ Pages never call GitHub directly. `loadSite.ts` reads the board file, the releas
 ## The board's numbers
 
 `boardChart.ts` counts the rows, and `overall` is the one progress number every page shows (repo: site/roadmap/src/data/boardChart.ts#L40-L43). The test compares the counts with `.agent/scripts/roadmap_counts.py` (repo: site/roadmap/tests/boardChart.test.ts#L1-L20). Checking a row off on main moves the site with no rebuild. The build is committed, and CI rebuilds it and fails on drift (repo: .github/workflows/ci.yml#L79-L88).
+
+## Board stages
+
+The Tech board puts each ticket in one of five stages: New, In progress, PR, QA and Delivered. `boardStages.ts` works them out on the page from main's backlog row and the pull request list, with no fetch of its own (repo: site/roadmap/src/data/boardStages.ts#L9-L10). A pull names a ticket from its title, body or head branch, but only a title or branch mention can deliver it, and a part mark on that mention blocks delivery (repo: site/roadmap/src/data/boardStages.ts#L55-L61). `stageOf` checks Delivered first, then QA, PR and In progress. A Delivered row with no merged pull naming it links the newest PR its backlog evidence names (repo: site/roadmap/src/data/boardStages.ts#L71-L84).
+
+`board.tsx` passes the pull list to `stageRows` only when it is live, meaning the pull source exists and is not a stale copy (repo: site/roadmap/src/pages/board.tsx#L37-L41). Otherwise `stageRows` maps the backlog's own status to a stage and links no PR, and the page says "Live stages unavailable, showing main" (repo: site/roadmap/src/data/boardStages.ts#L90-L101; repo: site/roadmap/src/pages/board.tsx#L51-L56). The Tech view's PR links are drawn in `Columns` (repo: site/roadmap/src/pages/board.tsx#L292-L329).
 
 ## The road
 

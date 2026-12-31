@@ -95,6 +95,18 @@ describe('the pages, in Product view', () => {
 });
 
 describe('the pages, in Tech view', () => {
+  it('a stale pulls copy shows the fallback line instead of live stages', () => {
+    const saved = data.pullSource;
+    data.pullSource = { ...saved!, stale: true };
+    try {
+      const { container, unmount } = renderPage(<BoardPage />);
+      expect(container.textContent).toContain('Live stages unavailable, showing main');
+      unmount();
+    } finally {
+      data.pullSource = saved;
+    }
+  });
+
   it('the board names tickets and links the PR that closed each row', () => {
     const { container, unmount } = renderPage(<BoardPage />);
     toTech(container);

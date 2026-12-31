@@ -61,13 +61,17 @@ function namingOf(pull: Pull): Naming {
 }
 
 const isQa = (pull: Pull) => (pull.labels ?? []).some((label) => label.toLowerCase() === 'qa');
-const newestOf = (pulls: Pull[]): number | null => (pulls.length ? Math.max(...pulls.map((pull) => pull.number)) : null);
+const newestNumber = (numbers: number[]): number | null => (numbers.length ? Math.max(...numbers) : null);
+const newestOf = (pulls: Pull[]): number | null => newestNumber(pulls.map((pull) => pull.number));
 
-/** The stage of one ticket across every pull. Delivered is checked first, then QA, PR and In progress. */
+/**
+ * The stage of one ticket across every pull. Delivered is checked first, then QA, PR and In progress.
+ * A Delivered row with no merged pull naming it links the newest PR its backlog evidence names.
+ */
 function stageOf(row: Row, pulls: { pull: Pull; naming: Naming }[]): StagedRow {
   const id = row.id.toUpperCase();
   const delivering = pulls.filter(({ pull, naming }) => pull.merged && naming.delivers.has(id)).map(({ pull }) => pull);
-  if (row.done || delivering.length) return { row, stage: 'Delivered', pr: newestOf(delivering) };
+  if (row.done || delivering.length) return { row, stage: 'Delivered', pr: newestOf(delivering) ?? newestNumber(row.prs) };
   const open = pulls
     .filter(({ pull, naming }) => pull.state === 'open' && naming.named.has(id))
     .map(({ pull }) => pull);
@@ -88,7 +92,7 @@ export function stageRows(rows: Row[], pulls: Pull[] | null): Staging {
     const items = rows.map((row): StagedRow => ({
       row,
       stage: row.done ? 'Delivered' : (BACKLOG_STAGE[row.status] ?? 'New'),
-      pr: null,
+      pr: row.done ? newestNumber(row.prs) : null,
     }));
     return { live: false, items };
   }
