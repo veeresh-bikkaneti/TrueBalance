@@ -82,6 +82,17 @@ When Veeresh corrects you, fix the mistake and add the rule here. A rule with no
 | Do not report another agent's work as done from its own notes; run it. | Judgment only. |
 | No AI trailers. | `.agent/scripts/check_ai_trailer.py` in CI. |
 
+## Board stages
+
+The Tech board works out each ticket's stage from main's backlog row and the pull requests that name its id (`site/roadmap/src/data/boardStages.ts`; plan in `docs/plans/b5-board-stages.md`). Every build follows these steps:
+
+- **Branch exists (In progress):** open a draft PR. Its title, body or branch name names each id it works on.
+- **Council passes (PR):** mark the PR ready. Never before council passes.
+- **Black-box QA starts (QA):** add the `qa` label. Remove it when QA ends.
+- **Merge (Delivered):** tick the row in `docs/backlog/backlog.md` in the same PR.
+- **Naming:** name only the ids the PR delivers. Write "part" next to an id the PR leaves unfinished, for example `FT-123 part 2`. A part mark stops a merged PR from delivering that id.
+- Never merge a PR yourself.
+
 ## 7. Owner-Only Decisions
 - Merging any PR.
 - Library picks in prompts `06` (encryption), `11` (encrypted store, packaging), and `14` (OCR).
