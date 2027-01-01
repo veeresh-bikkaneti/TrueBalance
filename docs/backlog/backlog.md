@@ -35,7 +35,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
-| Now | Shipped before these waves | every Done row on this board | 338 / 440 |
+| Now | Shipped before these waves | every Done row on this board | 338 / 441 |
 | Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | Done (PR 171) |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 9 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 3 / 3 |
@@ -46,7 +46,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 | Wave 3 (in order) | Chunk 2 Schedule C complete (BG-125 mapped as our own reading) | TD-046, TD-083, TD-084, TD-086, TD-088, BG-125 | 6 / 6 |
 | Wave 3 (in order) | Chunk 3 1099 and vendors | TD-044, TD-045, TD-085 | 3 / 3 |
 | Owner decisions | Code signing and the license pick | TD-077, TD-092 | 2 / 2 |
-| Later | Every row marked Later, counted not listed | Plan: Later | 36 / 124 |
+| Later | Every row marked Later, counted not listed | Plan: Later | 36 / 125 |
 | Every wave | A QA round on the Windows exe after the wave closes | — | — |
 
 TD-088 appears twice on purpose: its screen preview is approved in wave 2, and the screen itself is built inside chunk 2 in wave 3.
@@ -540,6 +540,7 @@ Note: books created before PR 161 read every balance-sheet account as "not sure"
 - [ ] TD-322 | Should | E5 Papers and daily flow | F5.3 Household use | Backlog | Architect | Household module, Household (savings goals): There is no goal with target amount, target date and progress. Done when: a goal stores target and date and shows progress from its linked account, shown in a test. | entity and module council Dec 28: no goal entity found (seat check); [Inferred] · Plan: Later · Good to have
 - [ ] TD-323 | Should | E5 Papers and daily flow | F5.3 Household use | Backlog | Architect | Household module, Household (net worth by date): There is no asset and liability snapshot per date; TD-014 carry-forward is Done but gives one balance sheet at a time. Done when: net worth at two dates is computed from the ledger and shown in a test. | entity and module council Dec 28: TD-014 row Done (carry-forward); net-worth report [Inferred] · Plan: Later · Good to have
 - [ ] TD-324 | Should | E5 Papers and daily flow | F5.3 Household use | Backlog | Architect | Household module, Household (debt payoff): There is no loan balance, rate, payment or payoff schedule. Done when: a loan stores rate and payment and shows a payoff schedule, shown in a test. | entity and module council Dec 28: no amortization code found (seat check); BG-380 covers splitting loan payments only · Plan: Later · Good to have
+- [ ] TD-340 | Should | E5 Papers and daily flow | F5.3 Household use | Backlog | Architect | A scanned file with no kind picked sits sealed in the inbox and Home says nothing about it. Done when: Home shows a needs-you line while a scan has no kind picked, shown in a test. | Owner request Jan 1 · Plan: Later · Good to have
 - [ ] TD-325 | Should | E5 Papers and daily flow | F5.3 Household use | Backlog | Architect | Shared module, Household (shared expenses by person): There is no record of who paid each shared expense or how it splits between members. Done when: an expense stores payer and share per member and the shares total the amount, shown in a test. | entity and module council Dec 28: SplitLines splits by category, not person (OfflineCPA/src ExpenseEndpoints.cs:17, seat check) · Plan: Later · Good to have
 - [ ] TD-326 | Should | E5 Papers and daily flow | F5.3 Household use | Backlog | Architect | Shared module, Household (settle up): There is no net amount one member owes another after shared expenses. Done when: two members with shared expenses see one net amount that settles to zero, shown in a test. | entity and module council Dec 28: [Inferred]: Splitwise-style behaviour (not fetched); no repo hit · Plan: Later · Good to have
 - [ ] TD-327 | Should | E5 Papers and daily flow | F5.3 Household use | Backlog | Architect | Shared module, Household (groups for trips and roommates): There is no named group that tags shared expenses. Done when: an expense can be tagged to a group and the group report totals per member, shown in a test. | entity and module council Dec 28: [Inferred]; MileageEndpoints is mileage only · Plan: Later · Good to have
