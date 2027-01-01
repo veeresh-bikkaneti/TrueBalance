@@ -7,7 +7,7 @@ Done
 - TD-183's three import gaps built; full dotnet test and vitest passed before commit. Not reviewed, not QA-run, test:layout not run.
 
 Left, in order
-1. Wiki: `wiki_lint.py` had 10 STALE entries. Add the TD-183 note to `wiki/entities/statement-import.md`, check the claims, then `--refresh`. Set TD-183 status Done with evidence.
+1. Done: wiki and board updated for TD-183 (Windows meter 300 of 309). It still needs review and QA.
 2. TD-181, TD-182 (test that synthetic SSN, EIN and address are in nothing stored, the kept file included).
 3. BG-377, 379, 380, then 376, 378. S corporations use fee account 6200; sole proprietors have no 2100 or 1100 in the seed chart, so build one add-on-first-use helper in BG-380 and reuse it; BG-378 must not leave income overstated on a bounced cash sale.
 4. TD-329 QA, UTC-failing tests for ReminderIcs, receipts index and PurgeOriginals year; flaky MoneyPathTests 20 runs; test:layout; council; black-box QA; CHANGELOG; docs/ rebuild; wiki_lint; advisor.
