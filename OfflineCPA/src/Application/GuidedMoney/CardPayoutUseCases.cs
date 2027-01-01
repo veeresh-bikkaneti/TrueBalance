@@ -22,18 +22,21 @@ internal sealed record CardPayoutPlan(MoneyEvent Event, AccountPlan? TaxAccount,
     IReadOnlyDictionary<Guid, Account> Accounts);
 
 /// <summary>Read side of the Split a card payout screen. Nothing is written here.</summary>
-public sealed class GetCardPayout(ILedgerStore ledger, IImportStore imports, IBookSettingsStore settings)
+public sealed class GetCardPayout(ILedgerStore ledger, IImportStore imports, IBookSettingsStore settings, IBookLinkStore links)
 {
     public async Task<CardPayoutOverview> GetAsync(CancellationToken ct = default)
     {
         var accounts = await ledger.GetAccountsAsync(ct);
         var banks = accounts.Where(a => a.IsActive && a.Kind is (AccountKind.Bank or AccountKind.CreditCard)).ToList();
+        var liveSplits = await LiveSplitEntriesAsync(ct);
         var payouts = new List<CardPayoutRow>();
         foreach (var bank in banks)
         {
             foreach (var row in await imports.GetAccountRowsAsync(bank.Id, DateOnly.MinValue, DateOnly.MaxValue, ct))
             {
                 if (row.Amount <= 0m || row.Status is not (StagedRowStatus.Pending or StagedRowStatus.Posted)) continue;
+                // A row already split by a card payout that is still posted is hidden. A reversed split is not live, so its row is listed again.
+                if (row.JournalEntryId is { } splitEntryId && liveSplits.Contains(splitEntryId)) continue;
                 payouts.Add(new CardPayoutRow(row.Id, row.Date, bank.Id, bank.Code, row.Description, row.Amount,
                     row.Status == StagedRowStatus.Posted ? "posted" : "pending", row.JournalEntryId));
             }
@@ -41,6 +44,17 @@ public sealed class GetCardPayout(ILedgerStore ledger, IImportStore imports, IBo
         var (feeCode, feeName) = CardPayoutLines.FeeAccountFor((await settings.GetAsync(ct))?.Chart);
         return new CardPayoutOverview(payouts.OrderByDescending(p => p.Date).ToList(), banks.Select(ToFlow).ToList(),
             accounts.Where(a => a.IsActive && a.Type == AccountType.Revenue).Select(ToFlow).ToList(), feeCode, feeName);
+    }
+
+    /// <summary>The entries a card payout split posted that are still posted. A reversed split is left out.</summary>
+    private async Task<HashSet<Guid>> LiveSplitEntriesAsync(CancellationToken ct)
+    {
+        var live = new HashSet<Guid>();
+        foreach (var link in (await links.ListAsync(ct)).Where(l => l.Source == CardPayoutLines.Source))
+        {
+            if (await ledger.FindEntryAsync(link.EntryId, ct) is { Status: JournalEntryStatus.Posted }) live.Add(link.EntryId);
+        }
+        return live;
     }
 
     private static FlowAccount ToFlow(Account a) => new(a.Id, a.Code, a.Name);

@@ -233,5 +233,49 @@ public sealed class CardPayoutRouteTests : IDisposable
         var stored = await host.WithServicesAsync(s => s.GetRequiredService<OfflineCPADbContext>().StagedRows
             .SingleAsync(r => r.Id == row));
         Assert.Equal(StagedRowStatus.Pending, stored.Status);
+        using (var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()))
+            Assert.DoesNotContain("payment", body.RootElement.GetProperty("error").GetString(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task A_split_row_leaves_the_payout_list_and_a_reversed_split_brings_it_back()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var sales = await AccountAsync(host, "4000");
+        var row = await ImportRowAsync(host, bank, 1842.15m, "CARD PROCESSOR PAYOUT");
+        var saved = await host.PostAsync("/api/guided/card-payouts",
+            Split(bank, sales, 1842.15m, 1800m, 65.85m, 108m, Mode("existing", row)));
+
+        var afterSplit = await host.GetAsync("/api/guided/card-payouts");
+        Assert.Equal(0, afterSplit.GetProperty("payouts").GetArrayLength());
+
+        await host.PostAsync($"/api/ledger/entries/{saved.GetProperty("entryId").GetGuid()}/reverse",
+            new { reversalDate = Day.ToString("yyyy-MM-dd"), memo = "Split entered in error" });
+
+        var afterReverse = await host.GetAsync("/api/guided/card-payouts");
+        var payout = Assert.Single(afterReverse.GetProperty("payouts").EnumerateArray());
+        Assert.Equal(row, payout.GetProperty("rowId").GetGuid());
+    }
+
+    [Fact]
+    public async Task S_corporation_books_offer_6200_for_the_processor_fee_and_never_6300()
+    {
+        await using var host = await TestHost.OpenFreshAsync(_root);
+        await host.PostAsync("/api/books/setup", new { kind = "s-corporation" });
+        await host.PostAsync("/api/vault/setup", new { passphrase = "fake passphrase for tests" });
+        var bank = await AccountAsync(host, "1000");
+        var sales = await AccountAsync(host, "4000");
+
+        var overview = await host.GetAsync("/api/guided/card-payouts");
+        var preview = await host.PostAsync("/api/guided/card-payouts/preview",
+            Split(bank, sales, 1842.15m, 1800m, 65.85m, 108m, Mode("new")));
+
+        Assert.Equal("6200", overview.GetProperty("feeAccountCode").GetString());
+        Assert.Equal("Other Deductions", overview.GetProperty("feeAccountName").GetString());
+        var codes = preview.GetProperty("entry").GetProperty("lines").EnumerateArray()
+            .Select(l => l.GetProperty("code").GetString()).ToList();
+        Assert.Contains("6200", codes);
+        Assert.DoesNotContain("6300", codes);
     }
 }
