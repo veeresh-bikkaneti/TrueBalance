@@ -21,7 +21,7 @@ internal sealed record SalesTaxPlan(MoneyEvent Event, AccountPlan TaxAccount, IR
     decimal Owed, decimal Limit);
 
 /// <summary>Read side of the Pay sales tax screen. Nothing is written here.</summary>
-public sealed class GetSalesTaxPayment(ILedgerStore ledger, IBookLinkStore links)
+public sealed class GetSalesTaxPayment(ILedgerStore ledger, FlowEntryReads entries)
 {
     public async Task<SalesTaxOverview> GetAsync(CancellationToken ct = default)
     {
@@ -37,22 +37,14 @@ public sealed class GetSalesTaxPayment(ILedgerStore ledger, IBookLinkStore links
     internal static decimal OwedOn(IReadOnlyList<AccountBalance> balances, Guid accountId)
         => Math.Max(0m, -(balances.FirstOrDefault(b => b.AccountId == accountId)?.Balance ?? 0m));
 
-    private async Task<DateOnly?> LastPaidAsync(CancellationToken ct)
-    {
-        DateOnly? last = null;
-        foreach (var link in (await links.ListAsync(ct)).Where(l => l.Source == SalesTaxPaymentLines.Source && l.Role == LinkRole.Origin))
-        {
-            var entry = await ledger.FindEntryAsync(link.EntryId, ct);
-            if (entry is { Status: JournalEntryStatus.Posted } && (last is null || entry.Date > last)) last = entry.Date;
-        }
-        return last;
-    }
+    private Task<DateOnly?> LastPaidAsync(CancellationToken ct)
+        => entries.LatestPostedOriginDateAsync(SalesTaxPaymentLines.Source, ct);
 
     private static FlowAccount ToFlow(Account a) => new(a.Id, a.Code, a.Name);
 }
 
 /// <summary>Preview: the same checks and lines as Save, with nothing added or posted.</summary>
-public sealed class PreviewSalesTaxPayment(ILedgerStore ledger, AccountOnFirstUse accountsOnFirstUse)
+public sealed class PreviewSalesTaxPayment(ILedgerStore ledger, AccountOnFirstUse accountsOnFirstUse, FlowEntryReads entries)
 {
     public async Task<SalesTaxPreview> PreviewAsync(SalesTaxPaymentInput input, CancellationToken ct = default)
     {
@@ -86,8 +78,8 @@ public sealed class PreviewSalesTaxPayment(ILedgerStore ledger, AccountOnFirstUs
         var owed = tax.WillBeAdded ? 0m
             : GetSalesTaxPayment.OwedOn(await ledger.GetAccountBalancesAsync(ct), tax.Account.Id);
         var limit = owed;
-        if (input.Entry?.EntryId is { } chosen && await ledger.FindEntryAsync(chosen, ct) is { } entry)
-            limit += Math.Max(0m, entry.Postings.Where(p => p.AccountId == tax.Account.Id).Sum(p => p.Amount));
+        if (input.Entry?.EntryId is { } chosen)
+            limit += Math.Max(0m, await entries.AmountOnAccountAsync(chosen, tax.Account.Id, ct));
         if (input.Amount > limit)
             throw new LedgerRuleException(
                 $"This is more than the {Usd(limit)} you owe. Enter the tax part only, and put any late fee below.");

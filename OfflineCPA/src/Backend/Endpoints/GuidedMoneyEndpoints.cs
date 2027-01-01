@@ -17,6 +17,7 @@ public sealed class GuidedMoneyEndpoints : IEndpointModule
         services.TryAddScoped<BookLinking>();
         services.TryAddScoped<MoneyEventPosting>();
         services.TryAddScoped<AccountOnFirstUse>();
+        services.TryAddScoped<FlowEntryReads>();
         services.TryAddScoped<GetSalesTaxPayment>();
         services.TryAddScoped<PreviewSalesTaxPayment>();
         services.TryAddScoped<RecordSalesTaxPayment>();
