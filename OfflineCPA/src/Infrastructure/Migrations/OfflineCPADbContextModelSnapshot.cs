@@ -794,6 +794,25 @@ namespace Infrastructure.Migrations
                     b.ToTable("RecurringOccurrences");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Shareholder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Shareholders");
+                });
+
             modelBuilder.Entity("Domain.Entities.StagedRow", b =>
                 {
                     b.Property<Guid>("Id")
@@ -859,6 +878,73 @@ namespace Infrastructure.Migrations
                     b.HasIndex("BankAccountId", "Date");
 
                     b.ToTable("StagedRows");
+                });
+
+            modelBuilder.Entity("Domain.Entities.TaxPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid?>("CompanyAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Confirmation")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("DatePaid")
+                        .HasColumnType("date");
+
+                    b.Property<string>("DifferentFromLineIds")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<bool>("Federal")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("PaidFromAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PaperId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Quarter")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("ShareholderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("StateName")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<int>("TaxYear")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<string>("Who")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShareholderId");
+
+                    b.HasIndex("TaxYear");
+
+                    b.ToTable("TaxPayments");
                 });
 
             modelBuilder.Entity("Domain.Entities.Transaction", b =>
@@ -1072,6 +1158,14 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("BatchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Entities.TaxPayment", b =>
+                {
+                    b.HasOne("Domain.Entities.Shareholder", null)
+                        .WithMany()
+                        .HasForeignKey("ShareholderId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Domain.Entities.VendorPayment", b =>

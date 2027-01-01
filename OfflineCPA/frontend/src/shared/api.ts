@@ -1,6 +1,25 @@
-/** A failed call. `message` is the server's `error` text when it sent one. */
+/** The bank line or entry a refusal points at. */
+export type MatchedLine = { date: string; amount: number; memo: string };
+
+const matchedLine = (value: unknown): MatchedLine | undefined => {
+  const line = value as Partial<MatchedLine> | null | undefined;
+  return typeof line?.date === 'string' && typeof line.amount === 'number' && typeof line.memo === 'string'
+    ? { date: line.date, amount: line.amount, memo: line.memo }
+    : undefined;
+};
+
+/**
+ * A failed call. `message` is the server's `error` text when it sent one. `code`, `matchedLineId` and `matched` come
+ * from the server's refusal body when it sends them (for example a possible duplicate).
+ */
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: string,
+    readonly matchedLineId?: string,
+    readonly matched?: MatchedLine,
+  ) {
     super(message);
     this.name = 'ApiError';
   }
@@ -47,10 +66,13 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   }
 
   if (!response.ok || !isJson) {
-    const serverText = (data as { error?: unknown } | null | undefined)?.error;
+    const body = data as { error?: unknown; code?: unknown; matchedLineId?: unknown; matched?: unknown } | null | undefined;
     throw new ApiError(
-      typeof serverText === 'string' ? serverText : `Request failed (${response.status})`,
+      typeof body?.error === 'string' ? body.error : `Request failed (${response.status})`,
       response.status,
+      typeof body?.code === 'string' ? body.code : undefined,
+      typeof body?.matchedLineId === 'string' ? body.matchedLineId : undefined,
+      matchedLine(body?.matched),
     );
   }
   return data as T;

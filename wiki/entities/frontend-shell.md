@@ -5,19 +5,19 @@ checked:
   OfflineCPA/frontend/src/shell/ErrorBoundary.tsx: abe7776773a438be43c33f09a264e0d372fed7ec
   OfflineCPA/frontend/src/features/home/Home.tsx: abcf7095d9f11acb3e0c748afc5345f8f935ac7d
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
-  AGENTS.md: ad9868f74e173d84e2e186643914166079645ea9
+  AGENTS.md: ec37190a01302eb960c87943451b745b63046f02
   OfflineCPA/frontend/src/shared/route.ts: 0dc3da21e5346780d3eb2cb890710c886c4ba127
   OfflineCPA/frontend/src/features/home/route.tsx: bd79458969ae0b003509f0c06055a0f01bbe00ad
   OfflineCPA/frontend/src/features/setup/route.tsx: e1c9cebe250ad44d7e38250a6d435dce28e3ed32
   OfflineCPA/frontend/src/shared/theme.css: 9710e51b8d4d2a257809477d2eec494805abc013
-  OfflineCPA/frontend/scripts/layout-check.mjs: 9ea6907616de67e492cc3d672eb5f26c4d27dbc1
+  OfflineCPA/frontend/scripts/layout-check.mjs: 6e8bdef79232d75a78e3d3ccc432beade2b10533
   OfflineCPA/frontend/package.json: 4be5d9123b28428ffe5da78e8db3a73dc6c7c3ea
   OfflineCPA/frontend/src/shell/Shell.tsx: 788e7d435475a062c9d175819d301d595ea56943
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
   OfflineCPA/frontend/src/features/vault/route.tsx: d2d4a626710aa9d7eb1e7109f710e5004465a948
   OfflineCPA/frontend/src/features/setup/SetupScreen.tsx: 4cb9a430abc57f60ec47e572631ea8720c474fbb
   OfflineCPA/frontend/src/shell/useHashPath.ts: 56a9265f64c90237b0a5b6503a506e97bab348e0
-  OfflineCPA/frontend/src/shared/api.ts: 8bb52b159e176a72f44ad7586adae9fe0b0c3b19
+  OfflineCPA/frontend/src/shared/api.ts: 664d876b94ee7040599356a4df571492ffe4ccd0
   OfflineCPA/frontend/vite.config.ts: 52eac5977b1a4fea6c882acf796094afa12a0111
   OfflineCPA/frontend/.eslintrc.cjs: ce2ca463a55b5470104563a55db8ef1b3e1fa13e
   OfflineCPA/frontend/src/shared/assets.ts: a94a45eac44167b3219c71a1fad38229085c51ea
@@ -68,7 +68,7 @@ Narrow windows follow [[layout-breakpoints]]: 768px for tables that scroll insid
 
 ## Talking to the backend
 
-Use `api()` from `shared/api.ts`. It is the one place that calls `fetch` for JSON, adds `VITE_API_URL` (default `/api`), sends the launch token from the page as `X-TrueBalance-Token`, sends and reads JSON, and throws `ApiError` with the server's `error` text and the status (repo: OfflineCPA/frontend/src/shared/api.ts#L1-L57). It still has no file upload, so the intake feature posts the file itself with that same base and token. The Vite dev server proxies `/api` to `http://localhost:8080` (repo: OfflineCPA/frontend/vite.config.ts#L8-L15).
+Use `api()` from `shared/api.ts`. It is the one place that calls `fetch` for JSON, adds `VITE_API_URL` (default `/api`), sends the launch token from the page as `X-TrueBalance-Token`, sends and reads JSON, and throws `ApiError` with the server's `error` text and the status (repo: OfflineCPA/frontend/src/shared/api.ts#L1-L79). It still has no file upload, so the intake feature posts the file itself with that same base and token. The Vite dev server proxies `/api` to `http://localhost:8080` (repo: OfflineCPA/frontend/vite.config.ts#L8-L15).
 
 ## Import boundaries
 

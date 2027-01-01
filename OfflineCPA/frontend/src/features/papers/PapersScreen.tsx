@@ -22,7 +22,6 @@ import {
   addSkippedLine,
   removeSkippedLine,
   setPaperLeftOut,
-  uploadPapers,
   type FieldMapEntryDto,
   type PaperRow,
   type Preview,
@@ -31,6 +30,7 @@ import {
   type TemplateFix,
 } from './api';
 import { TemplateConfirm } from './TemplateConfirm';
+import { uploadPapers } from '../../shared/uploads';
 import './papers.css';
 
 /** A date or an amount: digits and their punctuation only. */

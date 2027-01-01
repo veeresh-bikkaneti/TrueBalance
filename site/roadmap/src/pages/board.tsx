@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { boardChart, KIND_LABEL, type Bar } from '../data/boardChart';
+import { STAGES, stageRows, stageSentence, type StagedRow, type Staging } from '../data/boardStages';
 import { rollUp } from '../data/features';
 import type { Loaded } from '../data/loadSite';
 import { prettyDate } from '../data/stops';
@@ -11,7 +12,6 @@ import { Donut } from '../ui/Donut';
 import { Progress } from '../ui/Progress';
 import { Destination, OpenWork, ReleaseMeter } from '../ui/ReleaseStory';
 
-const STATUSES = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
 const SEVS = ['Must', 'Should', 'Could'] as const;
 const KIND1: Record<string, string> = { FT: 'Feature', BG: 'Bug', TD: 'Debt' };
 const prLink = (n: number) => `https://github.com/veeresh-bikkaneti/TrueBalance/pull/${n}`;
@@ -34,6 +34,11 @@ export function BoardPage() {
 
 function BoardBody({ data }: { data: Loaded }) {
   const { tech } = useView();
+  // A stale copy of the pull list (for example after a 403) is not live: show the backlog's own status.
+  const staging = useMemo(
+    () => stageRows(data.board.rows, data.pullSource !== null && !data.pullSource.stale ? data.pulls : null),
+    [data],
+  );
   // The heading and the cards sit above the view switch, so the bars fill once and not per view.
   return (
     <>
@@ -43,10 +48,14 @@ function BoardBody({ data }: { data: Loaded }) {
       {tech ? (
         <>
           <Progress data={data} />
-          <TechBoard data={data} />
+          {!staging.live && <p className="board-fallback">Live stages unavailable, showing main</p>}
+          <TechBoard data={data} staging={staging} />
         </>
       ) : (
-        <ProductBoard data={data} />
+        <>
+          {!staging.live && <p className="board-fallback">Live stages unavailable, showing main</p>}
+          <ProductBoard data={data} staging={staging} />
+        </>
       )}
     </>
   );
@@ -56,7 +65,7 @@ function BoardBody({ data }: { data: Loaded }) {
 const byNewest = (a: { date: string; version: string }, b: { date: string; version: string }) =>
   a.date !== b.date ? (a.date < b.date ? 1 : -1) : b.version.localeCompare(a.version, undefined, { numeric: true });
 
-function ProductBoard({ data }: { data: Loaded }) {
+function ProductBoard({ data, staging }: { data: Loaded; staging: Staging }) {
   const features = rollUp(mission.worksToday, data.board, mission.stillImproving);
   const works = features.filter((feature) => feature.status === 'Works today').map((feature) => feature.title);
   const releases = data.releases.slice().sort(byNewest);
@@ -66,6 +75,8 @@ function ProductBoard({ data }: { data: Loaded }) {
         <ReleaseMeter data={data} />
         <Donut data={data} />
       </div>
+
+      <p className="board-stage-counts">{stageSentence(staging.items)}</p>
 
       <h2 className="sec">Works today</h2>
       {works.length ? (
@@ -121,7 +132,7 @@ type Filters = { kind: Set<string>; sev: Set<string>; seat: string; epic: string
 
 const EMPTY: Filters = { kind: new Set(), sev: new Set(), epic: '', seat: '', q: '' };
 
-function TechBoard({ data }: { data: Loaded }) {
+function TechBoard({ data, staging }: { data: Loaded; staging: Staging }) {
   const [filters, setFilters] = useState<Filters>(EMPTY);
   const [tab, setTab] = useState<'board' | 'backlog' | 'pulls'>('board');
   const rows = useMemo(() => {
@@ -223,7 +234,7 @@ function TechBoard({ data }: { data: Loaded }) {
       )}
 
       {tab === 'board' && <BoardChart data={data} />}
-      {tab === 'board' && <Columns rows={rows} />}
+      {tab === 'board' && <Columns items={staging.items.filter((item) => rows.includes(item.row))} />}
       {tab === 'backlog' && <Backlog rows={rows} pulls={data.pulls} />}
       {tab === 'pulls' && <Pulls data={data} />}
     </>
@@ -274,44 +285,37 @@ function toggleSet(set: Set<string>, value: string): Set<string> {
   return next;
 }
 
-/** The highest PR a row names, or 0: the newest Done card is the one closed by the highest PR. */
-const newestPr = (row: Loaded['board']['rows'][number]) => Math.max(0, ...row.prs);
+/** The PR a Delivered card links, or 0: the newest Delivered card is the one closed by the highest PR. */
+const newestPr = (item: StagedRow) => item.pr ?? 0;
 const DONE_SHOWN = 10;
 
-function Columns({ rows }: { rows: Loaded['board']['rows'] }) {
+function Columns({ items }: { items: StagedRow[] }) {
   const [showAll, setShowAll] = useState(false);
-  const doneRows = rows
-    .map((row, index) => ({ row, index }))
-    .filter(({ row }) => row.done)
-    .sort((a, b) => newestPr(b.row) - newestPr(a.row) || b.index - a.index)
-    .map(({ row }) => row);
+  const delivered = items.filter((item) => item.stage === 'Delivered').sort((a, b) => newestPr(b) - newestPr(a));
   return (
     <div className="board" role="region" aria-label="Board columns" tabIndex={0}>
-      {STATUSES.map((status) => {
-        const inColumn = status === 'Done' ? doneRows : rows.filter((row) => !row.done && row.status === status);
-        const shown = status === 'Done' && !showAll ? inColumn.slice(0, DONE_SHOWN) : inColumn;
+      {STAGES.map((stage) => {
+        const inColumn = stage === 'Delivered' ? delivered : items.filter((item) => item.stage === stage);
+        const shown = stage === 'Delivered' && !showAll ? inColumn.slice(0, DONE_SHOWN) : inColumn;
         return (
-          <section key={status} className="col" aria-label={`${status}: ${inColumn.length}`}>
+          <section key={stage} className="col" aria-label={`${stage}: ${inColumn.length}`}>
             <h3>
-              <span>{status}</span>
+              <span>{stage}</span>
               <span>{inColumn.length}</span>
             </h3>
-            {shown.map((row) => (
+            {shown.map(({ row, pr }) => (
               <article key={row.id} className={`card${row.done ? ' done' : ''}`}>
                 <span className="id">{row.id}</span>
                 <span className="kind">{KIND1[row.kind]}</span>
+                <span className="card-stage">{stage}</span>
                 <p>{row.gap || row.feature}</p>
                 <div className="meta">
                   <span>{row.feature}</span>
-                  {row.prs.map((n) => (
-                    <a key={n} href={prLink(n)}>
-                      PR {n}
-                    </a>
-                  ))}
+                  {pr !== null && <a href={prLink(pr)}>PR {pr}</a>}
                 </div>
               </article>
             ))}
-            {status === 'Done' && !showAll && inColumn.length > DONE_SHOWN && (
+            {stage === 'Delivered' && !showAll && inColumn.length > DONE_SHOWN && (
               <button type="button" className="show-all" onClick={() => setShowAll(true)}>
                 Show all {inColumn.length}
               </button>

@@ -1,4 +1,4 @@
-import { ApiError, api } from '../../shared/api';
+import { api } from '../../shared/api';
 
 /** Wire enum values (BG-134): every enum on the wire is a camelCase string, see shared/wire-enums.json. */
 export type PaperFormat = 'pdf' | 'word' | 'html' | 'text' | 'csv' | 'ofx';
@@ -336,25 +336,3 @@ export const setPaperLeftOut = (id: string, leftOut: boolean, reason?: string) =
     { method: 'POST', body: { leftOut, reason } },
   );
 
-/** JSON `api()` cannot send files. This one call uses the same base and launch token. */
-export async function uploadPapers(files: File[]): Promise<{ ids: string[] }> {
-  const base = import.meta.env.VITE_API_URL || '/api';
-  const token = document.querySelector<HTMLMetaElement>('meta[name="tb-token"]')?.content ?? '';
-  const body = new FormData();
-  for (const file of files) body.append('files', file);
-  const headers: Record<string, string> = {};
-  if (token) headers['X-TrueBalance-Token'] = token;
-  const response = await fetch(`${base}/papers`, { method: 'POST', headers, body });
-  const text = await response.text();
-  let data: { ids?: unknown; error?: unknown } | undefined;
-  try {
-    data = text ? JSON.parse(text) : undefined;
-  } catch {
-    data = undefined;
-  }
-  if (!response.ok || !Array.isArray(data?.ids)) {
-    const message = typeof data?.error === 'string' ? data.error : `Request failed (${response.status})`;
-    throw new ApiError(message, response.status);
-  }
-  return { ids: data.ids as string[] };
-}

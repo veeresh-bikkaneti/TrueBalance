@@ -95,6 +95,18 @@ describe('the pages, in Product view', () => {
 });
 
 describe('the pages, in Tech view', () => {
+  it('a stale pulls copy shows the fallback line instead of live stages', () => {
+    const saved = data.pullSource;
+    data.pullSource = { ...saved!, stale: true };
+    try {
+      const { container, unmount } = renderPage(<BoardPage />);
+      expect(container.textContent).toContain('Live stages unavailable, showing main');
+      unmount();
+    } finally {
+      data.pullSource = saved;
+    }
+  });
+
   it('the board names tickets and links the PR that closed each row', () => {
     const { container, unmount } = renderPage(<BoardPage />);
     toTech(container);
@@ -153,15 +165,17 @@ describe('the pages, in Tech view', () => {
     unmount();
   });
 
-  it('the Done column shows the 10 newest cards, then every card on Show all', () => {
+  it('the Delivered column shows the 10 newest cards, then every card on Show all', () => {
     const { container, unmount } = renderPage(<BoardPage />);
     toTech(container);
-    const done = () => container.querySelector(`[aria-label="Done: ${board.rows.filter((row) => row.done).length}"]`)?.querySelectorAll('.card') ?? [];
+    const done = () => container.querySelector('[aria-label^="Delivered: "]')?.querySelectorAll('.card') ?? [];
     expect(done().length).toBe(10);
     const showAll = [...container.querySelectorAll('button')].find((button) => /^Show all \d+$/.test(button.textContent ?? ''));
     expect(showAll).toBeDefined();
     fireEvent.click(showAll!);
-    expect(done().length).toBe(board.rows.filter((row) => row.done).length);
+    const total = Number(container.querySelector('[aria-label^="Delivered: "]')?.getAttribute('aria-label')?.split(': ')[1]);
+    expect(total).toBeGreaterThan(10);
+    expect(done().length).toBe(total);
     unmount();
   });
 
