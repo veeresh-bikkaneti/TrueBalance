@@ -11,7 +11,7 @@ namespace Application.Ledger;
 /// Posts one <see cref="MoneyEvent"/> and ties it to its record, once. The shared poster for every guided money flow.
 /// <list type="bullet">
 /// <item><description>"new": the money line and the lines post as one entry. A bank line that already holds this money refuses.</description></item>
-/// <item><description>"existing" and a pending bank line: the same entry is posted, and the line is marked posted.</description></item>
+/// <item><description>"existing" and a pending bank line: the same entry is posted, and the line is marked posted with the event's category account.</description></item>
 /// <item><description>"existing" and a posted entry: the money stays; only the per-account difference is posted, as a reclass.</description></item>
 /// </list>
 /// Each path checks the period lock, and all of them run in one transaction, so a refusal leaves nothing behind.
@@ -32,7 +32,7 @@ public sealed class MoneyEventPosting(ILedgerStore ledger, IImportStore imports,
     {
         await ledger.EnsureOpenForDateAsync(e.Date, ct);
         if (await linking.FirstMatchAsync(e.MoneyAccountId, e.SignedAmount, e.Date, new HashSet<Guid>(), ct) is { } line)
-            throw new PossibleDuplicateException("A bank line already matches this payment. Use that bank line instead.",
+            throw new PossibleDuplicateException($"A bank line already matches this {e.Noun}. Use that bank line instead.",
                 line, await linking.DescribeMatchAsync(line, e.SignedAmount, ct));
         var entryId = await PostEntryAsync(e.Date, e, ct);
         await linking.AddRecordLinkAsync(e.Source, e.SourceId, entryId, postedHere: true, reclassEntryId: null, ct);
@@ -48,7 +48,7 @@ public sealed class MoneyEventPosting(ILedgerStore ledger, IImportStore imports,
         return await UsePendingRowAsync(e, row, ct);
     }
 
-    /// <summary>A pending bank line: post the event's entry dated like the bank line, then mark the line posted.</summary>
+    /// <summary>A pending bank line: post the event's entry dated like the bank line, then mark the line posted with the category account.</summary>
     private async Task<Guid> UsePendingRowAsync(MoneyEvent e, StagedRow row, CancellationToken ct)
     {
         var sameLine = row.Status == StagedRowStatus.Pending && row.BankAccountId == e.MoneyAccountId
@@ -60,7 +60,7 @@ public sealed class MoneyEventPosting(ILedgerStore ledger, IImportStore imports,
         TransferGuard.EnsureFirstSide(row, e.Lines.Select(l => l.AccountId).ToHashSet(), rows, bankLines, allExpenses, masker, bookLinks);
         await ledger.EnsureOpenForDateAsync(row.Date, ct);
         var entryId = await PostEntryAsync(row.Date, e, ct);
-        row.MarkPosted(entryId, e.Lines[0].AccountId, clock.UtcNow);
+        row.MarkPosted(entryId, e.CategoryAccountId, clock.UtcNow);
         await linking.AddRecordLinkAsync(e.Source, e.SourceId, entryId, postedHere: true, reclassEntryId: null, ct);
         return entryId;
     }
@@ -74,7 +74,7 @@ public sealed class MoneyEventPosting(ILedgerStore ledger, IImportStore imports,
         await ledger.EnsureEntryPeriodOpenAsync(entryId, ct);
         var entry = (await ledger.FindEntryAsync(entryId, ct))!;
         if (entry.Postings.Where(p => p.AccountId == e.MoneyAccountId).Sum(p => p.Amount) != e.SignedAmount)
-            throw new LedgerRuleException("That entry's bank amount doesn't match this payment.");
+            throw new LedgerRuleException($"That entry's bank amount doesn't match this {e.Noun}.");
 
         var wanted = e.Lines.GroupBy(l => l.AccountId).ToDictionary(g => g.Key, g => g.Sum(l => l.Amount));
         var held = entry.Postings.Where(p => p.AccountId != e.MoneyAccountId)

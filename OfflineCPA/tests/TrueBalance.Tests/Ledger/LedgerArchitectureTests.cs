@@ -102,6 +102,77 @@ public class LedgerArchitectureTests
         public static object Touch() => System.Net.Dns.GetHostAddresses("localhost");
     }
 
+    // FlowEntryReads returns dates and decimals only. No public member may expose a Domain.Ledger type, even wrapped
+    // in Task<>, Nullable<>, an array, a generic collection or a tuple. Constructor parameters are out of scope.
+    [Fact]
+    public void Flow_entry_reads_exposes_no_domain_ledger_type()
+    {
+        Assert.Empty(DomainLedgerExposures(typeof(FlowEntryReads)));
+    }
+
+    // Planted violation: proves the check above would catch a leak. Test-only, never used by production code.
+    [Fact]
+    public void The_exposure_check_flags_a_planted_domain_ledger_return()
+    {
+        var leaks = DomainLedgerExposures(typeof(PlantedLedgerLeak));
+        Assert.Contains(leaks, leak => leak.Contains("Leak return", StringComparison.Ordinal)
+                                       && leak.Contains("IDomainEvent", StringComparison.Ordinal));
+    }
+
+    /// <summary>Planted violation: a public method that returns a Domain.Ledger type.</summary>
+    private static class PlantedLedgerLeak
+    {
+        public static global::Domain.Ledger.IDomainEvent? Leak() => null;
+    }
+
+    /// <summary>
+    /// Every public member of <paramref name="type"/> (methods with their parameters and returns, properties, fields, events)
+    /// whose signature reaches a type in namespace Domain.Ledger. Returns one line per leak.
+    /// </summary>
+    private static List<string> DomainLedgerExposures(Type type)
+    {
+        const BindingFlags members = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
+        var leaks = new List<string>();
+        foreach (var method in type.GetMethods(members))
+        {
+            var where = type.Name + "." + method.Name;
+            foreach (var parameter in method.GetParameters())
+                AddDomainLedgerLeaks(leaks, where + " parameter", parameter.ParameterType);
+            AddDomainLedgerLeaks(leaks, where + " return", method.ReturnType);
+        }
+        foreach (var property in type.GetProperties(members))
+            AddDomainLedgerLeaks(leaks, type.Name + "." + property.Name + " property", property.PropertyType);
+        foreach (var field in type.GetFields(members))
+            AddDomainLedgerLeaks(leaks, type.Name + "." + field.Name + " field", field.FieldType);
+        foreach (var ev in type.GetEvents(members))
+            if (ev.EventHandlerType is { } handler)
+                AddDomainLedgerLeaks(leaks, type.Name + "." + ev.Name + " event", handler);
+        return leaks;
+    }
+
+    private static void AddDomainLedgerLeaks(List<string> leaks, string member, Type type)
+    {
+        foreach (var leaf in Unwrap(type))
+            if (IsDomainLedgerType(leaf)) leaks.Add(member + " exposes " + (leaf.FullName ?? leaf.Name));
+    }
+
+    /// <summary>The types a signature mentions: arrays and by-ref unwrapped, then generic arguments (Task, Nullable, collections, tuples).</summary>
+    private static IEnumerable<Type> Unwrap(Type type)
+    {
+        if (type.HasElementType)
+        {
+            foreach (var inner in Unwrap(type.GetElementType()!)) yield return inner;
+            yield break;
+        }
+        yield return type;
+        if (type.IsGenericType)
+            foreach (var argument in type.GetGenericArguments())
+                foreach (var inner in Unwrap(argument)) yield return inner;
+    }
+
+    private static bool IsDomainLedgerType(Type type)
+        => type.Namespace is { } ns && (ns == "Domain.Ledger" || ns.StartsWith("Domain.Ledger.", StringComparison.Ordinal));
+
     private static bool IsInNamespace(string typeName, string namespaceName)
         => typeName.StartsWith(namespaceName + ".", StringComparison.Ordinal)
            || typeName == namespaceName;

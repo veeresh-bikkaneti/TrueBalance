@@ -28,7 +28,7 @@ public static class SalesTaxPaymentLines
                 input.LateFee, $"Late fee or interest, {input.Period}"));
         var bankMemo = string.IsNullOrWhiteSpace(input.PaidTo) ? memo : $"{memo}, paid to {input.PaidTo.Trim()}";
         return new MoneyEvent(Source, sourceId, input.DatePaid, bankAccountId, -(input.Amount + input.LateFee), lines,
-            bankMemo, input.Entry ?? new EntryChoice("new"));
+            bankMemo, input.Entry ?? new EntryChoice("new"), "payment", taxAccountId);
     }
 
     public static void ValidateFields(SalesTaxPaymentInput input)

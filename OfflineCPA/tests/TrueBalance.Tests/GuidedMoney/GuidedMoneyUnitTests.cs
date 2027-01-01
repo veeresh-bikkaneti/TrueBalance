@@ -20,7 +20,7 @@ public class GuidedMoneyUnitTests
         var bank = Guid.NewGuid();
         var tax = Guid.NewGuid();
         var unbalanced = () => new MoneyEvent("test", Guid.NewGuid(), Day, bank, -100m,
-            new[] { new EventLine(tax, 99.99m) }, "memo", new EntryChoice("new"));
+            new[] { new EventLine(tax, 99.99m) }, "memo", new EntryChoice("new"), "payment");
         Assert.Throws<ArgumentException>(unbalanced);
     }
 
@@ -29,7 +29,7 @@ public class GuidedMoneyUnitTests
     {
         var bank = Guid.NewGuid();
         var self = () => new MoneyEvent("test", Guid.NewGuid(), Day, bank, -100m,
-            new[] { new EventLine(bank, 100m) }, "memo", new EntryChoice("new"));
+            new[] { new EventLine(bank, 100m) }, "memo", new EntryChoice("new"), "payment");
         Assert.Throws<ArgumentException>(self);
     }
 
@@ -43,9 +43,54 @@ public class GuidedMoneyUnitTests
         var tax = Guid.NewGuid();
         var payout = new MoneyEvent("test", Guid.NewGuid(), Day, bank, 1842.15m,
             new[] { new EventLine(sales, -1800m), new EventLine(fee, 65.85m), new EventLine(tax, -108m) },
-            "Card payout", new EntryChoice("new"));
+            "Card payout", new EntryChoice("new"), "deposit", sales);
         Assert.Equal(3, payout.Lines.Count);
         Assert.Equal(0m, payout.SignedAmount + payout.Lines.Sum(l => l.Amount));
+    }
+
+    [Fact]
+    public void A_multi_line_event_without_a_category_is_refused()
+    {
+        var bank = Guid.NewGuid();
+        var sales = Guid.NewGuid();
+        var fee = Guid.NewGuid();
+        var noCategory = () => new MoneyEvent("test", Guid.NewGuid(), Day, bank, 100m,
+            new[] { new EventLine(fee, -40m), new EventLine(sales, -60m) }, "Card payout", new EntryChoice("new"), "deposit");
+        Assert.Throws<ArgumentException>(noCategory);
+    }
+
+    [Fact]
+    public void A_category_that_is_not_one_of_the_line_accounts_is_refused()
+    {
+        var bank = Guid.NewGuid();
+        var sales = Guid.NewGuid();
+        var fee = Guid.NewGuid();
+        var stranger = () => new MoneyEvent("test", Guid.NewGuid(), Day, bank, 100m,
+            new[] { new EventLine(fee, -40m), new EventLine(sales, -60m) }, "Card payout", new EntryChoice("new"), "deposit",
+            Guid.NewGuid());
+        Assert.Throws<ArgumentException>(stranger);
+    }
+
+    [Fact]
+    public void A_multi_line_event_keeps_the_category_it_was_given_not_its_first_line()
+    {
+        var bank = Guid.NewGuid();
+        var sales = Guid.NewGuid();
+        var fee = Guid.NewGuid();
+        var payout = new MoneyEvent("test", Guid.NewGuid(), Day, bank, 100m,
+            new[] { new EventLine(fee, -40m), new EventLine(sales, -60m) }, "Card payout", new EntryChoice("new"), "deposit", sales);
+        Assert.Equal(sales, payout.CategoryAccountId);
+        Assert.Equal("deposit", payout.Noun);
+    }
+
+    [Fact]
+    public void A_single_line_event_defaults_its_category_to_that_line()
+    {
+        var bank = Guid.NewGuid();
+        var tax = Guid.NewGuid();
+        var evt = new MoneyEvent("test", Guid.NewGuid(), Day, bank, -100m,
+            new[] { new EventLine(tax, 100m) }, "memo", new EntryChoice("new"), "payment");
+        Assert.Equal(tax, evt.CategoryAccountId);
     }
 
     [Fact]
@@ -54,7 +99,7 @@ public class GuidedMoneyUnitTests
         var bank = Acct("1000", "Operating Checking", AccountType.Asset);
         var tax = Acct("2260", "Sales Tax Payable", AccountType.Liability);
         var evt = new MoneyEvent("test", Guid.NewGuid(), Day, bank.Id, -1236.40m,
-            new[] { new EventLine(tax.Id, 1236.40m, "Oct to Dec 2026 return") }, "Oct to Dec 2026 return", new EntryChoice("new"));
+            new[] { new EventLine(tax.Id, 1236.40m, "Oct to Dec 2026 return") }, "Oct to Dec 2026 return", new EntryChoice("new"), "payment");
 
         var preview = EntryPreview.Of(evt, new Dictionary<Guid, Account> { [bank.Id] = bank, [tax.Id] = tax },
             new HashSet<Guid>());
@@ -135,6 +180,8 @@ public class GuidedMoneyUnitTests
         Assert.Equal(1236.40m, evt.Lines[0].Amount);
         Assert.Equal(tax, evt.Lines[0].AccountId);
         Assert.Equal("new", evt.Entry.Mode);
+        Assert.Equal("payment", evt.Noun);
+        Assert.Equal(tax, evt.CategoryAccountId);
     }
 
     [Fact]
@@ -142,12 +189,14 @@ public class GuidedMoneyUnitTests
     {
         var input = new SalesTaxPaymentInput(Day, "Oct to Dec 2026", null, 1236.40m, 25m, Guid.NewGuid(), Guid.NewGuid(), null);
         var fee = input.FeeAccountId!.Value;
+        var tax = Guid.NewGuid();
 
-        var evt = SalesTaxPaymentLines.Build(input, Guid.NewGuid(), Guid.NewGuid(), input.PaidFromAccountId, fee);
+        var evt = SalesTaxPaymentLines.Build(input, Guid.NewGuid(), tax, input.PaidFromAccountId, fee);
 
         Assert.Equal(-1261.40m, evt.SignedAmount);
         Assert.Equal(2, evt.Lines.Count);
         Assert.Equal(25m, evt.Lines[1].Amount);
         Assert.Equal(fee, evt.Lines[1].AccountId);
+        Assert.Equal(tax, evt.CategoryAccountId);
     }
 }

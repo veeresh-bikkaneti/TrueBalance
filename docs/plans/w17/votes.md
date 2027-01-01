@@ -6,7 +6,8 @@ Three independent cheaper-model seats (bookkeeper, CPA, privacy). Majority wins.
 |---|---|---|
 | Sales tax paid | Dr 2260 / Cr bank, no expense | 3/3 |
 | Card deposit | Dr bank (net), Dr 6300 fee / Cr sales (gross), Cr 2260 | 3/3. 6300 is Meals in the S-corp chart, so only sole proprietors get it offered; the mockup decides the rest |
-| Loan or card split | Dr 2100 or 2300 (principal), Dr interest 6340 or 6350 / Cr bank | 3/3. 2100 is not in the sole-proprietor chart: check before the flow uses it |
+| Loan payment split | Dr the loan account (principal), Dr interest expense / Cr bank. Loan account is picked from active liabilities; a new one takes 2100 or the next free code up to 2199 | 3/3, amended by the architect Jan 1 |
+| Card payment | Never split: Dr card / Cr bank for the whole amount. Interest is recorded once as a charge on the card (Dr interest, Cr card), refused when that card and statement date already has one | Architect decision Jan 1 (replaces the split vote) |
 | Bounced payment | Dr Accounts Receivable / Cr bank | 3/3 |
 | Refund | Dr 4900 / Cr bank | 3/3 |
 | Chargeback | Dr 4900 / Cr bank, fee Dr fee account / Cr bank | 2/3 (one seat credited Receivable) |

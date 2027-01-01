@@ -13,10 +13,16 @@ public sealed record EventLine(Guid AccountId, decimal Amount, string? Memo = nu
 public sealed class MoneyEvent
 {
     /// <param name="signedAmount">The money account's posting: positive is money in, negative is money out.</param>
+    /// <param name="noun">What the screen calls this money, such as "payment" or "deposit". Refusal texts use it.</param>
+    /// <param name="categoryAccountId">
+    /// The account this record is filed under. A pending bank line that this event marks posted gets this account. Required
+    /// when there is more than one line, and it must be one of the line accounts. With one line it defaults to that line.
+    /// </param>
     public MoneyEvent(string source, Guid sourceId, DateOnly date, Guid moneyAccountId, decimal signedAmount,
-        IReadOnlyList<EventLine> lines, string memo, EntryChoice entry)
+        IReadOnlyList<EventLine> lines, string memo, EntryChoice entry, string noun, Guid? categoryAccountId = null)
     {
         if (string.IsNullOrWhiteSpace(source)) throw new ArgumentException("A money event needs a source.", nameof(source));
+        if (string.IsNullOrWhiteSpace(noun)) throw new ArgumentException("A money event needs a noun.", nameof(noun));
         if (signedAmount == 0m) throw new ArgumentException("A money event needs an amount.", nameof(signedAmount));
         if (lines.Count == 0 || lines.Any(l => l.Amount == 0m))
             throw new ArgumentException("Every line needs an amount.", nameof(lines));
@@ -24,6 +30,12 @@ public sealed class MoneyEvent
             throw new ArgumentException("A line cannot use the money account.", nameof(lines));
         if (signedAmount + lines.Sum(l => l.Amount) != 0m)
             throw new ArgumentException("The entry does not balance.", nameof(lines));
+        if (categoryAccountId is null && lines.Count > 1)
+            throw new ArgumentException("A money event with more than one line needs a category account.", nameof(categoryAccountId));
+
+        var category = categoryAccountId ?? lines[0].AccountId;
+        if (lines.All(l => l.AccountId != category))
+            throw new ArgumentException("The category account must be one of the line accounts.", nameof(categoryAccountId));
 
         Source = source;
         SourceId = sourceId;
@@ -33,6 +45,8 @@ public sealed class MoneyEvent
         Lines = lines;
         Memo = memo;
         Entry = entry;
+        Noun = noun;
+        CategoryAccountId = category;
     }
 
     /// <summary>The record kind, such as "sales-tax-payment". Stored on the link so removing the record finds it.</summary>
@@ -45,6 +59,10 @@ public sealed class MoneyEvent
     public IReadOnlyList<EventLine> Lines { get; }
     public string Memo { get; }
     public EntryChoice Entry { get; }
+    /// <summary>What the screen calls this money, such as "payment" or "deposit". Refusal texts use it.</summary>
+    public string Noun { get; }
+    /// <summary>The account this record is filed under. A pending bank line that this event marks posted gets this account.</summary>
+    public Guid CategoryAccountId { get; }
 }
 
 public sealed record PostingPreviewLine(Guid AccountId, string Code, string Name, bool WillBeAdded, string? Memo,

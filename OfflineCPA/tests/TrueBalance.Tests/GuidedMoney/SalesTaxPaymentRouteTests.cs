@@ -282,11 +282,37 @@ public sealed class SalesTaxPaymentRouteTests : IDisposable
         {
             var evt = new MoneyEvent("test-card-payout", Guid.NewGuid(), Day, bank, 1842.15m,
                 new[] { new EventLine(sales, -1800m), new EventLine(fee, 65.85m), new EventLine(tax, -108m) },
-                "Card processor payout", new EntryChoice("new"));
+                "Card processor payout", new EntryChoice("new"), "deposit", sales);
             return await s.GetRequiredService<MoneyEventPosting>().RecordAsync(evt);
         });
 
         Assert.Equal(bankBefore + 1842.15m, await BalanceAsync(host, "1000"));
         Assert.Equal(-108m, await BalanceAsync(host, "2260"));
+    }
+
+    [Fact]
+    public async Task A_card_payout_whose_first_line_is_the_fee_marks_the_pending_bank_line_with_the_sales_account()
+    {
+        // The fee comes first, the sales line second, the sales tax third. The pending bank row must still end up
+        // filed under the sales account, not under whichever line happens to be first.
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var sales = await AccountAsync(host, "4000");
+        var tax = await AccountAsync(host, "2260");
+        var fee = await ExpenseAsync(host);
+        var row = await ImportRowAsync(host, bank, 1842.15m);
+
+        await host.WithServicesAsync(async s =>
+        {
+            var evt = new MoneyEvent("test-card-payout", Guid.NewGuid(), Day, bank, 1842.15m,
+                new[] { new EventLine(fee, 65.85m), new EventLine(sales, -1800m), new EventLine(tax, -108m) },
+                "Card processor payout", new EntryChoice("existing", row), "deposit", sales);
+            return await s.GetRequiredService<MoneyEventPosting>().RecordAsync(evt);
+        });
+
+        var stored = await host.WithServicesAsync(s => s.GetRequiredService<OfflineCPADbContext>().StagedRows
+            .SingleAsync(r => r.Id == row));
+        Assert.Equal(StagedRowStatus.Posted, stored.Status);
+        Assert.Equal((Guid?)sales, stored.CategoryAccountId);
     }
 }
