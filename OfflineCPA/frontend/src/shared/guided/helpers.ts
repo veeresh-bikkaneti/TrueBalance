@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 
-import { ApiError } from '../../shared/api';
-import type { CandidateQuery } from '../../shared/EntryChoice';
-import { money, parseCents } from '../../shared/splits';
+import { ApiError } from '../api';
+import type { CandidateQuery } from '../EntryChoice';
+import { money, parseCents } from '../splits';
 
 export const errorText = (error: unknown) =>
   error instanceof ApiError ? error.message : 'Something went wrong. Try again.';

@@ -1,4 +1,4 @@
-import { CandidateSelect, type CandidateQuery, type Entry } from '../../shared/EntryChoice';
+import { CandidateSelect, type CandidateQuery, type Entry } from '../EntryChoice';
 
 /** "Money posts once": post a new entry, or use the bank line already in the books. Same copy as card payout. */
 export function PostOnce({ name, value, onChange, query }: {

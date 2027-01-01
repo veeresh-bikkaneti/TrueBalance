@@ -14,8 +14,8 @@ import {
   type CardPaymentBody,
   type CardPaymentOverview,
 } from './api';
-import { candidateQuery, dollars, errorText, usd, usePreview } from './helpers';
-import { PostOnce } from './PostOnce';
+import { candidateQuery, dollars, errorText, usd, usePreview } from '../../shared/guided/helpers';
+import { PostOnce } from '../../shared/guided/PostOnce';
 
 const NO_CARDS = 'No credit card accounts yet. Add one under Accounts first.';
 

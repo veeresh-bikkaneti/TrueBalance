@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import type { Entry } from '../../shared/EntryChoice';
 import { PostingPreview } from '../../shared/PostingPreview';
 import { getLoanPayments, previewLoanPayment, saveLoanPayment, type LoanPaymentBody, type LoanPaymentOverview } from './api';
-import { candidateQuery, dollars, errorText, usd, usePreview } from './helpers';
-import { PostOnce } from './PostOnce';
+import { candidateQuery, dollars, errorText, usd, usePreview } from '../../shared/guided/helpers';
+import { PostOnce } from '../../shared/guided/PostOnce';
 
 const NEW_LOAN = 'new';
 

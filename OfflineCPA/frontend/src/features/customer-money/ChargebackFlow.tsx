@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Entry } from '../../shared/EntryChoice';
 import { appDate } from '../../shared/dates';
 import { PostingPreview } from '../../shared/PostingPreview';
-import { candidateQuery, dollars, errorText, usd, usePreview } from '../loan-payment/helpers';
-import { PostOnce } from '../loan-payment/PostOnce';
+import { candidateQuery, dollars, errorText, usd, usePreview } from '../../shared/guided/helpers';
+import { PostOnce } from '../../shared/guided/PostOnce';
 import {
   getCustomerMoney,
   previewChargeback,
