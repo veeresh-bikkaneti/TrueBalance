@@ -33,7 +33,7 @@ checked:
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/frontend/src/features/reconcile/route.tsx: 9d1c413329a616807489766db81b86e140e1067e
   OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: 0cd15a6d6fee3a46aee3accedd38af4f1716bf08
-  OfflineCPA/src/Application/Reports/BuildReport.cs: eea1f0805330a7340f0c99f6df02e39b709d7156
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 4c51e6ad05c3e99a21645d6094523fdc5e2896b5
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 930594a95e891478038c21eed94e1652406eae30
   OfflineCPA/frontend/src/shared/contrast.test.ts: 1859a01994bfc812af97caf0d3327cad9369f6d6
   OfflineCPA/frontend/src/features/home/Home.test.tsx: a5a11daf12b35e60cded04efd4f0620b577cdffb

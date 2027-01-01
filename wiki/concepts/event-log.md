@@ -18,7 +18,7 @@ checked:
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
   OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs: 74772d875ab2aef4f1a2f443404cc5ae7fc6ec32
   OfflineCPA/src/Application/Ledger/LedgerReads.cs: dcddedfadaf6a5e6384fa32b2ace9c4fb5304004
-  OfflineCPA/src/Application/Reports/BuildReport.cs: eea1f0805330a7340f0c99f6df02e39b709d7156
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 4c51e6ad05c3e99a21645d6094523fdc5e2896b5
   OfflineCPA/src/Application/Reconciliation/ReconciliationMarkerText.cs: 1fbe776780e8fcd91f36e70d67a6bd48d416c6fe
   OfflineCPA/src/Application/Reconciliation/ReconciliationSummary.cs: 82bc51cafb92b74f3693795c0332410f08a9ef58
   OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs: e34ede6a6b7091243140bf64c6ebce8b5636551d

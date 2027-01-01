@@ -271,6 +271,7 @@ describe('TaxPaymentsScreen, change, delete and attach', () => {
     const calls = install(overview);
     render(<TaxPaymentsScreen />);
     await screen.findByText('IRS (federal) total');
+    await waitFor(() => expect(calls.some((c) => c.url.includes('taxYear=2026'))).toBe(true));
     return calls;
   };
 

@@ -23,7 +23,7 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/FolderWatchLogTests.cs: 233e7d97e6762cc53b49014f64494eb1031c6230
   OfflineCPA/src/Application/Ledger/GetLockedYears.cs: e96a48889b1fa6f1145a5b656531f28bce404d4e
   OfflineCPA/tests/TrueBalance.Tests/Vault/PurgeOriginalsRouteTests.cs: 61573dde4aba2016de8b938a74aa4202da895fe7
-  OfflineCPA/src/Application/Reports/BuildReport.cs: eea1f0805330a7340f0c99f6df02e39b709d7156
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 4c51e6ad05c3e99a21645d6094523fdc5e2896b5
   OfflineCPA/src/Infrastructure/BooksKeys/BooksKeyStoreBase.cs: aa8eef8f8fe3190f8d2c1d39f54af22cd5b17178
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultHygieneTests.cs: 56791b949626cf3cbecf33509c074ce2a13d306d

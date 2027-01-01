@@ -1017,7 +1017,7 @@ public sealed class BuildReport(
                 entryId?.ToString() ?? string.Empty, e.ReceiptKept ? "yes" : "no"));
         }
         return new ReportData("receipts-index", "Receipts and imported documents index", PeriodLabel(query),
-            Cols("Document", "Type", "Batch status", "Imported at (UTC)", "Rows", "Posted rows", "Entry", "Receipt kept"), rows);
+            Cols("Document", "Type", "Batch status", "Imported at (local time)", "Rows", "Posted rows", "Entry", "Receipt kept"), rows);
     }
 
     /// <summary>The entry a matched staged row became once it posted; null while the row still waits in Sort and post.</summary>

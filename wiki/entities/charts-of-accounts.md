@@ -20,7 +20,7 @@ checked:
   OfflineCPA/src/Domain/Entities/Account.cs: 84f47caca3b2f73d24467ce1023cd3f96e367e13
   OfflineCPA/frontend/src/features/ledger/format.ts: 72e29af7ff54ca74230d02e67ffc441bb91927ee
   OfflineCPA/src/Infrastructure/Seed/s-corporation.json: b6d30c235e5dfcd92b3faa498535a31e2e641258
-  OfflineCPA/src/Application/Reports/BuildReport.cs: eea1f0805330a7340f0c99f6df02e39b709d7156
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 4c51e6ad05c3e99a21645d6094523fdc5e2896b5
   OfflineCPA/src/Application/Ledger/AccountKinds.cs: b37c6bafe0879cd409d4ada392a6efd85205a4e8
   OfflineCPA/src/Infrastructure/Data/EfChartStore.cs: b9e359fe67fe252c813d39aa84d5fc819dc4fac8
 ---

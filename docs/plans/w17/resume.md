@@ -27,3 +27,4 @@ Fixed Dec 31
 - Upload year and receipts index now use the local clock, not UTC (purge and report).
 - Year-dependent tests fixed (purge route, tax payments reload count).
 - Noticed, not changed: the tax payments screen loads the calendar year first, then the book year.
+- `MoneyPathTests.Fresh_books_list_1000...` failed once on Dec 31 and passed since; cause unknown.
