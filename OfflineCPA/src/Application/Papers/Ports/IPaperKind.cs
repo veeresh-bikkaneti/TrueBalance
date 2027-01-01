@@ -60,6 +60,21 @@ public interface IPaperKind
 
     IReadOnlyList<PaperField> Fields { get; }
 
+    /// <summary>
+    /// TD-181/TD-182: a tax form is kept as a masked text copy only. Its original bytes are never saved,
+    /// and it posts nothing: Add just marks it added.
+    /// </summary>
+    bool KeepsMaskedCopyOnly => false;
+
+    /// <summary>Whether a masked document is this form, matched on its official title. Asked only when <see cref="KeepsMaskedCopyOnly"/> is true.</summary>
+    bool IsForm(PaperDocument document) => false;
+
+    /// <summary>
+    /// The copy stored for a form, built from the raw read and its masked model. It becomes both the
+    /// masked model and the kept .txt. The default keeps the masked model whole.
+    /// </summary>
+    PaperDocument KeptCopy(PaperDocument raw, PaperDocument masked) => masked;
+
     KindSuggestion Score(PaperDocument document);
 
     /// <summary>Pre-selects a column for each field from header words. A guess is only a guess.</summary>

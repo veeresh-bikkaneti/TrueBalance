@@ -56,88 +56,125 @@ public sealed record PaperReviewDto(
 /// </summary>
 public sealed class IngestPapers(
     IDocumentVault vault, IEnumerable<IPaperReader> readers, IPiiMasker masker, IPaperStore papers, IClock clock,
-    IImportStore imports)
+    IImportStore imports, IEnumerable<IPaperKind>? kinds = null)
 {
     public async Task<IReadOnlyList<Guid>> HandleAsync(IReadOnlyList<PaperUpload> files, CancellationToken ct = default)
     {
         vault.EnsureUnlocked();
         var ids = new List<Guid>();
-        var copies = new PaperCopies(papers, vault, imports);
         foreach (var file in files)
         {
             await using var content = file.Content;
-            // Buffer once so the content can be hashed before it is sealed in the vault.
+            // Buffer once: the file is read and masked in memory, and only then is anything sealed in the vault.
             using var buffer = new MemoryStream();
             await content.CopyToAsync(buffer, ct);
-            var bytes = buffer.ToArray();
-            var hash = Convert.ToHexString(SHA256.HashData(bytes));
-            using var replay = new MemoryStream(bytes);
-            var stored = await vault.SaveAsync(replay, file.Length, file.FileName, file.ContentType, ct);
-            var paper = new PaperRecord
-            {
-                Id = stored.Id,
-                FileName = masker.Mask(Path.GetFileName(file.FileName)),
-                Format = Papers.FormatFromExtension(stored.Extension) ?? PaperFormat.Text,
-                CreatedUtc = clock.UtcNow
-            };
-
-            // Content that was already added is a double-posting risk: the row is still read
-            // and masked like any other, but the inbox flags it and names the added file.
-            var duplicateOf = await copies.FindAddedAsync(hash, except: null, ct);
-            var reader = readers.FirstOrDefault(r => r.SupportsExtension(stored.Extension));
-            if (reader is null || Papers.FormatFromExtension(stored.Extension) is null)
-            {
-                paper.ReadStage = PaperStageState.Failed;
-                paper.Status = "Can't read";
-                paper.ErrorMessage = "That file type is not supported yet.";
-                await papers.AddAsync(paper, ct);
-                ids.Add(paper.Id);
-                continue;
-            }
-
-            PaperDocument document;
-            try
-            {
-                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                timeout.CancelAfter(TimeSpan.FromSeconds(30));
-                await using var stream = await vault.OpenReadAsync(stored.Id, stored.Extension, ct)
-                                           ?? throw new PaperReadException("The stored file is missing.");
-                document = await reader.ReadAsync(stream, stored.Extension, timeout.Token);
-                paper.ReadStage = PaperStageState.Done;
-            }
-            catch (PaperReadException ex)
-            {
-                paper.ReadStage = PaperStageState.Failed;
-                paper.Status = "Can't read";
-                paper.ErrorMessage = ex.Message;
-                await papers.AddAsync(paper, ct);
-                ids.Add(paper.Id);
-                continue;
-            }
-            catch (OperationCanceledException)
-            {
-                paper.ReadStage = PaperStageState.Failed;
-                paper.Status = "Can't read";
-                paper.ErrorMessage = "Reading took too long and was stopped.";
-                await papers.AddAsync(paper, ct);
-                ids.Add(paper.Id);
-                continue;
-            }
-
-            var masked = MaskModel(document, masker);
-            paper.MaskStage = PaperStageState.Done;
-            paper.MaskedModelJson = Papers.SerializeModel(masked);
-            paper.IdentifyStage = PaperStageState.NeedsYou;
-            paper.Status = "Needs you";
-            if (duplicateOf is not null)
-                PaperCopies.Flag(paper, duplicateOf);
-            await papers.AddAsync(paper, ct);
-            ids.Add(paper.Id);
+            ids.Add((await KeepAsync(file.FileName, file.ContentType, buffer.ToArray(), formsOnly: false, ct))!.Value);
         }
 
         await papers.SaveChangesAsync(ct);
         return ids;
     }
+
+    /// <summary>
+    /// TD-181/TD-182: the upload and watched-folder routes call this before they store a file. When the file reads
+    /// as a tax form, it is kept as a masked copy only and its paper id comes back. Otherwise nothing is saved and
+    /// null comes back, so the caller stores the file the usual way.
+    /// </summary>
+    public async Task<Guid?> KeepTaxFormAsync(byte[] bytes, string fileName, string? contentType, CancellationToken ct = default)
+    {
+        vault.EnsureUnlocked();
+        var id = await KeepAsync(fileName, contentType, bytes, formsOnly: true, ct);
+        if (id is not null) await papers.SaveChangesAsync(ct);
+        return id;
+    }
+
+    /// <summary>
+    /// Reads and masks one file in memory, then seals the copy the file keeps and records the paper. With
+    /// <paramref name="formsOnly"/>, a file that is not a tax form returns null before anything is saved.
+    /// </summary>
+    private async Task<Guid?> KeepAsync(string fileName, string? contentType, byte[] bytes, bool formsOnly, CancellationToken ct)
+    {
+        var copies = new PaperCopies(papers, vault, imports);
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+        var reader = readers.FirstOrDefault(r => r.SupportsExtension(extension));
+
+        PaperDocument? raw = null;
+        PaperDocument? masked = null;
+        string? readError = null;
+        if (reader is null || Papers.FormatFromExtension(extension) is null)
+        {
+            readError = "That file type is not supported yet.";
+        }
+        else
+        {
+            try
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                timeout.CancelAfter(TimeSpan.FromSeconds(30));
+                using var replay = new MemoryStream(bytes);
+                raw = await reader.ReadAsync(replay, extension, timeout.Token);
+                masked = MaskModel(raw, masker);
+            }
+            catch (PaperReadException ex)
+            {
+                readError = ex.Message;
+            }
+            catch (OperationCanceledException)
+            {
+                readError = "Reading took too long and was stopped.";
+            }
+        }
+
+        // TD-181/TD-182: a tax form is kept as a masked text copy only. Every other file keeps its original bytes.
+        IPaperKind? form = null;
+        if (masked is { } present)
+            form = (kinds ?? Array.Empty<IPaperKind>()).FirstOrDefault(k => k.KeepsMaskedCopyOnly && k.IsForm(present));
+        if (formsOnly && form is null)
+            return null;
+        // The kept copy: a form may keep less than its masked model (a W-9 keeps name, last four and date).
+        var kept = masked is null ? null : form is null ? masked : form.KeptCopy(raw!, masked);
+        var saved = form is null ? bytes : System.Text.Encoding.UTF8.GetBytes(RenderMasked(kept!));
+        var safeName = masker.Mask(Path.GetFileName(fileName));
+        using var sealedCopy = new MemoryStream(saved);
+        var stored = await vault.SaveAsync(sealedCopy, saved.Length,
+            form is null ? fileName : Path.ChangeExtension(safeName, ".txt"),
+            form is null ? contentType : "text/plain", ct);
+        var paper = new PaperRecord
+        {
+            Id = stored.Id,
+            FileName = safeName,
+            Format = Papers.FormatFromExtension(stored.Extension) ?? PaperFormat.Text,
+            CreatedUtc = clock.UtcNow
+        };
+
+        // Content that was already added is a double-posting risk: the row is still read
+        // and masked like any other, but the inbox flags it and names the added file.
+        // The duplicate hash is taken from the bytes actually saved.
+        var duplicateOf = await copies.FindAddedAsync(Convert.ToHexString(SHA256.HashData(saved)), except: null, ct);
+        if (masked is null)
+        {
+            paper.ReadStage = PaperStageState.Failed;
+            paper.Status = "Can't read";
+            paper.ErrorMessage = readError;
+            await papers.AddAsync(paper, ct);
+            return paper.Id;
+        }
+
+        paper.ReadStage = PaperStageState.Done;
+        paper.MaskStage = PaperStageState.Done;
+        paper.MaskedModelJson = Papers.SerializeModel(kept!);
+        paper.IdentifyStage = PaperStageState.NeedsYou;
+        paper.Status = "Needs you";
+        if (duplicateOf is not null)
+            PaperCopies.Flag(paper, duplicateOf);
+        await papers.AddAsync(paper, ct);
+        return paper.Id;
+    }
+
+    /// <summary>The masked text copy a tax form keeps: each masked line, then each masked table row.</summary>
+    private static string RenderMasked(PaperDocument masked) => string.Join('\n',
+        masked.Lines.Select(l => l.Text)
+            .Concat(masked.Tables.SelectMany(t => t.Rows).Select(row => string.Join(" | ", row.Select(c => c.Text)))));
 
     /// <summary>Masks every text in the neutral model, headers included. Originals stay sealed in the vault.</summary>
     public static PaperDocument MaskModel(PaperDocument document, IPiiMasker masker)
@@ -278,10 +315,41 @@ public sealed class SetPaperKind(IPaperStore papers, IPaperTemplateStore templat
         var paper = await papers.FindAsync(id, ct) ?? throw new LedgerRuleException("That paper is not in the inbox.");
         var kind = kinds.FirstOrDefault(k => k.Id == kindId && k.Enabled)
             ?? throw new LedgerRuleException("Pick one of the listed kinds.");
-        paper.KindId = kind.Id;
-        paper.IdentifyStage = PaperStageState.Done;
         var model = Papers.ModelFor(paper)
             ?? throw new LedgerRuleException("That paper could not be read.");
+        // TD-181/TD-182: a tax form kind is picked only for a file that reads as that form.
+        if (kind.KeepsMaskedCopyOnly && !kind.IsForm(model))
+            throw new LedgerRuleException($"This file doesn't read as a {kind.DisplayName}.");
+        // The model depends on the kind (a receipt shows its lines as columns), so build it again once the kind is set.
+        paper.KindId = kind.Id;
+        paper.IdentifyStage = PaperStageState.Done;
+        model = Papers.ModelFor(paper)!;
+        if (kind.KeepsMaskedCopyOnly)
+        {
+            // A form has no table to map, so its one layout is confirmed as soon as the kind is picked.
+            var formFingerprint = PapersFingerprint.ComputeHeaderless(paper.Format, 0);
+            var layout = await templates.FindByFingerprintAsync(kind.Id, paper.Format, formFingerprint, ct);
+            if (layout is null)
+            {
+                layout = new PaperTemplate
+                {
+                    Name = kind.DisplayName,
+                    KindId = kind.Id,
+                    Format = paper.Format,
+                    LayoutFingerprint = formFingerprint,
+                    FieldMapJson = FieldMapEntry.ToJson(new Dictionary<string, FieldMapEntry?>()),
+                    OptionsJson = PaperOptions.Default.ToJson(),
+                    LayoutConfirmed = true
+                };
+                await templates.AddAsync(layout, ct);
+                await templates.SaveChangesAsync(ct);
+            }
+            paper.TemplateId = layout.Id;
+            paper.LayoutStage = PaperStageState.Done;
+            paper.ReadyStage = PaperStageState.NeedsYou;
+            await papers.SaveChangesAsync(ct);
+            return paper;
+        }
         var table = model.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault();
         var fingerprint = table is null
             ? PapersFingerprint.ComputeHeaderless(paper.Format, 0)
@@ -503,6 +571,18 @@ public sealed class AddPaper(
         // whose year is locked is refused in a plain sentence before anything stages.
         if (await PaperAddChecks.LockedYearInRecordsAsync(ledger, records, ct) is { } lockedYear)
             throw new LedgerRuleException($"The books are locked through {lockedYear}-12-31. Unlock the books first, or leave the {lockedYear} rows out.");
+
+        // TD-181/TD-182: a tax form posts nothing, so it has no destination. Add only marks it added.
+        if (kind.KeepsMaskedCopyOnly)
+        {
+            if (paper.ReadyStage != PaperStageState.Done
+                && PaperAddChecks.Refusal(paper, kind, records, request.BankAccountId, request.LeftOutRows) is { } formRefusal)
+                throw new LedgerRuleException(formRefusal);
+            paper.ReadyStage = PaperStageState.Done;
+            paper.Status = "Ready";
+            await papers.SaveChangesAsync(ct);
+            return new AddPaperResult("masked copy", Guid.Empty, 0);
+        }
 
         var destination = destinations.FirstOrDefault(d => d.KindId == kind.Id)
             ?? throw new LedgerRuleException("This kind of paper has no destination yet.");

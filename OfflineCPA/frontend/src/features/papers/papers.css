@@ -56,7 +56,6 @@
 .kind-row:disabled{opacity:.55;cursor:not-allowed}
 .confbar{grid-column:1/-1;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
 .confbar span{display:block;height:100%;background:var(--accent)}
-.tax-row{border:1px dashed var(--line);border-radius:var(--r-btn);background:transparent;color:var(--muted);padding:9px 12px;min-height:44px;cursor:not-allowed;font:inherit;text-align:left}
 
 .preview-pane{border:1px solid var(--line);border-radius:var(--r-panel);background:var(--surface);padding:12px;overflow-x:auto;max-width:100%;min-width:0}
 /* The preview sheet follows the theme, so preview lines stay readable in both schemes. */

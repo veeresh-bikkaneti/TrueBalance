@@ -24,9 +24,9 @@ checked:
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: 7819fea84ad8f35608d0445750f7b9e7e1263cef
   OfflineCPA/src/Backend/Extensions/PiiRedactionLoggerProvider.cs: 50ff20605e62fc05011c5f6a16392eeb23aeb600
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8b01e1c80ae1f81e7425abf71724544d619903d4
-  OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 2aaf15f29a7f706cab8951b12d40fd2de90e9d3d
+  OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: b4c9125147aa46ce83d4482357f1310c0e86abca
   OfflineCPA/tests/TrueBalance.Tests/Pii/Fixtures/FakePii.cs: 862083bc55b6f480ea7f19694bc08750f2eaacf4
-  OfflineCPA/tests/TrueBalance.Tests/Pii/PiiNoLeakTests.cs: 3cb7f82fe297406b2bcdc5db9730e2df14fa31d4
+  OfflineCPA/tests/TrueBalance.Tests/Pii/PiiNoLeakTests.cs: ffce9726d064f552e67163b9dd544565d211410f
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 979a6dec29be6d8e622e6e775b187b2105c4fb74
   OfflineCPA/tests/TrueBalance.Tests/Pii/PiiGapTests.cs: bb198d1d6ecd492cabb0969d351eaa556c4e3329
@@ -48,13 +48,13 @@ Prompt 06 adds card numbers (Luhn-checked), dates of birth (only after a birth l
 
 ## Logs and errors
 
-Every console log line is masked before the provider writes it; every message on the exception chain is checked, and a chain that changes under masking is rebuilt from type names and masked messages (repo: OfflineCPA/src/Backend/Extensions/PiiRedactionLoggerProvider.cs#L14-L142). `BackendHost` clears the default providers and wraps the console provider (Server mode) or the rolling Desktop file (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L92-L117). Upload errors quote input, so the route masks the message before returning it (repo: OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs#L41-L43).
+Every console log line is masked before the provider writes it; every message on the exception chain is checked, and a chain that changes under masking is rebuilt from type names and masked messages (repo: OfflineCPA/src/Backend/Extensions/PiiRedactionLoggerProvider.cs#L14-L142). `BackendHost` clears the default providers and wraps the console provider (Server mode) or the rolling Desktop file (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L92-L117). Upload errors quote input, so the route masks the message before returning it (repo: OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs#L50-L52).
 
 ## Tests and fixtures
 
 Detectors read an ASCII-digit copy of the text, so other scripts' digits mask and match like 0-9 (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L64-L121). Dot, underscore and slash groupings are detected. A separated account run over 17 digits that would leave any digit readable is masked as one token (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L123-L184). SSNs and ITINs may mix hyphen and space. Day-first dates and dot-grouped amounts stay unmasked. A log line is withheld when masking fails. The key store creates the file once, owner-only on Unix, and stops startup on a short or unreadable file instead of replacing it.
 
-Coverage, known false positives and negatives, and the contributor warning are in docs/privacy/masking-coverage.md. Synthetic fixture values live in one shared folder so 06 extends them (repo: OfflineCPA/tests/TrueBalance.Tests/Pii/Fixtures/FakePii.cs#L11-L58). The no-leak gate: fake values pass through the masker and a stub importer path, then the test asserts none of them appear in any database text column, captured logs, or an error body (repo: OfflineCPA/tests/TrueBalance.Tests/Pii/PiiNoLeakTests.cs#L23-L217). `ImportNoLeakTests` repeats the check through the real importers (repo: OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs#L14-L19). Statement import (prompt 05) cannot merge until it passes.
+Coverage, known false positives and negatives, and the contributor warning are in docs/privacy/masking-coverage.md. Synthetic fixture values live in one shared folder so 06 extends them (repo: OfflineCPA/tests/TrueBalance.Tests/Pii/Fixtures/FakePii.cs#L11-L58). The no-leak gate: fake values pass through the masker and a stub importer path, then the test asserts none of them appear in any database text column, captured logs, or an error body (repo: OfflineCPA/tests/TrueBalance.Tests/Pii/PiiNoLeakTests.cs#L23-L219). `ImportNoLeakTests` repeats the check through the real importers (repo: OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs#L14-L19). Statement import (prompt 05) cannot merge until it passes.
 
 ## Change it safely
 

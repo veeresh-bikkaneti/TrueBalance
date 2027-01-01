@@ -84,6 +84,16 @@ internal sealed class TestHost : IAsyncDisposable
     public async Task<HttpResponseMessage> PutResponseAsync(string route, object? body = null)
         => await _client.PutAsJsonAsync(route, body ?? new { });
 
+    /// <summary>One file through the import screen's upload route.</summary>
+    public async Task<JsonElement> ImportUploadAsync(byte[] bytes, string fileName, string contentType)
+    {
+        using var content = new MultipartFormDataContent();
+        var file = new ByteArrayContent(bytes);
+        file.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        content.Add(file, "file", fileName);
+        return await Read(await _client.PostAsync("/api/upload", content), "/api/upload");
+    }
+
     /// <summary>A statement through the import screen's own upload; answers the batch it queued.</summary>
     public async Task<Guid> QueueCsvAsync(string csv)
     {

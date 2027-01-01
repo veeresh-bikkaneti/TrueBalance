@@ -16,6 +16,8 @@ public sealed class KindsModule : IAdapterModule
         services.AddSingleton<IPaperKind, TripLogKind>();
         services.AddSingleton<IPaperKind, ExpenseReportKind>();
         services.AddSingleton<IPaperKind, ReceiptKind>();
+        services.AddSingleton<IPaperKind, Tax.W2Kind>();
+        services.AddSingleton<IPaperKind, Tax.W9Kind>();
         services.AddScoped<IPaperKindDestination, StatementImportDestination>();
         services.AddScoped<IPaperKindDestination, TripDestination>();
         services.AddScoped<IPaperKindDestination, ExpenseDestination>();

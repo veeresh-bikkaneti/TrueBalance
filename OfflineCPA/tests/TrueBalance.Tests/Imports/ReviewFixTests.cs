@@ -38,6 +38,7 @@ public sealed class ReviewFixTests : IDisposable
             new Infrastructure.Options.UploadOptions { Directory = Path.Combine(_root, "vault") }));
         services.AddInfrastructureAdapterModules();
         services.AddScoped<Application.Imports.QueueImport>();
+        services.AddScoped<Application.Papers.IngestPapers>();
         var provider = services.BuildServiceProvider();
         provider.GetRequiredService<IVaultControl>().UnlockAsync("fake passphrase for tests").GetAwaiter().GetResult();
         return provider;

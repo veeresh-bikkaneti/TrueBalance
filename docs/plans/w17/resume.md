@@ -1,24 +1,21 @@
-# W17 resume (seventh run, 2027-01-01, stopped at the token cap)
+# W17 resume (eighth run, 2027-01-01, stopped at 80% of the 8M cap)
 
-Branch `feat/w17-windows-100-b`, worktree `.worktrees/w17`, draft PR 239. Main was merged into the branch with `gh pr update-branch`.
+Branch `feat/w17-windows-100-b`, worktree `.worktrees/w17`, draft PR 239. Nothing uncommitted.
 
-Done
-- TD-329 and BG-390 built (TD-329 not QA-run). TD-183 built, not reviewed or QA-run.
-- Designs written: `TD-181.md` (tax forms keep a masked copy only), `flows.md` (shared shape for BG-376 to 380). Gates: `GATES.md`.
+Done this run
+- TD-181/182 committed and ticked. Fixed a regression it caused: SetPaperKind built the model before setting the kind, so saved receipt layouts stopped matching.
+- Full suite 1463 passed, 1 failed (a vault test setup), then all 13 vault tests passed after the fix. The full suite was not rerun after that last test-only edit. Vitest 393 of 393.
 
-In progress, UNCOMMITTED in the worktree (do not discard)
-- TD-181/182: `IPaperKind.cs`, `PaperUseCases.cs`, `KindsModule.cs`, new `Kinds/Tax/TaxFormKinds.cs`, new `Tests/Papers/TaxFormPaperTests.cs`.
-- 18 pass, 2 fail (names not captured; rerun the TaxFormPaperTests filter).
-- Still to check: UI check screen for the two kinds; W-9 name line is kept readable (under 4 digits); upload and inbox-watch routes still save originals; wiki page and backlog rows.
+Open on TD-181
+- A scanned or unreadable W-2/W-9 PDF still keeps its sealed original (TD-181.md "Limits"). Owner may want this stricter.
+- TD-181/182 not QA-run or council-reviewed.
 
 Left, in order
-1. Fix the 2 tests, run /verify, commit TD-181/182.
-2. BG-380 (builds `MoneyEventPosting` and `AccountOnFirstUse`), 377, 379, 378, 376, as in `flows.md`.
-3. UTC-failing tests for ReminderIcs, receipts index, PurgeOriginals year; MoneyPathTests flaky test 20 runs.
-4. Full suite, test:layout, council (include TD-183), black-box QA (TD-329 too), CHANGELOG, docs/ rebuild, wiki_lint, advisor.
-5. TD-096 waits on PR 215. TD-098: print the Dependabot command list (#178 is already merged).
+1. BG-380 (builds `MoneyEventPosting` and `AccountOnFirstUse`), 377, 379, 378, 376, as in `flows.md`.
+2. TD-329 QA run; UTC-failing tests for ReminderIcs, receipts index, PurgeOriginals year; MoneyPathTests 20 runs.
+3. Full suite, test:layout, council (TD-183 and TD-181), black-box QA, CHANGELOG, docs/ rebuild, wiki_lint, advisor.
+4. TD-096 waits on PR 215 (open). TD-098: PRs 237, 240, 241 all fail backend, frontend and windows checks.
 
-Cost note: cached reads were about 93% of the spend. A cheap worker with a 40-call limit used most of it on one pair of rows. Either raise the cap (about 8M per two or three rows) or count cached reads separately, as AGENTS.md section 3 does.
+Cost note: one pair of rows cost about 6.4M with cached reads. The five flows will not fit in one 8M cap.
 
 Resume command: "Read docs/plans/w17/resume.md in .worktrees/w17 and docs/W17b-windows-100-resume-local.md, and continue with a new cap."
-

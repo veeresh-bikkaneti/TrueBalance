@@ -61,6 +61,8 @@ public class PiiNoLeakTests
 
         builder.Services.AddScoped<Application.Interfaces.IImportStore, Infrastructure.Data.EfImportStore>();
         builder.Services.AddScoped<Application.Imports.QueueImport>();
+        builder.Services.AddScoped<Application.Papers.Ports.IPaperStore, Infrastructure.Papers.Templates.EfPaperStore>();
+        builder.Services.AddScoped<Application.Papers.IngestPapers>();
 
         var app = builder.Build();
         app.MapUploadEndpoints();

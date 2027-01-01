@@ -753,13 +753,6 @@ export function PapersScreen() {
                   <span className="mono muted">{s.score}%</span>
                 </button>
               ))}
-              <button
-                type="button"
-                className="tax-row"
-                disabled
-              >
-                Tax form — W-2, W-9 and 1099 have their own step.
-              </button>
               <button type="button" className="btn btn-primary" onClick={() => void confirmKind()}>
                 Confirm: {suggestion?.displayName ?? 'this kind'}
               </button>
