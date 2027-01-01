@@ -81,8 +81,9 @@ function extLabel(extension: string): string {
   return extension.replace('.', '').toUpperCase() || 'FILE';
 }
 
-function isCsv(extension: string): boolean {
-  return extension.toLowerCase() === '.csv' || extension.toLowerCase() === 'csv';
+// CSV and PDF columns and signs are only guesses until a person confirms them.
+function needsLayout(extension: string): boolean {
+  return ['.csv', 'csv', '.pdf', 'pdf'].includes(extension.toLowerCase());
 }
 
 function Problem({ message, routes }: { message: string; routes: readonly Route[] }) {
@@ -452,7 +453,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     }
   };
 
-  const showLayout = openBatch !== null && isCsv(openBatch.extension)
+  const showLayout = openBatch !== null && needsLayout(openBatch.extension)
     && batchState(openBatch.status) !== 'staged' && !broughtIn;
   const staged = (openBatch !== null && batchState(openBatch.status) === 'staged') || broughtIn;
   // BG-244: a staged paper batch whose Amount column carries no signs waits for the direction

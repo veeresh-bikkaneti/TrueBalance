@@ -1,3 +1,4 @@
+using Application.Papers.Headers;
 using Application.Interfaces;
 using Application.Papers.Model;
 using Application.Papers.Ports;
@@ -39,6 +40,10 @@ public sealed class ReaderStatementImporter : IStatementImporter
 
         var table = document.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault()
             ?? throw new StatementParseException("No statement rows were found.");
+        // Dated rows on a page that made no table, or in any table but the one kept, would vanish, so the import stops.
+        if (_reader is PdfPaperReader && HeaderRows.UnreadWarnings(document.Tables, PaperValues.Checks)
+                .Concat(document.Warnings.Where(w => w.Contains("was not read as a table"))).FirstOrDefault() is { } unread)
+            throw new StatementParseException(unread);
         var headers = table.Headers;
 
         int IndexOf(string? name, string column, bool optional, params string[] words)

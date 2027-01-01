@@ -30,6 +30,8 @@ public sealed record ImportStatementCommand(
 public sealed class ImportStatement(
     IImportStore store, IDocumentVault vault, IEnumerable<IStatementImporter> importers, IPiiMasker masker)
 {
+    private const string ConfirmRefusal = "Confirm how this bank signs amounts first.";
+
     public const string SwappedSentence =
         "The signs look swapped for this account: the balances only add up with money in and money out turned around. "
         + "Change how this bank signs amounts, or pick the account this file belongs to.";
@@ -44,7 +46,9 @@ public sealed class ImportStatement(
         batch.EnsureImportable();
         var accountType = await store.FindAccountTypeAsync(command.BankAccountId, ct)
             ?? throw new LedgerRuleException("The bank account does not exist.");
-        var (map, meaning) = batch.Extension == ".csv"
+        // A PDF layout is only guessed by the reader, so a person confirms its columns and signs like a CSV.
+        var confirmed = batch.Extension is ".csv" or ".pdf";
+        var (map, meaning) = confirmed
             ? await ConfirmedCsvMapAsync(command, ct)
             : (await FindMapAsync(command.BankName, ct), BalanceMeaning.FromAccountType);
 
@@ -75,7 +79,7 @@ public sealed class ImportStatement(
         if (reading.SignsSwapped) throw new LedgerRuleException(SwappedSentence);
 
         var rows = parsed.Rows.Select(r => StagedRow.Stage(batch, command.BankAccountId, r.RowNumber, r.Date,
-            masker.Mask(r.Description), r.Amount, r.Balance, parsed.IsExperimental)).ToList();
+            masker.Mask(r.Description), r.Amount, r.Balance, parsed.IsExperimental && !confirmed)).ToList();
 
         // Compare with earlier batches only: identical rows inside one file are real.
         var earlier = (await store.GetAccountRowsAsync(command.BankAccountId, rows.Min(r => r.Date), rows.Max(r => r.Date), ct))
@@ -101,16 +105,15 @@ public sealed class ImportStatement(
         return CsvProfiles.ToMap(p);
     }
 
-    /// <summary>A CSV file never decides its own signs: a person confirmed them, now or earlier.</summary>
+    /// <summary>A CSV or PDF file never decides its own signs: a person confirmed them, now or earlier.</summary>
     private async Task<(CsvColumnMap Map, BalanceMeaning Meaning)> ConfirmedCsvMapAsync(ImportStatementCommand command, CancellationToken ct)
     {
-        const string refusal = "Confirm how this bank signs amounts first.";
-        if (string.IsNullOrWhiteSpace(command.BankName)) throw new LedgerRuleException(refusal);
+        if (string.IsNullOrWhiteSpace(command.BankName)) throw new LedgerRuleException(ConfirmRefusal);
         var profile = await store.FindProfileAsync(masker.Mask(command.BankName.Trim()), ct);
         if (command.Layout is not { } layout)
             return profile is { LayoutConfirmed: true }
                 ? (CsvProfiles.ToMap(profile), profile.BalanceMeaning)
-                : throw new LedgerRuleException(refusal);
+                : throw new LedgerRuleException(ConfirmRefusal);
 
         var debitCredit = layout.AmountLayout == AmountLayout.DebitCredit;
         var columns = profile is not null ? CsvProfiles.ToMap(profile) : new CsvColumnMap("date", "description",
@@ -221,8 +224,8 @@ public sealed class PreviewCsvLayout(
         vault.EnsureUnlocked();
         var batch = await store.FindBatchAsync(batchId, ct)
             ?? throw new LedgerRuleException("The import batch does not exist.");
-        if (batch.Extension != ".csv")
-            throw new LedgerRuleException("Only a CSV batch has a sign layout to preview.");
+        if (batch.Extension is not (".csv" or ".pdf"))
+            throw new LedgerRuleException("Only a CSV or PDF batch has a sign layout to preview.");
         var profile = string.IsNullOrWhiteSpace(bankName)
             ? null
             : await store.FindProfileAsync(masker.Mask(bankName.Trim()), ct);

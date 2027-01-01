@@ -5,8 +5,8 @@ checked:
   OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 943d147715b2bccf3d8c58c7351824a2fd040bd0
   OfflineCPA/frontend/src/shared/wire-enums.json: e17f26537f400173558e1f14f3c6498a24972583
   OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 310c49927b97dd9c2e13c4393d473672cb50015a
-  OfflineCPA/src/Application/Imports/ImportUseCases.cs: e56a33382d7f0081ef17f9f70687914ab4c564be
-  OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
+  OfflineCPA/src/Application/Imports/ImportUseCases.cs: c4399ae68af8626db47c84c5a1314f4b438283fe
+  OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 381f66a141b9acef5592acbac09aabea381ffd47
   OfflineCPA/src/Domain/Entities/StagedRow.cs: fb4e163c021c4a4943ca447903f65e2e8edfac43
   OfflineCPA/src/Application/Imports/ImportReview.cs: a135355379a3aa6df455600cd19ff17592b2132c
   OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: 5d21f42072379b5df336474c7e4734d68f64c79f
@@ -18,15 +18,15 @@ checked:
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: 8485a51ccb473c0970bd2448a858c552ca9e4993
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: ca7a70a5865e541295f4a2fe47e2f458488a3fa5
   OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 8d581f121d02ecbeb7cb33db804524233efe83a5
-  OfflineCPA/tests/TrueBalance.Tests/Imports/ImportFlowTests.cs: 254e1cfa750bb7e60a029103df79783345d8b02e
+  OfflineCPA/tests/TrueBalance.Tests/Imports/ImportFlowTests.cs: 8863d54bca6d7ba1c35198480259b82767ec1f32
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 798c93df47fc8201b7dfb63874716ef802c56621
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: f71e226d028492f9c5a08789949132aaa9d0f9d2
   OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 2666aeb57303ded0493f83a9d10d72f16588311e
-  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: ddbc07f5a827983d883f25a490abc23bcb35068d
+  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: db226e833219d1ce81eb96a26aa978fda11df589
   OfflineCPA/src/Application/Imports/TransferGuard.cs: 41f18adfb4bbd5de3bb44d4d10ef1b6467be26a9
   OfflineCPA/frontend/src/features/imports/imports.css: 3a6c0a568f06fba5cdc96101b3ec0abbef326d86
-  OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: 9d64d02ccf49dade39a1f22b29d3d36afe0f27bd
+  OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: b06d431f0f69e74f5bc8a15858df5c42f328c5a2
   OfflineCPA/src/Application/Reports/BuildReport.cs: 63fbf0db7bfa682f2ec6326eda174cfd74c95c3b
   OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
   OfflineCPA/frontend/src/shared/inboxRule.ts: 934b6cffd0623c4f765d0bd18f9c291a584530c9
@@ -39,19 +39,19 @@ Think of it as a waiting room: a statement file is queued, parsed into staged ro
 
 A batch goes Queued, then Staged or Failed; a Failed batch can be tried again, and a discarded one returns to Queued. A row starts Pending or Duplicate and ends Posted or Discarded. Batch and row statuses cross the wire as camelCase enum strings (`queued`/`staged`/`failed`, `pending`/`duplicate`/`posted`/`discarded`) under the one API enum policy, held against the shared fixture by `WireEnumContractTests` over HTTP (repo: OfflineCPA/frontend/src/shared/wire-enums.json#L9-L10) (repo: OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs#L92-L120); see [[backend-host]].
 
-`QueueImport` records a stored document. `ImportStatement` parses it, masks each description, and stages rows without touching the ledger (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L10-L94). A parse failure marks the batch Failed with a reason that holds no file value (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L51-L69). A bank's CSV column mapping is saved by `SaveCsvProfile` (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L138-L205).
+`QueueImport` records a stored document. `ImportStatement` parses it, masks each description, and stages rows without touching the ledger (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L10-L98). A parse failure marks the batch Failed with a reason that holds no file value (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L55-L73). A bank's CSV column mapping is saved by `SaveCsvProfile` (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L141-L208).
 
-All three importers share `IStatementImporter`; PDF results are marked experimental (repo: OfflineCPA/src/Application/Interfaces/IStatementImporter.cs#L10-L22). Row rules live on the entity (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L1-L81).
+All three importers share `IStatementImporter`; a PDF needs the same confirmed layout as a CSV, so its rows carry no experimental mark (repo: OfflineCPA/src/Application/Interfaces/IStatementImporter.cs#L10-L25). Row rules live on the entity (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L1-L81).
 
 `GET /api/imports/{batchId}/rows` adds a matched-transfer label when two staged rows are on accounts the user owns, for the same amount, with opposite signs, within five days (repo: OfflineCPA/src/Application/Imports/ImportReview.cs#L56-L113). A split post stays off until the category lines equal the row total, and then it writes one balanced entry (repo: OfflineCPA/src/Application/Ledger/SplitStagedRow.cs#L8-L50) (repo: OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs#L44-L92). Unmatch is remembered only until the app restarts, because that flag is not a column (repo: OfflineCPA/src/Application/Imports/ImportReview.cs#L18-L41).
 
 ## Vault
 
-Import and preview refuse with "Unlock the books first." while the vault is locked, and the batch stays Queued (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L41). Importers read a decrypted stream held in memory (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L55-L58). See [[uploads]].
+Import and preview refuse with "Unlock the books first." while the vault is locked, and the batch stays Queued (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L43). Importers read a decrypted stream held in memory (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L59-L62). See [[uploads]].
 
 ## Sign layouts
 
-A CSV file never decides its own signs. The bank profile holds one of four layouts and a confirmed flag, and `ImportStatement` refuses an unconfirmed CSV batch before parsing it; a layout sent with the request is saved as confirmed (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L104-L128). `SaveCsvProfile` validates and masks the columns and takes any confirmation back (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L138-L205). `PreviewCsvLayout` proposes a layout and writes nothing (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L214-L281).
+A CSV or PDF file never decides its own signs. The bank profile holds one of four layouts and a confirmed flag, and `ImportStatement` refuses an unconfirmed CSV or PDF batch before parsing it; a layout sent with the request is saved as confirmed (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L108-L131). `SaveCsvProfile` validates and masks the columns and takes any confirmation back (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L141-L208). `PreviewCsvLayout` proposes a layout and writes nothing (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L217-L284).
 
 A statement can only be added when a bank account is picked, and that is the one statement check the check screen cannot fix by typing, so the paper inbox runs it before Add is offered: the sentence lives once, in `StatementKind.NoBankAccountSentence`, and both the destination's refusal and the review's `refusal` field use it (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L17-L23) (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs#L20-L30). See [[paper-inbox]] for the shared validator.
 
@@ -59,7 +59,7 @@ The running balance is checked in both file orders; lines at the top without a b
 
 ## Balance meaning
 
-A balance column counts money available (previous plus amount) or an amount owed (previous minus amount). The meaning is confirmed with the sign layout and saved on the profile, and a later confirmation that omits it keeps the saved one; `FromAccountType` reads a liability account, such as a credit card, as owed (repo: OfflineCPA/src/Domain/Ledger/RunningBalance.cs#L5-L42). When the check fails but the other meaning would pass, the batch reason says so. That is the same arithmetic as reversed signs, so the reason names both (repo: OfflineCPA/src/Domain/Entities/ImportBatch.cs#L40-L54). The preview takes an optional `bankAccountId`; without one it reads the balance as available and says so (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L214-L281).
+A balance column counts money available (previous plus amount) or an amount owed (previous minus amount). The meaning is confirmed with the sign layout and saved on the profile, and a later confirmation that omits it keeps the saved one; `FromAccountType` reads a liability account, such as a credit card, as owed (repo: OfflineCPA/src/Domain/Ledger/RunningBalance.cs#L5-L42). When the check fails but the other meaning would pass, the batch reason says so. That is the same arithmetic as reversed signs, so the reason names both (repo: OfflineCPA/src/Domain/Entities/ImportBatch.cs#L40-L54). The preview takes an optional `bankAccountId`; without one it reads the balance as available and says so (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L217-L284).
 
 ## Discard and import again
 
@@ -67,7 +67,7 @@ A balance column counts money available (previous plus amount) or an amount owed
 
 ## Duplicates
 
-A row is flagged when an earlier batch on the same account has the same date, amount, and match key, built from the masked description. Identical rows inside one file are left alone (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L81-L86).
+A row is flagged when an earlier batch on the same account has the same date, amount, and match key, built from the masked description. Identical rows inside one file are left alone (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L85-L90).
 
 ## Posting
 
@@ -83,11 +83,11 @@ A row is flagged when an earlier batch on the same account has the same date, am
 
 ## Parser limits
 
-A PDF line with two trailing numbers is read as amount, then balance. The preview still starts from a guess: a negative debit is a reversal only when the same file also has positive debits, unless the balance says otherwise. An OFX file with more than one account statement is refused.
+A PDF line with two trailing numbers is read as amount, then balance. The preview still starts from a guess: a negative debit is a reversal only when the same file also has positive debits, unless the balance says otherwise. An OFX file with more than one account statement is refused. A PDF with a page or table of dated amounts that was not read is refused, so no row drops out unseen (repo: OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs#L40-L48).
 
 ## Screen
 
-Step 5 is "Sort and post". It lists the batches waiting in the books and opens one. An open batch shows its line count and date range, can set one category on every money-out line that has none (deposits are picked by hand), and can "Post all ready": it first says how many lines, how much money out and how much money in, and posts only after "Yes, post them". Duplicates, unreviewed rows, splits and transfer matches are left for a person. With no balance column, the estimated balance starts from the bank account's register. A CSV that is not staged yet shows "This bank's file layout is new": date, description and amount (or debit and credit), plus "Money out shows as" a minus sign or a plus sign. "Preview the layout" calls the preview route with no bank name in the address, so the name stays off the URL. The controls then take the layout the preview read, so the import uses the same sign as the rows shown, and a failed balance check blocks the import. "Looks right, remember it" saves the profile only after that preview succeeds, then imports the batch. Each staged row shows the date, the masked description, a category from the ledger balances, the amount and the running balance. A duplicate stays unposted until "Post anyway". Discard asks first and hides once any row is posted. The server's error text sits next to the action that failed, and "Unlock the books first." links to step 2. The note under the table says a posted entry can't be edited, and a correction adds a reversing entry. With no batch waiting, the screen names the Paper inbox as the step that fills the list, because a paper only becomes a batch when it is checked and Added there; the old text pointed at step 3, which is where the papers already were (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L432-L440). The privacy check that runs before this screen is [[privacy-check]].
+Step 5 is "Sort and post". It lists the batches waiting in the books and opens one. An open batch shows its line count and date range, can set one category on every money-out line that has none (deposits are picked by hand), and can "Post all ready": it first says how many lines, how much money out and how much money in, and posts only after "Yes, post them". Duplicates, unreviewed rows, splits and transfer matches are left for a person. With no balance column, the estimated balance starts from the bank account's register. A CSV that is not staged yet shows "This bank's file layout is new": date, description and amount (or debit and credit), plus "Money out shows as" a minus sign or a plus sign. "Preview the layout" calls the preview route with no bank name in the address, so the name stays off the URL. The controls then take the layout the preview read, so the import uses the same sign as the rows shown, and a failed balance check blocks the import. "Looks right, remember it" saves the profile only after that preview succeeds, then imports the batch. Each staged row shows the date, the masked description, a category from the ledger balances, the amount and the running balance. A duplicate stays unposted until "Post anyway". Discard asks first and hides once any row is posted. The server's error text sits next to the action that failed, and "Unlock the books first." links to step 2. The note under the table says a posted entry can't be edited, and a correction adds a reversing entry. With no batch waiting, the screen names the Paper inbox as the step that fills the list, because a paper only becomes a batch when it is checked and Added there; the old text pointed at step 3, which is where the papers already were (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L433-L441). The privacy check that runs before this screen is [[privacy-check]].
 
 ## Change it safely
 
@@ -109,7 +109,7 @@ The preview shows the direction as money in or money out, while the stored layou
 
 ## Round 5 screen fixes (BG-196, BG-202)
 
-The sort table wraps every text cell, including the description and the vendor name on a posted row, so a long memo or name cannot stretch the row (repo: OfflineCPA/frontend/src/features/imports/imports.css#L42-L45). A row dated in another year says so before Post: "This posts to 2025", the same notice the journal form gives (BG-183), driven by the books' tax year rather than the computer clock (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L133-L142) (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L645-L654). `SortScreen.test.tsx` covers both (repo: OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx#L792-L830).
+The sort table wraps every text cell, including the description and the vendor name on a posted row, so a long memo or name cannot stretch the row (repo: OfflineCPA/frontend/src/features/imports/imports.css#L42-L45). A row dated in another year says so before Post: "This posts to 2025", the same notice the journal form gives (BG-183), driven by the books' tax year rather than the computer clock (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L134-L143) (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L646-L655). `SortScreen.test.tsx` covers both (repo: OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx#L805-L843).
 
 ## Round 6: a duplicate row is not waiting once its twin posts (BG-205 / F2)
 
@@ -120,17 +120,17 @@ Discarding a batch puts it back to Queued with `ResetCount` raised, so the batch
 
 ## The caption words live in the inbox rule (BG-212)
 
-The batch words a person reads moved out of the Sort screen and into the one inbox rule, beside `isDiscardedBatch`: `BATCH_WORDS` holds the four captions, `batchState` maps a status and reset count onto them, and `batchCaption` prints "CSV, thrown away, nothing waiting" for both surfaces (repo: OfflineCPA/frontend/src/shared/inboxRule.ts#L35-L61). Sort and post reads it instead of keeping its own copy, so the two lists cannot drift again (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L13-L14). This is a rule-location cleanup: the discarded caption already read "thrown away, nothing waiting" and `SortScreen.test.tsx` proved it (repo: OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx#L63-L84).
+The batch words a person reads moved out of the Sort screen and into the one inbox rule, beside `isDiscardedBatch`: `BATCH_WORDS` holds the four captions, `batchState` maps a status and reset count onto them, and `batchCaption` prints "CSV, thrown away, nothing waiting" for both surfaces (repo: OfflineCPA/frontend/src/shared/inboxRule.ts#L35-L61). Sort and post reads it instead of keeping its own copy, so the two lists cannot drift again (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L13-L14). This is a rule-location cleanup: the discarded caption already read "thrown away, nothing waiting" and `SortScreen.test.tsx` proved it (repo: OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx#L63-L97).
 
 When there is no running balance to add up, the paper check "Balance adds up" answers `notChecked`, never `passed` (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L242-L243).
 
 ## A repeat line asks before it posts
 
-"Post anyway" opens a modal that names the amount and both accounts and says the purchase will be counted twice (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L930-L957). The server still refuses the post without `AllowDuplicate` (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L86-L87).
+"Post anyway" opens a modal that names the amount and both accounts and says the purchase will be counted twice (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L931-L958). The server still refuses the post without `AllowDuplicate` (repo: OfflineCPA/src/Domain/Entities/StagedRow.cs#L86-L87).
 
 ## Swapped signs are refused (BG-309)
 
-One reader, `SignReader`, asks whether the signs fit the printed balances, and every statement route asks it (repo: OfflineCPA/src/Domain/Ledger/SignReader.cs#L1-L37). When the balances only add up with money in and money out turned around, the import route refuses before it stores rows or the bank's layout (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L73-L75), and Add in the [[paper-inbox]] refuses before it stages anything (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs#L32-L35). So a layout saved for a bank is checked against each new file. We don't turn the signs around for the person: a card file filed under a bank account looks the same as a swapped bank file.
+One reader, `SignReader`, asks whether the signs fit the printed balances, and every statement route asks it (repo: OfflineCPA/src/Domain/Ledger/SignReader.cs#L1-L37). When the balances only add up with money in and money out turned around, the import route refuses before it stores rows or the bank's layout (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L77-L79), and Add in the [[paper-inbox]] refuses before it stages anything (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs#L32-L35). So a layout saved for a bank is checked against each new file. We don't turn the signs around for the person: a card file filed under a bank account looks the same as a swapped bank file.
 
 With no account picked, nothing is called passed. The check screen says "not checked" (repo: OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs#L272-L273), and the import preview still says failed when the balances fit neither way.
 

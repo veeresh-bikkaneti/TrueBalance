@@ -1,0 +1,2 @@
+{"form":"F","chart":"s-corporation","taxYear":2026,"sources":["s"],
+ "lines":[{"id":"OLD-1","label":"L","confidence":"[Inferred]"}],"accounts":{"4000":"OLD-1"}}

@@ -18,7 +18,10 @@ public interface IStatementImporter
 /// <summary>One statement line. Amount is signed: money in is positive.</summary>
 public sealed record ParsedRow(int RowNumber, DateOnly Date, string Description, decimal Amount, decimal? Balance);
 
-/// <summary>Experimental means the layout was guessed (PDF), so a person has to confirm each row.</summary>
+/// <summary>
+/// Experimental means the reader guessed the layout (PDF). The import use case refuses a PDF until a person
+/// confirms its columns and signs; a confirmed import stages its rows as not experimental.
+/// </summary>
 public sealed record ParsedStatement(IReadOnlyList<ParsedRow> Rows, bool IsExperimental)
 {
     /// <summary>CSV only: the map used, with its layout filled in.</summary>

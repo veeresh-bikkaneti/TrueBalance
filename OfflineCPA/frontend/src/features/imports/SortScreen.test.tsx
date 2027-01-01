@@ -83,6 +83,19 @@ describe('SortScreen', () => {
     expect(text).toContain('not read yet');
   });
 
+  it('asks for the same column and sign check on a PDF batch as on a CSV batch', async () => {
+    install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.pdf', status: 'queued' }]);
+      if (call.url === '/api/ledger/accounts') return json([bank]);
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open PDF batch' }));
+
+    expect(screen.getByRole('button', { name: 'Preview the layout' })).toBeTruthy();
+  });
+
   it('does not save a profile when the layout preview fails', async () => {
     const calls = install((call) => {
       if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'queued' }]);

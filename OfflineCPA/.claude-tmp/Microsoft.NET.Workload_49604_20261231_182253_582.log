@@ -1,0 +1,14 @@
+[2026-12-31 18:22:53.596] [0000C1C4] === Logging started ===
+[2026-12-31 18:22:53.603] [0000C1C4] Executing: "C:\Program Files\dotnet\dotnet.exe" test tests/TrueBalance.Tests --no-build --filter FullyQualifiedName~Fresh_books_list_1000|FullyQualifiedName~After_a_successful_purge, PID: 49604, PPID: 71304
+[2026-12-31 18:22:53.604] [0000C1C4] IsElevated: False
+[2026-12-31 18:22:53.604] [0000C1C4] Is64BitProcess: True
+[2026-12-31 18:22:53.604] [0000C1C4] RebootPending: False
+[2026-12-31 18:22:53.604] [0000C1C4] ProcessorArchitecture: amd64
+[2026-12-31 18:22:53.604] [0000C1C4] HostArchitecture: x64
+[2026-12-31 18:22:53.604] [0000C1C4] SdkDirectory: 8.0.428
+[2026-12-31 18:22:53.604] [0000C1C4] VerifySignatures: False
+[2026-12-31 18:22:53.604] [0000C1C4] SDK feature band: 8.0.400
+[2026-12-31 18:23:08.369] [0000C1C4] Shutting down
+[2026-12-31 18:23:08.369] [0000C1C4] Shutdown completed.
+[2026-12-31 18:23:08.369] [0000C1C4] Restart required: False
+[2026-12-31 18:23:08.369] [0000C1C4] === Logging ended ===
