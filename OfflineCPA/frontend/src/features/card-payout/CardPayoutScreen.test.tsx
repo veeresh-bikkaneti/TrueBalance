@@ -91,7 +91,7 @@ function fillSplit(fee = '65.85') {
   fireEvent.change(screen.getByLabelText('Sales tax collected ($)'), { target: { value: '108.00' } });
   fireEvent.change(screen.getByLabelText('Processor fee ($)'), { target: { value: fee } });
   fireEvent.click(screen.getByLabelText('Use the bank line already imported'));
-  fireEvent.change(screen.getByLabelText('Bank line already in books'), { target: { value: 'row-1' } });
+  fireEvent.change(screen.getByLabelText('Bank line already in books (same amount, within 3 days)'), { target: { value: 'row-1' } });
 }
 
 describe('CardPayoutScreen', () => {
@@ -144,7 +144,11 @@ describe('CardPayoutScreen', () => {
     render(<CardPayoutScreen />);
     await screen.findByLabelText('Processor fee ($)');
 
-    fillSplit('63.70');
+    // The line is picked first, then the fee is edited, so the chosen line is still listed when the mismatch shows.
+    fillSplit();
+    await screen.findByText('Balances');
+    const previewsBefore = calls.filter((c) => c.url === '/api/guided/card-payouts/preview').length;
+    fireEvent.change(screen.getByLabelText('Processor fee ($)'), { target: { value: '63.70' } });
 
     const fee = screen.getByLabelText('Processor fee ($)');
     const message = await screen.findByText(
@@ -154,7 +158,7 @@ describe('CardPayoutScreen', () => {
     expect(fee.getAttribute('aria-describedby')).toBe(message.id);
     expect(screen.getByRole('button', { name: 'Save split' })).toHaveProperty('disabled', true);
     // A split that does not balance is never sent for a preview.
-    expect(calls.filter((c) => c.url === '/api/guided/card-payouts/preview')).toHaveLength(0);
+    expect(calls.filter((c) => c.url === '/api/guided/card-payouts/preview')).toHaveLength(previewsBefore);
   });
 
   it('shows the server refusal sentence and keeps the form', async () => {
@@ -184,5 +188,25 @@ describe('CardPayoutScreen', () => {
     // The reload after Save returns no payouts, so the split form is gone and the row cannot be picked again.
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Save split' })).toBeNull());
     expect(screen.queryByText('Card processor payout', { exact: false })).toBeNull();
+  });
+
+  it('lists only bank lines with the split amount, as the server matches them (same amount, within 3 days)', async () => {
+    // The real overview shape: a second pending payout for 999.00 must not be offered for an 1842.15 split.
+    install({
+      ...overview,
+      payouts: [...overview.payouts, { ...overview.payouts[0], rowId: 'row-2', description: 'Card processor payout, other batch', amount: 999 }],
+    });
+    render(<CardPayoutScreen />);
+    await screen.findByLabelText('Processor fee ($)');
+
+    fireEvent.change(screen.getByLabelText('Card sales before fees ($)'), { target: { value: '1800.00' } });
+    fireEvent.change(screen.getByLabelText('Sales tax collected ($)'), { target: { value: '108.00' } });
+    fireEvent.change(screen.getByLabelText('Processor fee ($)'), { target: { value: '65.85' } });
+    fireEvent.click(screen.getByLabelText('Use the bank line already imported'));
+
+    const picker = screen.getByLabelText('Bank line already in books (same amount, within 3 days)') as HTMLSelectElement;
+    const shown = Array.from(picker.options).map((option) => option.textContent ?? '');
+    expect(shown.some((text) => text.includes('$1,842.15'))).toBe(true);
+    expect(shown.some((text) => text.includes('$999.00'))).toBe(false);
   });
 });

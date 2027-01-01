@@ -190,6 +190,13 @@ export function CardPayoutScreen() {
 
   const existing = draft.entry?.mode === 'existing';
   const feeInvalid = plan?.mismatch != null;
+  // Same rule the server applies to an existing bank line: the same amount as the split's bank side. The
+  // 3-day window (ExpenseMatcher.DateWindowDays) is checked by the server against the split's own date,
+  // which on this path is the bank line's date, so the amount is the rule that narrows the list here.
+  // A line already chosen stays listed, so a later fee edit can show the mismatch sentence against it.
+  const sameAmount = overview && plan?.partsCents != null
+    ? overview.payouts.filter((row) => toCents(row.amount) === plan.partsCents || row.rowId === draft.rowId)
+    : [];
 
   return (
     <section className="guided card-payout" aria-labelledby="card-payout-h">
@@ -280,7 +287,7 @@ export function CardPayoutScreen() {
                 </label>
                 {existing && (
                   <label className="gf-field">
-                    Bank line already in books
+                    Bank line already in books (same amount, within 3 days)
                     <select
                       value={draft.rowId}
                       onChange={(event) => {
@@ -289,7 +296,7 @@ export function CardPayoutScreen() {
                       }}
                     >
                       <option value="">Choose one</option>
-                      {overview.payouts.map((row) => (
+                      {sameAmount.map((row) => (
                         <option key={row.rowId} value={row.rowId}>
                           {appDate(row.date)}, {bankLabel(row)}, {row.description}, {usd(row.amount)}
                         </option>
