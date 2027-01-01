@@ -4,7 +4,7 @@ checked:
   OfflineCPA/frontend/scripts/layout-check.mjs: f3c6ee6ffdb35ac76c6a3ba4a6749bf85cd020ed
   OfflineCPA/frontend/package.json: 4be5d9123b28428ffe5da78e8db3a73dc6c7c3ea
   .github/workflows/ci.yml: e53c64207f6b8827f6c14bf62860530f7e93c1eb
-  OfflineCPA/frontend/scripts/layout-seed.mjs: 157bb13ef672604f710d857983f67013af509063
+  OfflineCPA/frontend/scripts/layout-seed.mjs: 1a3534c1bfc97d049f5cccf88dff6a787ccace80
 ---
 
 # Layout breakpoints
