@@ -7,7 +7,7 @@ import path from 'node:path';
 const base = process.env.LAYOUT_BASE_URL ?? 'http://localhost:5173';
 const widths = [1440, 1024, 768, 480, 390];
 // X1: the screens a person reads all day must also fit at Windows display scaling.
-const zoomScreens = ['home', 'ledger', 'papers-skipped', 'sort', 'reports'];
+const zoomScreens = ['home', 'ledger', 'papers-skipped', 'sort', 'reports', 'card-payout', 'loan-payment', 'customer-money'];
 const sizes = [390, 1008, 1280, 1366, 1440, 1920].flatMap((width) => [1, 1.25, 1.5].map((zoom) => ({ width, zoom })));
 const screens = [
   { id: 'home', hash: '#/' },
@@ -24,6 +24,7 @@ const screens = [
   { id: 'sales-tax', hash: '#/sales-tax', shows: 'Period it covers' },
   { id: 'card-payout', hash: '#/card-payout', shows: 'Split a card payout' },
   { id: 'loan-payment', hash: '#/loan-payment', shows: 'Record a loan or card payment' },
+  { id: 'customer-money', hash: '#/customer-money', shows: 'Bounced payments, refunds, chargebacks and deposits' },
   { id: 'mileage', hash: '#/mileage' },
   { id: 'papers', hash: '#/papers', shows: 'still-waiting' },
   { id: 'papers-skipped', hash: '#/papers', click: 'Open sample-statement-with-skipped-lines.csv', then: 'Use this template', shows: 'above the header' },

@@ -1,0 +1,98 @@
+import { api } from '../../shared/api';
+import type { Entry } from '../../shared/EntryChoice';
+import type { PreviewLine } from '../../shared/PostingPreview';
+
+/**
+ * Wire shapes of GuidedMoneyEndpoints.cs (customer-money routes) and CustomerMoneyUseCases.cs (BG-378).
+ * Records serialize camelCase. Dates are DateOnly, so they travel as yyyy-MM-dd.
+ */
+export interface FlowAccount {
+  accountId: string;
+  code: string;
+  name: string;
+}
+
+/** A posted money-in entry on a bank or card account that has not bounced yet. `held` is true for a deposit still in 2500. */
+export interface BounceCandidate {
+  entryId: string;
+  date: string;
+  amount: number;
+  memo: string;
+  bankAccount: FlowAccount;
+  held: boolean;
+}
+
+/** Read by slice 2 (Mark as earned). Typed now so the overview shape is complete. */
+export interface HeldDeposit {
+  entryId: string;
+  date: string;
+  customer: string;
+  memo: string;
+  amount: number;
+}
+
+/** Read by slice 2 (Won, money returned). */
+export interface OpenChargeback {
+  entryId: string;
+  date: string;
+  memo: string;
+  amount: number;
+}
+
+export interface CustomerMoneyOverview {
+  bankAccounts: FlowAccount[];
+  incomeAccounts: FlowAccount[];
+  expenseAccounts: FlowAccount[];
+  bounceCandidates: BounceCandidate[];
+  heldDeposits: HeldDeposit[];
+  openChargebacks: OpenChargeback[];
+}
+
+export interface EntryPreview {
+  lines: PreviewLine[];
+  debit: number;
+  credit: number;
+  balances: boolean;
+}
+
+/** The Dr/Cr table only. Nothing is added or posted by a preview. */
+export interface CustomerMoneyPreview {
+  entry: EntryPreview;
+}
+
+/** BouncedPaymentRequest. `salesAccountId` is null for a held deposit or an invoice; `feeAccountId` is null when there is no fee. */
+export interface BouncedPaymentBody {
+  date: string;
+  customer: string;
+  amount: number;
+  bankFee: number;
+  salesAccountId: string | null;
+  feeAccountId: string | null;
+  bankAccountId: string;
+  originalEntryId: string;
+  entry: Entry;
+}
+
+/** RefundRequest. `amount` is the whole refund; `salesTax` is the part of it that was sales tax. */
+export interface RefundBody {
+  date: string;
+  customer: string;
+  amount: number;
+  salesTax: number;
+  bankAccountId: string;
+  entry: Entry;
+}
+
+export const getCustomerMoney = () => api<CustomerMoneyOverview>('/guided/customer-money');
+
+export const previewBouncedPayment = (body: BouncedPaymentBody) =>
+  api<CustomerMoneyPreview>('/guided/customer-money/bounced-payment/preview', { method: 'POST', body });
+
+export const saveBouncedPayment = (body: BouncedPaymentBody) =>
+  api<{ entryId: string }>('/guided/customer-money/bounced-payment', { method: 'POST', body });
+
+export const previewRefund = (body: RefundBody) =>
+  api<CustomerMoneyPreview>('/guided/customer-money/refund/preview', { method: 'POST', body });
+
+export const saveRefund = (body: RefundBody) =>
+  api<{ entryId: string }>('/guided/customer-money/refund', { method: 'POST', body });
