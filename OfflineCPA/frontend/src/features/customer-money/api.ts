@@ -83,6 +83,41 @@ export interface RefundBody {
   entry: Entry;
 }
 
+/** ChargebackRequest. `description` is null for the default memo; `feeAccountId` is null when there is no fee. */
+export interface ChargebackBody {
+  date: string;
+  description: string | null;
+  amount: number;
+  fee: number;
+  feeAccountId: string | null;
+  bankAccountId: string;
+  entry: Entry;
+}
+
+/** ChargebackWonRequest. The amount comes from the open chargeback, so only the bank line and date are sent. */
+export interface ChargebackWonBody {
+  date: string;
+  chargebackEntryId: string;
+  bankAccountId: string;
+  entry: Entry;
+}
+
+/** DepositRequest. The money is held in 2500 Customer Deposits until the work is done. */
+export interface DepositBody {
+  date: string;
+  customer: string;
+  amount: number;
+  bankAccountId: string;
+  entry: Entry;
+}
+
+/** DepositEarnedRequest. No bank line and no entry choice: the held deposit moves from 2500 to income. */
+export interface DepositEarnedBody {
+  date: string;
+  depositEntryId: string;
+  salesAccountId: string;
+}
+
 export const getCustomerMoney = () => api<CustomerMoneyOverview>('/guided/customer-money');
 
 export const previewBouncedPayment = (body: BouncedPaymentBody) =>
@@ -96,3 +131,27 @@ export const previewRefund = (body: RefundBody) =>
 
 export const saveRefund = (body: RefundBody) =>
   api<{ entryId: string }>('/guided/customer-money/refund', { method: 'POST', body });
+
+export const previewChargeback = (body: ChargebackBody) =>
+  api<CustomerMoneyPreview>('/guided/customer-money/chargeback/preview', { method: 'POST', body });
+
+export const saveChargeback = (body: ChargebackBody) =>
+  api<{ entryId: string }>('/guided/customer-money/chargeback', { method: 'POST', body });
+
+export const previewChargebackWon = (body: ChargebackWonBody) =>
+  api<CustomerMoneyPreview>('/guided/customer-money/chargeback-won/preview', { method: 'POST', body });
+
+export const saveChargebackWon = (body: ChargebackWonBody) =>
+  api<{ entryId: string }>('/guided/customer-money/chargeback-won', { method: 'POST', body });
+
+export const previewDeposit = (body: DepositBody) =>
+  api<CustomerMoneyPreview>('/guided/customer-money/deposit/preview', { method: 'POST', body });
+
+export const saveDeposit = (body: DepositBody) =>
+  api<{ entryId: string }>('/guided/customer-money/deposit', { method: 'POST', body });
+
+export const previewDepositEarned = (body: DepositEarnedBody) =>
+  api<CustomerMoneyPreview>('/guided/customer-money/deposit-earned/preview', { method: 'POST', body });
+
+export const saveDepositEarned = (body: DepositEarnedBody) =>
+  api<{ entryId: string }>('/guided/customer-money/deposit-earned', { method: 'POST', body });

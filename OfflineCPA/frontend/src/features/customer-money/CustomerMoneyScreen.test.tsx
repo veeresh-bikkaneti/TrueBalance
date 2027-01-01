@@ -84,9 +84,74 @@ const SAVE_BOUNCE = '/api/guided/customer-money/bounced-payment';
 const PREVIEW_REFUND = '/api/guided/customer-money/refund/preview';
 const SAVE_REFUND = '/api/guided/customer-money/refund';
 
+const PREVIEW_CHARGEBACK = '/api/guided/customer-money/chargeback/preview';
+const SAVE_CHARGEBACK = '/api/guided/customer-money/chargeback';
+const PREVIEW_WON = '/api/guided/customer-money/chargeback-won/preview';
+const SAVE_WON = '/api/guided/customer-money/chargeback-won';
+const PREVIEW_DEPOSIT = '/api/guided/customer-money/deposit/preview';
+const SAVE_DEPOSIT = '/api/guided/customer-money/deposit';
+const PREVIEW_EARNED = '/api/guided/customer-money/deposit-earned/preview';
+const SAVE_EARNED = '/api/guided/customer-money/deposit-earned';
+
+const openCharge = { entryId: 'ent-cb-1', date: '2026-12-09', memo: 'Card sale, Customer F', amount: 200 };
+const heldRow = { entryId: 'ent-held-1', date: '2026-12-05', customer: 'Customer E', memo: 'Deposit from Customer E', amount: 300 };
+
+const chargebackPreview = {
+  entry: {
+    lines: [
+      line('4900', 'Sales Returns and Allowances', 'Card chargeback', 200, 0),
+      line('6300', 'Commissions and Fees', 'Chargeback fee', 15, 0),
+      line('1000', 'Cash', 'Processor took back the charge', 0, 215),
+    ],
+    debit: 215,
+    credit: 215,
+    balances: true,
+  },
+};
+
+const wonPreview = {
+  entry: {
+    lines: [
+      line('1000', 'Cash', 'Chargeback won, money returned', 200, 0),
+      line('4900', 'Sales Returns and Allowances', 'Chargeback won, money returned', 0, 200),
+    ],
+    debit: 200,
+    credit: 200,
+    balances: true,
+  },
+};
+
+const depositPreview = {
+  entry: {
+    lines: [
+      line('1000', 'Cash', 'Deposit from Customer G', 750, 0),
+      line('2500', 'Customer Deposits', 'Held until the work is done', 0, 750),
+    ],
+    debit: 750,
+    credit: 750,
+    balances: true,
+  },
+};
+
+const earnedPreview = {
+  entry: {
+    lines: [
+      line('2500', 'Customer Deposits', 'Customer E work done', 300, 0),
+      line('4000', 'Gross Receipts or Sales', 'Customer E work done', 0, 300),
+    ],
+    debit: 300,
+    credit: 300,
+    balances: true,
+  },
+};
+
 const previews: Record<string, object> = {
   [PREVIEW_BOUNCE]: bouncePreview,
   [PREVIEW_REFUND]: refundPreview,
+  [PREVIEW_CHARGEBACK]: chargebackPreview,
+  [PREVIEW_WON]: wonPreview,
+  [PREVIEW_DEPOSIT]: depositPreview,
+  [PREVIEW_EARNED]: earnedPreview,
 };
 
 const candidates = [{ entryId: 'ent-bank-1', date: '2026-12-10', accountName: 'Cash', amount: 515, memo: 'imported returned item' }];
@@ -261,5 +326,128 @@ describe('CustomerMoneyScreen: refund', () => {
     fireEvent.click(screen.getByLabelText('Post new entry'));
 
     expect((await screen.findByRole('alert')).textContent).toBe(message);
+  });
+});
+
+describe('CustomerMoneyScreen: chargeback', () => {
+  it('previews the disputed sale and the fee, then saves with the default fee account', async () => {
+    const calls = install();
+    render(<CustomerMoneyScreen />);
+    pick(/^A customer disputed a card charge/);
+    await screen.findByLabelText('Charge disputed ($)');
+
+    fireEvent.change(screen.getByLabelText('Date the charge was disputed'), { target: { value: '2026-12-10' } });
+    fireEvent.change(screen.getByLabelText('Charge disputed ($)'), { target: { value: '200.00' } });
+    fireEvent.change(screen.getByLabelText('Dispute fee ($)'), { target: { value: '15.00' } });
+    fireEvent.change(screen.getByLabelText('Bank or card account'), { target: { value: 'a-cash' } });
+    expect((screen.getByLabelText('Fee account') as HTMLSelectElement).value).toBe('a-6300');
+    fireEvent.click(screen.getByLabelText('Post new entry'));
+
+    expect(await screen.findByText('Balances')).toBeTruthy();
+    expect(await brokenRules(document.querySelector<HTMLElement>('.customer-money') ?? document.body)).toEqual([]);
+    expect(postsTo(calls, SAVE_CHARGEBACK)).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved. Income went down by $200.00. The bank is down by $215.00.')).toBeTruthy();
+    expect(postsTo(calls, SAVE_CHARGEBACK)[0]?.body).toEqual({
+      date: '2026-12-10',
+      description: null,
+      amount: 200,
+      fee: 15,
+      feeAccountId: 'a-6300',
+      bankAccountId: 'a-cash',
+      entry: { mode: 'new' },
+    });
+  });
+
+  it('a won chargeback posts the money back once, for the open chargeback picked', async () => {
+    const calls = install({ '/api/guided/customer-money': { ...overview, openChargebacks: [openCharge] } });
+    render(<CustomerMoneyScreen />);
+    pick(/^A customer disputed a card charge/);
+    await screen.findByLabelText('Status');
+
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'won' } });
+    fireEvent.change(screen.getByLabelText('Disputed charge'), { target: { value: 'ent-cb-1' } });
+    fireEvent.change(screen.getByLabelText('Date the money came back'), { target: { value: '2026-12-12' } });
+    fireEvent.change(screen.getByLabelText('Bank or card account'), { target: { value: 'a-cash' } });
+    fireEvent.click(screen.getByLabelText('Post new entry'));
+
+    expect(await screen.findByText('Balances')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved. $200.00 is back in the bank and in income, once.')).toBeTruthy();
+    expect(postsTo(calls, SAVE_WON)[0]?.body).toEqual({
+      date: '2026-12-12',
+      chargebackEntryId: 'ent-cb-1',
+      bankAccountId: 'a-cash',
+      entry: { mode: 'new' },
+    });
+  });
+
+  it('a refused chargeback preview shows the server sentence and keeps Save off', async () => {
+    const message = 'Pick an active expense account for the chargeback fee.';
+    refusal = { path: PREVIEW_CHARGEBACK, message };
+    install();
+    render(<CustomerMoneyScreen />);
+    pick(/^A customer disputed a card charge/);
+    await screen.findByLabelText('Charge disputed ($)');
+
+    fireEvent.change(screen.getByLabelText('Date the charge was disputed'), { target: { value: '2026-12-10' } });
+    fireEvent.change(screen.getByLabelText('Charge disputed ($)'), { target: { value: '200.00' } });
+    fireEvent.change(screen.getByLabelText('Dispute fee ($)'), { target: { value: '15.00' } });
+    fireEvent.change(screen.getByLabelText('Bank or card account'), { target: { value: 'a-cash' } });
+    fireEvent.click(screen.getByLabelText('Post new entry'));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(message);
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', true);
+  });
+});
+
+describe('CustomerMoneyScreen: deposit', () => {
+  it('a deposit taken in before the work is held in 2500, not income, and saves with the entry choice', async () => {
+    const calls = install();
+    render(<CustomerMoneyScreen />);
+    pick(/^A customer paid before I did the work/);
+    await screen.findByLabelText('Amount received ($)');
+
+    fireEvent.change(screen.getByLabelText('Customer'), { target: { value: 'Customer G' } });
+    fireEvent.change(screen.getByLabelText('Date received'), { target: { value: '2026-12-11' } });
+    fireEvent.change(screen.getByLabelText('Amount received ($)'), { target: { value: '750.00' } });
+    fireEvent.change(screen.getByLabelText('Bank or card account'), { target: { value: 'a-cash' } });
+    fireEvent.click(screen.getByLabelText('Post new entry'));
+
+    expect(await screen.findByText('Balances')).toBeTruthy();
+    expect(postsTo(calls, SAVE_DEPOSIT)).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved. $750.00 is held in 2500 Customer Deposits until the work is done.')).toBeTruthy();
+    expect(postsTo(calls, SAVE_DEPOSIT)[0]?.body).toEqual({
+      date: '2026-12-11',
+      customer: 'Customer G',
+      amount: 750,
+      bankAccountId: 'a-cash',
+      entry: { mode: 'new' },
+    });
+  });
+
+  it('mark as earned moves a held deposit to income once, with no bank account and no entry choice', async () => {
+    const calls = install({ '/api/guided/customer-money': { ...overview, heldDeposits: [heldRow] } });
+    render(<CustomerMoneyScreen />);
+    pick(/^A customer paid before I did the work/);
+    await screen.findByLabelText('What now?');
+
+    fireEvent.change(screen.getByLabelText('What now?'), { target: { value: 'earned' } });
+    fireEvent.change(screen.getByLabelText('Held deposit'), { target: { value: 'ent-held-1' } });
+    fireEvent.change(screen.getByLabelText('Date the work was done'), { target: { value: '2026-12-15' } });
+    fireEvent.change(screen.getByLabelText('Income account'), { target: { value: 'a-4000' } });
+    expect(screen.queryByLabelText('Post new entry')).toBeNull();
+    expect(await screen.findByText('Balances')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved. $300.00 is income now.')).toBeTruthy();
+    expect(postsTo(calls, SAVE_EARNED)[0]?.body).toEqual({
+      date: '2026-12-15',
+      depositEntryId: 'ent-held-1',
+      salesAccountId: 'a-4000',
+    });
   });
 });

@@ -19,7 +19,7 @@ import {
  * The overview does not say whether the books belong to a sole proprietor (6300) or an S corporation (6200),
  * so the default is the first expense account named like "Commissions" or "Other Deductions". The user can change it.
  */
-function defaultFeeAccountId(expenses: FlowAccount[]): string {
+export function defaultFeeAccountId(expenses: FlowAccount[]): string {
   return expenses.find((account) => /commissions|other deductions/i.test(account.name))?.accountId ?? '';
 }
 
