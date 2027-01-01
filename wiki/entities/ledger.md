@@ -15,6 +15,7 @@ checked:
   OfflineCPA/src/Application/Ledger/YearClose.cs: 1a94ad6d6b9433ff1455c1b78cd0a01ee3e9badf
   OfflineCPA/src/Application/Papers/InboxRule.cs: c88b1917f497606e4bea18446aad0e5a686fabe0
   OfflineCPA/src/Backend/LedgerRequests.cs: cf33c2cc20c414ceb072a5403f665c55661e0eb0
+  OfflineCPA/src/Application/Ledger/BookLinking.cs: 4501fe4285bbb705f04745d4fb2bacd99de3f7b7
   OfflineCPA/src/Application/Ledger/MoneyEventPosting.cs: a28152c5835722b666c6c61e80c8eed607e7d58e
   OfflineCPA/src/Application/Ledger/AccountOnFirstUse.cs: a9b17ba23b3710ed7c48b5c338e9882c22ddddb0
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LockGuardWalkTests.cs: d7957455b77aca8447534067e938ed36d0a5aeab
