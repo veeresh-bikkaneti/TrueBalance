@@ -1,31 +1,25 @@
-# W17 resume (thirteenth run, 2027-01-01, stopped at about 4.6M of the 6M cap)
+# W17 resume (fourteenth run, 2027-01-01, stopped near the token stop line, 8M cap)
 
 Done this run
-- `0202457` had 7/7 CI green.
-- Decisions 2a and 2b: MoneyEvent has a category account and a noun; architecture test keeps Domain.Ledger types out of FlowEntryReads.
-- Server tax ID errors link to the field.
-- BG-379 backend only: `GET/POST /api/guided/card-payouts` and `/preview` (`Application/GuidedMoney/CardPayout*.cs`). Row stays unticked.
-- votes.md now carries decision 2c.
+- BG-379 screen (`features/card-payout/`), split rows hidden, S-corp 6200 test. Row not ticked.
+- BG-380 backend: `/api/guided/loan-payments`, `card-payments`, `card-interest` (overview, /preview, save). 48 GuidedMoney and LockGuardWalk tests pass.
+- Wiki hashes refreshed (the `wiki` CI check was red). Page text was not updated for the new modules.
 
 Left, in order
-1. BG-379 screen (mockup `#card-deposit`). Also add an S-corp 6200 fee test, and hide or mark already-split rows in the payout list.
-2. BG-380 as decision 2c: loan payment splits interest and principal; card payment posts whole to the card; card interest is its own charge (Dr interest, Cr card), refused when the books already hold one for that card and statement date (check the books, not just links; reversed entries do not block). Loan picker lists active liabilities; new loan account takes 2100 or next free to 2199. Add the card label change to the mockup as "changed after approval".
-3. BG-378, BG-376, then the older list below (QA, council, CHANGELOG, docs, wiki, advisor review).
-Not run: advisor final review, full backend suite (filtered 98 passed), check that the new tax ID test fails on old code, wiki update.
+1. BG-380 screens (mockup `#loan`) for the three routes, plus the card label change in the mockup marked "changed after approval". Read the request shapes from the `*UseCases.cs` records.
+2. BG-379 leftovers: test:layout, check a reversed split row can be split again, wiki page.
+3. BG-378, then BG-376.
+4. TD-329 QA, TD-181/182 ticks, vitest for papers reload after a refusal, clock tests (W17b decision 4), decisions 1-3 if not built.
+5. Full suite, test:layout, CI, council, black-box QA, ticks, CHANGELOG, docs/ rebuild, wiki pages, advisor final review, mark ready.
 
-Owner step
-- About 800 test-output files under `OfflineCPA/.claude-tmp/` were committed in e35cbde1 (not on main). The delete guard blocks the agent from untracking them.
-  The owner runs the untrack command from the run report. Squash merge then keeps them off main.
-
-Left, in order
-1. BG-379, BG-380 (backend slice, then screen slice), then BG-378, BG-376. Reuse `MoneyEventPosting`, `AccountOnFirstUse`, `FlowEntryReads`, `PostingPreview`, `guided-flow.css`.
-   BG-379: sales line first in `MoneyEvent.Lines`; the poster's refusal texts say "this payment", wrong for a deposit.
-2. Gaps: server-side tax ID errors are not linked to the field; no vitest for the papers reload after a refusal.
-3. TD-329 QA, TD-181/182 ticks, clock tests, council, black-box QA, CHANGELOG, docs/ rebuild, advisor final review.
+Notes
+- `/verify` (gstack-checks) ends UNMAPPED: the repo has no `.gstack/pregate.json`. 591 selected tests passed.
+- Loan interest posts to 6350 (sole proprietor) or 5700 (S corporation).
+- Card interest duplicate check: posted entry on the statement date crediting the card and debiting an expense account named "interest". Amount not compared.
+- Screen differences from mockup (card payout): "Post new entry" adds date and account fields; fee account is read-only; bank line picker has no 3-day filter.
+- `OfflineCPA/.claude-tmp` has no tracked files now; the old owner step is done.
 
 Open for the owner
 - A scanned file can't be known to be a W-2 at upload, so it sits sealed until the kind is picked. Enough?
-
-Cost: tell workers that hook meter numbers are session-wide, or they stop early. One worker costs about 0.5M to 1M.
 
 Resume: "Read docs/plans/w17/resume.md in .worktrees/w17 and docs/W17b-windows-100-resume-local.md in the main checkout, and continue with a new cap."

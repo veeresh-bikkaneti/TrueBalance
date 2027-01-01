@@ -8,7 +8,7 @@ checked:
   OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs: 69a9a580a08baf7aec2591a4022c2edc420f1c46
   OfflineCPA/src/Backend/Security/SecurityHeadersMiddleware.cs: ecb0ca04ab03af661475d5a3deda00575c6fef45
   OfflineCPA/tests/TrueBalance.Tests/Security/LocalRequestGuardTests.cs: c4e9a475ca6eb6005f02a15103ef1d54e1afb252
-  OfflineCPA/frontend/src/shared/api.ts: 664d876b94ee7040599356a4df571492ffe4ccd0
+  OfflineCPA/frontend/src/shared/api.ts: a96d56a0f079b9348b6ec5564b48d6af34f0f21d
 ---
 # Local server lock
 
@@ -22,11 +22,11 @@ The server runs on the user's PC and must answer only TrueBalance's own screens.
   2. A POST, PUT, PATCH or DELETE with an `Origin` header other than the server's own gets 403.
   3. An `/api` request without the `X-TrueBalance-Token` header that matches gets 401, with one plain message. The token is never logged.
 - **No CORS.** No CORS policy is registered, so a browser refuses cross-origin reads by default (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L200).
-- **Launch token.** `LaunchToken.Generate` makes 32 random bytes as URL-safe base64, 43 characters, in memory only. The comparison is constant-time (repo: OfflineCPA/src/Backend/Security/LaunchToken.cs#L1-L40). `LaunchPage.InjectToken` writes it into a page's `<head>` as `<meta name="tb-token">` (repo: OfflineCPA/src/Backend/Security/LaunchPage.cs#L1-L20). Nothing serves that page on `main`; the Windows app slice serves it at `/` in both host modes, and the desktop window is another front door behind the same lock: it loads `http://127.0.0.1:<port>/` and the shell sends the token on every call (repo: OfflineCPA/frontend/src/shared/api.ts#L1-L79). See [[windows-app]]. [Inferred]
+- **Launch token.** `LaunchToken.Generate` makes 32 random bytes as URL-safe base64, 43 characters, in memory only. The comparison is constant-time (repo: OfflineCPA/src/Backend/Security/LaunchToken.cs#L1-L40). `LaunchPage.InjectToken` writes it into a page's `<head>` as `<meta name="tb-token">` (repo: OfflineCPA/src/Backend/Security/LaunchPage.cs#L1-L20). Nothing serves that page on `main`; the Windows app slice serves it at `/` in both host modes, and the desktop window is another front door behind the same lock: it loads `http://127.0.0.1:<port>/` and the shell sends the token on every call (repo: OfflineCPA/frontend/src/shared/api.ts#L1-L81). See [[windows-app]]. [Inferred]
 - **Headers.** Every response gets `Content-Security-Policy`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. Responses under `/api` also get `Cache-Control: no-store` (repo: OfflineCPA/src/Backend/Security/SecurityHeadersMiddleware.cs#L1-L34).
 - **Logs.** The framework's request-diagnostics log is kept at warning level only, because its normal line writes the query string (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L117). The guard writes nothing to the log.
 - **Development.** `LocalServer:DevServerOrigin` is honoured only in the Development environment. Its host is accepted in place of the loopback host, and a request from it may skip the token. Outside Development the value is ignored (repo: OfflineCPA/src/Backend/Security/LocalServerOptions.cs#L1-L16) (repo: OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs#L94-L121).
-- **Client.** `shared/api.ts` reads the meta tag once and sends the token on every call (repo: OfflineCPA/frontend/src/shared/api.ts#L1-L79).
+- **Client.** `shared/api.ts` reads the meta tag once and sends the token on every call (repo: OfflineCPA/frontend/src/shared/api.ts#L1-L81).
 
 ## Tests
 

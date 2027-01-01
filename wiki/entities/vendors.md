@@ -1,10 +1,10 @@
 ---
 checked:
   OfflineCPA/src/Domain/Entities/Vendor.cs: 305a25f5563ea0d9bb27381298130d4de4c34804
-  OfflineCPA/src/Application/Vendors/VendorUseCases.cs: 1863d64d7d42f211dd51479302286f709cdb2cd9
+  OfflineCPA/src/Application/Vendors/VendorUseCases.cs: 47245670bc01d45129f71979c3cdb89028c4ac3a
   OfflineCPA/src/Application/Vendors/VendorPayments.cs: 3041506e86645a4577c97e46f7709d40a174c2ef
   OfflineCPA/src/Infrastructure/Vendors/EfVendorStore.cs: 3aebfc0456e7745b49cdc3de8371df49fe13d558
-  OfflineCPA/src/Backend/Endpoints/VendorEndpoints.cs: 82bc59737247b141c0bd62fb4dc8b0605771c785
+  OfflineCPA/src/Backend/Endpoints/VendorEndpoints.cs: ff948da28d0bfc4701b2f7660c10beff366c93f1
   OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs: c450984054e681bdd8bc27c348be7cd0d5ac91e8
   OfflineCPA/src/Domain/Entities/VendorPayment.cs: 89b23be59b4cb031df1d2d0156b08ce6b83ce458
   OfflineCPA/src/Application/Ledger/PostStagedRow.cs: 8d581f121d02ecbeb7cb33db804524233efe83a5
@@ -13,22 +13,22 @@ checked:
   OfflineCPA/src/Infrastructure/Migrations/20261203175819_Release2.cs: 72d405f7f903a9cbd1bed424f3de7aabe4d26af8
   OfflineCPA/src/Application/Reports/BuildReport.cs: 724ef6d8903d86c2cc7c89a6e4c56f1cd8b05be0
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: d073752fbe0897640f370f91284d33450050e1c2
-  OfflineCPA/frontend/src/features/vendors/VendorsScreen.tsx: 57e0e2a7228dd38a2e4f86aca37b24690a21f660
+  OfflineCPA/frontend/src/features/vendors/VendorsScreen.tsx: 0c58f9d976dcd331aafd820e725f486eb50347e9
   OfflineCPA/frontend/src/features/vendors/vendors.css: 931e4f5a0ef02b8b194301b82984bd4d3770af26
   OfflineCPA/tests/TrueBalance.Tests/Vendors/VendorTests.cs: fab1c7942c2f3a0f338b7783eba0738f0bf929e7
   OfflineCPA/tests/TrueBalance.Tests/Sqlite/StoredTaxIdPurgeTests.cs: 7acdc4df436251da8c182a9abfd77d2f84ac388a
 ---
 # Vendors
 
-A vendor is a contractor who may need a 1099. The row keeps the name, the 1099 flag, the tax ID kind, the last four, and the W-9 received date. The full tax ID is not stored; it stays on the paper W-9 (TD-045). A vendor may have no tax ID yet (repo: OfflineCPA/src/Domain/Entities/Vendor.cs#L1-L28). The name goes through the masker before it is stored, so a tax ID typed into the name is not kept as text. A person is stored and listed as `[NAME fp:...]`. A name already saved in the clear is masked on the way out, including the edit result and the 1099 summary. The business name stays readable (repo: OfflineCPA/src/Application/Vendors/VendorUseCases.cs#L155-L202) (repo: OfflineCPA/src/Application/Vendors/VendorPayments.cs#L286-L288). See [[pii-masking]].
+A vendor is a contractor who may need a 1099. The row keeps the name, the 1099 flag, the tax ID kind, the last four, and the W-9 received date. The full tax ID is not stored; it stays on the paper W-9 (TD-045). A vendor may have no tax ID yet (repo: OfflineCPA/src/Domain/Entities/Vendor.cs#L1-L28). The name goes through the masker before it is stored, so a tax ID typed into the name is not kept as text. A person is stored and listed as `[NAME fp:...]`. A name already saved in the clear is masked on the way out, including the edit result and the 1099 summary. The business name stays readable (repo: OfflineCPA/src/Application/Vendors/VendorUseCases.cs#L159-L206) (repo: OfflineCPA/src/Application/Vendors/VendorPayments.cs#L286-L288). See [[pii-masking]].
 
 The `DropStoredTaxIds` migration deletes the sealed IDs and fingerprints that older books held, and `PurgeStoredTaxIds` rewrites the file so no freed page keeps them (repo: OfflineCPA/tests/TrueBalance.Tests/Sqlite/StoredTaxIdPurgeTests.cs#L1-L69). A backup made before this still holds them.
 
-`VendorUseCases` lists, adds, edits the name and flag, and replaces the tax ID. A vendor with the same name and last four as another is saved, with a warning in the response (repo: OfflineCPA/src/Application/Vendors/VendorUseCases.cs#L31-L107). The store is EF Core (repo: OfflineCPA/src/Infrastructure/Vendors/EfVendorStore.cs#L1-L21). The vendor list shows each W-9 received date, or "No date yet" (repo: OfflineCPA/frontend/src/features/vendors/VendorsScreen.tsx#L137-L166).
+`VendorUseCases` lists, adds, edits the name and flag, and replaces the tax ID. A vendor with the same name and last four as another is saved, with a warning in the response (repo: OfflineCPA/src/Application/Vendors/VendorUseCases.cs#L35-L111). The store is EF Core (repo: OfflineCPA/src/Infrastructure/Vendors/EfVendorStore.cs#L1-L21). The vendor list shows each W-9 received date, or "No date yet" (repo: OfflineCPA/frontend/src/features/vendors/VendorsScreen.tsx#L137-L166).
 
 `GET /api/vendors` returns the last four only. `POST /api/vendors` adds a row. `PUT /api/vendors/{id}` edits the name and flag. `PUT /api/vendors/{id}/tax-id` replaces the tax ID. No route returns the full number (repo: OfflineCPA/src/Backend/Endpoints/VendorEndpoints.cs#L20-L32). The table is the `Vendors` migration (repo: OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs#L14-L35).
 
-A vendor name with a legal company ending (Inc, Corp, LLC, LLP, Ltd, Limited, Company) stays readable; it is still scanned for other private values (repo: OfflineCPA/src/Application/Vendors/VendorUseCases.cs#L174-L175).
+A vendor name with a legal company ending (Inc, Corp, LLC, LLP, Ltd, Limited, Company) stays readable; it is still scanned for other private values (repo: OfflineCPA/src/Application/Vendors/VendorUseCases.cs#L178-L179).
 
 ## Payment links and the 1099 summary (Release 2)
 
