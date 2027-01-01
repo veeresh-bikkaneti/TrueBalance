@@ -18,12 +18,12 @@ public sealed record MileageYearDto(
     IReadOnlyList<VehicleTotal> ByVehicle, IReadOnlyList<RateWindowTotal> Windows, decimal MileageAmount);
 
 /// <summary>Lists the mileage log for one year, with business miles and total miles in total and by vehicle. Personal trips count toward total miles only.</summary>
-public sealed class GetMileageLog(IMileageLogStore store, ITaxMapCatalog? maps = null)
+public sealed class GetMileageLog(IMileageLogStore store, IClock clock, ITaxMapCatalog? maps = null)
 {
     public async Task<MileageYearDto> HandleAsync(int? year, CancellationToken ct = default)
     {
         var all = await store.ListAsync(ct);
-        var y = year ?? (all.Count > 0 ? all[^1].Date.Year : DateTime.UtcNow.Year);
+        var y = year ?? (all.Count > 0 ? all[^1].Date.Year : clock.Today.Year);
         var trips = all.Where(e => e.Date.Year == y)
             .Select(e => new MileageTripDto(e.Id, e.Date, e.Purpose, e.Miles, e.StartOdometer, e.EndOdometer,
                 e.Destination, e.StartingPoint, e.Vehicle, e.SourcePaperId, e.IsPersonal, TripType(e)))

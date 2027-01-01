@@ -982,7 +982,7 @@ public class TripsAndExpensesTests
         await mileage.AddAsync(MileageLogEntry.Record(new DateOnly(2025, 12, 1), "Old trip", 100m, 9900m, 10000m,
             "Old", "Old", "Van", null, false));
 
-        var year = await new GetMileageLog(mileage).HandleAsync(2026);
+        var year = await new GetMileageLog(mileage, new FakeClock()).HandleAsync(2026);
         Assert.Equal(2026, year.Year);
         Assert.Equal(3, year.Trips.Count);
         Assert.Equal(46.5m, year.TotalBusinessMiles);

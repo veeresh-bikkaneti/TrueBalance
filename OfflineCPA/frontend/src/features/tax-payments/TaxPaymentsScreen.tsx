@@ -6,7 +6,7 @@ import { appDate } from '../../shared/dates';
 import { CandidateSelect, EntryChoice, type CandidateQuery, type Entry } from '../../shared/EntryChoice';
 import { money, parseCents } from '../../shared/splits';
 import { uploadPapers } from '../../shared/uploads';
-import { useBookTaxYear } from '../../shared/useBookTaxYear';
+import { useBookTaxYearState } from '../../shared/useBookTaxYear';
 
 import {
   addShareholder,
@@ -215,8 +215,10 @@ const quarterOptions = (
 );
 
 export function TaxPaymentsScreen() {
-  const bookYear = useBookTaxYear();
+  const { taxYear: bookYear, settled: bookYearSettled } = useBookTaxYearState();
   const [pickedYear, setPickedYear] = useState<number | null>(null);
+  // Load once, for the books' year. Until that read settles, a calendar-year guess would load a year first and then load again.
+  const yearReady = pickedYear !== null || bookYearSettled;
   const year = pickedYear ?? bookYear ?? new Date().getFullYear();
 
   const [overview, setOverview] = useState<TaxPaymentsOverview | null>(null);
@@ -266,6 +268,7 @@ export function TaxPaymentsScreen() {
   }, [overview, loadError]);
 
   useEffect(() => {
+    if (!yearReady) return;
     let active = true;
     getTaxPayments(year)
       .then((data) => {
@@ -279,7 +282,7 @@ export function TaxPaymentsScreen() {
     return () => {
       active = false;
     };
-  }, [year, version]);
+  }, [year, version, yearReady]);
 
   useEffect(() => {
     let active = true;
@@ -457,24 +460,26 @@ export function TaxPaymentsScreen() {
 
   return (
     <div className="tax-payments">
-      <label className="tp-field tp-year">
-        Tax year
-        <select
-          value={year}
-          onChange={(event) => {
-            setOverview(null);
-            setEditing(null);
-            setConfirmRow(null);
-            setPickedYear(Number(event.target.value));
-          }}
-        >
-          {yearChoices(year).map((choice) => (
-            <option key={choice} value={choice}>
-              {choice}
-            </option>
-          ))}
-        </select>
-      </label>
+      {yearReady && (
+        <label className="tp-field tp-year">
+          Tax year
+          <select
+            value={year}
+            onChange={(event) => {
+              setOverview(null);
+              setEditing(null);
+              setConfirmRow(null);
+              setPickedYear(Number(event.target.value));
+            }}
+          >
+            {yearChoices(year).map((choice) => (
+              <option key={choice} value={choice}>
+                {choice}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {loadError && <p role="alert" className="tp-error">{loadError}</p>}
       <p role="status" className={loading ? 'muted' : 'tp-ok'}>{statusText}</p>

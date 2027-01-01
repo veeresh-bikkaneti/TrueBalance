@@ -28,7 +28,8 @@ public sealed class BuildReport(
     Get1099Summary vendor1099,
     IPaperStore papers,
     CashFlowReport? cashFlow = null,
-    ICostOfGoodsStore? costOfGoods = null)
+    ICostOfGoodsStore? costOfGoods = null,
+    IClock? clock = null)
 {
     /// <summary>The map's id for Schedule C line 4.</summary>
     public const string CostOfGoodsLine = "SCHC-COGS";
@@ -985,7 +986,7 @@ public sealed class BuildReport(
         var rows = new List<IReadOnlyList<string>>();
         foreach (var batch in (await imports.GetBatchesAsync(ct)).OrderBy(b => b.CreatedAtUtc))
         {
-            var importedAt = PaperAddChecks.LocalTime(batch.CreatedAtUtc, TimeZoneInfo.Local);
+            var importedAt = PaperAddChecks.LocalTime(batch.CreatedAtUtc, clock?.Zone ?? TimeZoneInfo.Local);
             var imported = DateOnly.FromDateTime(importedAt);
             if (imported < query.Range.From || imported > query.Range.To)
                 continue;

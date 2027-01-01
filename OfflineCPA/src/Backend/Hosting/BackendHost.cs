@@ -40,7 +40,8 @@ public static class BackendHost
         => services.ConfigureHttpJsonOptions(options =>
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 
-    public static WebApplication Build(string[] args, HostMode mode, string? dataFolder)
+    /// <param name="overrideServices">Tests only: runs after every registration, so a test can swap a service such as IClock.</param>
+    public static WebApplication Build(string[] args, HostMode mode, string? dataFolder, Action<IServiceCollection>? overrideServices = null)
     {
         if (mode == HostMode.Desktop && string.IsNullOrWhiteSpace(dataFolder))
         {
@@ -199,6 +200,7 @@ public static class BackendHost
 
         // No CORS policy is registered: only the app's own pages may call the server.
 
+        overrideServices?.Invoke(builder.Services);
         var app = builder.Build();
 
         // Before the vault or the database opens: roll back an interrupted restore from its

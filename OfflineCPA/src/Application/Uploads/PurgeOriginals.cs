@@ -29,7 +29,7 @@ public sealed record PurgeResult(bool Purged, int Deleted, string Warning, int? 
 /// feature a no-op.
 /// </summary>
 public sealed class PurgeOriginals(IVaultControl vault, GetLockedYears lockedYears, IPaperStore papers,
-    IImportStore imports, IExpenseStore expenses)
+    IImportStore imports, IExpenseStore expenses, IClock? clock = null)
 {
     public const string Warning =
         "Keep tax records for as long as the IRS says they may be needed: often 3 years, " +
@@ -144,7 +144,7 @@ public sealed class PurgeOriginals(IVaultControl vault, GetLockedYears lockedYea
     }
 
     // Stored times are UTC; the year a person uploaded in is their own clock's, so Dec 31 evening stays in Dec.
-    private static int LocalYear(DateTime storedUtc) => PaperAddChecks.LocalTime(storedUtc, TimeZoneInfo.Local).Year;
+    private int LocalYear(DateTime storedUtc) => PaperAddChecks.LocalTime(storedUtc, clock?.Zone ?? TimeZoneInfo.Local).Year;
 
     private sealed record Original(Guid DocumentId, string FileName, int Year, List<string> Blockers);
 }

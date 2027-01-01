@@ -47,9 +47,9 @@ public sealed class VendorEndpoints : IEndpointModule
             await WriteAsync(() => vendors.ReplaceTaxIdAsync(id, request.TaxIdType, request.TaxId, ct)));
 
         // The 1099 vendor summary for one tax year (recordkeeping support only; not tax advice).
-        app.MapGet("/api/vendors/1099", async (int? year, Get1099Summary summary, [FromServices] IBookSettingsStore settings, CancellationToken ct) =>
+        app.MapGet("/api/vendors/1099", async (int? year, Get1099Summary summary, [FromServices] IBookSettingsStore settings, [FromServices] IClock clock, CancellationToken ct) =>
         {
-            var taxYear = year ?? (await settings.GetAsync(ct))?.TaxYear ?? DateTime.UtcNow.Year;
+            var taxYear = year ?? (await settings.GetAsync(ct))?.TaxYear ?? clock.Today.Year;
             var result = await summary.HandleAsync(taxYear, ct);
             var rows = result.Vendors.Select(VendorRow).ToList();
             return Results.Ok(new
@@ -65,18 +65,18 @@ public sealed class VendorEndpoints : IEndpointModule
             });
         });
 
-        app.MapGet("/api/vendors/contract-labor", async (int? year, GetContractLaborCheck check, [FromServices] IBookSettingsStore settings, CancellationToken ct) =>
+        app.MapGet("/api/vendors/contract-labor", async (int? year, GetContractLaborCheck check, [FromServices] IBookSettingsStore settings, [FromServices] IClock clock, CancellationToken ct) =>
         {
-            var taxYear = year ?? (await settings.GetAsync(ct))?.TaxYear ?? DateTime.UtcNow.Year;
+            var taxYear = year ?? (await settings.GetAsync(ct))?.TaxYear ?? clock.Today.Year;
             var result = await check.HandleAsync(taxYear, ct);
             return Results.Ok(new { year = result.Year, total = result.Total, rows = result.Rows });
         });
 
         // Suggested payments for a vendor: posted, unreversed, unlinked entries whose memo shares a whole word with the vendor name. Never linked until POSTed.
         app.MapGet("/api/vendors/{id:guid}/payment-suggestions", async (Guid id, int? year, GetPaymentSuggestions suggestions,
-                [FromServices] IBookSettingsStore settings, CancellationToken ct) =>
+                [FromServices] IBookSettingsStore settings, [FromServices] IClock clock, CancellationToken ct) =>
         {
-            var taxYear = year ?? (await settings.GetAsync(ct))?.TaxYear ?? DateTime.UtcNow.Year;
+            var taxYear = year ?? (await settings.GetAsync(ct))?.TaxYear ?? clock.Today.Year;
             var result = await suggestions.HandleAsync(id, taxYear, ct);
             return Results.Ok(new
             {

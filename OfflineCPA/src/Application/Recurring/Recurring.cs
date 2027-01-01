@@ -64,7 +64,7 @@ public sealed class RecurringUseCases(
 
     public async Task<RecurringOverviewDto> GetOverviewAsync(CancellationToken ct = default)
     {
-        var today = DateOnly.FromDateTime(clock.UtcNow);
+        var today = clock.Today;
         var allEntries = await store.ListEntriesAsync(ct);
         var occurrences = await store.ListOccurrencesAsync(ct);
         var allExpenses = await expenses.ListAsync(ct);
@@ -280,7 +280,7 @@ public sealed class RecurringUseCases(
         if (await store.FindOccurrenceByPeriodAsync(recurringEntryId, periodKey, ct) is not null)
             throw new RecurringConflictException("This period is already recorded.");
 
-        var scheduledDue = dueDate ?? entry.DueDateForPeriodKey(periodKey, DateOnly.FromDateTime(clock.UtcNow));
+        var scheduledDue = dueDate ?? entry.DueDateForPeriodKey(periodKey, clock.Today);
         var occurrence = new RecurringOccurrence
         {
             Id = Guid.NewGuid(),

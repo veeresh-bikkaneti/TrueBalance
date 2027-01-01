@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Application.Interfaces;
 using Backend.Hosting;
 using Backend.Security;
 using Infrastructure.Options;
@@ -37,7 +38,8 @@ internal sealed class TestHost : IAsyncDisposable
     /// BG-164: a host on a completely fresh data folder — no books setup, no vault setup.
     /// The first call the setup screen makes must not 500.
     /// </summary>
-    public static async Task<TestHost> OpenFreshAsync(string root)
+    /// <param name="clock">When set, replaces the system clock, so a test can pin "today" and the time zone.</param>
+    public static async Task<TestHost> OpenFreshAsync(string root, IClock? clock = null)
     {
         var args = new[]
         {
@@ -47,7 +49,8 @@ internal sealed class TestHost : IAsyncDisposable
             "--Exports:Directory", Path.Combine(root, "data", "exports"),
             "--ConnectionStrings:DefaultConnection=",
         };
-        var app = BackendHost.Build(args, HostMode.Server, dataFolder: null);
+        var app = BackendHost.Build(args, HostMode.Server, dataFolder: null,
+            clock is null ? null : services => services.AddSingleton(clock));
         await app.StartAsync();
         var port = app.Services.GetRequiredService<LocalServerOptions>().Port;
         var token = app.Services.GetRequiredService<LaunchToken>();

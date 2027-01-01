@@ -300,6 +300,7 @@ public class ReportTests
         var (store, _) = FixedDataset(memo);
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
+        builder.Services.AddSingleton<IClock>(new TrueBalance.Tests.Ledger.FakeClock());
         builder.Services.AddSingleton<ILedgerStore>(store);
         builder.Services.AddSingleton<IImportStore>(new FakeImportStore());
         builder.Services.AddSingleton<IBookSettingsStore>(new FakeSettingsStore());
