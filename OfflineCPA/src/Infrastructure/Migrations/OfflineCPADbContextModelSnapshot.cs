@@ -625,6 +625,15 @@ namespace Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("Box1Wages")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal?>("Box3Wages")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal?>("Box5Wages")
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -637,11 +646,18 @@ namespace Infrastructure.Migrations
                     b.Property<Guid>("NetAccountId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("PayDate")
+                        .HasColumnType("date");
+
                     b.Property<DateOnly>("PeriodEnd")
                         .HasColumnType("date");
 
                     b.Property<DateOnly>("PeriodStart")
                         .HasColumnType("date");
+
+                    b.Property<string>("PersonLabel")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<Guid?>("PostedEntryId")
                         .HasColumnType("uuid");
@@ -653,6 +669,8 @@ namespace Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PayDate");
 
                     b.HasIndex("PeriodEnd");
 
@@ -1098,6 +1116,9 @@ namespace Infrastructure.Migrations
                             b1.Property<decimal>("Amount")
                                 .HasColumnType("numeric(18,2)");
 
+                            b1.Property<Guid?>("ExpenseAccountId")
+                                .HasColumnType("uuid");
+
                             b1.Property<string>("Label")
                                 .IsRequired()
                                 .HasMaxLength(100)
@@ -1105,6 +1126,12 @@ namespace Infrastructure.Migrations
 
                             b1.Property<Guid>("PayrollRecordId")
                                 .HasColumnType("uuid");
+
+                            b1.Property<string>("Side")
+                                .HasColumnType("text");
+
+                            b1.Property<string>("TaxType")
+                                .HasColumnType("text");
 
                             b1.HasKey("Id");
 

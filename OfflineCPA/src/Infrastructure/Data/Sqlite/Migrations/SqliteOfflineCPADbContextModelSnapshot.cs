@@ -620,6 +620,15 @@ namespace Infrastructure.Data.Sqlite.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("Box1Wages")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("Box3Wages")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("Box5Wages")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("TEXT");
 
@@ -632,10 +641,17 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.Property<Guid>("NetAccountId")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("PayDate")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateOnly>("PeriodEnd")
                         .HasColumnType("TEXT");
 
                     b.Property<DateOnly>("PeriodStart")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PersonLabel")
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("PostedEntryId")
@@ -648,6 +664,8 @@ namespace Infrastructure.Data.Sqlite.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PayDate");
 
                     b.HasIndex("PeriodEnd");
 
@@ -1093,12 +1111,21 @@ namespace Infrastructure.Data.Sqlite.Migrations
                             b1.Property<decimal>("Amount")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<Guid?>("ExpenseAccountId")
+                                .HasColumnType("TEXT");
+
                             b1.Property<string>("Label")
                                 .IsRequired()
                                 .HasMaxLength(100)
                                 .HasColumnType("TEXT");
 
                             b1.Property<Guid>("PayrollRecordId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Side")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("TaxType")
                                 .HasColumnType("TEXT");
 
                             b1.HasKey("Id");

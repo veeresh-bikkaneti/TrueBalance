@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Data;
 
-public sealed class EfPayrollStore(OfflineCPADbContext db) : IPayrollStore
+public sealed class EfPayrollStore(OfflineCPADbContext db) : IPayrollStore, IPayrollTaxPaymentStore
 {
     public async Task AddAsync(PayrollRecord record, CancellationToken ct = default)
     {
@@ -23,4 +23,16 @@ public sealed class EfPayrollStore(OfflineCPADbContext db) : IPayrollStore
     }
 
     public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
+
+    public async Task AddPaymentAsync(PayrollTaxPayment payment, CancellationToken ct = default)
+    {
+        await db.Set<PayrollTaxPayment>().AddAsync(payment, ct);
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<PayrollTaxPayment>> ListPaymentsAsync(CancellationToken ct = default)
+    {
+        var rows = await db.Set<PayrollTaxPayment>().ToListAsync(ct);
+        return rows.OrderBy(p => p.PayDate).ToList();
+    }
 }
