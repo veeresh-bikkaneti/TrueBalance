@@ -303,6 +303,7 @@ function SummaryTab() {
             )}
             <p>Card payments are shown but not counted: the card company reports those.</p>
             <p>Missing tax ID: add it on the List tab before you file</p>
+            <p>The full number stays on the paper W-9.</p>
           </aside>
         </div>
       )}
@@ -524,16 +525,19 @@ function AddForm({ onSaved }: { onSaved: (saved: VendorRow) => Promise<void> }) 
   const [taxId, setTaxId] = useState('');
   const [w9ReceivedOn, setW9ReceivedOn] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [taxIdInvalid, setTaxIdInvalid] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if ((taxId.trim() && !taxIdType) || (!taxId.trim() && taxIdType)) {
       setError('Choose SSN or EIN and enter the tax ID, or leave both blank.');
+      setTaxIdInvalid(true);
       return;
     }
     setBusy(true);
     setError(null);
+    setTaxIdInvalid(false);
     try {
       const lastFour = isLastFour(taxId);
       const saved = await addVendor({
@@ -570,14 +574,14 @@ function AddForm({ onSaved }: { onSaved: (saved: VendorRow) => Promise<void> }) 
       </label>
       <div className="vendor-field">
         <label htmlFor="vendor-type">Tax ID type</label>
-        <select id="vendor-type" value={taxIdType} onChange={(event) => setTaxIdType(event.target.value)}>
+        <select id="vendor-type" value={taxIdType} onChange={(event) => setTaxIdType(event.target.value)} aria-invalid={taxIdInvalid && !taxIdType ? true : undefined} aria-describedby={taxIdInvalid && !taxIdType ? 'vendor-add-error' : undefined}>
           <option value="">No W-9 yet</option>
           <option value="ssn">SSN</option>
           <option value="ein">EIN</option>
         </select>
       </div>
       <div className="vendor-field">
-        <label htmlFor="vendor-tax-id">Tax ID</label>
+        <label htmlFor="vendor-tax-id">Tax ID (full number or last four)</label>
         <input
           id="vendor-tax-id"
           type="password"
@@ -585,8 +589,11 @@ function AddForm({ onSaved }: { onSaved: (saved: VendorRow) => Promise<void> }) 
           spellCheck={false}
           value={taxId}
           onChange={(event) => setTaxId(event.target.value)}
+          aria-invalid={taxIdInvalid ? true : undefined}
+          aria-describedby={taxIdInvalid ? 'vendor-add-error' : undefined}
         />
       </div>
+      <p className="vendor-hint">The full number stays on the paper W-9.</p>
       <p id="vendor-tax-id-hint" className="vendor-hint">
         Type the full number, or only the last four digits for a W-9 typed by hand.
       </p>
@@ -594,7 +601,7 @@ function AddForm({ onSaved }: { onSaved: (saved: VendorRow) => Promise<void> }) 
         <label htmlFor="vendor-w9">W-9 received</label>
         <input id="vendor-w9" type="date" value={w9ReceivedOn} onChange={(event) => setW9ReceivedOn(event.target.value)} />
       </div>
-      {error && <p role="alert" className="vendor-error">{error}</p>}
+      {error && <p id="vendor-add-error" role="alert" className="vendor-error">{error}</p>}
       <button type="submit" disabled={busy}>Add a vendor</button>
     </form>
   );
@@ -607,6 +614,7 @@ function EditForm({ row, onClose, onSaved }: { row: VendorRow | null; onClose: (
   const [tax, setTax] = useState<VendorTax>(row?.tax ?? NO_TAX);
   const [taxId, setTaxId] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [taxIdInvalid, setTaxIdInvalid] = useState(false);
   const [busy, setBusy] = useState(false);
 
   if (!row) return null;
@@ -616,10 +624,12 @@ function EditForm({ row, onClose, onSaved }: { row: VendorRow | null; onClose: (
     if (!row) return;
     if ((taxId.trim() && !taxIdType) || (!taxId.trim() && taxIdType && !row.taxIdLastFour)) {
       setError('Choose SSN or EIN and enter the tax ID, or leave the new tax ID blank.');
+      setTaxIdInvalid(true);
       return;
     }
     setBusy(true);
     setError(null);
+    setTaxIdInvalid(false);
     try {
       let saved = await editVendor(row.id, name, issue1099, tax);
       if (taxId.trim()) {
@@ -669,14 +679,14 @@ function EditForm({ row, onClose, onSaved }: { row: VendorRow | null; onClose: (
       </label>
       <div className="vendor-field">
         <label htmlFor="vendor-edit-type">Tax ID type</label>
-        <select id="vendor-edit-type" value={taxIdType} onChange={(event) => setTaxIdType(event.target.value)}>
+        <select id="vendor-edit-type" value={taxIdType} onChange={(event) => setTaxIdType(event.target.value)} aria-invalid={taxIdInvalid && !taxIdType ? true : undefined} aria-describedby={taxIdInvalid && !taxIdType ? 'vendor-edit-error' : undefined}>
           <option value="">No W-9 yet</option>
           <option value="ssn">SSN</option>
           <option value="ein">EIN</option>
         </select>
       </div>
       <div className="vendor-field">
-        <label htmlFor="vendor-edit-tax-id">Tax ID</label>
+        <label htmlFor="vendor-edit-tax-id">Tax ID (full number or last four)</label>
         <input
           id="vendor-edit-tax-id"
           type="password"
@@ -685,9 +695,12 @@ function EditForm({ row, onClose, onSaved }: { row: VendorRow | null; onClose: (
           value={taxId}
           onChange={(event) => setTaxId(event.target.value)}
           placeholder="Leave blank to keep the saved one"
+          aria-invalid={taxIdInvalid ? true : undefined}
+          aria-describedby={taxIdInvalid ? 'vendor-edit-error' : undefined}
         />
       </div>
-      {error && <p role="alert" className="vendor-error">{error}</p>}
+      <p className="vendor-hint">The full number stays on the paper W-9.</p>
+      {error && <p id="vendor-edit-error" role="alert" className="vendor-error">{error}</p>}
       <div className="vendor-actions">
         <button type="submit" disabled={busy}>Save</button>
         <button type="button" className="vendor-quiet" onClick={onClose}>Cancel</button>

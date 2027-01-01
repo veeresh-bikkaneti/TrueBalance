@@ -38,7 +38,7 @@ async function fillAndAdd(taxIdValue: string, w9Date?: string) {
   await screen.findByRole('heading', { name: 'Add a vendor' });
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Pat Example' } });
   fireEvent.change(screen.getByLabelText('Tax ID type'), { target: { value: 'ssn' } });
-  fireEvent.change(screen.getByLabelText('Tax ID'), { target: { value: taxIdValue } });
+  fireEvent.change(screen.getByLabelText('Tax ID (full number or last four)'), { target: { value: taxIdValue } });
   if (w9Date) fireEvent.change(screen.getByLabelText('W-9 received'), { target: { value: w9Date } });
   fireEvent.click(screen.getByRole('button', { name: 'Add a vendor' }));
 }

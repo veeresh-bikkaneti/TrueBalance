@@ -34,4 +34,18 @@ public sealed class VendorLastFourTests : IDisposable
             new { name = "Sample Supply Co", issue1099 = true, taxIdType = "ssn", taxIdLastFour = "123456789" }));
         Assert.Empty((await host.GetAsync("/api/vendors")).GetProperty("vendors").EnumerateArray());
     }
+
+    [Fact]
+    public async Task Replacing_a_tax_id_with_only_the_last_four_saves_just_the_four()
+    {
+        await using var host = await TestHost.OpenAsync(_root);
+        var created = await host.PostAsync("/api/vendors",
+            new { name = "Sample Supply Co", issue1099 = true, taxIdType = "ssn", taxIdLastFour = "6789" });
+
+        var row = await host.PutAsync($"/api/vendors/{created.GetProperty("id").GetString()}/tax-id",
+            new { taxIdType = "ein", taxId = (string?)null, taxIdLastFour = "4821" });
+
+        Assert.Equal("ein", row.GetProperty("taxIdType").GetString());
+        Assert.Equal("4821", row.GetProperty("taxIdLastFour").GetString());
+    }
 }
