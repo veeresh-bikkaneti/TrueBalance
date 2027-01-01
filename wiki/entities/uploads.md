@@ -14,7 +14,7 @@ checked:
   OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: b4c9125147aa46ce83d4482357f1310c0e86abca
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8b01e1c80ae1f81e7425abf71724544d619903d4
   OfflineCPA/src/Backend/Services/LocalFileProcessorService.cs: 4b48ee96f772045df0ece9169dd7a97bffc62bbb
-  OfflineCPA/tests/TrueBalance.Tests/Vault/VaultTests.cs: e53ca592819ba2d17992f259bda7ebec528dc4cb
+  OfflineCPA/tests/TrueBalance.Tests/Vault/VaultTests.cs: d057cc69313399720e85443f9a2801a09f751bc9
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultPassphraseTests.cs: fac2b528c223337673fa127df420b721ab3f2afb
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultRecoveryTests.cs: 55b68c7804f6ef6a156b571f70ccbdfaca00f0cd
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultLockTests.cs: 98e26331672cb2064c49628f3513800eae172c9e
@@ -66,7 +66,7 @@ The paper inbox stores dropped files through the same vault path with the allow 
 
 ## Tests
 
-`VaultTests` covers the round trip, wrong passphrase, tampering, locked refusals, plain-text absence, folder intake, older uploads and purge (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultTests.cs#L21-L65). `VaultPassphraseTests` covers the version 1 upgrade, the passphrase change, the interrupted write and passphrase-free logs (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultPassphraseTests.cs#L81-L225). `VaultRecoveryTests` covers the recovery code (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultRecoveryTests.cs#L38-L225). `VaultLockTests` covers status, setup, lock and the sealed value (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultLockTests.cs#L28-L95). `WrongTryTests` covers the separate wait counts (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/WrongTryTests.cs#L54-L80). `SecureUploadStoreTests` keeps the hostile-name and allow-list cases against the vault (repo: OfflineCPA/tests/TrueBalance.Tests/SecureUploadStoreTests.cs#L1-L40). `FolderWatchLogTests` asserts the log has no original file name (repo: OfflineCPA/tests/TrueBalance.Tests/FolderWatchLogTests.cs#L28-L51).
+`VaultTests` covers the round trip, wrong passphrase, tampering, locked refusals, plain-text absence, folder intake, older uploads and purge (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultTests.cs#L22-L66). `VaultPassphraseTests` covers the version 1 upgrade, the passphrase change, the interrupted write and passphrase-free logs (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultPassphraseTests.cs#L81-L225). `VaultRecoveryTests` covers the recovery code (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultRecoveryTests.cs#L38-L225). `VaultLockTests` covers status, setup, lock and the sealed value (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/VaultLockTests.cs#L28-L95). `WrongTryTests` covers the separate wait counts (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/WrongTryTests.cs#L54-L80). `SecureUploadStoreTests` keeps the hostile-name and allow-list cases against the vault (repo: OfflineCPA/tests/TrueBalance.Tests/SecureUploadStoreTests.cs#L1-L40). `FolderWatchLogTests` asserts the log has no original file name (repo: OfflineCPA/tests/TrueBalance.Tests/FolderWatchLogTests.cs#L28-L51).
 
 ## Change it safely
 
