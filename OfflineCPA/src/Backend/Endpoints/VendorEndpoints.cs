@@ -132,7 +132,7 @@ public sealed class VendorEndpoints : IEndpointModule
         }
         catch (VendorInputException ex)
         {
-            return Results.BadRequest(new { error = ex.Message });
+            return Results.BadRequest(new { error = ex.Message, field = ex.Field });
         }
         catch (VaultException ex)
         {
@@ -160,7 +160,7 @@ public sealed class VendorEndpoints : IEndpointModule
         }
         catch (VendorInputException ex)
         {
-            return Results.BadRequest(new { error = ex.Message });
+            return Results.BadRequest(new { error = ex.Message, field = ex.Field });
         }
         catch (LedgerRuleException ex)
         {

@@ -555,6 +555,7 @@ function AddForm({ onSaved }: { onSaved: (saved: VendorRow) => Promise<void> }) 
       setW9ReceivedOn('');
       await onSaved(saved);
     } catch (caught) {
+      if (caught instanceof ApiError && caught.field === 'taxId') setTaxIdInvalid(true);
       setError(errorText(caught));
     } finally {
       setBusy(false);
@@ -640,6 +641,7 @@ function EditForm({ row, onClose, onSaved }: { row: VendorRow | null; onClose: (
       setTaxId('');
       await onSaved(saved);
     } catch (caught) {
+      if (caught instanceof ApiError && caught.field === 'taxId') setTaxIdInvalid(true);
       setError(errorText(caught));
     } finally {
       setBusy(false);

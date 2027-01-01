@@ -391,3 +391,30 @@ describe('VendorsScreen tax ID error link', () => {
     expect(input.getAttribute('aria-invalid')).toBe('true');
   });
 });
+
+describe('VendorsScreen server tax ID error link', () => {
+  it('ties a tax ID error returned by the server to the tax ID input', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).endsWith('/vault/status')) return json({ created: true, unlocked: true });
+      if (String(url).endsWith('/vendors') && init?.method === 'POST') {
+        return json({ error: 'A tax ID needs 9 digits.', field: 'taxId' }, 400);
+      }
+      return json({ vendors: [] });
+    }));
+
+    render(<VendorsScreen routes={[]} />);
+    await screen.findByRole('heading', { name: 'Add a vendor' });
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Pat Example' } });
+    fireEvent.change(screen.getByLabelText('Tax ID type'), { target: { value: 'ssn' } });
+    fireEvent.change(screen.getByLabelText('Tax ID (full number or last four)'), { target: { value: '123-45-678' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add a vendor' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('A tax ID needs 9 digits.');
+    const input = screen.getByLabelText('Tax ID (full number or last four)');
+    expect(input.getAttribute('aria-describedby')).toBe(alert.id);
+    expect(document.getElementById(input.getAttribute('aria-describedby')!)?.textContent).toBe('A tax ID needs 9 digits.');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(document.body.textContent).not.toContain('123-45-678');
+  });
+});
