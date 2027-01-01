@@ -3,6 +3,7 @@ checked:
   OfflineCPA/frontend/src/shared/wire-enums.json: e17f26537f400173558e1f14f3c6498a24972583
   OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 310c49927b97dd9c2e13c4393d473672cb50015a
   OfflineCPA/src/Application/Imports/ImportUseCases.cs: 03b41630dc010c0f1540af9f026c93e5a0e5b725
+  OfflineCPA/src/Infrastructure/Data/EfImportStore.cs: f32464ef95fe11ec59c861cfb3c68e76e9854a60
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 511750d7c5bd04c9e7b888593db164744b4d3037
   OfflineCPA/src/Domain/Entities/StagedRow.cs: fb4e163c021c4a4943ca447903f65e2e8edfac43
   OfflineCPA/src/Application/Imports/ImportReview.cs: a135355379a3aa6df455600cd19ff17592b2132c
