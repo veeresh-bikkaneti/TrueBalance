@@ -13,7 +13,17 @@ public sealed record SalesTaxPaymentRequest(DateOnly DatePaid, string Period, st
 public sealed record CardPayoutRequest(DateOnly Date, decimal BankAmount, decimal GrossSales, decimal ProcessorFee,
     decimal SalesTax, Guid SalesAccountId, Guid BankAccountId, EntryChoice? Entry);
 
-/// <summary>BG-377 and BG-379: the guided Pay sales tax and Split a card payout flows. Later guided money flows add their routes beside these.</summary>
+/// <summary>What the Pay a loan screen sends. <c>PaymentAmount</c> is the bank line; pick a loan, or name a new one.</summary>
+public sealed record LoanPaymentRequest(DateOnly Date, decimal PaymentAmount, decimal InterestAmount, Guid? LoanAccountId,
+    string? NewLoanName, Guid BankAccountId, EntryChoice? Entry);
+
+/// <summary>What the Pay a card screen sends. The whole amount is the payment; it is never split.</summary>
+public sealed record CardPaymentRequest(DateOnly Date, decimal Amount, Guid CardAccountId, Guid BankAccountId, EntryChoice? Entry);
+
+/// <summary>What the Record card interest screen sends. <c>StatementDate</c> is the statement's date for the charge.</summary>
+public sealed record CardInterestRequest(DateOnly StatementDate, decimal Amount, Guid CardAccountId, EntryChoice? Entry);
+
+/// <summary>BG-377, BG-379 and BG-380: the guided Pay sales tax, Split a card payout, Pay a loan, Pay a card and Record card interest flows.</summary>
 public sealed class GuidedMoneyEndpoints : IEndpointModule
 {
     public void AddServices(IServiceCollection services)
@@ -29,6 +39,15 @@ public sealed class GuidedMoneyEndpoints : IEndpointModule
         services.TryAddScoped<GetCardPayout>();
         services.TryAddScoped<PreviewCardPayout>();
         services.TryAddScoped<RecordCardPayout>();
+        services.TryAddScoped<GetLoanPayment>();
+        services.TryAddScoped<PreviewLoanPayment>();
+        services.TryAddScoped<RecordLoanPayment>();
+        services.TryAddScoped<GetCardPayment>();
+        services.TryAddScoped<PreviewCardPayment>();
+        services.TryAddScoped<RecordCardPayment>();
+        services.TryAddScoped<GetCardInterest>();
+        services.TryAddScoped<PreviewCardInterest>();
+        services.TryAddScoped<RecordCardInterest>();
     }
 
     public void Map(IEndpointRouteBuilder app)
@@ -65,6 +84,48 @@ public sealed class GuidedMoneyEndpoints : IEndpointModule
                 IPiiMasker masker, CancellationToken ct)
             => await ApiErrors.RunAsync(masker, async () => new { entryId = await useCase.HandleAsync(ToInput(request), ct) }))
             .WithName("RecordCardPayout");
+
+        app.MapGet("/api/guided/loan-payments", async (GetLoanPayment useCase, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, () => useCase.GetAsync(ct)))
+            .WithName("GetLoanPayment");
+
+        app.MapPost("/api/guided/loan-payments/preview", async (LoanPaymentRequest request, PreviewLoanPayment useCase,
+                IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, () => useCase.PreviewAsync(ToInput(request), ct)))
+            .WithName("PreviewLoanPayment");
+
+        app.MapPost("/api/guided/loan-payments", async (LoanPaymentRequest request, RecordLoanPayment useCase,
+                IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, async () => new { entryId = await useCase.HandleAsync(ToInput(request), ct) }))
+            .WithName("RecordLoanPayment");
+
+        app.MapGet("/api/guided/card-payments", async (GetCardPayment useCase, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, () => useCase.GetAsync(ct)))
+            .WithName("GetCardPayment");
+
+        app.MapPost("/api/guided/card-payments/preview", async (CardPaymentRequest request, PreviewCardPayment useCase,
+                IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, () => useCase.PreviewAsync(ToInput(request), ct)))
+            .WithName("PreviewCardPayment");
+
+        app.MapPost("/api/guided/card-payments", async (CardPaymentRequest request, RecordCardPayment useCase,
+                IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, async () => new { entryId = await useCase.HandleAsync(ToInput(request), ct) }))
+            .WithName("RecordCardPayment");
+
+        app.MapGet("/api/guided/card-interest", async (GetCardInterest useCase, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, () => useCase.GetAsync(ct)))
+            .WithName("GetCardInterest");
+
+        app.MapPost("/api/guided/card-interest/preview", async (CardInterestRequest request, PreviewCardInterest useCase,
+                IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, () => useCase.PreviewAsync(ToInput(request), ct)))
+            .WithName("PreviewCardInterest");
+
+        app.MapPost("/api/guided/card-interest", async (CardInterestRequest request, RecordCardInterest useCase,
+                IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, async () => new { entryId = await useCase.HandleAsync(ToInput(request), ct) }))
+            .WithName("RecordCardInterest");
     }
 
     private static SalesTaxPaymentInput ToInput(SalesTaxPaymentRequest r) =>
@@ -72,4 +133,13 @@ public sealed class GuidedMoneyEndpoints : IEndpointModule
 
     private static CardPayoutInput ToInput(CardPayoutRequest r) =>
         new(r.Date, r.BankAmount, r.GrossSales, r.ProcessorFee, r.SalesTax, r.SalesAccountId, r.BankAccountId, r.Entry);
+
+    private static LoanPaymentInput ToInput(LoanPaymentRequest r) =>
+        new(r.Date, r.PaymentAmount, r.InterestAmount, r.LoanAccountId, r.NewLoanName, r.BankAccountId, r.Entry);
+
+    private static CardPaymentInput ToInput(CardPaymentRequest r) =>
+        new(r.Date, r.Amount, r.CardAccountId, r.BankAccountId, r.Entry);
+
+    private static CardInterestInput ToInput(CardInterestRequest r) =>
+        new(r.StatementDate, r.Amount, r.CardAccountId, r.Entry);
 }

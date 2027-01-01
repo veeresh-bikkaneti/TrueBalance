@@ -90,6 +90,10 @@ public class LockGuardWalkTests
         Assert.Contains(writeUseCases, t => t.Name == "RecordSalesTaxPayment");
         // BG-379: the card payout save reaches the lock only through MoneyEventPosting, as the sales tax save does.
         Assert.Contains(writeUseCases, t => t.Name == "RecordCardPayout");
+        // BG-380: the loan, card payment and card interest saves reach the lock only through MoneyEventPosting.
+        Assert.Contains(writeUseCases, t => t.Name == "RecordLoanPayment");
+        Assert.Contains(writeUseCases, t => t.Name == "RecordCardPayment");
+        Assert.Contains(writeUseCases, t => t.Name == "RecordCardInterest");
 
         var missing = writeUseCases
             .Where(t => !Exemptions.ContainsKey(t.FullName ?? t.Name))
