@@ -1095,16 +1095,17 @@ public sealed class BuildReport(
         // Newest first from the store; reversing before the stable sort keeps same-minute rows in write order.
         var records = (await ledger.EventLogRowsAsync(ct)).Reverse();
         var rows = new List<IReadOnlyList<string>>();
-        foreach (var r in records
-                     .Where(r => DateOnly.FromDateTime(r.OccurredAtUtc) >= from && DateOnly.FromDateTime(r.OccurredAtUtc) <= to)
-                     .OrderBy(r => r.OccurredAtUtc))
+        foreach (var (r, at) in records
+                     .Select(r => (Row: r, At: PaperAddChecks.LocalTime(r.OccurredAtUtc, clock?.Zone ?? TimeZoneInfo.Local)))
+                     .Where(x => DateOnly.FromDateTime(x.At) >= from && DateOnly.FromDateTime(x.At) <= to)
+                     .OrderBy(x => x.Row.OccurredAtUtc))
         {
             // The action time is when the row was written; the entry's own date is a separate fact.
             var entryDate = r.EntryDate is { } d
                 ? d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                 : string.Empty;
             var period = r.PeriodName.Length == 0 ? string.Empty : masker.Mask(r.PeriodName);
-            rows.Add(Row(r.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
+            rows.Add(Row(at.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
                 entryDate, period, r.Action, masker.Mask(r.Details)));
         }
         return new ReportData("event-log", "Event log", PeriodLabel(query),

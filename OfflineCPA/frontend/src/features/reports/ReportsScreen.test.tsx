@@ -344,6 +344,26 @@ describe('ReportsScreen', () => {
     expect(screen.queryByText('2025-12-31T15:00:00Z')).toBeNull();
   });
 
+  it('dates an audit row by the local day, not the UTC day', async () => {
+    vi.stubEnv('TZ', 'America/Chicago');
+    install((call) => {
+      if (call.url.includes('/api/books/settings')) return settings();
+      if (call.url.includes('format=json')) return emptyReport();
+      if (call.url.includes('/api/ledger/audit')) {
+        // 11:30 PM Dec 31 2025 in Chicago.
+        return json([{ occurredAtUtc: '2026-01-01T05:30:00Z', action: 'Posted', details: 'owner' }]);
+      }
+      return json({ error: 'nope' }, 400);
+    });
+
+    render(<ReportsScreen />);
+    await screen.findByText('No rows in this range.');
+    fireEvent.click(screen.getByRole('tab', { name: 'Audit log' }));
+
+    expect(await screen.findByText('Dec 31, 2025')).toBeTruthy();
+    vi.unstubAllEnvs();
+  });
+
   it('builds the CPA packet from the savedTo JSON, shows the path, and never creates a blob URL (BG-149)', async () => {
     const createObjectURL = watchObjectURL();
     // Simulate the WebView2 host bridge the Open folder button talks to.

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Application.Interfaces;
+using Application.Papers;
 
 namespace Application.Backups;
 
@@ -29,10 +30,14 @@ public sealed class ReminderIcs(IBookSettingsStore settings, IClock clock)
         }
 
         var now = clock.UtcNow;
-        var nextDue = (book.LastBackupAtUtc ?? now).Date.AddDays(days);
-        if (nextDue <= now.Date)
+        var today = clock.Today;
+        var last = book.LastBackupAtUtc is { } at
+            ? DateOnly.FromDateTime(PaperAddChecks.LocalTime(at, clock.Zone))
+            : today;
+        var nextDue = last.AddDays(days);
+        if (nextDue <= today)
         {
-            nextDue = now.Date.AddDays(1);
+            nextDue = today.AddDays(1);
         }
 
         var lines = new List<string>

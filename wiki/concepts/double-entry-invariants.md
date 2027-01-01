@@ -8,7 +8,7 @@ checked:
   OfflineCPA/src/Domain/Entities/Period.cs: b7cd2732d133fe2d22ee91b54165092b31d34a54
   OfflineCPA/src/Application/Ledger/YearClose.cs: 1a94ad6d6b9433ff1455c1b78cd0a01ee3e9badf
   OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs: e34ede6a6b7091243140bf64c6ebce8b5636551d
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 67f056ab6c4c3b38a65f8653c3fa5bb8cbb06a62
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 0a532ace6098e94cd4f0138cb2d38dc0b66a2d95
   OfflineCPA/src/Domain/Ledger/LedgerRuleException.cs: 92027b237a61fba254c7ea8da00f866c1ecf3788
   OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerTests.cs: afc1cdc58770ccf3c05ad0aa6ba2b61f35fbd665
   docs/ledger.md: 51282d21d02c112e038c86c4ca368e27d437e53e
@@ -33,7 +33,7 @@ A posting amount is a signed `decimal`. Positive is a debit and negative is a cr
 
 A reconciled period protects its entries the same way a lock does, through the audit markers instead of a flag: `EnsureEntryEditableAsync` refuses changes to an entry dated in a period whose newest reconciliation marker (a `Reconciled` or `ReconciliationUndone` row) is a finish, so an undo lifts the block and a later finish raises it again (repo: OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs#L125-L150). BG-237 wired that check into `POST /api/ledger/entries/{id}/reverse`, the one route that changes a posted entry (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L39-L50). See [[ledger]].
 
-Violations throw `LedgerRuleException`. The ledger routes map that failure to HTTP 400 (repo: OfflineCPA/src/Domain/Ledger/LedgerRuleException.cs#L4) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L17-L132). A wrong reopen phrase is HTTP 409 (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L71-L78), and so is a wrong whole-year phrase (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L80-L87).
+Violations throw `LedgerRuleException`. The ledger routes map that failure to HTTP 400 (repo: OfflineCPA/src/Domain/Ledger/LedgerRuleException.cs#L4) (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L17-L137). A wrong reopen phrase is HTTP 409 (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L71-L78), and so is a wrong whole-year phrase (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L80-L87).
 
 ## Change it safely
 

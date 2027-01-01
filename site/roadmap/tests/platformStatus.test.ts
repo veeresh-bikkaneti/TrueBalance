@@ -57,10 +57,10 @@ describe('platform status counts', () => {
 
   it('lists the open Windows launch rows', () => {
     const openWindows = status.Windows.open.map((row) => row.id);
-    for (const id of ['TD-181', 'TD-182', 'BG-376', 'BG-377', 'BG-378', 'BG-379', 'BG-380', 'TD-096', 'TD-329']) {
+    for (const id of ['TD-181', 'TD-182', 'BG-376', 'BG-377', 'BG-378', 'BG-379', 'BG-380', 'TD-096']) {
       expect(openWindows).toContain(id);
     }
-    expect(openWindows).not.toContain('TD-183'); // delivered by W17
+    for (const id of ['TD-183', 'TD-329']) expect(openWindows).not.toContain(id); // delivered by W17
   });
 });
 

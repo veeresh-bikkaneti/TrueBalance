@@ -11,12 +11,15 @@ Done in this run
   Receipts index and upload year have no new test. `BuildReport.cs` near line 1098 still filters
   audit rows by UTC date.
 
+BG-390 is done and ticked (Dec 31). Left as nits, no row yet: SortScreen.tsx and TemplatesScreen.tsx
+show UTC timestamps with appDate; BuildReport.cs "Posted at" prints unlabelled UTC; the register's
+postedAtUtc may lack a "Z" (not checked).
+
 Left, in order
-1. BG-390: file the row (Must), run roadmap_counts.py, add the id to the PR title, review, tick.
-2. W17b decisions 1 to 3 (TD-183 import gaps).
-3. TD-181, TD-182.
-4. BG-377, 379, 380 (BG-380 adds 2100 on first use; reuse it for 2500), then BG-376, 378.
-5. Flaky MoneyPathTests 20 runs, test:layout, council, QA, TD-098 Dependabot table, CHANGELOG, docs/, advisor.
+1. W17b decisions 1 to 3 (TD-183 import gaps).
+2. TD-181, TD-182.
+3. BG-377, 379, 380 (BG-380 adds 2100 on first use; reuse it for 2500), then BG-376, 378.
+4. Flaky MoneyPathTests 20 runs, test:layout, council, QA, TD-098 Dependabot table, CHANGELOG, docs/, advisor.
 TD-096 waits on PR 215 (still open).
 
 Resume command: "Read docs/plans/w17/resume.md in .worktrees/w17 and docs/W17b-windows-100-resume-local.md, and continue with a new cap."

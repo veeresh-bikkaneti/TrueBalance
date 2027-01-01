@@ -21,7 +21,7 @@ Set Dec 28, 2026, on main `6d3cfa9`. An AI review, not a licensed professional's
 
 **The rule: a row added after this baseline goes to Plan: Later unless the council marks it Must, so the launch percent only moves when work is done.**
 
-- **Windows 100%** is 308 rows: every row without the Later tag that is not an Android row. Done at the baseline: 295. Open: BG-376, BG-377, BG-378, BG-379, BG-380, TD-096, TD-098, TD-181, TD-182, TD-329. The owner made W-2, W-9 and PDF statement support Must on Dec 28, and the five expert council gaps Must the same day.
+- **Windows 100%** is 309 rows: every row without the Later tag that is not an Android row. Done at the baseline: 295. Open: BG-376, BG-377, BG-378, BG-379, BG-380, TD-096, TD-098, TD-181, TD-182. The owner made W-2, W-9 and PDF statement support Must on Dec 28, and the five expert council gaps Must the same day.
 - **Android 100%** is 7 rows: TD-186, TD-187, TD-188, TD-190, TD-191, TD-192, TD-193. Done: 0. Android also runs the shared books code, so a shared fix is counted once, on the Windows list.
 
 ## Roadmap
@@ -35,7 +35,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
-| Now | Shipped before these waves | every Done row on this board | 334 / 439 |
+| Now | Shipped before these waves | every Done row on this board | 336 / 440 |
 | Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | Done (PR 171) |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 9 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 3 / 3 |
@@ -374,6 +374,7 @@ Something that is broken today: the app does the wrong thing, or a screen says o
 - [ ] BG-387 | Should | E1 Trust and release | F1.4 Release and supply chain | Backlog | Architect | No single command installs and starts the app, an owner goal. Done when: One documented command starts the app on a clean machine, shown in a run. | docs/audit/product-baseline-2026-12.md REQ-001; gap judges did not uphold it · Plan: Later · Good to have
 - [ ] BG-388 | Could | E5 Papers and daily flow | F5.4 Paper intake | Backlog | Architect | A scanned PDF or a photo of a paper cannot be read, because there is no on-device text recognition. Done when: A synthetic scan is read on the machine with no network, shown in a test. | docs/audit/product-baseline-2026-12.md REQ-024; not voted · Plan: Later · Good to have
 - [ ] BG-389 | Should | E1 Trust and release | F1.3 No leaks | Backlog | Architect | Android: no check proves the app opens no port or listening socket. Done when: A device or CI check finds no listening socket, shown in a run. | docs/audit/product-baseline-2026-12.md REQ-081; not voted · Plan: Later · Good to have
+- [x] BG-390 | Must | E6 Quality and docs | F6.1 Tests that match the product | Done | Architect | "Today" and default years come from the UTC date, so an evening entry on Dec 31 lands in the next year. Done when: Every today and default year uses the machine's local date, shown in a test at a year boundary. | Found by W17, Dec 31 · Plan: Next · Done Dec 31: defaults, event log, audit tab and backup reminder use the local date, with year-boundary tests
 
 ## Tech debt
 

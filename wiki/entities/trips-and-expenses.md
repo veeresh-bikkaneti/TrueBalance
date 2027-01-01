@@ -13,12 +13,12 @@ checked:
   OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 943d147715b2bccf3d8c58c7351824a2fd040bd0
   OfflineCPA/src/Domain/Entities/ExpenseRecord.cs: 9f82e9b508c014fc9f6af58906d26248b06599fd
   OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 61d68df81a8102694a3ba2dedb12222239a5c50c
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 4c51e6ad05c3e99a21645d6094523fdc5e2896b5
+  OfflineCPA/src/Application/Reports/BuildReport.cs: a71a82f69ab900413065af004fe8af97d882e7dc
   OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: d073752fbe0897640f370f91284d33450050e1c2
-  OfflineCPA/src/Application/Mileage/MileageLog.cs: 12bfffd519dcfe3a5cd75afd10cc093deaa00bfb
+  OfflineCPA/src/Application/Mileage/MileageLog.cs: 53bc1f9f7bc782474103e034ba69411bce56bf19
   OfflineCPA/src/Application/Mileage/TripYearGuard.cs: 63e7f7ab1aa504566c2942dcbeca66a742ddf1d3
   OfflineCPA/src/Infrastructure/Papers/Kinds/Trip/TripDestination.cs: 5e79a152ce0460d1f78bfd091f859d3c577495d3
-  OfflineCPA/tests/TrueBalance.Tests/Papers/MileageYearTests.cs: db69fffb3aaa2c4e9db9fd90bebd57e638c21a30
+  OfflineCPA/tests/TrueBalance.Tests/Papers/MileageYearTests.cs: 4c9d87c53f519a18250a32672ffa0dfb61fd01a4
   OfflineCPA/src/Domain/Enums/LedgerAction.cs: 8f5fd711f9528067bdb360f9b5b6b02150b5d0ed
   OfflineCPA/frontend/src/features/expenses/ExpensesScreen.tsx: d9960f6891baa02591a39e9141969f420ceca2cc
   OfflineCPA/src/Application/Ledger/PostSplitEntry.cs: 71ce4dcedebf06f4205110dde552fa65f74f824c
@@ -53,7 +53,7 @@ Trip logs, expense reports and receipts enter through the M5 paper inbox pipelin
 
 ## Reports
 
-`ReportKind.MileageLog` ("mileage-log": by date, business miles by vehicle and in total, plus "Total miles for the year" with personal trips included, personal rows marked "personal (not business miles)") and `ReportKind.ExpenseList` ("expense-list": by category with receipt kept yes/no) are built in `BuildReport`, exported as CSV and XLSX with the formula-safe cells from PR 75, and added to the CPA packet (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L454-L514) (repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L20-L30). Mileage totals are summed exactly, with no rounding, and the report formats miles `0.###` (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L22-L40) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L475-L482). Recordkeeping support only; not tax or legal advice.
+`ReportKind.MileageLog` ("mileage-log": by date, business miles by vehicle and in total, plus "Total miles for the year" with personal trips included, personal rows marked "personal (not business miles)") and `ReportKind.ExpenseList` ("expense-list": by category with receipt kept yes/no) are built in `BuildReport`, exported as CSV and XLSX with the formula-safe cells from PR 75, and added to the CPA packet (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L455-L515) (repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L20-L30). Mileage totals are summed exactly, with no rounding, and the report formats miles `0.###` (repo: OfflineCPA/src/Application/Mileage/MileageLog.cs#L22-L40) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L476-L483). Recordkeeping support only; not tax or legal advice.
 
 ## The tax-year guard (BG-142)
 

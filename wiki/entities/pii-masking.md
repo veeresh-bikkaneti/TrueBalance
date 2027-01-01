@@ -2,7 +2,7 @@
 checked:
   docs/adr/0010-pii-masking-before-import.md: 99d7139b39965aef01e0ff0e94963e7b5e5db733
   OfflineCPA/src/Domain/Pii/PiiPolicy.cs: c73d4b9d1a46b9756fe0652c513fe2026fe31fb3
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 4c51e6ad05c3e99a21645d6094523fdc5e2896b5
+  OfflineCPA/src/Application/Reports/BuildReport.cs: a71a82f69ab900413065af004fe8af97d882e7dc
   OfflineCPA/src/Infrastructure/Pii/Detectors/BankAccountNumberDetector.cs: cec3320053582ad31fccaa7d64aed9e91fa27fa9
   OfflineCPA/src/Application/Interfaces/IPiiMasker.cs: ed36b14f0a34c60350476c5cad6f3fc2253bd127
   OfflineCPA/src/Infrastructure/Pii/PiiMasker.cs: 055d8d95747a0237091d5c308c4d1d795f02636e
@@ -23,12 +23,12 @@ checked:
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 41681fa0e87af9753d3298245d573d5d1a84a2aa
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: 7819fea84ad8f35608d0445750f7b9e7e1263cef
   OfflineCPA/src/Backend/Extensions/PiiRedactionLoggerProvider.cs: 50ff20605e62fc05011c5f6a16392eeb23aeb600
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 88729488671dbdb141be0dade793c5aee116f79e
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8b01e1c80ae1f81e7425abf71724544d619903d4
   OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 2aaf15f29a7f706cab8951b12d40fd2de90e9d3d
   OfflineCPA/tests/TrueBalance.Tests/Pii/Fixtures/FakePii.cs: 862083bc55b6f480ea7f19694bc08750f2eaacf4
   OfflineCPA/tests/TrueBalance.Tests/Pii/PiiNoLeakTests.cs: 3cb7f82fe297406b2bcdc5db9730e2df14fa31d4
   OfflineCPA/tests/TrueBalance.Tests/Imports/ImportNoLeakTests.cs: 3ed55fdde2496a9f0351c865179411bacbc413a6
-  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 0cbd6386d062bca5dca8e1a8098f22a0d0d4f254
+  OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 979a6dec29be6d8e622e6e775b187b2105c4fb74
   OfflineCPA/tests/TrueBalance.Tests/Pii/PiiGapTests.cs: bb198d1d6ecd492cabb0969d351eaa556c4e3329
   OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
 ---
@@ -48,7 +48,7 @@ Prompt 06 adds card numbers (Luhn-checked), dates of birth (only after a birth l
 
 ## Logs and errors
 
-Every console log line is masked before the provider writes it; every message on the exception chain is checked, and a chain that changes under masking is rebuilt from type names and masked messages (repo: OfflineCPA/src/Backend/Extensions/PiiRedactionLoggerProvider.cs#L14-L142). `BackendHost` clears the default providers and wraps the console provider (Server mode) or the rolling Desktop file (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L91-L116). Upload errors quote input, so the route masks the message before returning it (repo: OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs#L41-L43).
+Every console log line is masked before the provider writes it; every message on the exception chain is checked, and a chain that changes under masking is rebuilt from type names and masked messages (repo: OfflineCPA/src/Backend/Extensions/PiiRedactionLoggerProvider.cs#L14-L142). `BackendHost` clears the default providers and wraps the console provider (Server mode) or the rolling Desktop file (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L92-L117). Upload errors quote input, so the route masks the message before returning it (repo: OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs#L41-L43).
 
 ## Tests and fixtures
 
@@ -68,7 +68,7 @@ Mask user data, not app sentences. Report warnings are written by the app with c
 
 A person name the books already know is masked wherever the masker runs. Label patterns and a capitalized two-to-three-word run apply only inside a name field, so "Operating Checking" stays readable (repo: OfflineCPA/src/Infrastructure/Pii/Detectors/PersonNameDetector.cs#L10-L26). The fingerprint is 16 hex characters, and masking an existing token does not nest another token inside it (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L17-L17) (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L325-L325). Known names load once from vendors and expense payees, skip the business name, and skip any value that already contains ` fp:` (repo: OfflineCPA/src/Infrastructure/Pii/BookKnownPersonNames.cs#L11-L11). The masker does not load them from its constructor. A mask call that starts while names are still loading does not load them again, so a SQL log line cannot recurse into that load (repo: OfflineCPA/src/Infrastructure/Pii/PiiMasker.cs#L112-L151). `PiiModule` registers the name source before the masker (repo: OfflineCPA/src/Infrastructure/Pii/PiiModule.cs#L18-L18). A vendor name is stored masked (repo: OfflineCPA/tests/TrueBalance.Tests/Pii/PersonNameMaskingTests.cs#L203-L203). `PersonNameMaskerTests.Name_corpus_reports_precision_and_recall` scores precision 100 and recall 100 on 15 true hits, 0 false hits, 0 misses and 16 true clears (repo: OfflineCPA/tests/TrueBalance.Tests/Pii/PersonNameMaskerTests.cs#L97-L97). Vote: approach A, unanimous.
 
-A person on the vendor list is saved only as a token, so there is no name to look for in a memo. Text on its way out of the books goes through `MaskForDisplay`, which hashes each run of two or three words and compares it with the saved tokens (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L309-L349). The ledger report and the removed-entries CSV use it (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L352-L358). Import keeps plain `Mask`: matching compares the text import stored (repo: OfflineCPA/src/Application/Interfaces/IPiiMasker.cs#L18-L24). A one-word name stays readable in a memo.
+A person on the vendor list is saved only as a token, so there is no name to look for in a memo. Text on its way out of the books goes through `MaskForDisplay`, which hashes each run of two or three words and compares it with the saved tokens (repo: OfflineCPA/src/Domain/Pii/PiiPolicy.cs#L309-L349). The ledger report and the removed-entries CSV use it (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L353-L359). Import keeps plain `Mask`: matching compares the text import stored (repo: OfflineCPA/src/Application/Interfaces/IPiiMasker.cs#L18-L24). A one-word name stays readable in a memo.
 
 A date-shaped value with a 19xx or 20xx year is not an account number even when no such date exists, so a bad row can name its date (repo: OfflineCPA/src/Infrastructure/Pii/Detectors/BankAccountNumberDetector.cs#L154-L156).
 
