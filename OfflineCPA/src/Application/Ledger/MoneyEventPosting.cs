@@ -21,11 +21,15 @@ public sealed class MoneyEventPosting(ILedgerStore ledger, IImportStore imports,
 {
     private const string LocalUser = "local";
 
-    public Task<Guid> RecordAsync(MoneyEvent e, CancellationToken ct = default) => links.InTransactionAsync(async () => e.Entry.Mode switch
+    public Task<Guid> RecordAsync(MoneyEvent e, CancellationToken ct = default) => links.InTransactionAsync(async () =>
     {
-        "new" => await PostNewAsync(e, ct),
-        "existing" => await UseExistingAsync(e, ct),
-        _ => throw new LedgerRuleException("Say how to record this: post a new entry, or use one already in your books.")
+        await linking.ClearReversedLinksAsync(e.Source, e.SourceId, ct);
+        return e.Entry.Mode switch
+        {
+            "new" => await PostNewAsync(e, ct),
+            "existing" => await UseExistingAsync(e, ct),
+            _ => throw new LedgerRuleException("Say how to record this: post a new entry, or use one already in your books.")
+        };
     }, ct);
 
     private async Task<Guid> PostNewAsync(MoneyEvent e, CancellationToken ct)

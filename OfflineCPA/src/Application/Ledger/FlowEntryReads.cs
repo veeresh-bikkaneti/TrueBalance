@@ -5,6 +5,9 @@ using Domain.Ledger;
 
 namespace Application.Ledger;
 
+/// <summary>A posted line that still holds money, as a customer flow reads it: plain values, no ledger types.</summary>
+public sealed record LiveMoneyLine(Guid EntryId, Guid AccountId, DateOnly Date, decimal Amount, string Memo);
+
 /// <summary>
 /// Plain-value reads over journal entries for money flows that only need a date or an amount. Callers get dates and
 /// decimals back, never the entry or its postings, so the ledger types stay inside ledger namespaces.
@@ -31,6 +34,24 @@ public sealed class FlowEntryReads(ILedgerStore ledger, IBookLinkStore links)
             if (await ledger.FindEntryAsync(link.EntryId, ct) is { Status: JournalEntryStatus.Posted }) live.Add(link.EntryId);
         return live;
     }
+
+    /// <summary>
+    /// The SourceIds of records whose linked entry is still posted. A follow-up that was reversed drops out, so the record
+    /// can be followed up again. The SourceId is the record the follow-up points at, such as the deposit it earns.
+    /// </summary>
+    public async Task<HashSet<Guid>> LiveSourceIdsAsync(string source, CancellationToken ct = default)
+    {
+        var live = new HashSet<Guid>();
+        foreach (var link in (await links.ListAsync(ct)).Where(l => l.Source == source))
+            if (await ledger.FindEntryAsync(link.EntryId, ct) is { Status: JournalEntryStatus.Posted }) live.Add(link.SourceId);
+        return live;
+    }
+
+    /// <summary>The posted lines that still hold money: not reversed, and not a reversal entry.</summary>
+    public async Task<IReadOnlyList<LiveMoneyLine>> LiveLinesAsync(CancellationToken ct = default) =>
+        (await ledger.GetLedgerLinesAsync(DateOnly.MinValue, DateOnly.MaxValue, ct))
+        .Where(l => l.Status == JournalEntryStatus.Posted && l.ReversesEntryId is null)
+        .Select(l => new LiveMoneyLine(l.EntryId, l.AccountId, l.Date, l.Amount, l.Memo)).ToList();
 
     /// <summary>The sum of the entry's postings on <paramref name="accountId"/>, or 0 when the entry is not found.</summary>
     public async Task<decimal> AmountOnAccountAsync(Guid entryId, Guid accountId, CancellationToken ct = default)

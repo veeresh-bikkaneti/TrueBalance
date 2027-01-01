@@ -24,9 +24,16 @@ public sealed record CardPaymentRequest(DateOnly Date, decimal Amount, Guid Card
 /// <summary>What the Record card interest screen sends. <c>StatementDate</c> is the statement's date for the charge.</summary>
 public sealed record CardInterestRequest(DateOnly StatementDate, decimal Amount, Guid CardAccountId, EntryChoice? Entry);
 
-/// <summary>What the Bounced payment screen sends. <c>SalesAccountId</c> is set when the payment was booked as income; null means it paid an invoice.</summary>
+/// <summary>What the Bounced payment screen sends. <c>OriginalEntryId</c> is the posted deposit that bounced (required); <c>SalesAccountId</c>
+/// is set when the payment was booked as income; null means it paid an invoice.</summary>
 public sealed record BouncedPaymentRequest(DateOnly Date, string Customer, decimal Amount, decimal BankFee, Guid? SalesAccountId,
-    Guid? FeeAccountId, Guid BankAccountId, EntryChoice? Entry);
+    Guid? FeeAccountId, Guid BankAccountId, EntryChoice? Entry, Guid? OriginalEntryId);
+
+/// <summary>What the Mark as earned screen sends. <c>DepositEntryId</c> is the held deposit from the overview.</summary>
+public sealed record DepositEarnedRequest(DateOnly Date, Guid DepositEntryId, Guid SalesAccountId);
+
+/// <summary>What the Won, money returned screen sends. <c>ChargebackEntryId</c> is the open chargeback from the overview.</summary>
+public sealed record ChargebackWonRequest(DateOnly Date, Guid ChargebackEntryId, Guid BankAccountId, EntryChoice? Entry);
 
 /// <summary>BG-377, BG-379 and BG-380: the guided Pay sales tax, Split a card payout, Pay a loan, Pay a card and Record card interest flows.</summary>
 public sealed class GuidedMoneyEndpoints : IEndpointModule
@@ -60,8 +67,12 @@ public sealed class GuidedMoneyEndpoints : IEndpointModule
         services.TryAddScoped<RecordRefund>();
         services.TryAddScoped<PreviewChargeback>();
         services.TryAddScoped<RecordChargeback>();
+        services.TryAddScoped<PreviewChargebackWon>();
+        services.TryAddScoped<RecordChargebackWon>();
         services.TryAddScoped<PreviewCustomerDeposit>();
         services.TryAddScoped<RecordCustomerDeposit>();
+        services.TryAddScoped<PreviewDepositEarned>();
+        services.TryAddScoped<RecordDepositEarned>();
     }
 
     public void Map(IEndpointRouteBuilder app)
@@ -175,6 +186,16 @@ public sealed class GuidedMoneyEndpoints : IEndpointModule
             => await ApiErrors.RunAsync(masker, async () => new { entryId = await useCase.HandleAsync(ToInput(request), ct) }))
             .WithName("RecordChargeback");
 
+        app.MapPost("/api/guided/customer-money/chargeback-won/preview", async (ChargebackWonRequest request,
+                PreviewChargebackWon useCase, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, () => useCase.PreviewAsync(ToInput(request), ct)))
+            .WithName("PreviewChargebackWon");
+
+        app.MapPost("/api/guided/customer-money/chargeback-won", async (ChargebackWonRequest request, RecordChargebackWon useCase,
+                IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, async () => new { entryId = await useCase.HandleAsync(ToInput(request), ct) }))
+            .WithName("RecordChargebackWon");
+
         app.MapPost("/api/guided/customer-money/deposit/preview", async (DepositRequest request, PreviewCustomerDeposit useCase,
                 IPiiMasker masker, CancellationToken ct)
             => await ApiErrors.RunAsync(masker, () => useCase.PreviewAsync(ToInput(request), ct)))
@@ -184,6 +205,16 @@ public sealed class GuidedMoneyEndpoints : IEndpointModule
                 IPiiMasker masker, CancellationToken ct)
             => await ApiErrors.RunAsync(masker, async () => new { entryId = await useCase.HandleAsync(ToInput(request), ct) }))
             .WithName("RecordCustomerDeposit");
+
+        app.MapPost("/api/guided/customer-money/deposit-earned/preview", async (DepositEarnedRequest request,
+                PreviewDepositEarned useCase, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, () => useCase.PreviewAsync(ToInput(request), ct)))
+            .WithName("PreviewDepositEarned");
+
+        app.MapPost("/api/guided/customer-money/deposit-earned", async (DepositEarnedRequest request, RecordDepositEarned useCase,
+                IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, async () => new { entryId = await useCase.HandleAsync(ToInput(request), ct) }))
+            .WithName("RecordDepositEarned");
     }
 
     private static SalesTaxPaymentInput ToInput(SalesTaxPaymentRequest r) =>
@@ -202,13 +233,19 @@ public sealed class GuidedMoneyEndpoints : IEndpointModule
         new(r.StatementDate, r.Amount, r.CardAccountId, r.Entry);
 
     private static BouncedPaymentInput ToInput(BouncedPaymentRequest r) =>
-        new(r.Date, r.Customer, r.Amount, r.BankFee, r.SalesAccountId, r.FeeAccountId, r.BankAccountId, r.Entry);
+        new(r.Date, r.Customer, r.Amount, r.BankFee, r.SalesAccountId, r.FeeAccountId, r.BankAccountId, r.Entry, r.OriginalEntryId);
 
     private static RefundInput ToInput(RefundRequest r) =>
         new(r.Date, r.Customer, r.Amount, r.SalesTax, r.BankAccountId, r.Entry);
 
     private static ChargebackInput ToInput(ChargebackRequest r) =>
         new(r.Date, r.Description, r.Amount, r.Fee, r.FeeAccountId, r.BankAccountId, r.Entry);
+
+    private static ChargebackWonInput ToInput(ChargebackWonRequest r) =>
+        new(r.Date, r.ChargebackEntryId, r.BankAccountId, r.Entry);
+
+    private static DepositEarnedInput ToInput(DepositEarnedRequest r) =>
+        new(r.Date, r.DepositEntryId, r.SalesAccountId);
 
     private static DepositInput ToInput(DepositRequest r) =>
         new(r.Date, r.Customer, r.Amount, r.BankAccountId, r.Entry);
@@ -217,11 +254,9 @@ public sealed class GuidedMoneyEndpoints : IEndpointModule
 /// <summary>What the Customer deposit screen sends. The deposit is held in 2500 Customer Deposits until the work is done.</summary>
 public sealed record DepositRequest(DateOnly Date, string Customer, decimal Amount, Guid BankAccountId, EntryChoice? Entry);
 
-
 /// <summary>What the Chargeback screen sends. <c>Description</c> is optional; the memo defaults to "Card chargeback".</summary>
 public sealed record ChargebackRequest(DateOnly Date, string? Description, decimal Amount, decimal Fee, Guid? FeeAccountId,
     Guid BankAccountId, EntryChoice? Entry);
-
 
 /// <summary>What the Refund screen sends. <c>Amount</c> is the whole refund; <c>SalesTax</c> is the part of it that was tax.</summary>
 public sealed record RefundRequest(DateOnly Date, string Customer, decimal Amount, decimal SalesTax, Guid BankAccountId, EntryChoice? Entry);
