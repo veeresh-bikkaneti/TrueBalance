@@ -88,6 +88,40 @@ describe('SalesTaxScreen', () => {
     expect(await brokenRules(document.querySelector<HTMLElement>('.sales-tax') ?? document.body)).toEqual([]);
   });
 
+  it('asks for the date only after the date field is left empty, and links the message to the input', async () => {
+    install();
+    render(<SalesTaxScreen />);
+    await screen.findByText('$1,236.40');
+
+    const date = screen.getByLabelText('Date paid');
+    expect(screen.queryByText('Choose the date you paid.')).toBeNull();
+    expect(date.getAttribute('aria-invalid')).toBeNull();
+
+    fireEvent.blur(date);
+    const message = await screen.findByText('Choose the date you paid.');
+    expect(message.id).not.toBe('');
+    expect(date.getAttribute('aria-invalid')).toBe('true');
+    expect(date.getAttribute('aria-describedby')).toBe(message.id);
+  });
+
+  it('drops the date message once a date is entered, and brings it back if the date is cleared', async () => {
+    install();
+    render(<SalesTaxScreen />);
+    await screen.findByText('$1,236.40');
+
+    const date = screen.getByLabelText('Date paid');
+    fireEvent.blur(date);
+    await screen.findByText('Choose the date you paid.');
+
+    fireEvent.change(date, { target: { value: '2027-01-20' } });
+    await waitFor(() => expect(screen.queryByText('Choose the date you paid.')).toBeNull());
+    expect(date.getAttribute('aria-invalid')).toBeNull();
+    expect(date.getAttribute('aria-describedby')).toBeNull();
+
+    fireEvent.change(date, { target: { value: '' } });
+    expect(await screen.findByText('Choose the date you paid.')).toBeTruthy();
+  });
+
   it('shows the Dr/Cr preview, posts nothing until Save, then posts the right body', async () => {
     const calls = install();
     render(<SalesTaxScreen />);

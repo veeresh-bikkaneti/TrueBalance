@@ -19,6 +19,8 @@ import {
 const errorText = (error: unknown) =>
   error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
 
+const DATE_ERROR_ID = 'sales-tax-date-error';
+
 /** Dollars from "1236.40" or "1,236", or null when it is not a plain amount with at most two decimals. */
 const dollars = (raw: string): number | null => {
   const cents = parseCents(raw.replace(/[,\s]/g, ''));
@@ -64,6 +66,8 @@ export function SalesTaxScreen() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [saved, setSaved] = useState(false);
+  // The date message waits until the user has left the date field or cleared it, never on first load.
+  const [dateTouched, setDateTouched] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -132,6 +136,12 @@ export function SalesTaxScreen() {
     setDraft((current) => ({ ...current, [field]: value }));
   };
 
+  const dateError = dateTouched && !draft.datePaid;
+  const dateChange = (event: ChangeEvent<HTMLInputElement>) => {
+    if (!event.target.value) setDateTouched(true);
+    text('datePaid')(event);
+  };
+
   const save = async () => {
     if (!body || !canSave) return;
     setSaving(true);
@@ -144,6 +154,7 @@ export function SalesTaxScreen() {
       return;
     }
     setDraft(EMPTY_DRAFT);
+    setDateTouched(false);
     setSaved(true);
     try {
       setOverview(await getSalesTax());
@@ -155,6 +166,7 @@ export function SalesTaxScreen() {
 
   const cancel = () => {
     setDraft(EMPTY_DRAFT);
+    setDateTouched(false);
     setSaveError('');
     setSaved(false);
   };
@@ -199,10 +211,24 @@ export function SalesTaxScreen() {
                   Period it covers
                   <input type="text" value={draft.period} onChange={text('period')} />
                 </label>
-                <label className="gf-field">
-                  Date paid
-                  <input type="date" value={draft.datePaid} onChange={text('datePaid')} />
-                </label>
+                <div>
+                  <label className="gf-field">
+                    Date paid
+                    <input
+                      type="date"
+                      value={draft.datePaid}
+                      onChange={dateChange}
+                      onBlur={() => setDateTouched(true)}
+                      aria-invalid={dateError ? true : undefined}
+                      aria-describedby={dateError ? DATE_ERROR_ID : undefined}
+                    />
+                  </label>
+                  {dateError && (
+                    <p id={DATE_ERROR_ID} role="alert" className="error-line">
+                      Choose the date you paid.
+                    </p>
+                  )}
+                </div>
                 <label className="gf-field">
                   Amount ($)
                   <input type="text" inputMode="decimal" value={draft.amount} onChange={text('amount')} aria-invalid={overOwed} />
