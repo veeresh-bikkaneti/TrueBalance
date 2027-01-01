@@ -13,7 +13,7 @@ Three independent cheaper-model seats (bookkeeper, CPA, privacy). Majority wins.
 | Refund | Dr 4900 / Cr bank | 3/3 |
 | Chargeback | Dr 4900 / Cr bank, fee Dr fee account / Cr bank | 2/3 (one seat credited Receivable) |
 | Customer deposit | Dr bank / Cr 2500; when earned Dr 2500 / Cr sales | 3/3 |
-| Payroll taxes paid | Dr each payable 2210-2260 paid / Cr bank; yearly totals summed from posted runs | 3/3 |
+| Payroll taxes paid | Dr each payrollLiability account paid (never 2260 sales tax) / Cr bank; yearly totals summed from posted runs | 3/3 |
 | Data folder | argument, then variable, then default; relative path refused; empty counts as unset; unwritable folder fails loudly | 2/2 seats that answered |
 | W-2/W-9 masking | SSN, EIN beyond last four, address; also birth date and bank account and routing numbers | 3/3 on the first three, 2/3 on the extras |
 | Platform count | as in the prompt. Edge cases to test: `Plan: Later` in any column is Later even when ticked; prose that merely mentions it must not drop a row | 3/3 |
