@@ -19,6 +19,7 @@ import {
   listPaymentSuggestions,
   listVendor1099,
   listVendors,
+  isLastFour,
   replaceTaxId,
   shownTaxId,
   summaryTaxId,
@@ -521,6 +522,7 @@ function AddForm({ onSaved }: { onSaved: (saved: VendorRow) => Promise<void> }) 
   const [issue1099, setIssue1099] = useState(false);
   const [taxIdType, setTaxIdType] = useState('');
   const [taxId, setTaxId] = useState('');
+  const [w9ReceivedOn, setW9ReceivedOn] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -533,16 +535,20 @@ function AddForm({ onSaved }: { onSaved: (saved: VendorRow) => Promise<void> }) 
     setBusy(true);
     setError(null);
     try {
+      const lastFour = isLastFour(taxId);
       const saved = await addVendor({
         name,
         issue1099,
         taxIdType: taxId.trim() ? taxIdType : null,
-        taxId: taxId.trim() ? taxId : null,
+        taxId: taxId.trim() && !lastFour ? taxId : null,
+        taxIdLastFour: lastFour ? taxId.trim() : null,
+        tax: w9ReceivedOn ? { ...NO_TAX, w9ReceivedOn } : undefined,
       });
       setName('');
       setIssue1099(false);
       setTaxIdType('');
       setTaxId('');
+      setW9ReceivedOn('');
       await onSaved(saved);
     } catch (caught) {
       setError(errorText(caught));
@@ -581,6 +587,13 @@ function AddForm({ onSaved }: { onSaved: (saved: VendorRow) => Promise<void> }) 
           onChange={(event) => setTaxId(event.target.value)}
         />
       </div>
+      <p id="vendor-tax-id-hint" className="vendor-hint">
+        Type the full number, or only the last four digits for a W-9 typed by hand.
+      </p>
+      <div className="vendor-field">
+        <label htmlFor="vendor-w9">W-9 received</label>
+        <input id="vendor-w9" type="date" value={w9ReceivedOn} onChange={(event) => setW9ReceivedOn(event.target.value)} />
+      </div>
       {error && <p role="alert" className="vendor-error">{error}</p>}
       <button type="submit" disabled={busy}>Add a vendor</button>
     </form>
@@ -610,7 +623,9 @@ function EditForm({ row, onClose, onSaved }: { row: VendorRow | null; onClose: (
     try {
       let saved = await editVendor(row.id, name, issue1099, tax);
       if (taxId.trim()) {
-        saved = await replaceTaxId(row.id, taxIdType, taxId);
+        saved = isLastFour(taxId)
+          ? await replaceTaxId(row.id, taxIdType, null, taxId.trim())
+          : await replaceTaxId(row.id, taxIdType, taxId);
       }
       setTaxId('');
       await onSaved(saved);

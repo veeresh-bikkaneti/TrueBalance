@@ -371,6 +371,8 @@ export function PapersScreen() {
       }
     } catch (err) {
       setError(errorText(err));
+      // A refused no-text W-2 or W-9 is removed on the server, so the inbox is read again.
+      await refresh();
     }
   };
 

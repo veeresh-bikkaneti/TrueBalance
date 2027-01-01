@@ -308,15 +308,46 @@ public sealed class GetPaperPreview(IPaperStore papers, IEnumerable<IPaperKind> 
 
 /// <summary>The person confirms the kind; a matched confirmed template skips the layout step.</summary>
 public sealed class SetPaperKind(IPaperStore papers, IPaperTemplateStore templates, IEnumerable<IPaperKind> kinds,
-    IPiiMasker masker)
+    IPiiMasker masker, IDocumentVault vault, IImportStore imports, IExpenseStore expenses)
 {
+    private const string InUse = "This scanned file is already in use, so it was not removed: a kept receipt, a line in Sort and post, "
+        + "or a paper already added still needs it. Nothing was changed.";
+    private const string NoTextW2 = "A scanned W-2 can't be kept. It has no text to read, so nothing was stored and the file was removed from the inbox.";
+    private const string NoTextW9 = "A scanned W-9 can't be kept. It has no text to read, so nothing was stored and the file was removed from the inbox. "
+        + "Type the vendor name, the last four digits of the tax ID and the date you received the form on the Vendors screen instead.";
+
+    /// <summary>The links PurgeOriginals counts: a kept expense receipt, and any staged row or batch from the file.</summary>
+    private async Task<bool> IsInUseAsync(Guid documentId, CancellationToken ct)
+    {
+        if ((await expenses.ListAsync(ct)).Any(expense => expense.ReceiptPaperId == documentId)) return true;
+        foreach (var batch in await imports.GetBatchesAsync(ct))
+        {
+            if (batch.DocumentId == documentId) return true;
+            if ((await imports.GetRowsAsync(batch.Id, ct, includeDiscarded: true)).Any(row => row.DocumentId == documentId)) return true;
+        }
+
+        return false;
+    }
+
     public async Task<PaperRecord> HandleAsync(Guid id, string kindId, CancellationToken ct = default)
     {
         var paper = await papers.FindAsync(id, ct) ?? throw new LedgerRuleException("That paper is not in the inbox.");
         var kind = kinds.FirstOrDefault(k => k.Id == kindId && k.Enabled)
             ?? throw new LedgerRuleException("Pick one of the listed kinds.");
-        var model = Papers.ModelFor(paper)
-            ?? throw new LedgerRuleException("That paper could not be read.");
+        var model = Papers.ModelFor(paper);
+        // TD-181 follow-up: a file with no text cannot be read as a W-2 or W-9, so the refusal removes what was kept
+        // for it (the sealed original and the inbox row). Other kinds keep a no-text file, as before.
+        if (model is null && kind.KeepsMaskedCopyOnly)
+        {
+            // Never remove a file something depends on: a kept receipt, a staged line, or a paper already added.
+            if (paper.ReadyStage == PaperStageState.Done || paper.Status == "Ready" || await IsInUseAsync(paper.Id, ct))
+                throw new LedgerRuleException(InUse);
+            await vault.DeleteAsync(paper.Id, ct);
+            await papers.RemoveAsync(paper.Id, ct);
+            await papers.SaveChangesAsync(ct);
+            throw new LedgerRuleException(kind.Id == "w9" ? NoTextW9 : NoTextW2);
+        }
+        if (model is null) throw new LedgerRuleException("That paper could not be read.");
         // TD-181/TD-182: a tax form kind is picked only for a file that reads as that form.
         if (kind.KeepsMaskedCopyOnly && !kind.IsForm(model))
             throw new LedgerRuleException($"This file doesn't read as a {kind.DisplayName}.");

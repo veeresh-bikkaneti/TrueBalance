@@ -49,6 +49,7 @@ public class TaxFormPaperTests
         }
         public Task<Stream?> OpenReadAsync(Guid documentId, string extension, CancellationToken ct = default)
             => Task.FromResult<Stream?>(Docs.TryGetValue(documentId, out var d) ? new MemoryStream(d.Bytes) : null);
+        public Task DeleteAsync(Guid documentId, CancellationToken ct = default) { Docs.Remove(documentId); return Task.CompletedTask; }
     }
 
     private sealed class FakePaperStore : IPaperStore
@@ -59,6 +60,7 @@ public class TaxFormPaperTests
             => Task.FromResult(Records.GetValueOrDefault(id));
         public Task<IReadOnlyList<PaperRecord>> ListAsync(CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<PaperRecord>>(Records.Values.ToList());
+        public Task RemoveAsync(Guid id, CancellationToken ct = default) { Records.Remove(id); return Task.CompletedTask; }
         public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
     }
 
@@ -110,6 +112,62 @@ public class TaxFormPaperTests
         using var ms = new MemoryStream();
         await stream.CopyToAsync(ms);
         return ms.ToArray();
+    }
+
+    private static SetPaperKind KindPicker(Rig rig) => new(rig.Papers, rig.Templates, rig.Kinds, rig.Masker, rig.Vault, rig.Imports, new FakeExpenseStore());
+
+    /// <summary>Positive control: a normal paper with text is stored as its original and listed in the inbox.</summary>
+    [Fact]
+    public async Task A_normal_paper_with_text_is_stored_and_listed()
+    {
+        var rig = NewRig();
+
+        var ids = await rig.Ingest.HandleAsync(new[] { Upload(Form("Office supplies 42.10"), "receipt-synthetic.pdf") });
+
+        Assert.Single(rig.Vault.Docs);
+        Assert.Equal(ids[0], rig.Papers.Records[ids[0]].Id);
+    }
+
+    /// <summary>
+    /// A scanned form has no text. Its sealed original and row are kept only until the person picks W-2 or W-9; that
+    /// pick refuses it and removes both, so nothing is left in the vault or the inbox.
+    /// </summary>
+    [Theory]
+    [InlineData("w2", "A scanned W-2 can't be kept")]
+    [InlineData("w9", "Vendors screen")]
+    public async Task A_scanned_tax_form_is_refused_at_the_kind_pick_and_nothing_is_left(string kindId, string expected)
+    {
+        var scan = FakePdf.WithWords(Array.Empty<(double, double, string)>());
+        var rig = NewRig();
+        var ids = await rig.Ingest.HandleAsync(new[] { Upload(scan, "scan-synthetic.pdf") });
+        Assert.Single(rig.Vault.Docs);
+
+        var error = await Assert.ThrowsAsync<LedgerRuleException>(() => KindPicker(rig).HandleAsync(ids[0], kindId));
+
+        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
+        Assert.Empty(rig.Vault.Docs);
+        Assert.Empty(rig.Papers.Records);
+    }
+
+    /// <summary>A kept no-text receipt uses the file: picking W-2 refuses it, and the original and row survive.</summary>
+    [Fact]
+    public async Task A_scanned_file_kept_as_a_receipt_is_not_removed_by_a_tax_form_pick()
+    {
+        var scan = FakePdf.WithWords(Array.Empty<(double, double, string)>());
+        var rig = NewRig();
+        var expenses = new FakeExpenseStore();
+        var ids = await rig.Ingest.HandleAsync(new[] { Upload(scan, "receipt-scan-synthetic.pdf") });
+        var expense = ExpenseRecord.Stage(new DateOnly(2026, 3, 1), "Sample Vendor", 10m, "Supplies", PaidWith.NotKnown,
+            receiptKept: true, sourcePaperId: null, DateTime.UtcNow);
+        expense.AttachReceipt(ids[0]);
+        await expenses.AddAsync(expense);
+        var pick = new SetPaperKind(rig.Papers, rig.Templates, rig.Kinds, rig.Masker, rig.Vault, rig.Imports, expenses);
+
+        var error = await Assert.ThrowsAsync<LedgerRuleException>(() => pick.HandleAsync(ids[0], "w2"));
+
+        Assert.Contains("already in use", error.Message, StringComparison.Ordinal);
+        Assert.Single(rig.Vault.Docs);
+        Assert.Single(rig.Papers.Records);
     }
 
     private static async Task<string> UnmaskedText(byte[] pdf)
@@ -168,7 +226,7 @@ public class TaxFormPaperTests
             Assert.DoesNotContain(secret, everything);
 
         // The person confirms the kind, then the check screen shows the three values from the masked model.
-        await new SetPaperKind(rig.Papers, rig.Templates, rig.Kinds, rig.Masker).HandleAsync(ids[0], "w9");
+        await new SetPaperKind(rig.Papers, rig.Templates, rig.Kinds, rig.Masker, rig.Vault, rig.Imports, new FakeExpenseStore()).HandleAsync(ids[0], "w9");
         var values = new W9Kind().BuildRecords(Application.Papers.Papers.ModelFor(paper)!, rig.Templates.Templates[0])[0].Values;
         var shown = string.Join(", ", values.Select(kv => $"{kv.Key}={kv.Value}"));
         Assert.True(values["vendor"].Contains("Acme Example"), $"values: {shown}");
@@ -181,7 +239,7 @@ public class TaxFormPaperTests
     {
         var rig = NewRig();
         var ids = await rig.Ingest.HandleAsync(new[] { Upload(Form("Wage and Tax Statement", $"Employee's address {Street}"), "w2.pdf") });
-        await new SetPaperKind(rig.Papers, rig.Templates, rig.Kinds, rig.Masker).HandleAsync(ids[0], "w2");
+        await new SetPaperKind(rig.Papers, rig.Templates, rig.Kinds, rig.Masker, rig.Vault, rig.Imports, new FakeExpenseStore()).HandleAsync(ids[0], "w2");
         var ledger = new InMemoryLedgerStore();
         var add = new AddPaper(rig.Papers, rig.Templates, rig.Kinds, rig.Imports, Array.Empty<IPaperKindDestination>(),
             rig.Masker, new FakeClock(), new FakeExpenseStore(), new FakeMileageLogStore(), ledger, rig.Vault);
@@ -204,7 +262,7 @@ public class TaxFormPaperTests
         {
             Upload(Form("Statement Period 01/01/2026 - 01/31/2026", "01/02/2026 Coffee shop -4.50 995.50"), "statement.pdf")
         });
-        var setKind = new SetPaperKind(rig.Papers, rig.Templates, rig.Kinds, rig.Masker);
+        var setKind = new SetPaperKind(rig.Papers, rig.Templates, rig.Kinds, rig.Masker, rig.Vault, rig.Imports, new FakeExpenseStore());
 
         var error = await Assert.ThrowsAsync<LedgerRuleException>(() => setKind.HandleAsync(ids[0], "w2"));
 
@@ -240,7 +298,7 @@ public class TaxFormPaperTests
         foreach (var secret in new[] { Ssn, "123-45", "45-6789" })
             Assert.DoesNotContain(secret, everything);
 
-        await new SetPaperKind(rig.Papers, rig.Templates, rig.Kinds, rig.Masker).HandleAsync(ids[0], "w9");
+        await new SetPaperKind(rig.Papers, rig.Templates, rig.Kinds, rig.Masker, rig.Vault, rig.Imports, new FakeExpenseStore()).HandleAsync(ids[0], "w9");
         var values = new W9Kind().BuildRecords(Application.Papers.Papers.ModelFor(paper)!, rig.Templates.Templates[0])[0].Values;
         Assert.Contains("Jane Sample", values["vendor"]);
         Assert.Equal("6789", values["taxIdLastFour"]);

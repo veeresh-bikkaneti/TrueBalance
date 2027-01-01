@@ -19,6 +19,12 @@ public sealed class EfPaperStore(OfflineCPADbContext db) : IPaperStore
             .OrderByDescending(p => p.CreatedUtc).ThenByDescending(p => p.Id)
             .ToListAsync(ct);
 
+    public async Task RemoveAsync(Guid id, CancellationToken ct = default)
+    {
+        var paper = await db.PaperRecords.FirstOrDefaultAsync(p => p.Id == id, ct);
+        if (paper is not null) db.PaperRecords.Remove(paper);
+    }
+
     public Task SaveChangesAsync(CancellationToken ct = default) =>
         db.SaveChangesAsync(ct);
 }

@@ -26,4 +26,8 @@ public interface IDocumentVault
 
     /// <summary>Decrypted content held in memory, or null when the document is not there.</summary>
     Task<Stream?> OpenReadAsync(Guid documentId, string extension, CancellationToken cancellationToken = default);
+
+    /// <summary>Removes the sealed copy of one document. Only the no-text tax form refusal calls this.</summary>
+    Task DeleteAsync(Guid documentId, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException("This vault cannot delete documents.");
 }
