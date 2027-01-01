@@ -4,7 +4,7 @@ checked:
   OfflineCPA/src/Application/Papers/Ports/IPaperKind.cs: b22b719852a28d95c0e34d7ba7320be3e0bf687d
   OfflineCPA/src/Application/Papers/Model/PaperModel.cs: c02fe8b8c8013630a75c781916a25b4d06038485
   OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs: f5c839272c3e3539685f39f7786b517e0f26823d
-  OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: c945d48a3312ef537edc702f8d73b7bbdedacd1d
+  OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: 1d18fc0159735f1af9420e3ecec56e29fb8797fa
   OfflineCPA/frontend/src/features/papers/PapersScreen.tsx: 61d68df81a8102694a3ba2dedb12222239a5c50c
   OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPreviewRouteTests.cs: a297bfc24a5280faf132c7da0000a539d4d134fa
   OfflineCPA/src/Application/Papers/PaperUseCases.cs: 363064045fcd94c97691ac42d331075d72424dfb
@@ -18,7 +18,7 @@ checked:
   OfflineCPA/src/Backend/Endpoints/PaperEndpoints.cs: 555faf9ae5b1506c660e3dce9fadae660f4e8a39
   OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: 8a90abcfb56173d7c8fe3c00455aad7d9075ec49
   OfflineCPA/frontend/src/features/papers/route.tsx: 78c9e9a1579666bc7746ecf375a327cfd7b3a449
-  OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: 3bb532eb9a4fe17ca1d3256f7cd6e3d10938632f
+  OfflineCPA/tests/TrueBalance.Tests/Papers/PaperPipelineTests.cs: c44b66216dbbd9478acb652d27dd0beb8fe71f72
   OfflineCPA/tests/TrueBalance.Tests/Papers/RealWorldLayouts/RealWorldLayoutPackTests.cs: 258794c4ec5cf802c1853d031480f4f62de52a46
   OfflineCPA/src/Infrastructure/Papers/Readers/PdfPaperReader.cs: 15667771998dcb01df2804060ea4a494a9b4638d
   OfflineCPA/src/Application/Papers/Headers/HeaderRows.cs: 7285cfac818a381ea72232ced6dd54fb11c05ca2
@@ -62,7 +62,7 @@ The paper inbox turns a dropped file into typed records through one pipeline wit
 
 ## Readers
 
-One `IPaperReader` per format, chosen by extension and checked against first bytes: PDF (PdfPig, 50-page cap, scanned PDFs stop with "This PDF is a scan. Reading scans comes later."), Word `.docx` (DocumentFormat.OpenXml 3.5.1, MIT [High 2/2]; zip pre-check ≤200 entries / ≤50 MB, `.docm`/`.doc` refused, main part only, no external relationships), saved web page (AngleSharp 1.11.0, MIT [High 2/2]; no loader, so nothing is fetched or run), text (lines plus a fixed-width guess at ≥5 shared gaps), CSV and OFX/QFX (the moved parsers). Every reader keeps the 20 MB cap and a 30-second cancellation, and errors name a page or row only (repo: OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs#L1-L30). The legacy `IStatementImporter` consumers keep working through `ReaderStatementImporter`, one adapter per format over the readers (repo: OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs#L15-L41).
+One `IPaperReader` per format, chosen by extension and checked against first bytes: PDF (PdfPig, 50-page cap, scanned PDFs stop with "This PDF is a scan. Reading scans comes later."), Word `.docx` (DocumentFormat.OpenXml 3.5.1, MIT [High 2/2]; zip pre-check ≤200 entries / ≤50 MB, `.docm`/`.doc` refused, main part only, no external relationships), saved web page (AngleSharp 1.11.0, MIT [High 2/2]; no loader, so nothing is fetched or run), text (lines plus a fixed-width guess at ≥5 shared gaps), CSV and OFX/QFX (the moved parsers). Every reader keeps the 20 MB cap and a 30-second cancellation, and errors name a page or row only (repo: OfflineCPA/src/Infrastructure/Papers/Readers/PaperReaderGuard.cs#L1-L30). The legacy `IStatementImporter` consumers keep working through `ReaderStatementImporter`, one adapter per format over the readers (repo: OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs#L15-L49).
 
 ## Mask before saving
 

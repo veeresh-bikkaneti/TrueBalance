@@ -2,12 +2,12 @@
 checked:
   OfflineCPA/frontend/src/shared/wire-enums.json: e17f26537f400173558e1f14f3c6498a24972583
   OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 310c49927b97dd9c2e13c4393d473672cb50015a
-  OfflineCPA/src/Application/Imports/ImportUseCases.cs: c4399ae68af8626db47c84c5a1314f4b438283fe
-  OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 381f66a141b9acef5592acbac09aabea381ffd47
+  OfflineCPA/src/Application/Imports/ImportUseCases.cs: 03b41630dc010c0f1540af9f026c93e5a0e5b725
+  OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 511750d7c5bd04c9e7b888593db164744b4d3037
   OfflineCPA/src/Domain/Entities/StagedRow.cs: fb4e163c021c4a4943ca447903f65e2e8edfac43
   OfflineCPA/src/Application/Imports/ImportReview.cs: a135355379a3aa6df455600cd19ff17592b2132c
   OfflineCPA/src/Application/Ledger/SplitStagedRow.cs: 5d21f42072379b5df336474c7e4734d68f64c79f
-  OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: b7cd36dcf42e109edb2e99b5f9f57c5915408c48
+  OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: 16fc92b767452ba8ca96a20c13e392636364548f
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 624248acceb20f675cb1a8ec84ffb695122bbc46
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 9e518316b5ee7f5e9383d6770739d8659743e384
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: 49fb6c8edb990248229b6d9bd0b64f6286167daa
@@ -19,13 +19,13 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 798c93df47fc8201b7dfb63874716ef802c56621
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: f71e226d028492f9c5a08789949132aaa9d0f9d2
   OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 2666aeb57303ded0493f83a9d10d72f16588311e
-  OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: c945d48a3312ef537edc702f8d73b7bbdedacd1d
-  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: fa5a815373cffc5a0cd008955e72038c79a9ddc7
+  OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: 1d18fc0159735f1af9420e3ecec56e29fb8797fa
+  OfflineCPA/frontend/src/features/imports/SortScreen.tsx: cb8c88b7d2810feca2de01ad954ef829267d6215
   OfflineCPA/src/Application/Imports/TransferGuard.cs: 41f18adfb4bbd5de3bb44d4d10ef1b6467be26a9
   OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 943d147715b2bccf3d8c58c7351824a2fd040bd0
   OfflineCPA/src/Application/Vendors/VendorUseCases.cs: e9f16d013e5eb41bc0a8d23ed57ce125122161c0
   OfflineCPA/frontend/src/features/imports/imports.css: 3a6c0a568f06fba5cdc96101b3ec0abbef326d86
-  OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: b06d431f0f69e74f5bc8a15858df5c42f328c5a2
+  OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: 9f739c99ad1ff5169f279aa848bacfdc39c641a5
   OfflineCPA/src/Application/Reports/BuildReport.cs: 724ef6d8903d86c2cc7c89a6e4c56f1cd8b05be0
   OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
   OfflineCPA/frontend/src/shared/inboxRule.ts: 934b6cffd0623c4f765d0bd18f9c291a584530c9
@@ -84,7 +84,7 @@ A row is flagged when an earlier batch on the same account has the same date, am
 
 ## Parser limits
 
-A PDF line with two trailing numbers is read as amount, then balance. The preview still starts from a guess: a negative debit is a reversal only when the same file also has positive debits, unless the balance says otherwise. An OFX file with more than one account statement is refused. A PDF with a page or table of dated amounts that was not read is refused, so no row drops out unseen (repo: OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs#L40-L48).
+A PDF line with two trailing numbers is read as amount, then balance. The preview still starts from a guess: a negative debit is a reversal only when the same file also has positive debits, unless the balance says otherwise. An OFX file with more than one account statement is refused. A PDF with a page or table of dated amounts that was not read is refused, so no row drops out unseen (repo: OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs#L40-L55).
 
 ## Screen
 
@@ -138,3 +138,7 @@ With no account picked, nothing is called passed. The check screen says "not che
 ## A batch keeps its file name (BG-267)
 
 A file that skips the Paper inbox leaves its masked name on the batch, so Sort and post can show it (repo: OfflineCPA/src/Domain/Entities/ImportBatch.cs#L1-L37). With no masker, no name is kept. The same test file checks that the templates list holds every kind of template (repo: OfflineCPA/tests/TrueBalance.Tests/Imports/BatchFileNameRouteTests.cs#L1-L42).
+
+## The confirmed columns are what gets imported (TD-183)
+
+A saved layout belongs to one file format: the profile lookup matches the name and the format (repo: OfflineCPA/src/Infrastructure/Data/EfImportStore.cs#L61-L65). A layout declared for another format is refused with a plain sentence (repo: OfflineCPA/src/Application/Imports/ImportUseCases.cs#L57-L58). The confirm step names every column that will not be imported (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L685-L685), and a Word or HTML file with several tables offers "Table to read" (repo: OfflineCPA/frontend/src/features/imports/SortScreen.tsx#L662-L663).
