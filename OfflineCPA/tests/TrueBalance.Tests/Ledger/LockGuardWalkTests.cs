@@ -29,6 +29,8 @@ public class LockGuardWalkTests
     {
         "Application.Ledger.BookPeriods",
         "Application.Vendors.PaymentLockRule",
+        // BG-377 onward: every guided money flow posts through this poster, which checks the period lock first.
+        "Application.Ledger.MoneyEventPosting",
     };
 
     // Read-only use cases never write, whatever store they read through.
@@ -84,6 +86,8 @@ public class LockGuardWalkTests
         // so a future change that drops their store dependency cannot silently leave the walk.
         Assert.Contains(writeUseCases, t => t.Name == "AddPaper");
         Assert.Contains(writeUseCases, t => t.Name == "PostOpeningBalances");
+        // BG-377: a guided money save is in scope, and it reaches the lock only through MoneyEventPosting.
+        Assert.Contains(writeUseCases, t => t.Name == "RecordSalesTaxPayment");
 
         var missing = writeUseCases
             .Where(t => !Exemptions.ContainsKey(t.FullName ?? t.Name))

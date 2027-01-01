@@ -193,6 +193,22 @@ public sealed class BookLinking(IBookLinkStore links, ILedgerStore ledger, IExpe
         return moveId;
     }, ct);
 
+    /// <summary>
+    /// Ties a record to an entry it posted or chose, for flows that post several lines (<see cref="MoneyEventPosting"/>).
+    /// <paramref name="reclassEntryId"/> is the move that made the entry match the record; removing the record reverses it.
+    /// </summary>
+    public async Task AddRecordLinkAsync(string source, Guid sourceId, Guid entryId, bool postedHere, Guid? reclassEntryId,
+        CancellationToken ct = default)
+    {
+        await links.AddAsync(new BookLink
+        {
+            Source = source, SourceId = sourceId, EntryId = entryId, ReclassEntryId = reclassEntryId,
+            Role = LinkRole.Origin, PostedHere = postedHere, CreatedUtc = clock.UtcNow
+        }, ct);
+        await AuditAsync(entryId, LedgerAction.BookEntryLinked, "entry linked", ct);
+        await ledger.SaveChangesAsync(ct);
+    }
+
     private async Task AddAsync(LinkRequest request, Guid entryId, bool postedHere, CancellationToken ct)
     {
         await links.AddAsync(new BookLink
