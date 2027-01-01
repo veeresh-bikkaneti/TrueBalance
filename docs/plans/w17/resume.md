@@ -8,7 +8,7 @@ Done
 
 In progress, UNCOMMITTED in the worktree (do not discard)
 - TD-181/182: `IPaperKind.cs`, `PaperUseCases.cs`, `KindsModule.cs`, new `Kinds/Tax/TaxFormKinds.cs`, new `Tests/Papers/TaxFormPaperTests.cs`.
-- 18 pass, 2 fail (names at the end of this file).
+- 18 pass, 2 fail (names not captured; rerun the TaxFormPaperTests filter).
 - Still to check: UI check screen for the two kinds; W-9 name line is kept readable (under 4 digits); upload and inbox-watch routes still save originals; wiki page and backlog rows.
 
 Left, in order
@@ -22,4 +22,3 @@ Cost note: cached reads were about 93% of the spend. A cheap worker with a 40-ca
 
 Resume command: "Read docs/plans/w17/resume.md in .worktrees/w17 and docs/W17b-windows-100-resume-local.md, and continue with a new cap."
 
-Failing tests at stop
