@@ -1,3 +1,4 @@
+using Application.GuidedMoney;
 using Application.Interfaces;
 using Domain.Entities;
 using Domain.Enums;
@@ -40,6 +41,7 @@ public sealed class ReverseEntry
         // Reversing only the deposit would leave its move to Healthcare behind, and the other way round.
         if (!command.UnlinkingNow && await HoldsInsuranceAsync(entry.Id, ct))
             throw new LedgerRuleException("This entry is part of an expense paid back by insurance. On the Expenses screen, change \"Reimbursed by insurance?\" to No first.");
+        await RefuseWhileFollowedUpAsync(entry.Id, ct);
         if (command.ReversalDate < entry.Date)
             throw new LedgerRuleException($"A reversal can't be dated before the entry it reverses ({entry.Date:yyyy-MM-dd}).");
         await _store.EnsureOpenForDateAsync(command.ReversalDate, ct);
@@ -69,6 +71,34 @@ public sealed class ReverseEntry
         }
         return false;
     }
+
+    /// <summary>
+    /// A live follow-up blocks the reversal of the entry it points at: the deposit it earned or bounced, or the chargeback it won.
+    /// A deposit that was earned and then bounced also blocks its earned entry, until the bounce is reversed.
+    /// </summary>
+    private async Task RefuseWhileFollowedUpAsync(Guid entryId, CancellationToken ct)
+    {
+        var links = await _store.ListBookLinksAsync(ct);
+        foreach (var link in links.Where(l => l.SourceId == entryId
+            && l.Source is (CustomerMoneyRules.DepositEarnedSource or CustomerMoneyRules.BouncedSource or CustomerMoneyRules.ChargebackWonSource)).ToList())
+        {
+            if (await IsLiveAsync(link.EntryId, ct))
+                throw new LedgerRuleException("This entry has a follow-up that is still live (earned, bounced or won). " +
+                    "Reverse that follow-up first, on the Ledger screen.");
+        }
+
+        var earnedDeposits = links.Where(l => l.EntryId == entryId && l.Source == CustomerMoneyRules.DepositEarnedSource)
+            .Select(l => l.SourceId).ToList();
+        foreach (var link in links.Where(l => l.Source == CustomerMoneyRules.BouncedSource && earnedDeposits.Contains(l.SourceId)).ToList())
+        {
+            if (await IsLiveAsync(link.EntryId, ct))
+                throw new LedgerRuleException("This deposit was bounced after it was marked earned. " +
+                    "Reverse the bounced payment first, on the Ledger screen.");
+        }
+    }
+
+    private async Task<bool> IsLiveAsync(Guid entryId, CancellationToken ct) =>
+        (await _store.FindEntryAsync(entryId, ct))?.Status == JournalEntryStatus.Posted;
 
     /// <summary>Every statement row that pointed at the reversed entry goes back to waiting, saved with the reversal.</summary>
     private async Task ReleaseRowsAsync(Guid entryId, CancellationToken ct)

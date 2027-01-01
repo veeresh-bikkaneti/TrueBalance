@@ -21,8 +21,8 @@ public sealed record DepositEarnedInput(DateOnly Date, Guid DepositEntryId, Guid
 /// <summary>What the Won, money returned screen sends. <c>ChargebackEntryId</c> is the open chargeback; the bank line is the money back.</summary>
 public sealed record ChargebackWonInput(DateOnly Date, Guid ChargebackEntryId, Guid BankAccountId, EntryChoice? Entry);
 
-/// <summary>A posted money-in entry on a bank or card account that has not bounced yet.</summary>
-public sealed record BounceCandidate(Guid EntryId, DateOnly Date, decimal Amount, string Memo, FlowAccount BankAccount);
+/// <summary>A posted money-in entry on a bank or card account that has not bounced yet. <c>Held</c> is true for a deposit still held in 2500.</summary>
+public sealed record BounceCandidate(Guid EntryId, DateOnly Date, decimal Amount, string Memo, FlowAccount BankAccount, bool Held);
 
 /// <summary>A customer deposit still held in 2500 and not yet earned. <c>Customer</c> is read back from the deposit's memo.</summary>
 public sealed record HeldDeposit(Guid EntryId, DateOnly Date, string Customer, string Memo, decimal Amount);
@@ -80,6 +80,11 @@ internal static class CustomerMoneyRules
     public static Account Active(IReadOnlyList<Account> accounts, Guid? id, AccountType type, string refusal) =>
         accounts.FirstOrDefault(a => a.Id == id && a.IsActive && a.Type == type) ?? throw new LedgerRuleException(refusal);
 
+    /// <summary>The active 2500 Customer Deposits liability. A held deposit always has it, since the deposit created it.</summary>
+    public static Account HeldAccount(IReadOnlyList<Account> accounts) =>
+        accounts.FirstOrDefault(a => a.IsActive && a.Code == DepositCode && a.Type == AccountType.Liability)
+        ?? throw new LedgerRuleException("Customer Deposits (2500) is not in the chart.");
+
     public static IReadOnlySet<Guid> WillBeAdded(IEnumerable<AccountPlan> planned) =>
         new HashSet<Guid>(planned.Where(p => p.WillBeAdded).Select(p => p.Account.Id));
 
@@ -94,8 +99,9 @@ internal static class CustomerMoneyRules
     {
         var deposits = await entries.LivePostedEntryIdsAsync(DepositSource, ct);
         var earned = await entries.LiveSourceIdsAsync(DepositEarnedSource, ct);
+        var bounced = await entries.LiveSourceIdsAsync(BouncedSource, ct);
         return (await entries.LiveLinesAsync(ct))
-            .Where(l => l.Amount > 0m && deposits.Contains(l.EntryId) && !earned.Contains(l.EntryId))
+            .Where(l => l.Amount > 0m && deposits.Contains(l.EntryId) && !earned.Contains(l.EntryId) && !bounced.Contains(l.EntryId))
             .OrderByDescending(l => l.Date).ThenBy(l => l.EntryId)
             .Select(l => new HeldDeposit(l.EntryId, l.Date, CustomerFromDepositMemo(l.Memo), l.Memo, l.Amount))
             .ToList();
@@ -108,10 +114,11 @@ internal static class CustomerMoneyRules
         var banks = (await ledger.GetAccountsAsync(ct))
             .Where(a => a.IsActive && a.Kind is (AccountKind.Bank or AccountKind.CreditCard)).ToDictionary(a => a.Id);
         var bounced = await entries.LiveSourceIdsAsync(BouncedSource, ct);
+        var held = (await HeldDepositsAsync(entries, ct)).Select(d => d.EntryId).ToHashSet();
         return (await entries.LiveLinesAsync(ct))
             .Where(l => l.Amount > 0m && banks.ContainsKey(l.AccountId) && !bounced.Contains(l.EntryId))
             .OrderByDescending(l => l.Date).ThenBy(l => l.EntryId)
-            .Select(l => new BounceCandidate(l.EntryId, l.Date, l.Amount, l.Memo, ToFlow(banks[l.AccountId])))
+            .Select(l => new BounceCandidate(l.EntryId, l.Date, l.Amount, l.Memo, ToFlow(banks[l.AccountId]), held.Contains(l.EntryId)))
             .ToList();
     }
 
@@ -174,21 +181,31 @@ public sealed class PreviewBouncedPayment(ILedgerStore ledger, AccountOnFirstUse
         if (original.Amount != input.Amount || original.BankAccount.AccountId != input.BankAccountId)
             throw new LedgerRuleException("The amount and bank account must match the deposit that bounced.");
 
-        var debit = input.SalesAccountId is { } sales
-            ? new AccountPlan(CustomerMoneyRules.Active(accounts, sales, AccountType.Revenue,
-                "Pick the income account the payment was booked to."), false)
-            : AccountOnFirstUse.Plan(accounts, CustomerMoneyRules.ReceivableCode, CustomerMoneyRules.ReceivableName, AccountType.Asset);
-        if (debit.WillBeAdded) debit.Account.Kind = AccountKind.Receivable;
-
+        // A held deposit goes back to 2500 and never touches receivable or income. Any other payment keeps the old rules.
         var customer = input.Customer.Trim();
-        var shown = new Dictionary<Guid, Account> { [bank.Id] = bank, [debit.Account.Id] = debit.Account };
-        var planned = new List<AccountPlan> { debit };
-        var lines = new List<EventLine>
+        var planned = new List<AccountPlan>();
+        Account debitAccount;
+        string debitMemo;
+        if (original.Held)
         {
-            new(debit.Account.Id, input.Amount, input.SalesAccountId is null
+            debitAccount = CustomerMoneyRules.HeldAccount(accounts);
+            debitMemo = "Held deposit returned";
+        }
+        else
+        {
+            var debit = input.SalesAccountId is { } sales
+                ? new AccountPlan(CustomerMoneyRules.Active(accounts, sales, AccountType.Revenue,
+                    "Pick the income account the payment was booked to."), false)
+                : AccountOnFirstUse.Plan(accounts, CustomerMoneyRules.ReceivableCode, CustomerMoneyRules.ReceivableName, AccountType.Asset);
+            if (debit.WillBeAdded) debit.Account.Kind = AccountKind.Receivable;
+            planned.Add(debit);
+            debitAccount = debit.Account;
+            debitMemo = input.SalesAccountId is null
                 ? $"{customer} payment returned, invoice owed again"
-                : "Sale taken back out of income"),
-        };
+                : "Sale taken back out of income";
+        }
+        var shown = new Dictionary<Guid, Account> { [bank.Id] = bank, [debitAccount.Id] = debitAccount };
+        var lines = new List<EventLine> { new(debitAccount.Id, input.Amount, debitMemo) };
         if (input.BankFee > 0m)
         {
             var feeAccount = CustomerMoneyRules.Active(accounts, input.FeeAccountId ?? throw new LedgerRuleException(
@@ -200,7 +217,7 @@ public sealed class PreviewBouncedPayment(ILedgerStore ledger, AccountOnFirstUse
 
         var built = new MoneyEvent(CustomerMoneyRules.BouncedSource, original.EntryId, input.Date, bank.Id,
             -(input.Amount + input.BankFee), lines, $"{customer} payment returned", input.Entry ?? new EntryChoice("new"), "payment",
-            debit.Account.Id);
+            debitAccount.Id);
         return new CustomerMoneyPlan(built, planned, shown);
     }
 }
@@ -459,8 +476,7 @@ public sealed class PreviewDepositEarned(ILedgerStore ledger, FlowEntryReads ent
         var accounts = await ledger.GetAccountsAsync(ct);
         var deposit = (await CustomerMoneyRules.HeldDepositsAsync(entries, ct)).FirstOrDefault(d => d.EntryId == input.DepositEntryId)
             ?? throw new LedgerRuleException("Choose a customer deposit that is still held.");
-        var held = accounts.FirstOrDefault(a => a.IsActive && a.Code == CustomerMoneyRules.DepositCode && a.Type == AccountType.Liability)
-            ?? throw new LedgerRuleException("Customer Deposits (2500) is not in the chart.");
+        var held = CustomerMoneyRules.HeldAccount(accounts);
         var income = CustomerMoneyRules.Active(accounts, input.SalesAccountId, AccountType.Revenue,
             "Pick the income account the work is booked to.");
 

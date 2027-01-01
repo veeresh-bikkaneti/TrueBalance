@@ -287,6 +287,205 @@ public sealed class CustomerMoneyRouteTests : IDisposable
         Assert.False(await ListedAsync(host, "bounceCandidates", deposit));
     }
 
+    private static object ReversalBody() => new { reversalDate = Day.AddDays(1).ToString("yyyy-MM-dd"), memo = "Fake mistake" };
+
+    private static async Task<bool> HasAccountAsync(TestHost host, string code)
+        => (await host.GetAsync("/api/ledger/accounts")).EnumerateArray().Any(a => a.GetProperty("code").GetString() == code);
+
+    [Fact]
+    public async Task A_held_deposit_bounce_debits_the_deposit_liability_and_creates_no_receivable()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var sales = await AccountAsync(host, "4000");
+        var expense = await AccountAsync(host, "6200");
+        var deposit = (await host.PostAsync("/api/guided/customer-money/deposit", Deposit(bank, 500m, Mode("new"))))
+            .GetProperty("entryId").GetGuid();
+        var candidate = (await host.GetAsync("/api/guided/customer-money")).GetProperty("bounceCandidates").EnumerateArray()
+            .Single(row => row.GetProperty("entryId").GetGuid() == deposit);
+        Assert.True(candidate.GetProperty("held").GetBoolean());
+
+        var saved = await host.PostAsync("/api/guided/customer-money/bounced-payment",
+            Bounce(deposit, bank, 500m, 15m, expense, sales, Mode("new")));
+
+        Assert.NotEqual(Guid.Empty, saved.GetProperty("entryId").GetGuid());
+        Assert.Equal(-15m, await BalanceAsync(host, "1000"));
+        Assert.Equal(0m, await BalanceAsync(host, "2500"));
+        Assert.Equal(15m, await BalanceAsync(host, "6200"));
+        Assert.Equal(0m, await BalanceAsync(host, "4000"));
+        Assert.False(await HasAccountAsync(host, "1100"));
+        Assert.False(await ListedAsync(host, "heldDeposits", deposit));
+    }
+
+    [Fact]
+    public async Task A_held_deposit_from_an_imported_bank_line_bounces_back_to_the_deposit_liability()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var expense = await AccountAsync(host, "6200");
+        var row = await ImportRowAsync(host, bank, 500m);
+        var deposit = (await host.PostAsync("/api/guided/customer-money/deposit", Deposit(bank, 500m, Mode("existing", row))))
+            .GetProperty("entryId").GetGuid();
+
+        await host.PostAsync("/api/guided/customer-money/bounced-payment",
+            Bounce(deposit, bank, 500m, 15m, expense, null, Mode("new")));
+
+        Assert.Equal(-15m, await BalanceAsync(host, "1000"));
+        Assert.Equal(0m, await BalanceAsync(host, "2500"));
+        Assert.False(await HasAccountAsync(host, "1100"));
+    }
+
+    [Fact]
+    public async Task An_earned_deposit_that_bounces_owes_the_receivable_again()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var sales = await AccountAsync(host, "4000");
+        var expense = await AccountAsync(host, "6200");
+        var deposit = (await host.PostAsync("/api/guided/customer-money/deposit", Deposit(bank, 500m, Mode("new"))))
+            .GetProperty("entryId").GetGuid();
+        await host.PostAsync("/api/guided/customer-money/deposit-earned", Earn(deposit, sales));
+
+        var saved = await host.PostAsync("/api/guided/customer-money/bounced-payment",
+            Bounce(deposit, bank, 500m, 15m, expense, null, Mode("new")));
+
+        Assert.NotEqual(Guid.Empty, saved.GetProperty("entryId").GetGuid());
+        Assert.Equal(500m, await BalanceAsync(host, "1100"));
+        Assert.Equal(-500m, await BalanceAsync(host, "4000"));
+        Assert.Equal(-15m, await BalanceAsync(host, "1000"));
+        Assert.Equal(0m, await BalanceAsync(host, "2500"));
+    }
+
+    [Fact]
+    public async Task An_earned_deposit_that_bounces_against_income_takes_the_income_back_out()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var sales = await AccountAsync(host, "4000");
+        var expense = await AccountAsync(host, "6200");
+        var deposit = (await host.PostAsync("/api/guided/customer-money/deposit", Deposit(bank, 500m, Mode("new"))))
+            .GetProperty("entryId").GetGuid();
+        await host.PostAsync("/api/guided/customer-money/deposit-earned", Earn(deposit, sales));
+
+        await host.PostAsync("/api/guided/customer-money/bounced-payment",
+            Bounce(deposit, bank, 500m, 15m, expense, sales, Mode("new")));
+
+        Assert.Equal(0m, await BalanceAsync(host, "4000"));
+        Assert.Equal(-15m, await BalanceAsync(host, "1000"));
+        Assert.Equal(0m, await BalanceAsync(host, "2500"));
+        Assert.False(await HasAccountAsync(host, "1100"));
+    }
+
+    [Fact]
+    public async Task A_bounced_held_deposit_cannot_be_marked_earned()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var sales = await AccountAsync(host, "4000");
+        var expense = await AccountAsync(host, "6200");
+        var deposit = (await host.PostAsync("/api/guided/customer-money/deposit", Deposit(bank, 500m, Mode("new"))))
+            .GetProperty("entryId").GetGuid();
+        await host.PostAsync("/api/guided/customer-money/bounced-payment",
+            Bounce(deposit, bank, 500m, 15m, expense, sales, Mode("new")));
+
+        var earned = await host.PostResponseAsync("/api/guided/customer-money/deposit-earned", Earn(deposit, sales));
+
+        Assert.Equal(HttpStatusCode.BadRequest, earned.StatusCode);
+        Assert.Equal(0m, await BalanceAsync(host, "4000"));
+        Assert.Equal(0m, await BalanceAsync(host, "2500"));
+        Assert.False(await ListedAsync(host, "heldDeposits", deposit));
+    }
+
+    [Fact]
+    public async Task Reversing_a_held_deposit_bounce_puts_the_deposit_back_in_held()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var sales = await AccountAsync(host, "4000");
+        var expense = await AccountAsync(host, "6200");
+        var deposit = (await host.PostAsync("/api/guided/customer-money/deposit", Deposit(bank, 500m, Mode("new"))))
+            .GetProperty("entryId").GetGuid();
+        var bounce = (await host.PostAsync("/api/guided/customer-money/bounced-payment",
+            Bounce(deposit, bank, 500m, 15m, expense, sales, Mode("new")))).GetProperty("entryId").GetGuid();
+
+        await ReverseAsync(host, bounce);
+
+        Assert.True(await ListedAsync(host, "heldDeposits", deposit));
+        Assert.Equal(-500m, await BalanceAsync(host, "2500"));
+        Assert.Equal(500m, await BalanceAsync(host, "1000"));
+    }
+
+    [Fact]
+    public async Task A_deposit_with_an_earned_follow_up_is_refused_until_the_earn_is_reversed()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var sales = await AccountAsync(host, "4000");
+        var deposit = (await host.PostAsync("/api/guided/customer-money/deposit", Deposit(bank, 1000m, Mode("new"))))
+            .GetProperty("entryId").GetGuid();
+        var earned = (await host.PostAsync("/api/guided/customer-money/deposit-earned", Earn(deposit, sales)))
+            .GetProperty("entryId").GetGuid();
+
+        var refused = await host.PostResponseAsync($"/api/ledger/entries/{deposit}/reverse", ReversalBody());
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("Ledger", await refused.Content.ReadAsStringAsync());
+        Assert.Equal(1000m, await BalanceAsync(host, "1000"));
+
+        await ReverseAsync(host, earned);
+        await ReverseAsync(host, deposit);
+
+        Assert.Equal(0m, await BalanceAsync(host, "1000"));
+        Assert.Equal(0m, await BalanceAsync(host, "2500"));
+    }
+
+    [Fact]
+    public async Task A_chargeback_with_a_won_follow_up_is_refused_until_the_win_is_reversed()
+    {
+        await using var host = await OpenAsync();
+        var (bank, chargeback) = await DisputedSaleAsync(host);
+        var won = (await host.PostAsync("/api/guided/customer-money/chargeback-won", Won(chargeback, bank, Mode("new"))))
+            .GetProperty("entryId").GetGuid();
+
+        var refused = await host.PostResponseAsync($"/api/ledger/entries/{chargeback}/reverse", ReversalBody());
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("Ledger", await refused.Content.ReadAsStringAsync());
+
+        await ReverseAsync(host, won);
+        await ReverseAsync(host, chargeback);
+
+        Assert.Equal(0m, await BalanceAsync(host, "1000"));
+        Assert.Equal(0m, await BalanceAsync(host, "4900"));
+    }
+
+    [Fact]
+    public async Task An_earned_deposit_is_refused_while_a_later_bounce_stands_and_allowed_after_it_is_reversed()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var sales = await AccountAsync(host, "4000");
+        var expense = await AccountAsync(host, "6200");
+        var deposit = (await host.PostAsync("/api/guided/customer-money/deposit", Deposit(bank, 500m, Mode("new"))))
+            .GetProperty("entryId").GetGuid();
+        var earned = (await host.PostAsync("/api/guided/customer-money/deposit-earned", Earn(deposit, sales)))
+            .GetProperty("entryId").GetGuid();
+        var bounce = (await host.PostAsync("/api/guided/customer-money/bounced-payment",
+            Bounce(deposit, bank, 500m, 15m, expense, null, Mode("new")))).GetProperty("entryId").GetGuid();
+
+        var refused = await host.PostResponseAsync($"/api/ledger/entries/{earned}/reverse", ReversalBody());
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("Ledger", await refused.Content.ReadAsStringAsync());
+
+        await ReverseAsync(host, bounce);
+        await ReverseAsync(host, earned);
+
+        Assert.Equal(-500m, await BalanceAsync(host, "2500"));
+        Assert.Equal(0m, await BalanceAsync(host, "4000"));
+        Assert.Equal(0m, await BalanceAsync(host, "1100"));
+    }
+
     private static object Refund(Guid bank, decimal amount, decimal tax, object entry) => new
     {
         date = Day.ToString("yyyy-MM-dd"), customer = "Customer D", amount, salesTax = tax, bankAccountId = bank, entry,
