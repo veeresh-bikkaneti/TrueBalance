@@ -353,7 +353,7 @@ public sealed class BuildReport(
             var reference = string.IsNullOrWhiteSpace(line.Reference) ? null : masker.MaskForDisplay(line.Reference);
             rows.Add(Row(
                 line.Date.ToString("yyyy-MM-dd"),
-                line.PostedAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "before tracking",
+                line.PostedAtUtc is { } posted ? PaperAddChecks.LocalTime(posted, clock?.Zone ?? TimeZoneInfo.Local).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : "before tracking",
                 numbers[line.EntryId],
                 masker.MaskForDisplay(line.Memo),
                 account?.Code ?? line.AccountId.ToString(),

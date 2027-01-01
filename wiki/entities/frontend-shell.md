@@ -29,11 +29,11 @@ checked:
   OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 3ff3f02d238f9f2d91921b2944be05690b58004d
   OfflineCPA/frontend/src/features/reports/CashFlowPanel.tsx: cc2cb54b2a3f404b0999076c5c5c9dc77ce4b03d
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: dbc5120db6e8024d7ce4178e02172257cc1489a1
-  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: 4586e8b956c4090dba2ccb666f8b492d838925fd
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: d02492abb2fe9baca388e0332c7cd102ece3283d
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/frontend/src/features/reconcile/route.tsx: 9d1c413329a616807489766db81b86e140e1067e
   OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: 0cd15a6d6fee3a46aee3accedd38af4f1716bf08
-  OfflineCPA/src/Application/Reports/BuildReport.cs: a71a82f69ab900413065af004fe8af97d882e7dc
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 724ef6d8903d86c2cc7c89a6e4c56f1cd8b05be0
   OfflineCPA/frontend/src/a11y-screens.test.tsx: 930594a95e891478038c21eed94e1652406eae30
   OfflineCPA/frontend/src/shared/contrast.test.ts: 1859a01994bfc812af97caf0d3327cad9369f6d6
   OfflineCPA/frontend/src/features/home/Home.test.tsx: a5a11daf12b35e60cded04efd4f0620b577cdffb
@@ -84,7 +84,7 @@ Reports is one main-menu screen at `/reports`, order 70. The footer note is "Not
 
 ## Ledger
 
-The Ledger screen is a main-menu route at `/ledger`, order 35, with its own chart icon and a status chip "Offline · books stay on this PC" (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L127-L130). One screen holds the tabs Accounts, Register, Journal entry, Opening balances, and Add account. It reads the chart, balances, and a register, searches entries, and posts, reverses, and saves opening balances on the ledger routes that already exist (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L159-L193). The Add account tab is live: it posts a new account to `POST /api/ledger/accounts` and refuses a code already in use (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L1058-L1095). The journal form keeps its draft in sessionStorage and takes ISO dates; see [[ledger]].
+The Ledger screen is a main-menu route at `/ledger`, order 35, with its own chart icon and a status chip "Offline · books stay on this PC" (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L127-L130). One screen holds the tabs Accounts, Register, Journal entry, Opening balances, and Add account. It reads the chart, balances, and a register, searches entries, and posts, reverses, and saves opening balances on the ledger routes that already exist (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L160-L194). The Add account tab is live: it posts a new account to `POST /api/ledger/accounts` and refuses a code already in use (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L1059-L1096). The journal form keeps its draft in sessionStorage and takes ISO dates; see [[ledger]].
 
 ## Planned, not built
 

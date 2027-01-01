@@ -1,3 +1,4 @@
+import { appDateTime } from '../../shared/dates';
 import { useEffect, useMemo, useState } from 'react';
 import { ApiError, api } from '../../shared/api';
 import { yearOutsideBookYear } from '../../shared/postYear';
@@ -725,7 +726,7 @@ function RegisterTab({
                 return (
                   <tr key={`${row.entryId}-${row.balance}`}>
                     <td className="date">{formatBookDate(row.date, bookYear)}</td>
-                    <td className="mono ledger-note">{row.postedAtUtc ? new Date(row.postedAtUtc).toLocaleString() : 'before tracking'}</td>
+                    <td className="mono ledger-note">{row.postedAtUtc ? appDateTime(row.postedAtUtc) : 'before tracking'}</td>
                     <td>{row.reference ?? ''}</td>
                     <td>{row.memo}</td>
                     <td className="num">{row.debit === null ? '' : money(row.debit)}</td>

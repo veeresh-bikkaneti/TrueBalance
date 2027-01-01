@@ -38,7 +38,7 @@ import {
 import { listVendorRefs, vendorMatchesPayee, type VendorRef } from '../../shared/vendors';
 
 import './imports.css';
-import { appDate } from '../../shared/dates';
+import { appDate, appDateTime } from '../../shared/dates';
 
 type RowState = 'pending' | 'duplicate' | 'posted' | 'discarded' | 'other';
 
@@ -560,7 +560,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
               <span>
                 {batch.sourceName ? `${batch.sourceName} · ` : ''}
                 {batchCaption(batch.extension, batch.status, batch.resetCount, batch.waiting)}
-                {batch.createdAtUtc ? `, added ${appDate(batch.createdAtUtc)}` : ''}
+                {batch.createdAtUtc ? `, added ${appDateTime(batch.createdAtUtc)}` : ''}
               </span>
               <button type="button" onClick={() => void open(batch)}>Open {extLabel(batch.extension)} batch</button>
               {batch.failureReason && <Problem message={batch.failureReason} routes={routes} />}

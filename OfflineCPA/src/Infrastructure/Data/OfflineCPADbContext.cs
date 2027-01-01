@@ -1,5 +1,6 @@
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Infrastructure.Data;
 
@@ -227,5 +228,18 @@ public class OfflineCPADbContext : DbContext
             entity.Property(e => e.DifferentFromLineIds).HasMaxLength(400);
             entity.HasOne<Shareholder>().WithMany().HasForeignKey(t => t.ShareholderId).OnDelete(DeleteBehavior.Restrict);
         });
+        // W17 / BG-390: SQLite hands *Utc values back as DateTimeKind.Unspecified, so the API sent them
+        // without a "Z" and the browser read them as local time. Mark them UTC on read; writes are unchanged.
+        var utcOnRead = new ValueConverter<DateTime, DateTime>(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+        var nullableUtcOnRead = new ValueConverter<DateTime?, DateTime?>(v => v, v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v);
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            foreach (var property in entityType.GetProperties())
+            {
+                if (!property.Name.EndsWith("Utc", StringComparison.Ordinal)) continue;
+                if (property.ClrType == typeof(DateTime)) property.SetValueConverter(utcOnRead);
+                else if (property.ClrType == typeof(DateTime?)) property.SetValueConverter(nullableUtcOnRead);
+            }
+        }
     }
 }
