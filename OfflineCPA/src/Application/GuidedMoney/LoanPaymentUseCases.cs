@@ -12,11 +12,18 @@ namespace Application.GuidedMoney;
 /// The rest is principal and reduces the loan. The loan is one picked liability, or a new one named here.
 /// </summary>
 public sealed record LoanPaymentInput(DateOnly Date, decimal PaymentAmount, decimal InterestAmount, Guid? LoanAccountId,
-    string? NewLoanName, Guid BankAccountId, EntryChoice? Entry);
+    string? NewLoanName, Guid BankAccountId, EntryChoice? Entry, string? InterestAccountCode = null);
 
-/// <summary>The bank accounts, the active liabilities to pick, the code a new loan takes next, and the interest account.</summary>
-public sealed record LoanPaymentOverview(IReadOnlyList<FlowAccount> BankAccounts, IReadOnlyList<FlowAccount> LoanAccounts,
-    string? NextLoanCode, string InterestAccountCode, string InterestAccountName);
+/// <summary>The bank accounts, the active liabilities with what is still owed on each, the code a new loan takes next,
+/// the default interest account, and the interest accounts the screen can pick from.</summary>
+public sealed record LoanPaymentOverview(IReadOnlyList<FlowAccount> BankAccounts, IReadOnlyList<LoanBalance> LoanAccounts,
+    string? NextLoanCode, string InterestAccountCode, string InterestAccountName, IReadOnlyList<InterestChoice> InterestAccounts);
+
+/// <summary>A loan the screen can pick. <c>Balance</c> is what is still owed from posted entries, the same figure the sales tax overview shows.</summary>
+public sealed record LoanBalance(Guid AccountId, string Code, string Name, decimal Balance);
+
+/// <summary>One interest expense account the screen can pick.</summary>
+public sealed record InterestChoice(string Code, string Name);
 
 /// <summary>The Dr/Cr table, and the principal and interest parts the screen shows beside it.</summary>
 public sealed record LoanPaymentPreview(EntryPreview Entry, decimal Principal, decimal Interest);
@@ -25,15 +32,29 @@ public sealed record LoanPaymentPreview(EntryPreview Entry, decimal Principal, d
 internal sealed record LoanPaymentPlan(MoneyEvent Event, IReadOnlyList<AccountPlan> Planned,
     IReadOnlyDictionary<Guid, Account> Accounts, decimal Principal);
 
-/// <summary>The interest expense account a flow posts to. Sole proprietor: 6350 Other Interest. S corporation: 5700 Interest.</summary>
+/// <summary>The interest expense accounts a flow can post to. Sole proprietor: 6340 Vehicle Loan Interest, then 6350 Other Interest. S corporation: 5700 Interest.</summary>
 public static class InterestLines
 {
-    public static (string Code, string Name) For(string? chart) => chart switch
+    public static IReadOnlyList<(string Code, string Name)> Choices(string? chart) => chart switch
     {
-        "sole-proprietor" => ("6350", "Other Interest"),
-        "s-corporation" => ("5700", "Interest"),
+        "sole-proprietor" => [("6340", "Vehicle Loan Interest"), ("6350", "Other Interest")],
+        "s-corporation" => [("5700", "Interest")],
         _ => throw new LedgerRuleException("Set up your books before you record interest."),
     };
+
+    /// <summary>The default interest account: the last choice, 6350 Other Interest or 5700 Interest.</summary>
+    public static (string Code, string Name) For(string? chart) => Choices(chart)[^1];
+
+    /// <summary>The picked code, or the default when null. A code outside this chart's list is refused before anything is added or posted.</summary>
+    public static (string Code, string Name) Resolve(string? chart, string? code)
+    {
+        var choices = Choices(chart);
+        if (code is null) return choices[^1];
+        foreach (var choice in choices)
+            if (choice.Code == code) return choice;
+        var list = string.Join(" or ", choices.Select(c => $"{c.Code} {c.Name}"));
+        throw new LedgerRuleException($"Pick an interest account from this list: {list}. Nothing was posted.");
+    }
 }
 
 /// <summary>BG-380: a loan payment is split. Dr loan for the principal, Dr interest for the interest, Cr bank for the whole payment.</summary>
@@ -72,11 +93,15 @@ public sealed class GetLoanPayment(ILedgerStore ledger, IBookSettingsStore setti
     public async Task<LoanPaymentOverview> GetAsync(CancellationToken ct = default)
     {
         var accounts = await ledger.GetAccountsAsync(ct);
-        var (code, name) = InterestLines.For((await settings.GetAsync(ct))?.Chart);
+        var chart = (await settings.GetAsync(ct))?.Chart;
+        var (code, name) = InterestLines.For(chart);
+        var balances = await ledger.GetAccountBalancesAsync(ct);
         return new LoanPaymentOverview(
             accounts.Where(a => a.IsActive && a.Kind == AccountKind.Bank).Select(ToFlow).ToList(),
-            accounts.Where(a => a.IsActive && a.Type == AccountType.Liability).Select(ToFlow).ToList(),
-            LoanPaymentLines.NextFreeCode(accounts), code, name);
+            accounts.Where(a => a.IsActive && a.Type == AccountType.Liability)
+                .Select(a => new LoanBalance(a.Id, a.Code, a.Name, GetSalesTaxPayment.OwedOn(balances, a.Id))).ToList(),
+            LoanPaymentLines.NextFreeCode(accounts), code, name,
+            InterestLines.Choices(chart).Select(c => new InterestChoice(c.Code, c.Name)).ToList());
     }
 
     private static FlowAccount ToFlow(Account a) => new(a.Id, a.Code, a.Name);
@@ -104,7 +129,7 @@ public sealed class PreviewLoanPayment(ILedgerStore ledger, IBookSettingsStore s
                 ?? throw new LedgerRuleException("Pick an active loan account."), false)
             : PlanNewLoan(accounts, input.NewLoanName);
 
-        var (interestCode, interestName) = InterestLines.For((await settings.GetAsync(ct))?.Chart);
+        var (interestCode, interestName) = InterestLines.Resolve((await settings.GetAsync(ct))?.Chart, input.InterestAccountCode);
         var interest = input.InterestAmount > 0m
             ? AccountOnFirstUse.Plan(accounts, interestCode, interestName, AccountType.Expense)
             : null;

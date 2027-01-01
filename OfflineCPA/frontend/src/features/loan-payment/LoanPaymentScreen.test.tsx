@@ -1,0 +1,306 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+// eslint-disable-next-line no-restricted-imports
+import { brokenRules } from '../../test-a11y';
+import { LoanPaymentScreen } from './LoanPaymentScreen';
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+interface Call {
+  url: string;
+  method: string;
+  body: Record<string, unknown> | null;
+}
+
+/** The server's sentence for a refused request on one path. Set per test. */
+let refusal: { path: string; message: string } | null = null;
+
+afterEach(() => {
+  refusal = null;
+  vi.unstubAllGlobals();
+});
+
+/*
+ * Synthetic books. Each object is the camelCase JSON that LoanPayment.cs, CardPayment.cs and CardInterest.cs serialize to.
+ * Names are generic placeholders.
+ */
+const cash = { accountId: 'a-cash', code: '1000', name: 'Cash' };
+const card = { accountId: 'a-2300', code: '2300', name: 'Credit Card Payable' };
+
+const loanOverview = {
+  bankAccounts: [cash],
+  loanAccounts: [{ accountId: 'a-2100', code: '2100', name: 'Notes Payable: equipment loan', balance: 24500 }],
+  nextLoanCode: '2101',
+  interestAccountCode: '5700',
+  interestAccountName: 'Interest',
+  interestAccounts: [
+    { code: '5700', name: 'Interest' },
+    { code: '6350', name: 'Other Interest' },
+  ],
+};
+
+const cardPaymentOverview = { bankAccounts: [cash], cardAccounts: [card] };
+const cardInterestOverview = { cardAccounts: [card], interestAccountCode: '5700', interestAccountName: 'Interest' };
+
+const overviews: Record<string, object> = {
+  '/api/guided/loan-payments': loanOverview,
+  '/api/guided/card-payments': cardPaymentOverview,
+  '/api/guided/card-interest': cardInterestOverview,
+};
+
+const line = (code: string, name: string, memo: string, debit: number, credit: number) => ({
+  accountId: `a-${code}`,
+  code,
+  name,
+  willBeAdded: false,
+  memo,
+  debit,
+  credit,
+});
+
+const loanPreview = {
+  entry: {
+    lines: [
+      line('5700', 'Interest', 'Equipment loan interest', 212.4, 0),
+      line('2100', 'Notes Payable', 'Equipment loan principal', 1037.6, 0),
+      line('1000', 'Cash', 'Loan payment', 0, 1250),
+    ],
+    debit: 1250,
+    credit: 1250,
+    balances: true,
+  },
+  principal: 1037.6,
+  interest: 212.4,
+};
+
+const cardPaymentPreview = {
+  entry: {
+    lines: [line('2300', 'Credit Card Payable', 'Card payment', 800, 0), line('1000', 'Cash', 'Card payment', 0, 800)],
+    debit: 800,
+    credit: 800,
+    balances: true,
+  },
+};
+
+const cardInterestPreview = {
+  entry: {
+    lines: [line('5700', 'Interest', 'Card interest', 45.1, 0), line('2300', 'Credit Card Payable', 'Card interest', 0, 45.1)],
+    debit: 45.1,
+    credit: 45.1,
+    balances: true,
+  },
+};
+
+const previews: Record<string, object> = {
+  '/api/guided/loan-payments/preview': loanPreview,
+  '/api/guided/card-payments/preview': cardPaymentPreview,
+  '/api/guided/card-interest/preview': cardInterestPreview,
+};
+
+const candidates = [{ entryId: 'ent-bank-1', date: '2026-12-05', accountName: 'Cash', amount: 1250, memo: 'imported loan payment' }];
+
+/** Stubs fetch. Every call is recorded so a test can check what was and was not sent. */
+function install(overrides: Record<string, object> = {}) {
+  const calls: Call[] = [];
+  const served = { ...overviews, ...overrides };
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET';
+    const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null;
+    calls.push({ url, method, body });
+    const path = url.split('?')[0];
+    if (path === '/api/links/candidates') return json(candidates);
+    if (method === 'GET' && path in served) return json(served[path]);
+    if (refusal && refusal.path === path) return json({ error: refusal.message }, 400);
+    if (method === 'POST' && path.endsWith('/preview') && path in previews) return json(previews[path]);
+    if (method === 'POST') return json({ entryId: 'ent-new' });
+    return json({ error: `unexpected ${method} ${url}` }, 404);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return calls;
+}
+
+const pick = (name: RegExp) => fireEvent.click(screen.getByRole('radio', { name }));
+
+/** Fills a loan payment the way a person would: 1250.00 paid, 212.40 of it interest. */
+function fillLoan() {
+  fireEvent.change(screen.getByLabelText('Loan'), { target: { value: 'a-2100' } });
+  fireEvent.change(screen.getByLabelText('Date paid'), { target: { value: '2026-12-05' } });
+  fireEvent.change(screen.getByLabelText('Payment ($)'), { target: { value: '1250.00' } });
+  fireEvent.change(screen.getByLabelText("Interest, from the lender's statement ($)"), { target: { value: '212.40' } });
+  fireEvent.change(screen.getByLabelText('Bank account'), { target: { value: 'a-cash' } });
+}
+
+const postsTo = (calls: Call[], path: string) => calls.filter((c) => c.method === 'POST' && c.url === path);
+
+describe('LoanPaymentScreen', () => {
+  it('empty: shows the prompt and sends nothing until a kind is picked', () => {
+    const calls = install();
+    render(<LoanPaymentScreen />);
+
+    expect(screen.getByText('Pick what you are recording to see the form.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save split' })).toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+
+  it('empty: a loan with no loan accounts still offers a new loan', async () => {
+    install({ '/api/guided/loan-payments': { ...loanOverview, loanAccounts: [] } });
+    render(<LoanPaymentScreen />);
+
+    pick(/^Loan payment/);
+    expect(await screen.findByText('No loan accounts yet. Name a new loan to record this payment.')).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'New loan' })).toBeTruthy();
+  });
+
+  it('error: interest above the payment shows the sentence, keeps Save off, and never asks for a preview', async () => {
+    const calls = install();
+    render(<LoanPaymentScreen />);
+    pick(/^Loan payment/);
+    await screen.findByLabelText('Payment ($)');
+
+    fillLoan();
+    fireEvent.change(screen.getByLabelText("Interest, from the lender's statement ($)"), { target: { value: '1300.00' } });
+
+    expect(await screen.findByText("Interest can't be more than the $1,250.00 payment.")).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save split' })).toHaveProperty('disabled', true);
+    expect(calls.filter((c) => c.url.endsWith('/preview'))).toHaveLength(0);
+  });
+
+  it('error: a refused preview shows the server sentence', async () => {
+    refusal = {
+      path: '/api/guided/loan-payments/preview',
+      message: 'The interest must be less than the payment, so some of it goes to the loan.',
+    };
+    install();
+    render(<LoanPaymentScreen />);
+    pick(/^Loan payment/);
+    await screen.findByLabelText('Payment ($)');
+
+    fillLoan();
+    fireEvent.change(screen.getByLabelText("Interest, from the lender's statement ($)"), { target: { value: '1250.00' } });
+    fireEvent.click(screen.getByLabelText('Post new entry'));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(refusal.message);
+  });
+
+  it('preview before Save, new entry, then saved with the split and the balance after it', async () => {
+    const calls = install();
+    render(<LoanPaymentScreen />);
+    pick(/^Loan payment/);
+    await screen.findByLabelText('Payment ($)');
+
+    fillLoan();
+    fireEvent.click(screen.getByLabelText('Post new entry'));
+    expect(await screen.findByText('Balances')).toBeTruthy();
+    expect(await brokenRules(document.querySelector<HTMLElement>('.loan-payment') ?? document.body)).toEqual([]);
+    expect(postsTo(calls, '/api/guided/loan-payments')).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save split' }));
+    expect(await screen.findByText('Split saved. Loan balance: $23,462.40.')).toBeTruthy();
+    expect(postsTo(calls, '/api/guided/loan-payments')[0]?.body).toEqual({
+      date: '2026-12-05',
+      paymentAmount: 1250,
+      interestAmount: 212.4,
+      loanAccountId: 'a-2100',
+      newLoanName: null,
+      bankAccountId: 'a-cash',
+      interestAccountCode: '5700',
+      entry: { mode: 'new' },
+    });
+  });
+
+  it('bank line entry: picks the imported line and saves with its entry id', async () => {
+    const calls = install();
+    render(<LoanPaymentScreen />);
+    pick(/^Loan payment/);
+    await screen.findByLabelText('Payment ($)');
+
+    fillLoan();
+    fireEvent.click(screen.getByLabelText('Use the bank line already imported'));
+    fireEvent.change(await screen.findByLabelText('Bank line already in books (same amount, within 3 days)'), {
+      target: { value: 'ent-bank-1' },
+    });
+    expect(await screen.findByText('Balances')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save split' }));
+    expect(await screen.findByText('Split saved. Loan balance: $23,462.40.')).toBeTruthy();
+    expect(postsTo(calls, '/api/guided/loan-payments')[0]?.body?.entry).toEqual({ mode: 'existing', entryId: 'ent-bank-1' });
+  });
+
+  it('card payment: the whole amount with no interest field, previewed as Dr card Cr bank, then saved', async () => {
+    const calls = install();
+    render(<LoanPaymentScreen />);
+    pick(/^Card payment/);
+    await screen.findByLabelText('Amount ($)');
+
+    expect(screen.queryByLabelText(/Interest/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Card'), { target: { value: 'a-2300' } });
+    fireEvent.change(screen.getByLabelText('Date paid'), { target: { value: '2026-12-20' } });
+    fireEvent.change(screen.getByLabelText('Amount ($)'), { target: { value: '800.00' } });
+    fireEvent.change(screen.getByLabelText('Bank account'), { target: { value: 'a-cash' } });
+    fireEvent.click(screen.getByLabelText('Post new entry'));
+    expect(await screen.findByText('Balances')).toBeTruthy();
+    expect(postsTo(calls, '/api/guided/card-payments')).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+    expect(await screen.findByText('Payment saved. 2300 Credit Card Payable paid $800.00.')).toBeTruthy();
+    expect(postsTo(calls, '/api/guided/card-payments')[0]?.body).toEqual({
+      date: '2026-12-20',
+      amount: 800,
+      cardAccountId: 'a-2300',
+      bankAccountId: 'a-cash',
+      entry: { mode: 'new' },
+    });
+  });
+
+  it('card payment: with no card accounts, says so and shows no form', async () => {
+    install({ '/api/guided/card-payments': { bankAccounts: [cash], cardAccounts: [] } });
+    render(<LoanPaymentScreen />);
+    pick(/^Card payment/);
+
+    expect(await screen.findByText('No credit card accounts yet. Add one under Accounts first.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save payment' })).toBeNull();
+  });
+
+  it('card interest charge: previewed as Dr interest Cr card, then saved with the statement date', async () => {
+    const calls = install();
+    render(<LoanPaymentScreen />);
+    pick(/^Card interest charge/);
+    await screen.findByLabelText('Statement date');
+
+    fireEvent.change(screen.getByLabelText('Statement date'), { target: { value: '2026-12-31' } });
+    fireEvent.change(screen.getByLabelText('Amount ($)'), { target: { value: '45.10' } });
+    fireEvent.change(screen.getByLabelText('Card'), { target: { value: 'a-2300' } });
+    fireEvent.click(screen.getByLabelText('Post new entry'));
+    expect(await screen.findByText('Balances')).toBeTruthy();
+    expect(postsTo(calls, '/api/guided/card-interest')).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save interest' }));
+    expect(await screen.findByText('Interest saved. $45.10 went to interest on 2300 Credit Card Payable.')).toBeTruthy();
+    expect(postsTo(calls, '/api/guided/card-interest')[0]?.body).toEqual({
+      statementDate: '2026-12-31',
+      amount: 45.1,
+      cardAccountId: 'a-2300',
+      entry: { mode: 'new' },
+    });
+  });
+
+  it('card interest charge: a refused save keeps the form and shows the server sentence', async () => {
+    refusal = { path: '/api/guided/card-interest', message: 'Pick the card the charge is on.' };
+    install();
+    render(<LoanPaymentScreen />);
+    pick(/^Card interest charge/);
+    await screen.findByLabelText('Statement date');
+
+    fireEvent.change(screen.getByLabelText('Statement date'), { target: { value: '2026-12-31' } });
+    fireEvent.change(screen.getByLabelText('Amount ($)'), { target: { value: '45.10' } });
+    fireEvent.change(screen.getByLabelText('Card'), { target: { value: 'a-2300' } });
+    fireEvent.click(screen.getByLabelText('Post new entry'));
+    await screen.findByText('Balances');
+    fireEvent.click(screen.getByRole('button', { name: 'Save interest' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Pick the card the charge is on.');
+    expect(screen.getByRole('button', { name: 'Save interest' })).toBeTruthy();
+  });
+});

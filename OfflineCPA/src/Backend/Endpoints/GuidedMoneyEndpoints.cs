@@ -13,9 +13,10 @@ public sealed record SalesTaxPaymentRequest(DateOnly DatePaid, string Period, st
 public sealed record CardPayoutRequest(DateOnly Date, decimal BankAmount, decimal GrossSales, decimal ProcessorFee,
     decimal SalesTax, Guid SalesAccountId, Guid BankAccountId, EntryChoice? Entry);
 
-/// <summary>What the Pay a loan screen sends. <c>PaymentAmount</c> is the bank line; pick a loan, or name a new one.</summary>
+/// <summary>What the Pay a loan screen sends. <c>PaymentAmount</c> is the bank line; pick a loan, or name a new one.
+/// <c>InterestAccountCode</c> picks the interest account from the screen's list; null is the default.</summary>
 public sealed record LoanPaymentRequest(DateOnly Date, decimal PaymentAmount, decimal InterestAmount, Guid? LoanAccountId,
-    string? NewLoanName, Guid BankAccountId, EntryChoice? Entry);
+    string? NewLoanName, Guid BankAccountId, EntryChoice? Entry, string? InterestAccountCode = null);
 
 /// <summary>What the Pay a card screen sends. The whole amount is the payment; it is never split.</summary>
 public sealed record CardPaymentRequest(DateOnly Date, decimal Amount, Guid CardAccountId, Guid BankAccountId, EntryChoice? Entry);
@@ -135,7 +136,7 @@ public sealed class GuidedMoneyEndpoints : IEndpointModule
         new(r.Date, r.BankAmount, r.GrossSales, r.ProcessorFee, r.SalesTax, r.SalesAccountId, r.BankAccountId, r.Entry);
 
     private static LoanPaymentInput ToInput(LoanPaymentRequest r) =>
-        new(r.Date, r.PaymentAmount, r.InterestAmount, r.LoanAccountId, r.NewLoanName, r.BankAccountId, r.Entry);
+        new(r.Date, r.PaymentAmount, r.InterestAmount, r.LoanAccountId, r.NewLoanName, r.BankAccountId, r.Entry, r.InterestAccountCode);
 
     private static CardPaymentInput ToInput(CardPaymentRequest r) =>
         new(r.Date, r.Amount, r.CardAccountId, r.BankAccountId, r.Entry);

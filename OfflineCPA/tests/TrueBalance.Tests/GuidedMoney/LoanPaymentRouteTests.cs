@@ -74,6 +74,75 @@ public sealed class LoanPaymentRouteTests : IDisposable
 
     private static object Mode(string mode, Guid? entryId = null) => new { mode, entryId };
 
+    private static object PaymentWithInterest(Guid bank, decimal payment, decimal interest, string? interestCode, string newLoan) => new
+    {
+        date = Day.ToString("yyyy-MM-dd"), paymentAmount = payment, interestAmount = interest, loanAccountId = (Guid?)null,
+        newLoanName = newLoan, bankAccountId = bank, entry = Mode("new"), interestAccountCode = interestCode,
+    };
+
+    [Fact]
+    public async Task Choosing_6340_posts_the_interest_there_and_the_balances_follow()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var body = PaymentWithInterest(bank, 450m, 120m, "6340", "Truck Loan");
+
+        var preview = await host.PostAsync("/api/guided/loan-payments/preview", body);
+        Assert.Contains(preview.GetProperty("entry").GetProperty("lines").EnumerateArray(),
+            l => l.GetProperty("code").GetString() == "6340");
+
+        await host.PostAsync("/api/guided/loan-payments", body);
+
+        Assert.Equal(120m, await BalanceAsync(host, "6340"));
+        Assert.Equal(0m, await BalanceAsync(host, "6350"));
+        Assert.Equal(330m, await BalanceAsync(host, "2100"));
+        Assert.Equal(-450m, await BalanceAsync(host, "1000"));
+        var overview = await host.GetAsync("/api/guided/loan-payments");
+        Assert.Equal("6350", overview.GetProperty("interestAccountCode").GetString());
+        Assert.Equal(new[] { "6340", "6350" },
+            overview.GetProperty("interestAccounts").EnumerateArray().Select(a => a.GetProperty("code").GetString()!).ToArray());
+    }
+
+    [Fact]
+    public async Task A_code_outside_the_interest_list_is_refused_and_nothing_is_added_or_posted()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var accountsBefore = await AccountCountAsync(host);
+        var before = await EntryCountAsync(host);
+        // 6330 Mortgage Interest is a real account in the chart, just not one this screen offers.
+        var body = PaymentWithInterest(bank, 450m, 120m, "6330", "Truck Loan");
+
+        var preview = await host.PostResponseAsync("/api/guided/loan-payments/preview", body);
+        var saved = await host.PostResponseAsync("/api/guided/loan-payments", body);
+
+        Assert.Equal(HttpStatusCode.BadRequest, preview.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, saved.StatusCode);
+        Assert.Contains("Pick an interest account", await saved.Content.ReadAsStringAsync());
+        Assert.Equal(accountsBefore, await AccountCountAsync(host));
+        Assert.Equal(before, await EntryCountAsync(host));
+        Assert.False(await HasAccountAsync(host, "2100"));
+        Assert.Equal(0m, await BalanceAsync(host, "6330"));
+    }
+
+    [Fact]
+    public async Task The_overview_balance_of_a_loan_matches_what_is_still_owed_after_a_payment()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var loan = await AccountAsync(host, "2000");
+        await HandPostAsync(host, (bank, 1000m), (loan, -1000m)); // borrow 1000 on 2000, so the loan reads as a credit balance
+        await host.PostAsync("/api/guided/loan-payments", Payment(bank, 200m, 0m, loan, null, Mode("new")));
+
+        var overview = await host.GetAsync("/api/guided/loan-payments");
+        var row = overview.GetProperty("loanAccounts").EnumerateArray()
+            .Single(a => a.GetProperty("accountId").GetGuid() == loan);
+
+        Assert.Equal("2000", row.GetProperty("code").GetString());
+        Assert.Equal(800m, row.GetProperty("balance").GetDecimal());
+        Assert.Equal(-(await BalanceAsync(host, "2000")), row.GetProperty("balance").GetDecimal());
+    }
+
     [Fact]
     public async Task Fresh_books_preview_adds_nothing_and_the_save_splits_the_payment_onto_a_new_2100_loan_and_6350_interest()
     {
