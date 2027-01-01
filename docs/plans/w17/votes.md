@@ -9,6 +9,7 @@ Three independent cheaper-model seats (bookkeeper, CPA, privacy). Majority wins.
 | Loan payment split | Dr the loan account (principal), Dr interest expense / Cr bank. Loan account is picked from active liabilities; a new one takes 2100 or the next free code up to 2199 | 3/3, amended by the architect Jan 1 |
 | Card payment | Never split: Dr card / Cr bank for the whole amount. Interest is recorded once as a charge on the card (Dr interest, Cr card), refused when that card and statement date already has one | Architect decision Jan 1 (replaces the split vote) |
 | Bounced payment | Dr Accounts Receivable / Cr bank | 3/3 |
+| Bounced held deposit | Dr 2500 / Cr bank: undoes the deposit entry. Once earned, the Bounced payment rule applies | Follows from the deposit rule; no new vote (2027-01-01) |
 | Refund | Dr 4900 / Cr bank | 3/3 |
 | Chargeback | Dr 4900 / Cr bank, fee Dr fee account / Cr bank | 2/3 (one seat credited Receivable) |
 | Customer deposit | Dr bank / Cr 2500; when earned Dr 2500 / Cr sales | 3/3 |
