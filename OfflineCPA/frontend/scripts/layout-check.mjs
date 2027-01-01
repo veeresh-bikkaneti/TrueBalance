@@ -21,6 +21,7 @@ const screens = [
   { id: 'recurring', hash: '#/recurring' },
   { id: 'tax-payments', hash: '#/estimated-tax', shows: 'Estimated payment' },
   { id: 'tax-payments-add', hash: '#/estimated-tax', click: 'Add payment', shows: 'Save payment' },
+  { id: 'sales-tax', hash: '#/sales-tax', shows: 'Period it covers' },
   { id: 'mileage', hash: '#/mileage' },
   { id: 'papers', hash: '#/papers', shows: 'still-waiting' },
   { id: 'papers-skipped', hash: '#/papers', click: 'Open sample-statement-with-skipped-lines.csv', then: 'Use this template', shows: 'above the header' },

@@ -23,6 +23,14 @@ const entry = await api('POST', '/api/ledger/entries', {
   lines: [{ accountId: expense.accountId, amount: 1234567.89 }, { accountId: cash.accountId, amount: -1234567.89 }],
 });
 await api('POST', `/api/ledger/entries/${entry.id}/post`);
+const salesTax = accounts.find((a) => a.code === '2260');
+const collected = await api('POST', '/api/ledger/entries', {
+  date: '2026-03-06',
+  memo: 'Sample sales tax collected',
+  periodId: '00000000-0000-0000-0000-000000000000',
+  lines: [{ accountId: cash.accountId, amount: 100 }, { accountId: salesTax.accountId, amount: -100 }],
+});
+await api('POST', `/api/ledger/entries/${collected.id}/post`);
 await api('POST', '/api/mileage', {
   date: '2026-03-05', purpose: 'Sample client visit across town', miles: 12.5, startOdometer: 1000, endOdometer: 1012.5,
   destination: 'Sample destination with a long name', startingPoint: 'Sample starting point', vehicle: 'Sample vehicle',

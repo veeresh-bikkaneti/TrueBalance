@@ -1,0 +1,130 @@
+/* Guided money flows (BG-376 to BG-380). Theme tokens only, so light and dark stay readable. */
+.guided {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.9rem;
+}
+
+.guided h2 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+.guided .muted {
+  color: var(--muted);
+  margin: 0;
+}
+
+.guided .gf-form {
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn);
+  padding: 14px;
+}
+
+.guided .gf-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.guided .gf-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.guided .gf-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--ink2);
+  font-weight: 600;
+}
+
+.guided .gf-field input,
+.guided .gf-field select {
+  font: inherit;
+  font-weight: 400;
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--field);
+  border-radius: var(--r-btn);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.guided .gf-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.guided .gf-stat {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn);
+}
+
+.guided .gf-stat strong {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+}
+
+.guided table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.guided caption {
+  text-align: left;
+  color: var(--muted);
+  padding: 6px 0;
+}
+
+.guided th,
+.guided td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.guided .num {
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+.guided .gf-entry {
+  display: grid;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.guided .gf-entry legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.guided .gf-match {
+  flex-basis: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+
+.guided details summary {
+  min-height: 44px;
+  cursor: pointer;
+}
