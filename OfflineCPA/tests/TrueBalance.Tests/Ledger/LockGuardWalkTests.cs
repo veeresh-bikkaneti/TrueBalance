@@ -88,6 +88,8 @@ public class LockGuardWalkTests
         Assert.Contains(writeUseCases, t => t.Name == "PostOpeningBalances");
         // BG-377: a guided money save is in scope, and it reaches the lock only through MoneyEventPosting.
         Assert.Contains(writeUseCases, t => t.Name == "RecordSalesTaxPayment");
+        // BG-379: the card payout save reaches the lock only through MoneyEventPosting, as the sales tax save does.
+        Assert.Contains(writeUseCases, t => t.Name == "RecordCardPayout");
 
         var missing = writeUseCases
             .Where(t => !Exemptions.ContainsKey(t.FullName ?? t.Name))
