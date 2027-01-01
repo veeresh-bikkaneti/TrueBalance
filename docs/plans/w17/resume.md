@@ -1,37 +1,25 @@
-# W17 resume (tenth run, 2027-01-01, stopped OVER the 6M cap: about 8.3M, 7.8M of it cached reads)
+# W17 resume (eleventh run, 2027-01-01, stopped under the 6M cap: about 4.5M)
 
 Branch `feat/w17-windows-100-b`, worktree `.worktrees/w17`, draft PR 239.
 
 Done this run
-- CI fixed and green 7/7 on 231311c4 (SetPaperKind exemption in the lock walk).
-- W-2/W-9 rerun by the orchestrator: TaxForm + lock walk 15/15, masking + vault 18/18, vitest 59/59. The in-use guard test fails with the whole guard off and with only the receipt link off.
-- Mockup: "Added after approval" section for tax ID last four and W-9 date. Not rendered or layout-checked.
-- TD-340 (Plan: Later): Home needs-you line for scans with no kind.
+- BG-377 built: shared `MoneyEventPosting` + `AccountOnFirstUse`, backend (`4935f811`), screen (`43dab7cb`), shared `shared/guided-flow.css`. GuidedMoney + lock walk 24/24, vitest 401/401, layout check passed locally (menu check needs playwright, CI runs it).
+- BG-377 row NOT ticked: no council review and no black-box QA yet.
 
-Partial, NOT committed, NOT tested, not in the PR (shared posting + BG-377; worker stopped before the frontend). Backend build error lines: 0
-```
- M OfflineCPA/frontend/src/shared/EntryChoice.tsx
- M OfflineCPA/src/Application/Ledger/BookLinking.cs
- M OfflineCPA/tests/TrueBalance.Tests/Ledger/LockGuardWalkTests.cs
-?? OfflineCPA/frontend/src/features/sales-tax/
-?? OfflineCPA/frontend/src/shared/PostingPreview.tsx
-?? OfflineCPA/src/Application/GuidedMoney/
-?? OfflineCPA/src/Application/Ledger/AccountOnFirstUse.cs
-?? OfflineCPA/src/Application/Ledger/MoneyEvent.cs
-?? OfflineCPA/src/Application/Ledger/MoneyEventPosting.cs
-?? OfflineCPA/src/Backend/Endpoints/GuidedMoneyEndpoints.cs
-?? OfflineCPA/tests/TrueBalance.Tests/GuidedMoney/
-```
+BG-377 mockup differences
+- "Paid to" is a text field, not a select (no list of states exists).
+- No inline "Choose the date you paid." message; Save stays off.
+- No "Board row" chip. Entry choice is styled like the estimated-tax screen.
 
 Left, in order
-1. Review and finish BG-377 from the files above (brief: pack-flows.md), then BG-379, BG-380, then 378, 376.
+1. BG-379, BG-380 (backend slice, then screen slice), then BG-378, BG-376. Reuse `MoneyEventPosting`, `AccountOnFirstUse`, `PostingPreview`, `guided-flow.css`.
 2. Gaps: no vitest for the papers reload after a refusal; no backend test for last four on the edit route.
-3. TD-329 QA, date tests, test:layout, council, black-box QA, CHANGELOG, docs/ rebuild, wiki_lint, advisor.
+3. TD-329 QA, TD-181/182 ticks, clock tests (decision 4), council, black-box QA, CHANGELOG, docs/ rebuild, advisor final review.
 
 Open for the owner
-- OK the new mockup section.
+- OK the "Added after approval" mockup section.
 - A scanned file can't be known to be a W-2 at upload, so it sits sealed until the kind is picked. Enough?
 
-Cost: one build worker used most of the budget. Give the next one a turn limit and one small slice (backend, then screen); the meter does not update while a background worker runs.
+Cost: one flow (backend review, screen worker, checks, CI) is about 2M. A run that builds the four remaining flows needs about 10M.
 
 Resume: "Read docs/plans/w17/resume.md in .worktrees/w17 and docs/W17b-windows-100-resume-local.md in the main checkout, and continue with a new cap."
