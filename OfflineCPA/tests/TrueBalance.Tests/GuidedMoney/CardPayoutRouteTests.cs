@@ -259,6 +259,30 @@ public sealed class CardPayoutRouteTests : IDisposable
     }
 
     [Fact]
+    public async Task A_split_row_whose_entry_was_reversed_can_be_split_again()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var sales = await AccountAsync(host, "4000");
+        var row = await ImportRowAsync(host, bank, 1842.15m, "CARD PROCESSOR PAYOUT");
+        var first = await host.PostAsync("/api/guided/card-payouts",
+            Split(bank, sales, 1842.15m, 1800m, 65.85m, 108m, Mode("existing", row)));
+        await host.PostAsync($"/api/ledger/entries/{first.GetProperty("entryId").GetGuid()}/reverse",
+            new { reversalDate = Day.ToString("yyyy-MM-dd"), memo = "Split entered in error" });
+
+        var again = await host.PostAsync("/api/guided/card-payouts",
+            Split(bank, sales, 1842.15m, 1800m, 65.85m, 108m, Mode("existing", row)));
+
+        Assert.NotEqual(first.GetProperty("entryId").GetGuid(), again.GetProperty("entryId").GetGuid());
+        Assert.Equal(1842.15m, await BalanceAsync(host, "1000"));
+        Assert.Equal(-1800m, await BalanceAsync(host, "4000"));
+        Assert.Equal(-108m, await BalanceAsync(host, "2260"));
+        Assert.Equal(65.85m, await BalanceAsync(host, "6300"));
+        var afterResplit = await host.GetAsync("/api/guided/card-payouts");
+        Assert.Equal(0, afterResplit.GetProperty("payouts").GetArrayLength());
+    }
+
+    [Fact]
     public async Task S_corporation_books_offer_6200_for_the_processor_fee_and_never_6300()
     {
         await using var host = await TestHost.OpenFreshAsync(_root);

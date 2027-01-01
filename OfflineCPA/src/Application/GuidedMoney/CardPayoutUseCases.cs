@@ -22,13 +22,13 @@ internal sealed record CardPayoutPlan(MoneyEvent Event, AccountPlan? TaxAccount,
     IReadOnlyDictionary<Guid, Account> Accounts);
 
 /// <summary>Read side of the Split a card payout screen. Nothing is written here.</summary>
-public sealed class GetCardPayout(ILedgerStore ledger, IImportStore imports, IBookSettingsStore settings, IBookLinkStore links)
+public sealed class GetCardPayout(ILedgerStore ledger, IImportStore imports, IBookSettingsStore settings, FlowEntryReads entries)
 {
     public async Task<CardPayoutOverview> GetAsync(CancellationToken ct = default)
     {
         var accounts = await ledger.GetAccountsAsync(ct);
         var banks = accounts.Where(a => a.IsActive && a.Kind is (AccountKind.Bank or AccountKind.CreditCard)).ToList();
-        var liveSplits = await LiveSplitEntriesAsync(ct);
+        var liveSplits = await entries.LivePostedEntryIdsAsync(CardPayoutLines.Source, ct);
         var payouts = new List<CardPayoutRow>();
         foreach (var bank in banks)
         {
@@ -44,17 +44,6 @@ public sealed class GetCardPayout(ILedgerStore ledger, IImportStore imports, IBo
         var (feeCode, feeName) = CardPayoutLines.FeeAccountFor((await settings.GetAsync(ct))?.Chart);
         return new CardPayoutOverview(payouts.OrderByDescending(p => p.Date).ToList(), banks.Select(ToFlow).ToList(),
             accounts.Where(a => a.IsActive && a.Type == AccountType.Revenue).Select(ToFlow).ToList(), feeCode, feeName);
-    }
-
-    /// <summary>The entries a card payout split posted that are still posted. A reversed split is left out.</summary>
-    private async Task<HashSet<Guid>> LiveSplitEntriesAsync(CancellationToken ct)
-    {
-        var live = new HashSet<Guid>();
-        foreach (var link in (await links.ListAsync(ct)).Where(l => l.Source == CardPayoutLines.Source))
-        {
-            if (await ledger.FindEntryAsync(link.EntryId, ct) is { Status: JournalEntryStatus.Posted }) live.Add(link.EntryId);
-        }
-        return live;
     }
 
     private static FlowAccount ToFlow(Account a) => new(a.Id, a.Code, a.Name);

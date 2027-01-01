@@ -23,6 +23,15 @@ public sealed class FlowEntryReads(ILedgerStore ledger, IBookLinkStore links)
         return last;
     }
 
+    /// <summary>The ids of posted entries linked to <paramref name="source"/>, in any role. A reversed entry is left out.</summary>
+    public async Task<HashSet<Guid>> LivePostedEntryIdsAsync(string source, CancellationToken ct = default)
+    {
+        var live = new HashSet<Guid>();
+        foreach (var link in (await links.ListAsync(ct)).Where(l => l.Source == source))
+            if (await ledger.FindEntryAsync(link.EntryId, ct) is { Status: JournalEntryStatus.Posted }) live.Add(link.EntryId);
+        return live;
+    }
+
     /// <summary>The sum of the entry's postings on <paramref name="accountId"/>, or 0 when the entry is not found.</summary>
     public async Task<decimal> AmountOnAccountAsync(Guid entryId, Guid accountId, CancellationToken ct = default)
     {
