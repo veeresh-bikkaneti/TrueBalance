@@ -6,22 +6,14 @@ import { PostingPreview } from '../../shared/PostingPreview';
 import { candidateQuery, dollars, errorText, usd, usePreview } from '../../shared/guided/helpers';
 import { PostOnce } from '../../shared/guided/PostOnce';
 import {
+  defaultFeeAccountId,
   getCustomerMoney,
   previewBouncedPayment,
   saveBouncedPayment,
   type BounceCandidate,
   type BouncedPaymentBody,
   type CustomerMoneyOverview,
-  type FlowAccount,
 } from './api';
-
-/**
- * The overview does not say whether the books belong to a sole proprietor (6300) or an S corporation (6200),
- * so the default is the first expense account named like "Commissions" or "Other Deductions". The user can change it.
- */
-export function defaultFeeAccountId(expenses: FlowAccount[]): string {
-  return expenses.find((account) => /commissions|other deductions/i.test(account.name))?.accountId ?? '';
-}
 
 interface BounceDraft {
   customer: string;

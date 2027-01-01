@@ -14,8 +14,8 @@ import {
   type ChargebackBody,
   type ChargebackWonBody,
   type CustomerMoneyOverview,
+  defaultFeeAccountId,
 } from './api';
-import { defaultFeeAccountId } from './BouncedPaymentFlow';
 
 type Status = 'open' | 'won';
 
