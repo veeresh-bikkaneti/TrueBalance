@@ -17,11 +17,13 @@ Left, in order
 1. TD-329: run Backend.dll with a temp data folder, hash real AppData before and after, then tick.
 2. TD-181, TD-182.
 3. BG-377, 379, 380, then 376, 378 (2100 is not in the sole-proprietor chart; see votes.md).
-4. Regenerate the baseline lines and rebuild docs/ (the `roadmap` CI check is red on this).
+4. Done Dec 31: baseline lines regenerated, docs/ rebuilt.
 5. TD-098: owner merges or closes Dependabot PRs. Then test:layout, council, QA, CHANGELOG, advisor final review.
 TD-096 waits on PR 215.
 
 Resume command: "Read docs/plans/w17/resume.md in .worktrees/w17 and continue W17 with a new cap."
 
-Found Dec 31 (not fixed, not from TD-183)
-- `PurgeOriginalsRouteTests.After_a_successful_purge_...` fails when the UTC date is past 2026: it uploads "now" and previews year 2026. Backend full run: 1,427 passed, 3 skipped, 2 failed; `MoneyPathTests.Fresh_books_list_1000...` passed on rerun, this one did not. Check whether the app should count an upload by local year.
+Fixed Dec 31
+- Upload year and receipts index now use the local clock, not UTC (purge and report).
+- Year-dependent tests fixed (purge route, tax payments reload count).
+- Noticed, not changed: the tax payments screen loads the calendar year first, then the book year.

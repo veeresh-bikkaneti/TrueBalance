@@ -1,8 +1,5 @@
 ---
 checked:
-  OfflineCPA/tests/TrueBalance.Tests/Imports/BatchFileNameRouteTests.cs: 0a361b4c3617ae01a62212982e42828bd381f360
-  OfflineCPA/src/Application/Vendors/VendorUseCases.cs: e9f16d013e5eb41bc0a8d23ed57ce125122161c0
-  OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 943d147715b2bccf3d8c58c7351824a2fd040bd0
   OfflineCPA/frontend/src/shared/wire-enums.json: e17f26537f400173558e1f14f3c6498a24972583
   OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 310c49927b97dd9c2e13c4393d473672cb50015a
   OfflineCPA/src/Application/Imports/ImportUseCases.cs: c4399ae68af8626db47c84c5a1314f4b438283fe
@@ -13,7 +10,6 @@ checked:
   OfflineCPA/src/Backend/Endpoints/ImportEndpoints.cs: b7cd36dcf42e109edb2e99b5f9f57c5915408c48
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementKind.cs: 624248acceb20f675cb1a8ec84ffb695122bbc46
   OfflineCPA/src/Infrastructure/Papers/Kinds/StatementImportDestination.cs: 9e518316b5ee7f5e9383d6770739d8659743e384
-  OfflineCPA/src/Domain/Ledger/SignReader.cs: 5c4be32d8c49b2c40e49421bac767738f8efefdf
   OfflineCPA/src/Domain/Ledger/RunningBalance.cs: 49fb6c8edb990248229b6d9bd0b64f6286167daa
   OfflineCPA/src/Domain/Entities/ImportBatch.cs: 8485a51ccb473c0970bd2448a858c552ca9e4993
   OfflineCPA/src/Application/Ledger/DiscardStagedBatch.cs: ca7a70a5865e541295f4a2fe47e2f458488a3fa5
@@ -23,13 +19,18 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/Imports/CardBalanceDiscardTests.cs: 798c93df47fc8201b7dfb63874716ef802c56621
   OfflineCPA/tests/TrueBalance.Tests/Imports/SignLayoutTests.cs: f71e226d028492f9c5a08789949132aaa9d0f9d2
   OfflineCPA/tests/TrueBalance.Tests/Papers/MoneyPathTests.cs: 2666aeb57303ded0493f83a9d10d72f16588311e
+  OfflineCPA/src/Infrastructure/Papers/Readers/ReaderStatementImporter.cs: c945d48a3312ef537edc702f8d73b7bbdedacd1d
   OfflineCPA/frontend/src/features/imports/SortScreen.tsx: db226e833219d1ce81eb96a26aa978fda11df589
   OfflineCPA/src/Application/Imports/TransferGuard.cs: 41f18adfb4bbd5de3bb44d4d10ef1b6467be26a9
+  OfflineCPA/src/Application/Expenses/ExpenseMatcher.cs: 943d147715b2bccf3d8c58c7351824a2fd040bd0
+  OfflineCPA/src/Application/Vendors/VendorUseCases.cs: e9f16d013e5eb41bc0a8d23ed57ce125122161c0
   OfflineCPA/frontend/src/features/imports/imports.css: 3a6c0a568f06fba5cdc96101b3ec0abbef326d86
   OfflineCPA/frontend/src/features/imports/SortScreen.test.tsx: b06d431f0f69e74f5bc8a15858df5c42f328c5a2
-  OfflineCPA/src/Application/Reports/BuildReport.cs: 63fbf0db7bfa682f2ec6326eda174cfd74c95c3b
+  OfflineCPA/src/Application/Reports/BuildReport.cs: eea1f0805330a7340f0c99f6df02e39b709d7156
   OfflineCPA/tests/TrueBalance.Tests/Reports/ReportWarningTextRouteTests.cs: e1ac1566e981004ddd893155086f8f204956267e
   OfflineCPA/frontend/src/shared/inboxRule.ts: 934b6cffd0623c4f765d0bd18f9c291a584530c9
+  OfflineCPA/src/Domain/Ledger/SignReader.cs: 5c4be32d8c49b2c40e49421bac767738f8efefdf
+  OfflineCPA/tests/TrueBalance.Tests/Imports/BatchFileNameRouteTests.cs: 0a361b4c3617ae01a62212982e42828bd381f360
 ---
 # Statement import
 

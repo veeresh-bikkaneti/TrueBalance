@@ -1,5 +1,6 @@
 using Application.Interfaces;
 using Application.Ledger;
+using Application.Papers;
 using Application.Papers.Ports;
 using Domain.Enums;
 using Domain.Ledger;
@@ -102,14 +103,14 @@ public sealed class PurgeOriginals(IVaultControl vault, GetLockedYears lockedYea
         var years = new Dictionary<Guid, int>();
         foreach (var paper in await papers.ListAsync(ct))
         {
-            years[paper.Id] = paper.CreatedUtc.Year;
+            years[paper.Id] = LocalYear(paper.CreatedUtc);
         }
 
         var originals = new List<Original>();
         foreach (var batch in batches)
         {
             // A batch's own created time only settles the year when no line from it carries a date.
-            years.TryAdd(batch.DocumentId, batch.CreatedAtUtc.Year);
+            years.TryAdd(batch.DocumentId, LocalYear(batch.CreatedAtUtc));
         }
 
         foreach (var documentId in years.Keys.Concat(rowsByDocument.Keys).Distinct())
@@ -141,6 +142,9 @@ public sealed class PurgeOriginals(IVaultControl vault, GetLockedYears lockedYea
         var stored = await vault.StoredDocumentIdsAsync(ct);
         return originals.Where(original => stored.Contains(original.DocumentId)).ToList();
     }
+
+    // Stored times are UTC; the year a person uploaded in is their own clock's, so Dec 31 evening stays in Dec.
+    private static int LocalYear(DateTime storedUtc) => PaperAddChecks.LocalTime(storedUtc, TimeZoneInfo.Local).Year;
 
     private sealed record Original(Guid DocumentId, string FileName, int Year, List<string> Blockers);
 }

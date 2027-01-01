@@ -985,7 +985,8 @@ public sealed class BuildReport(
         var rows = new List<IReadOnlyList<string>>();
         foreach (var batch in (await imports.GetBatchesAsync(ct)).OrderBy(b => b.CreatedAtUtc))
         {
-            var imported = DateOnly.FromDateTime(batch.CreatedAtUtc);
+            var importedAt = PaperAddChecks.LocalTime(batch.CreatedAtUtc, TimeZoneInfo.Local);
+            var imported = DateOnly.FromDateTime(importedAt);
             if (imported < query.Range.From || imported > query.Range.To)
                 continue;
             var staged = await imports.GetRowsAsync(batch.Id, ct);
@@ -993,7 +994,7 @@ public sealed class BuildReport(
                 batch.DocumentId.ToString(),
                 batch.Extension,
                 batch.Status.ToString(),
-                batch.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
+                importedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
                 staged.Count.ToString(CultureInfo.InvariantCulture),
                 staged.Count(r => r.Status == StagedRowStatus.Posted).ToString(CultureInfo.InvariantCulture),
                 string.Empty,

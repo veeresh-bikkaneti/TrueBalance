@@ -5,14 +5,11 @@ checked:
   OfflineCPA/src/Infrastructure/Vault/VaultModule.cs: 7aa8b0627d4d668f174506877f24f62d8bbdc862
   OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 381f66a141b9acef5592acbac09aabea381ffd47
   OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: 3a8f31f236935d5119882d4ba5ca4f55ceb1db18
-  OfflineCPA/src/Infrastructure/BooksKeys/BooksKeyStoreBase.cs: aa8eef8f8fe3190f8d2c1d39f54af22cd5b17178
-  OfflineCPA/tests/TrueBalance.Tests/Vault/VaultHygieneTests.cs: 56791b949626cf3cbecf33509c074ce2a13d306d
-  OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
   OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 0795cd99ec1ac9a5da9f52218a8e29cc3a389dfe
   OfflineCPA/src/Application/Uploads/IWrongTryThrottle.cs: 2c63c64b46e08ca15f438b5ce797db7212b9754f
   OfflineCPA/src/Infrastructure/Throttle/WrongTryThrottle.cs: 31e0b8223086a416ff4f1cdf9b23609ae94dd281
   OfflineCPA/src/Application/Interfaces/IVaultControl.cs: 83daf12baa20f304933391a4619819faea1867f6
-  OfflineCPA/src/Application/Uploads/PurgeOriginals.cs: 96abe5374ebedbe360dce1704fee8ac343a18583
+  OfflineCPA/src/Application/Uploads/PurgeOriginals.cs: 86ecc090e664104a3a1887ed989e092c6b0c53a6
   OfflineCPA/src/Infrastructure/Options/UploadOptions.cs: fc001e7133419e9f39b450e2ec17defc33b9f264
   OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: 2aaf15f29a7f706cab8951b12d40fd2de90e9d3d
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 88729488671dbdb141be0dade793c5aee116f79e
@@ -25,8 +22,11 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/SecureUploadStoreTests.cs: e7abee5785bce00869b0ed039773a11fcfb5aa48
   OfflineCPA/tests/TrueBalance.Tests/FolderWatchLogTests.cs: 233e7d97e6762cc53b49014f64494eb1031c6230
   OfflineCPA/src/Application/Ledger/GetLockedYears.cs: e96a48889b1fa6f1145a5b656531f28bce404d4e
-  OfflineCPA/tests/TrueBalance.Tests/Vault/PurgeOriginalsRouteTests.cs: 460a1cdc40e7bbcbb729f64de14c83e240cef8b9
-
+  OfflineCPA/tests/TrueBalance.Tests/Vault/PurgeOriginalsRouteTests.cs: 61573dde4aba2016de8b938a74aa4202da895fe7
+  OfflineCPA/src/Application/Reports/BuildReport.cs: eea1f0805330a7340f0c99f6df02e39b709d7156
+  OfflineCPA/src/Infrastructure/BooksKeys/BooksKeyStoreBase.cs: aa8eef8f8fe3190f8d2c1d39f54af22cd5b17178
+  OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
+  OfflineCPA/tests/TrueBalance.Tests/Vault/VaultHygieneTests.cs: 56791b949626cf3cbecf33509c074ce2a13d306d
 ---
 # Uploads
 
@@ -77,6 +77,8 @@ A new file type goes in a new adapter folder with its own module class; see [[ne
 The purge used to delete every stored original at once, with no year and no check for anything still pointing at the file. It now names a year: `PurgeOriginals.HandleAsync(year, confirm)` asks `GetLockedYears` for the only years it may offer, defaults to the oldest locked one, and refuses a year that is not locked in a plain sentence (repo: OfflineCPA/src/Application/Uploads/PurgeOriginals.cs#L1-L60) (repo: OfflineCPA/src/Application/Ledger/GetLockedYears.cs#L1-L24). An original is refused, and listed with its reason, when a kept receipt still uses it or a line from it is still waiting in Sort and post; a posted entry does not refuse it, because the entry keeps its own values and refusing there would make the purge a no-op (repo: OfflineCPA/src/Application/Uploads/PurgeOriginals.cs#L60-L130). The vault deletes exactly the document ids it is given, under the allow-listed extensions only, so one year's purge cannot take another year's files (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L225-L250). `POST /api/vault/purge-originals` takes `{ year, confirm }` and answers with the year, the count, the locked years and the refusals; a year that is not locked answers 400 with the sentence (repo: OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs#L168-L168). `VaultTests.A_purge_takes_one_locked_year_and_leaves_the_other_alone`, `A_kept_receipt_keeps_the_original_it_is_kept_on` and `PurgeOriginalsRouteTests` hold it. The Settings dialog that offers this, and its mockup, are wave 2.
 
 BG-242: the preview is built from vault file existence, not from the paper, batch and row records, which outlive the file. `PurgeOriginals` filters its originals through `IVaultControl.StoredDocumentIdsAsync`, and `EncryptedFileVault` answers it by listing the sealed file names — no key is needed, so the preview still answers while the vault is locked (repo: OfflineCPA/src/Application/Uploads/PurgeOriginals.cs#L137-L142) (repo: OfflineCPA/src/Application/Interfaces/IVaultControl.cs#L41-L46) (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L252-L270). A record whose file is gone is offered neither as purgeable nor as kept; the waiting-line and kept-receipt refusals still list every file that exists. `PurgeOriginalsRouteTests.After_a_successful_purge_the_preview_no_longer_offers_the_purged_file` holds it (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/PurgeOriginalsRouteTests.cs#L36-L62).
+
+An upload with no dated line is filed under the year on the computer's own clock, not the UTC year, so a Dec 31 evening upload stays in that year (repo: OfflineCPA/src/Application/Uploads/PurgeOriginals.cs#L146-L147). The receipts index filters and prints import times the same way (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L988-L990). The test uses a fixed zone because CI runs in UTC (repo: OfflineCPA/tests/TrueBalance.Tests/Vault/PurgeOriginalsRouteTests.cs#L83-L92).
 
 ## Plain copies and a new data key (TD-068)
 

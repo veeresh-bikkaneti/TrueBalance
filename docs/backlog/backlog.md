@@ -21,7 +21,7 @@ Set Dec 28, 2026, on main `6d3cfa9`. An AI review, not a licensed professional's
 
 **The rule: a row added after this baseline goes to Plan: Later unless the council marks it Must, so the launch percent only moves when work is done.**
 
-- **Windows 100%** is 308 rows: every row without the Later tag that is not an Android row. Done at the baseline: 295. Open: BG-376, BG-377, BG-378, BG-379, BG-380, TD-096, TD-098, TD-181, TD-182, TD-183, TD-329. The owner made W-2, W-9 and PDF statement support Must on Dec 28, and the five expert council gaps Must the same day.
+- **Windows 100%** is 308 rows: every row without the Later tag that is not an Android row. Done at the baseline: 295. Open: BG-376, BG-377, BG-378, BG-379, BG-380, TD-096, TD-098, TD-181, TD-182, TD-329. The owner made W-2, W-9 and PDF statement support Must on Dec 28, and the five expert council gaps Must the same day.
 - **Android 100%** is 7 rows: TD-186, TD-187, TD-188, TD-190, TD-191, TD-192, TD-193. Done: 0. Android also runs the shared books code, so a shared fix is counted once, on the Windows list.
 
 ## Roadmap
@@ -35,7 +35,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
-| Now | Shipped before these waves | every Done row on this board | 333 / 439 |
+| Now | Shipped before these waves | every Done row on this board | 334 / 439 |
 | Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | Done (PR 171) |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 9 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 3 / 3 |
