@@ -22,7 +22,14 @@ public sealed class QueueImport(IImportStore store, IClock clock, IPiiMasker? ma
 /// <summary>The sign layout a person confirmed. Column names stay with the bank profile.</summary>
 public sealed record ConfirmedLayout(AmountLayout AmountLayout, bool DebitsCarryMinus = false,
     string? IndicatorColumn = null, string? MoneyInMarker = null, string? MoneyOutMarker = null,
-    BalanceMeaning? BalanceMeaning = null);
+    BalanceMeaning? BalanceMeaning = null)
+{
+    /// <summary>TD-183: the file format this layout was made for. Set, it must match the batch's file.</summary>
+    public PaperFormat? Format { get; init; }
+
+    /// <summary>TD-183: the Word or HTML table to read. Null reads the first table.</summary>
+    public int? TableIndex { get; init; }
+}
 
 public sealed record ImportStatementCommand(
     Guid BatchId, Guid BankAccountId, string? BankName, ConfirmedLayout? Layout = null);
@@ -46,11 +53,14 @@ public sealed class ImportStatement(
         batch.EnsureImportable();
         var accountType = await store.FindAccountTypeAsync(command.BankAccountId, ct)
             ?? throw new LedgerRuleException("The bank account does not exist.");
+        var format = Application.Papers.Papers.FormatFromExtension(batch.Extension);
+        if (command.Layout?.Format is { } declared && declared != format)
+            throw new LedgerRuleException(LayoutMismatchSentence(declared, batch.Extension));
         // A PDF layout is only guessed by the reader, so a person confirms its columns and signs like a CSV.
         var confirmed = batch.Extension is ".csv" or ".pdf";
         var (map, meaning) = confirmed
-            ? await ConfirmedCsvMapAsync(command, ct)
-            : (await FindMapAsync(command.BankName, ct), BalanceMeaning.FromAccountType);
+            ? await ConfirmedCsvMapAsync(command, format ?? PaperFormat.Csv, ct)
+            : (TableOnlyMap(command.Layout?.TableIndex), BalanceMeaning.FromAccountType);
 
         ParsedStatement parsed;
         try
@@ -78,6 +88,11 @@ public sealed class ImportStatement(
         var reading = SignReader.Read(parsed.Rows.Select(r => (r.Amount, r.Balance)).ToList(), meaning, accountType);
         if (reading.SignsSwapped) throw new LedgerRuleException(SwappedSentence);
 
+        // TD-183: the saved layout takes the header names the import read, never a guess the file does not hold.
+        if (confirmed && command.Layout is not null)
+            await CsvProfiles.ApplyAsync(store, masker, command.BankName!, parsed.AppliedMap ?? map!, confirmed: true, ct,
+                command.Layout.BalanceMeaning, format ?? PaperFormat.Csv);
+
         var rows = parsed.Rows.Select(r => StagedRow.Stage(batch, command.BankAccountId, r.RowNumber, r.Date,
             masker.Mask(r.Description), r.Amount, r.Balance, parsed.IsExperimental && !confirmed)).ToList();
 
@@ -97,27 +112,31 @@ public sealed class ImportStatement(
         return rows.Count;
     }
 
-    private async Task<CsvColumnMap?> FindMapAsync(string? bankName, CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(bankName)) return null;
-        var p = await store.FindProfileAsync(masker.Mask(bankName.Trim()), ct)
-            ?? throw new LedgerRuleException("No column mapping is saved for that bank.");
-        return CsvProfiles.ToMap(p);
-    }
+    private static string LayoutMismatchSentence(PaperFormat declared, string extension)
+        => $"That layout is for a {Label(Application.Papers.Papers.ExtensionOf(declared))} file, so it cannot be used for this "
+           + $"{Label(extension)} file. Confirm this file's layout.";
+
+    private static string Label(string extension) => extension.TrimStart('.').ToUpperInvariant();
+
+    /// <summary>A Word or HTML file reads by table only. A CSV layout never applies to it (TD-183).</summary>
+    private static CsvColumnMap? TableOnlyMap(int? tableIndex)
+        => tableIndex is { } table ? BlankMap with { TableIndex = table } : null;
+
+    /// <summary>The names are left blank so the reader matches them with the same matcher the preview used.</summary>
+    internal static readonly CsvColumnMap BlankMap = new(string.Empty, string.Empty, null, null, null, null, null);
 
     /// <summary>A CSV or PDF file never decides its own signs: a person confirmed them, now or earlier.</summary>
-    private async Task<(CsvColumnMap Map, BalanceMeaning Meaning)> ConfirmedCsvMapAsync(ImportStatementCommand command, CancellationToken ct)
+    private async Task<(CsvColumnMap Map, BalanceMeaning Meaning)> ConfirmedCsvMapAsync(ImportStatementCommand command, PaperFormat format, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(command.BankName)) throw new LedgerRuleException(ConfirmRefusal);
-        var profile = await store.FindProfileAsync(masker.Mask(command.BankName.Trim()), ct);
+        var profile = await store.FindProfileAsync(masker.Mask(command.BankName.Trim()), format, ct);
         if (command.Layout is not { } layout)
             return profile is { LayoutConfirmed: true }
                 ? (CsvProfiles.ToMap(profile), profile.BalanceMeaning)
                 : throw new LedgerRuleException(ConfirmRefusal);
 
-        var debitCredit = layout.AmountLayout == AmountLayout.DebitCredit;
-        var columns = profile is not null ? CsvProfiles.ToMap(profile) : new CsvColumnMap("date", "description",
-            debitCredit ? null : "amount", debitCredit ? "debit" : null, debitCredit ? "credit" : null, "balance", null);
+        // With no saved profile the blank names are matched by the reader, the same matcher the preview used.
+        var columns = profile is not null ? CsvProfiles.ToMap(profile) : BlankMap;
         var map = columns with
         {
             AmountLayout = layout.AmountLayout,
@@ -126,7 +145,6 @@ public sealed class ImportStatement(
             MoneyInMarker = layout.MoneyInMarker,
             MoneyOutMarker = layout.MoneyOutMarker
         };
-        await CsvProfiles.ApplyAsync(store, masker, command.BankName, map, confirmed: true, ct, layout.BalanceMeaning);
         return (map, layout.BalanceMeaning ?? profile?.BalanceMeaning ?? BalanceMeaning.FromAccountType);
     }
 
@@ -156,7 +174,7 @@ internal static class CsvProfiles
 
     /// <summary>Validates, masks and sets the profile. The caller saves.</summary>
     public static async Task ApplyAsync(IImportStore store, IPiiMasker masker, string bankName, CsvColumnMap map,
-        bool confirmed, CancellationToken ct, BalanceMeaning? meaning = null)
+        bool confirmed, CancellationToken ct, BalanceMeaning? meaning = null, PaperFormat format = PaperFormat.Csv)
     {
         if (meaning is { } m && !Enum.IsDefined(m))
             throw new LedgerRuleException("That balance meaning is not supported.");
@@ -185,10 +203,10 @@ internal static class CsvProfiles
         var name = masker.Mask(bankName.Trim());
         if (name.Length > 100)
             throw new LedgerRuleException("The bank name is too long.");
-        var profile = await store.FindProfileAsync(name, ct);
+        var profile = await store.FindProfileAsync(name, format, ct);
         if (profile is null)
         {
-            profile = new CsvMappingProfile { BankName = name };
+            profile = new CsvMappingProfile { BankName = name, Format = format };
             await store.AddProfileAsync(profile, ct);
         }
         profile.DateColumn = map.Date;
@@ -212,24 +230,27 @@ public sealed record PreviewRow(DateOnly Date, string Description, string Direct
 
 public sealed record CsvLayoutPreview(
     ConfirmedLayout Layout, BalanceCheck BalanceCheck, bool BalanceBacksIt, IReadOnlyList<PreviewRow> Rows,
-    BalanceMeaning BalanceMeaning = BalanceMeaning.FromAccountType, string? BalanceMeaningNote = null);
+    BalanceMeaning BalanceMeaning, string? BalanceMeaningNote,
+    IReadOnlyList<ReadColumn> Columns, IReadOnlyList<string> NotImported, int TableCount, int TableIndex);
 
 /// <summary>Proposes a sign layout for one queued CSV batch. Writes nothing.</summary>
 public sealed class PreviewCsvLayout(
     IImportStore store, IDocumentVault vault, IEnumerable<IStatementImporter> importers, IPiiMasker masker)
 {
     public async Task<CsvLayoutPreview> HandleAsync(Guid batchId, string? bankName, Guid? bankAccountId = null,
-        CancellationToken ct = default)
+        int? tableIndex = null, CancellationToken ct = default)
     {
         vault.EnsureUnlocked();
         var batch = await store.FindBatchAsync(batchId, ct)
             ?? throw new LedgerRuleException("The import batch does not exist.");
-        if (batch.Extension is not (".csv" or ".pdf"))
-            throw new LedgerRuleException("Only a CSV or PDF batch has a sign layout to preview.");
+        if (batch.Extension is not (".csv" or ".pdf" or ".docx" or ".html" or ".htm"))
+            throw new LedgerRuleException("Only a CSV, PDF, Word or HTML batch has a layout to preview.");
+        var format = Application.Papers.Papers.FormatFromExtension(batch.Extension) ?? PaperFormat.Csv;
         var profile = string.IsNullOrWhiteSpace(bankName)
             ? null
-            : await store.FindProfileAsync(masker.Mask(bankName.Trim()), ct);
+            : await store.FindProfileAsync(masker.Mask(bankName.Trim()), format, ct);
         var map = profile is null ? null : CsvProfiles.ToMap(profile);
+        if (tableIndex is { } table) map = (map ?? ImportStatement.BlankMap) with { TableIndex = table };
         // An unconfirmed profile gives only column names, except for markers nobody can guess.
         var confirmed = profile is { LayoutConfirmed: true };
         if (!confirmed && map is { AmountLayout: not AmountLayout.Indicator })
@@ -262,13 +283,17 @@ public sealed class PreviewCsvLayout(
 
         return new CsvLayoutPreview(
             new ConfirmedLayout(applied.AmountLayout!.Value, applied.DebitsCarryMinus, applied.IndicatorColumn,
-                applied.MoneyInMarker, applied.MoneyOutMarker, saved),
+                applied.MoneyInMarker, applied.MoneyOutMarker, saved) { Format = format, TableIndex = parsed.TableIndex },
             reading.Check,
             reading.Check == BalanceCheck.Passed,
             parsed.Rows.Take(3).Select(r => new PreviewRow(r.Date, masker.Mask(r.Description),
                 r.Amount < 0m ? "MoneyOut" : "MoneyIn", Math.Abs(r.Amount))).ToList(),
             reading.Meaning,
-            note);
+            note,
+            parsed.Columns.Select(c => new ReadColumn(masker.Mask(c.Header), c.Role)).ToList(),
+            parsed.NotImported.Select(h => masker.Mask(h)).ToList(),
+            parsed.TableCount,
+            parsed.TableIndex);
     }
 
     private static List<(decimal Amount, decimal? Balance)> Signed(ParsedStatement parsed)

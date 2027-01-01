@@ -58,10 +58,11 @@ public sealed class EfImportStore(OfflineCPADbContext db) : IImportStore
     // writes their changes back into the template row.
     private readonly Dictionary<CsvMappingProfile, PaperTemplate> _profiles = new();
 
-    public async Task<CsvMappingProfile?> FindProfileAsync(string bankName, CancellationToken ct = default)
+    public async Task<CsvMappingProfile?> FindProfileAsync(string bankName, PaperFormat format = PaperFormat.Csv, CancellationToken ct = default)
     {
         var template = await db.PaperTemplates
-            .FirstOrDefaultAsync(t => t.KindId == CsvProfileTemplates.StatementKindId && t.Name == bankName, ct);
+            .FirstOrDefaultAsync(t => t.KindId == CsvProfileTemplates.StatementKindId && t.Name == bankName
+                && t.Format == format, ct);
         if (template is null)
         {
             return null;
@@ -78,7 +79,7 @@ public sealed class EfImportStore(OfflineCPADbContext db) : IImportStore
         {
             Name = profile.BankName,
             KindId = CsvProfileTemplates.StatementKindId,
-            Format = PaperFormat.Csv
+            Format = profile.Format
         };
         await db.PaperTemplates.AddAsync(template, ct);
         _profiles[profile] = template;

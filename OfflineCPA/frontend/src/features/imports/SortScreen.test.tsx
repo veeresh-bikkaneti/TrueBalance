@@ -1140,3 +1140,68 @@ describe('BG-244 a staged paper batch with an unsigned Amount column asks for th
     expect(screen.queryByRole('group', { name: 'Amount direction' })).toBeNull();
   });
 });
+
+// TD-183: the confirm step names every column the import reads, and the table a Word or HTML file is read from.
+describe('confirm step names the columns and the table (TD-183)', () => {
+  const previewBody = (extra: Record<string, unknown> = {}) => ({
+    layout: { amountLayout: 'signed', debitsCarryMinus: false },
+    balanceCheck: 'passed',
+    balanceBacksIt: true,
+    rows: [{ date: '2026-01-02', description: 'COFFEE', direction: 'MoneyOut', amount: 4.5 }],
+    balanceMeaning: 'available',
+    balanceMeaningNote: null,
+    columns: [
+      { header: 'Transaction Date', role: 'date' },
+      { header: 'Description', role: 'description' },
+      { header: 'Amount', role: 'amount' },
+      { header: 'Running Balance', role: 'balance' },
+    ],
+    notImported: ['Reference'],
+    tableCount: 1,
+    tableIndex: 0,
+    ...extra,
+  });
+
+  it('names each column the import reads, and the column it will not import', async () => {
+    install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension: '.csv', status: 'queued' }]);
+      if (call.url === '/api/ledger/accounts') return json([bank]);
+      if (call.url === '/api/imports/batch-1/layout-preview') return json(previewBody());
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Open CSV batch' }));
+    fireEvent.change(screen.getByLabelText('Bank name'), { target: { value: 'Sample Bank' } });
+    fireEvent.change(screen.getByLabelText('Bank account'), { target: { value: bank.accountId } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview the layout' }));
+
+    expect(await screen.findByText('Running Balance is read as the balance.')).toBeTruthy();
+    expect(screen.getByText('Transaction Date is read as the date.')).toBeTruthy();
+    expect(screen.getByText('Reference will not be imported.')).toBeTruthy();
+  });
+
+  it.each([['.docx', 'DOCX'], ['.html', 'HTML']])('says how many tables a %s file holds, and reads the table picked', async (extension, label) => {
+    const calls = install((call) => {
+      if (call.url === '/api/imports') return json([{ id: 'batch-1', extension, status: 'queued' }]);
+      if (call.url === '/api/ledger/accounts') return json([bank]);
+      if (call.url === '/api/imports/batch-1/layout-preview') return json(previewBody({ tableCount: 2, tableIndex: 0 }));
+      if (call.url === '/api/imports/batch-1/layout-preview?tableIndex=1') {
+        return json(previewBody({ tableCount: 2, tableIndex: 1, notImported: [] }));
+      }
+      return json({ error: 'unexpected' }, 500);
+    });
+
+    render(<SortScreen routes={routes} />);
+    fireEvent.click(await screen.findByRole('button', { name: `Open ${label} batch` }));
+    fireEvent.change(screen.getByLabelText('Bank name'), { target: { value: 'Sample Bank' } });
+    fireEvent.change(screen.getByLabelText('Bank account'), { target: { value: bank.accountId } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview the layout' }));
+
+    expect(await screen.findByText('This file has 2 tables.')).toBeTruthy();
+    const select = screen.getByLabelText('Table to read') as HTMLSelectElement;
+    expect(select.value).toBe('0');
+    fireEvent.change(select, { target: { value: '1' } });
+    await waitFor(() => expect(calls.some((call) => call.url === '/api/imports/batch-1/layout-preview?tableIndex=1')).toBe(true));
+  });
+});

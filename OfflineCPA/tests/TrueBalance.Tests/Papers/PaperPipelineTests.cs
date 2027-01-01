@@ -134,7 +134,7 @@ public class PaperPipelineTests
             => Task.FromResult(accountId == BankAccount);
         public Task<AccountType?> FindAccountTypeAsync(Guid accountId, CancellationToken ct = default)
             => Task.FromResult<AccountType?>(accountId == BankAccount ? AccountType.Asset : null);
-        public Task<CsvMappingProfile?> FindProfileAsync(string bankName, CancellationToken ct = default) => Task.FromResult<CsvMappingProfile?>(null);
+        public Task<CsvMappingProfile?> FindProfileAsync(string bankName, Domain.Enums.PaperFormat format = Domain.Enums.PaperFormat.Csv, CancellationToken ct = default) => Task.FromResult<CsvMappingProfile?>(null);
         public Task AddProfileAsync(CsvMappingProfile profile, CancellationToken ct = default) => Task.CompletedTask;
         public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
     }

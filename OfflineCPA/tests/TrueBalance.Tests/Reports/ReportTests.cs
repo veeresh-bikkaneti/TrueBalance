@@ -498,7 +498,7 @@ public class ReportTests
         public Task<Guid?> LastPostedCategoryAsync(string matchKey, CancellationToken ct = default) => Task.FromResult<Guid?>(null);
         public Task<bool> AccountExistsAsync(Guid accountId, CancellationToken ct = default) => Task.FromResult(true);
         public Task<AccountType?> FindAccountTypeAsync(Guid accountId, CancellationToken ct = default) => Task.FromResult<AccountType?>(null);
-        public Task<CsvMappingProfile?> FindProfileAsync(string bankName, CancellationToken ct = default) => Task.FromResult<CsvMappingProfile?>(null);
+        public Task<CsvMappingProfile?> FindProfileAsync(string bankName, Domain.Enums.PaperFormat format = Domain.Enums.PaperFormat.Csv, CancellationToken ct = default) => Task.FromResult<CsvMappingProfile?>(null);
         public Task AddProfileAsync(CsvMappingProfile profile, CancellationToken ct = default) => Task.CompletedTask;
         public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
     }
