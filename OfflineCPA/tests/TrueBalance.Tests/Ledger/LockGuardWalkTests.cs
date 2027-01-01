@@ -54,6 +54,7 @@ public class LockGuardWalkTests
         ["Application.Reports.CashFlowReport"] = "read-only report; dates no booked money",
         ["Application.Reconciliation.ReconcileAccount"] = "appends an audit row only; the finish guard checks the period lock",
         ["Application.Papers.IngestPapers"] = "reads imports only to spot a copy of an added paper; stores papers, stages no row",
+        ["Application.Papers.SetPaperKind"] = "reads imports and expenses only to see if a scanned file is in use; dates no entry",
         ["Application.Papers.AddPaper"] = "BG-226: checks each record's own year via PaperAddChecks.LockedYearInRecordsAsync, which reads FindLockedThroughAsync",
     };
 
