@@ -1,5 +1,6 @@
 // Loads every screen at five widths and fails on page overflow, overlapping controls, targets under 44px, or text under 14px.
 // Needs the app running with the books from layout-seed.mjs: a screen that cannot load its data fails.
+import './harness-guard.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';

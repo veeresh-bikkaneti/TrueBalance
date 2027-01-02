@@ -1,4 +1,6 @@
 // Synthetic books for layout-check.mjs. Run once against a fresh Development backend behind port 5173.
+import './harness-guard.mjs';
+
 const base = process.env.LAYOUT_BASE_URL ?? 'http://localhost:5173';
 async function api(method, url, body) {
   const res = await fetch(base + url, {
