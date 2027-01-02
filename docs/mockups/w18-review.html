@@ -175,28 +175,27 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px s
     <p class="approve">What you are approving: a pre-filled example of the paper on each of three screens, with focus lighting the matching box.</p>
     <p><span class="example-badge">Example</span> <span class="never">Never saved, never sent.</span> Click into a field to light the box it reads from.</p>
     <div class="tabs" role="tablist" aria-label="Example screens">
-      <button type="button" role="tab" class="tab" aria-selected="true" data-panel="p-w2">1. W-2 entry</button>
+      <button type="button" role="tab" class="tab" aria-selected="true" data-panel="p-w2">1. Payroll run</button>
       <button type="button" role="tab" class="tab" aria-selected="false" data-panel="p-bank">2. Bank statement import</button>
       <button type="button" role="tab" class="tab" aria-selected="false" data-panel="p-journal">3. Journal entry (no paper)</button>
     </div>
 
     <div id="p-w2" role="tabpanel">
       <div class="example-grid">
-        <div class="paper" aria-label="Sample W-2, synthetic">
-          <p class="small">Form W-2 sample, synthetic numbers. Box names from the <a href="https://www.irs.gov/node/41536">IRS 2026 instructions</a> [Moderate 1/1]. Box 1 is lower than boxes 3 and 5 here because of a pre-tax retirement deduction, so type each box as printed.</p>
-          <div class="pbox" id="w2-b1"><span>Box 1: Wages, tips, other compensation</span><b>46,250.00</b></div>
-          <div class="pbox" id="w2-b2"><span>Box 2: Federal income tax withheld</span><b>5,104.00</b></div>
-          <div class="pbox" id="w2-b3"><span>Box 3: Social security wages</span><b>48,250.00</b></div>
-          <div class="pbox" id="w2-b4"><span>Box 4: Social security tax withheld</span><b>2,991.50</b></div>
-          <div class="pbox" id="w2-b5"><span>Box 5: Medicare wages and tips</span><b>48,250.00</b></div>
-          <div class="pbox" id="w2-b6"><span>Box 6: Medicare tax withheld</span><b>699.63</b></div>
+        <div class="paper" aria-label="Sample payroll report, synthetic">
+          <p class="small">Your payroll report for one pay date, synthetic numbers. The wage lines are lettered the way your payroll screen names them (W-2 boxes 1, 3 and 5). Federal taxable pay is lower here because of a pre-tax retirement deduction.</p>
+          <div class="pbox" id="w2-gross"><span>Gross pay</span><b>4,000.00</b></div>
+          <div class="pbox" id="w2-b1"><span>Federal taxable wages (box 1)</span><b>3,800.00</b></div>
+          <div class="pbox" id="w2-b3"><span>Social Security wages (box 3)</span><b>4,000.00</b></div>
+          <div class="pbox" id="w2-b5"><span>Medicare wages (box 5)</span><b>4,000.00</b></div>
+          <div class="pbox" id="w2-tax"><span>Taxes withheld (not typed into these three fields)</span><b>726.00</b></div>
         </div>
         <form class="example-form" onsubmit="return false">
           <label>Tax year <input readonly value="2026" data-target="w2-year"></label>
-          <label>Box 1 wages ($, blank = gross) <input readonly value="46,250.00" data-target="w2-b1"></label>
-          <label>Box 3 wages ($, blank = gross) <input readonly value="48,250.00" data-target="w2-b3"></label>
-          <label>Box 5 wages ($, blank = gross) <input readonly value="48,250.00" data-target="w2-b5"></label>
-          <p class="pointer">These are the three wage boxes the payroll run form asks for. Boxes 2, 4 and 6 are tax amounts the form does not ask you to type here.</p>
+          <label>Box 1 wages ($, blank = gross) <input readonly value="3,800.00" data-target="w2-b1"></label>
+          <label>Box 3 wages ($, blank = gross) <input readonly value="4,000.00" data-target="w2-b3"></label>
+          <label>Box 5 wages ($, blank = gross) <input readonly value="4,000.00" data-target="w2-b5"></label>
+          <p class="pointer">These are the three wage fields on the payroll run form. Type the amounts for this pay date only, not the year. There is no W-2 entry screen in the app today.</p>
         </form>
       </div>
     </div>
@@ -317,11 +316,16 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px s
         <p><strong>Borrowed in a different way?</strong></p>
         <label class="opt"><input type="radio" name="borrow" value="bank"> This year, and the money came into a bank account</label>
         <label class="opt"><input type="radio" name="borrow" value="asset" checked> This year, and it paid for something (like equipment)</label>
-        <label style="margin-top:10px">Asset it paid for
-          <select aria-label="Asset it paid for, sample"><option>Sample equipment A (booked by hand)</option></select>
+        <label style="margin-top:10px">Asset account it paid for
+          <select aria-label="Asset account, sample"><option>Equipment</option></select>
         </label>
-        <p class="excluded">Assets paid from an imported bank line are left out of this list.</p>
-        <button type="button" id="refuse-btn" style="margin-top:8px">Try the asset paid from a bank line</button>
+        <div class="refused show" style="background:transparent;color:inherit;border:1px solid var(--rule);font-weight:400">
+          <strong>Already booked: 2026-11-10, Sample equipment A, $1,000.00.</strong>
+          <label class="opt"><input type="radio" name="link" checked> Link it (nothing new is added)</label>
+          <label class="opt"><input type="radio" name="link"> Book a new one (it is a different purchase)</label>
+        </div>
+        <p class="excluded">If the match was paid from an imported bank line, it still shows, and choosing "Link it" is refused:</p>
+        <button type="button" id="refuse-btn" style="margin-top:8px">Try linking one paid from a bank line</button>
         <div class="refused" id="refused" role="alert">That asset's purchase was paid from an imported bank line, so it can't be linked here. Pick "This year, and the money came into a bank account" instead. Nothing was posted.</div>
       </div>
     </div>

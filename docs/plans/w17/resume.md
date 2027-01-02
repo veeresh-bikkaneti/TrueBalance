@@ -1,4 +1,4 @@
-# W18 resume (third run, 2027-01-02, stopped to wait for the owner's G0 answer, about 6.5M of the 10M cap)
+# W18 resume (third run, 2027-01-02, stopped to wait for the owner's G0 answer, about 6.9M of the 10M cap)
 
 Head: this note's commit on `feat/w17-windows-100-b` (PR 239, draft). main 7c162b7b is already in (nothing to sync).
 
@@ -10,7 +10,8 @@ Left, in order
 1. `gh pr checks 239` (backend, frontend, windows were pending).
 2. After G0 OK: donut (D3); shared example panel; expense dialog fix then `git apply docs/plans/w17/layout-widths.patch`;
    payroll extras and confirmation mask per the answers; `git apply .scratch/w18/loan-screen.patch` AND add what it lacks:
-   the asset-link offer, leaving bank-line assets out of the asset list.
+   the match offer (Link it / Book a new one) as drawn in G0 section E. A bank-line match is SHOWN and refused, never hidden
+   (hiding it would let the user book the asset twice). The asset select lists accounts, the link needs an entry id.
 3. No OK needed: BG-376 check and tick (after payroll answers), BG-380 recheck, BG-378, TD-343, TD-341, TD-342,
    TD-098 table, council, QA, review pass, wiki, CHANGELOG, docs/ rebuild, mark ready. TD-096 waits on PR 215.
 
