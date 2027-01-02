@@ -67,10 +67,10 @@ public sealed class AppHost : IAsyncDisposable
         CancellationToken cancellationToken = default)
     {
         var folder = dataFolder ?? throw new ArgumentNullException(nameof(dataFolder));
-        var screens = EmbeddedScreens.Materialize(typeof(AppHost).Assembly, Path.Combine(folder, "screens"));
+        var screens = EmbeddedScreens.Materialize(typeof(AppHost).Assembly, DesktopData.ScreensPath(folder));
         // The seed charts and tax maps are inside the exe too; the services read them from here.
         Infrastructure.Services.ContentFolder.Root =
-            EmbeddedScreens.MaterializeContent(typeof(AppHost).Assembly, Path.Combine(folder, "content"));
+            EmbeddedScreens.MaterializeContent(typeof(AppHost).Assembly, DesktopData.ContentPath(folder));
         var notes = new List<string>();
         WebApplication app;
         using (var scope = DesktopLaunch.Open(args, screens, notes))

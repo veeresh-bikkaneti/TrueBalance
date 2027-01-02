@@ -1,10 +1,11 @@
 ---
 checked:
+  OfflineCPA/src/Backend/Hosting/DesktopData.cs: 97219ff5c85bda842687f12380ca5eb4d08fe547
   OfflineCPA/src/Backend/Security/LaunchPage.cs: 6fa27a0f8a10eedb62c148690f1a5d44442a6732
-  OfflineCPA/frontend/src/shared/api.ts: 664d876b94ee7040599356a4df571492ffe4ccd0
+  OfflineCPA/frontend/src/shared/api.ts: a96d56a0f079b9348b6ec5564b48d6af34f0f21d
   OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs: 69a9a580a08baf7aec2591a4022c2edc420f1c46
   OfflineCPA/src/Desktop/Core/SingleInstanceGate.cs: 565fb31ff3ef6fdbd68bafaa0702b7ac7570dcc7
-  OfflineCPA/src/Desktop/Program.cs: dca261e8da685a295d478f56f5632b57847064e8
+  OfflineCPA/src/Desktop/Program.cs: cbb2a0eea10c5e3e73e7cc9b82131197b37fbde6
   OfflineCPA/src/Desktop/MainForm.cs: 6fd467b1c68acc5dc71ec413b7db49636a5e28c3
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   OfflineCPA/src/Desktop/Core/AppArgs.cs: 4a9e760f08cc09f4f4baff6e684d015158ad4113
@@ -12,12 +13,12 @@ checked:
   docs/trust.md: 6c710db4ac4b92985f9fa35f4fec577acacddbb6
   OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
   OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs: 4fb02bfbd741996b1b430531af350e29ae491747
-  OfflineCPA/frontend/src/shell/Shell.tsx: 788e7d435475a062c9d175819d301d595ea56943
+  OfflineCPA/frontend/src/shell/Shell.tsx: fa3dca2d8ffd88ef5f8fa443e2146f43add38878
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
   OfflineCPA/src/Desktop/SelfTestRunner.cs: e69b94aba06fe12e4a28e604f9067e21b5c28410
   OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: 28b993b5dc1ef4c3ea379c197b6b7f75d5d26627
-  OfflineCPA/src/Desktop/AppHost.cs: 43830c8213b9bec06df240e7dee025ede8798d34
-  .github/workflows/ci.yml: 548aa6f4be6e8d07cc42e18fe3a6c1cf89e5394d
+  OfflineCPA/src/Desktop/AppHost.cs: fc5c05d76d55e20c17c7402964c51d78eea6497e
+  .github/workflows/ci.yml: 330c5fb04e2a06cc9e1f11e8376ac679b0ba1d81
   .github/workflows/release.yml: 8133e2a5c3242878515b605e65b5f69443897572
   OfflineCPA/src/Backend/Security/LaunchToken.cs: 4b321fb3e9fca2c1104820546941ed8d470b128e
   OfflineCPA/src/Desktop/Desktop.csproj: 415eb0ae4c01f81a40e871ca39a8c1c9005e48f9
@@ -32,7 +33,7 @@ checked:
 
 ## One host, two front doors
 
-Both doors start the same host: `BackendHost.Build(args, mode, dataFolder)` in `OfflineCPA/src/Backend/Hosting/BackendHost.cs` returns the built `WebApplication`; `HostMode.Server` is today's console server and `HostMode.Desktop` is the window. [Inferred] See [[backend-host]]. The built screens (`wwwroot/index.html`, copied from the frontend build) are served at `/` with the launch token injected (repo: OfflineCPA/src/Backend/Security/LaunchPage.cs#L1-L20), so the window opens `http://127.0.0.1:<port>/` and the shell sends the token on every call (repo: OfflineCPA/frontend/src/shared/api.ts#L1-L79). The lock is unchanged: loopback, Host check, Origin check (repo: OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs#L1-L123). See [[local-server-lock]].
+Both doors start the same host: `BackendHost.Build(args, mode, dataFolder)` in `OfflineCPA/src/Backend/Hosting/BackendHost.cs` returns the built `WebApplication`; `HostMode.Server` is today's console server and `HostMode.Desktop` is the window. [Inferred] See [[backend-host]]. The built screens (`wwwroot/index.html`, copied from the frontend build) are served at `/` with the launch token injected (repo: OfflineCPA/src/Backend/Security/LaunchPage.cs#L1-L20), so the window opens `http://127.0.0.1:<port>/` and the shell sends the token on every call (repo: OfflineCPA/frontend/src/shared/api.ts#L1-L81). The lock is unchanged: loopback, Host check, Origin check (repo: OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs#L1-L123). See [[local-server-lock]].
 
 ## One instance, one window
 
@@ -40,7 +41,7 @@ A second start does not open a second app; it brings the first window forward. T
 
 ## Data folder
 
-Everything the Desktop app writes goes under the data folder: the encrypted SQLite file `truebalance.db`, the vault folder, the fingerprint key and the log files (repo: docs/adr/0006-encrypted-sqlite-default-store.md#L10-L11). The folder is the per-user local application data folder; .NET documents `LocalApplicationData` as the current, non-roaming user's application data directory [Moderate 1/1: https://learn.microsoft.com/en-us/dotnet/api/system.environment.specialfolder]. Nothing is written next to the exe, and the folder is created on first start. The app unpacks its seed charts and tax maps from inside the exe into `<data folder>\content` at each start, so a copied exe has what it needs (repo: OfflineCPA/src/Desktop/Core/AppArgs.cs#L125-L195) (repo: OfflineCPA/src/Infrastructure/Services/ContentFolder.cs#L1-L11). The one thing it leaves outside the data folder is the single-file unpack of native libraries under `%TEMP%\.net\TrueBalance`, which the trust page tells the reader to delete (repo: docs/trust.md#L93-L98). [Tested] The input-folder watcher does not start in Desktop mode. Logs go to one rolling text file in `<data folder>\logs`, Warning and above, kept 7 days, through the same masking redaction provider as the console log (see [[pii-masking]]); a test proves a fake SSN, account number, file name and the launch token never reach that file. [Inferred]
+Everything the Desktop app writes goes under the data folder: the encrypted SQLite file `truebalance.db`, the vault folder, the fingerprint key and the log files (repo: docs/adr/0006-encrypted-sqlite-default-store.md#L10-L11). The folder is the per-user local application data folder; .NET documents `LocalApplicationData` as the current, non-roaming user's application data directory [Moderate 1/1: https://learn.microsoft.com/en-us/dotnet/api/system.environment.specialfolder]. Nothing is written next to the exe, and the folder is created on first start. `--data-folder <full path>` or `TRUEBALANCE_DATA_FOLDER` picks another folder; the argument wins, and a relative or unwritable folder stops the start with a plain message (repo: OfflineCPA/src/Desktop/Program.cs#L27-L40) (repo: OfflineCPA/src/Backend/Hosting/DesktopData.cs#L48-L81). See [[backend-host]]. The app unpacks its seed charts and tax maps from inside the exe into `<data folder>\content` at each start, so a copied exe has what it needs (repo: OfflineCPA/src/Desktop/Core/AppArgs.cs#L125-L195) (repo: OfflineCPA/src/Infrastructure/Services/ContentFolder.cs#L1-L11). The one thing it leaves outside the data folder is the single-file unpack of native libraries under `%TEMP%\.net\TrueBalance`, which the trust page tells the reader to delete (repo: docs/trust.md#L93-L98). [Tested] The input-folder watcher does not start in Desktop mode. Logs go to one rolling text file in `<data folder>\logs`, Warning and above, kept 7 days, through the same masking redaction provider as the console log (see [[pii-masking]]); a test proves a fake SSN, account number, file name and the launch token never reach that file. [Inferred]
 
 Backups write into the backup folder the user picks plus `safety-copies/` and a `.restore` staging folder under the data folder; a restore swaps those files in place (repo: OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs#L1-L131). See [[backups]].
 

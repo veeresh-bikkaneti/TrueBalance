@@ -206,6 +206,10 @@ public sealed partial class EncryptedFileVault : IDocumentVault, IVaultControl
         return new StoredUpload(id, name, safeOriginalName, extension, plain.Length, fullPath);
     }
 
+    /// <summary>Deletes the sealed copy under each allow-listed extension, the same rule as a purge of one document.</summary>
+    public Task DeleteAsync(Guid documentId, CancellationToken cancellationToken = default) =>
+        PurgeOriginalsAsync(new[] { documentId }, cancellationToken);
+
     public async Task<Stream?> OpenReadAsync(Guid documentId, string extension, CancellationToken cancellationToken = default)
     {
         var key = Key();

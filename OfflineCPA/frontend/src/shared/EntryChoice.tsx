@@ -24,15 +24,18 @@ export interface CandidateQuery {
 }
 
 /** Entries already in the books with the same amount, within 3 days. `query` is null until the fields are filled in. */
-export function CandidateSelect({ query, value, onChange }: {
+export function CandidateSelect({ query, value, onChange, listPath = '/links/candidates', label = 'Entry already in books (same amount, within 3 days)' }: {
   query: CandidateQuery | null;
   value: string;
   onChange: (entryId: string) => void;
+  /** The read route that lists the candidates. Guided flows also list pending bank lines, so they pass their own. */
+  listPath?: string;
+  label?: string;
 }) {
   const [found, setFound] = useState<{ url: string; list: Candidate[] } | null>(null);
   const [failed, setFailed] = useState('');
   const url = query
-    ? `/links/candidates?accountId=${query.accountId}&amount=${query.amount}&date=${query.date}${query.role ? `&role=${query.role}` : ''}`
+    ? `${listPath}?accountId=${query.accountId}&amount=${query.amount}&date=${query.date}${query.role ? `&role=${query.role}` : ''}`
     : '';
 
   useEffect(() => {
@@ -65,7 +68,7 @@ export function CandidateSelect({ query, value, onChange }: {
     <p role="status" className="muted">{said()}</p>
     {failed && <p role="alert" className="error-line">{failed}</p>}
     {!failed && list && list.length > 0 && <label>
-      Entry already in books (same amount, within 3 days)
+      {label}
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">Choose one</option>
         {list.map((c) => (

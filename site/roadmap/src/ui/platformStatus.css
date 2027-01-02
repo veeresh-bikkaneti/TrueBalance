@@ -1,0 +1,25 @@
+/* The platform status section on the Board page: the Windows donut card, from docs/mockups/w17-platform-status.html. */
+.plats { margin: 18px 0; }
+.plat { display: flex; flex-direction: column; gap: 14px; min-width: 0; max-width: 640px; margin: 0 auto; padding: clamp(16px, 3vw, 26px); border: 1px solid var(--rule); border-radius: 14px; background: var(--paper); box-shadow: 0 22px 48px -34px rgb(15 27 43 / 60%); }
+.plat h2 { margin: 0; font: 600 clamp(22px, 3vw, 28px) / 1.1 var(--serif); text-align: center; }
+.plat h3 { margin: 4px 0 0; font: 600 18px / 1.2 var(--serif); }
+.plat__count { margin: 0; font-weight: 700; text-align: center; }
+.plat__state { margin: 0; color: var(--soft); font-size: 15px; text-align: center; }
+.plat__none { margin: 0; color: var(--soft); }
+
+.left { margin: 0; padding: 0; list-style: none; }
+.left li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 6px 0; border-top: 1px solid var(--rule); }
+.left li:first-child { border-top: 0; }
+.left .what { flex: 1 1 18ch; }
+.id { font: 700 12.5px / 1 var(--mono); color: var(--soft); }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--rule); }
+.chip::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--fill); border: 1px solid var(--ink); }
+.ps-stage--New { --fill: var(--rule); }
+.ps-stage--In-progress { --fill: color-mix(in srgb, var(--done) 78%, var(--paper)); }
+.ps-stage--PR { --fill: var(--soft); }
+.ps-stage--QA { --fill: var(--ink); }
+.ps-stage--Delivered { --fill: var(--done); }
+
+.plats__release { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 18px 0 0; padding: 14px 18px; border: 2px dashed var(--ink); border-radius: 10px; background: var(--paper); }
+.plats__release strong { font: 600 22px / 1.1 var(--serif); }
+.plats__release span { color: var(--soft); font-size: 15px; }

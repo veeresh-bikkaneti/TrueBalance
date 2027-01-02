@@ -8,11 +8,12 @@ using Domain.Ledger;
 
 namespace Backend.Endpoints;
 
-public sealed record AddVendorRequest(string? Name, bool Issue1099, string? TaxIdType, string? TaxId, VendorTaxDetails? Tax = null);
+public sealed record AddVendorRequest(string? Name, bool Issue1099, string? TaxIdType, string? TaxId, VendorTaxDetails? Tax = null,
+    string? TaxIdLastFour = null);
 
 public sealed record EditVendorRequest(string? Name, bool Issue1099, VendorTaxDetails? Tax = null);
 
-public sealed record ReplaceTaxIdRequest(string? TaxIdType, string? TaxId);
+public sealed record ReplaceTaxIdRequest(string? TaxIdType, string? TaxId, string? TaxIdLastFour = null);
 
 public sealed record LinkPaymentsRequest(IReadOnlyList<PaymentLinkInput> Payments);
 
@@ -38,18 +39,18 @@ public sealed class VendorEndpoints : IEndpointModule
             Results.Ok(new { vendors = (await vendors.ListAsync(ct)).Select(Row) }));
 
         app.MapPost("/api/vendors", async (AddVendorRequest request, VendorUseCases vendors, CancellationToken ct) =>
-            await WriteAsync(() => vendors.AddAsync(request.Name, request.Issue1099, request.TaxIdType, request.TaxId, ct, request.Tax)));
+            await WriteAsync(() => vendors.AddAsync(request.Name, request.Issue1099, request.TaxIdType, request.TaxId, ct, request.Tax, request.TaxIdLastFour)));
 
         app.MapPut("/api/vendors/{id:guid}", async (Guid id, EditVendorRequest request, VendorUseCases vendors, CancellationToken ct) =>
             await WriteAsync(() => vendors.EditAsync(id, request.Name, request.Issue1099, ct, request.Tax)));
 
         app.MapPut("/api/vendors/{id:guid}/tax-id", async (Guid id, ReplaceTaxIdRequest request, VendorUseCases vendors, CancellationToken ct) =>
-            await WriteAsync(() => vendors.ReplaceTaxIdAsync(id, request.TaxIdType, request.TaxId, ct)));
+            await WriteAsync(() => vendors.ReplaceTaxIdAsync(id, request.TaxIdType, request.TaxId, ct, request.TaxIdLastFour)));
 
         // The 1099 vendor summary for one tax year (recordkeeping support only; not tax advice).
-        app.MapGet("/api/vendors/1099", async (int? year, Get1099Summary summary, [FromServices] IBookSettingsStore settings, CancellationToken ct) =>
+        app.MapGet("/api/vendors/1099", async (int? year, Get1099Summary summary, [FromServices] IBookSettingsStore settings, [FromServices] IClock clock, CancellationToken ct) =>
         {
-            var taxYear = year ?? (await settings.GetAsync(ct))?.TaxYear ?? DateTime.UtcNow.Year;
+            var taxYear = year ?? (await settings.GetAsync(ct))?.TaxYear ?? clock.Today.Year;
             var result = await summary.HandleAsync(taxYear, ct);
             var rows = result.Vendors.Select(VendorRow).ToList();
             return Results.Ok(new
@@ -65,18 +66,18 @@ public sealed class VendorEndpoints : IEndpointModule
             });
         });
 
-        app.MapGet("/api/vendors/contract-labor", async (int? year, GetContractLaborCheck check, [FromServices] IBookSettingsStore settings, CancellationToken ct) =>
+        app.MapGet("/api/vendors/contract-labor", async (int? year, GetContractLaborCheck check, [FromServices] IBookSettingsStore settings, [FromServices] IClock clock, CancellationToken ct) =>
         {
-            var taxYear = year ?? (await settings.GetAsync(ct))?.TaxYear ?? DateTime.UtcNow.Year;
+            var taxYear = year ?? (await settings.GetAsync(ct))?.TaxYear ?? clock.Today.Year;
             var result = await check.HandleAsync(taxYear, ct);
             return Results.Ok(new { year = result.Year, total = result.Total, rows = result.Rows });
         });
 
         // Suggested payments for a vendor: posted, unreversed, unlinked entries whose memo shares a whole word with the vendor name. Never linked until POSTed.
         app.MapGet("/api/vendors/{id:guid}/payment-suggestions", async (Guid id, int? year, GetPaymentSuggestions suggestions,
-                [FromServices] IBookSettingsStore settings, CancellationToken ct) =>
+                [FromServices] IBookSettingsStore settings, [FromServices] IClock clock, CancellationToken ct) =>
         {
-            var taxYear = year ?? (await settings.GetAsync(ct))?.TaxYear ?? DateTime.UtcNow.Year;
+            var taxYear = year ?? (await settings.GetAsync(ct))?.TaxYear ?? clock.Today.Year;
             var result = await suggestions.HandleAsync(id, taxYear, ct);
             return Results.Ok(new
             {
@@ -131,7 +132,7 @@ public sealed class VendorEndpoints : IEndpointModule
         }
         catch (VendorInputException ex)
         {
-            return Results.BadRequest(new { error = ex.Message });
+            return Results.BadRequest(new { error = ex.Message, field = ex.Field });
         }
         catch (VaultException ex)
         {
@@ -159,7 +160,7 @@ public sealed class VendorEndpoints : IEndpointModule
         }
         catch (VendorInputException ex)
         {
-            return Results.BadRequest(new { error = ex.Message });
+            return Results.BadRequest(new { error = ex.Message, field = ex.Field });
         }
         catch (LedgerRuleException ex)
         {

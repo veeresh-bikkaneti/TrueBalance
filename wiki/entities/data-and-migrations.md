@@ -1,6 +1,6 @@
 ---
 checked:
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 287d906389f32dfa14f2b532ecce9051dda6b54b
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: b2026ceeb190e02524e2eed892e7953dd23fe8f3
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   docs/adr/0012-one-migration-source.md: d9c94b178053e428e7239f43365bd683fc2bcff7
   OfflineCPA/tests/TrueBalance.Tests/Data/OneMigrationSourceTests.cs: 47cf39eeea50790ac8fa95e28a3a7692bfb0c99c
@@ -13,8 +13,8 @@ checked:
   OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs: eb9d9a85324ec58feec91a70cb926d375c48342b
   OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs: e9a88657b2bea914a76921239982eba4df689c19
   OfflineCPA/src/Infrastructure/Migrations/20261127135749_CardBalanceAndDiscard.cs: f722d2f1aa50070d35441554477d14bcda624505
-  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: 56ded103bc0ef0405f3b52da6a5636253344281e
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8a351de64725b58cff525a71018ef6916fcc4aaf
+  OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs: bf2d13746e9ba513aa941ad3e8bf273eaee93b62
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 0f2fceb1c320f4eca44d2ceedbb4819db45338ad
   OfflineCPA/src/Infrastructure/Migrations/20261127054233_StatementImport.cs: b1a5dc047d31c5c85b864e2fddc5f23f3cf8d2c4
   OfflineCPA/src/Infrastructure/Data/ImportConfigurations.cs: dcab12a9e4ec604cd77ac8fa57b7892344848e0d
   OfflineCPA/src/Infrastructure/Migrations/20261203023143_PaperTemplates.cs: 90f27f8d1d235e945f7215cc4a6d67c95d147e80
@@ -32,7 +32,7 @@ checked:
 ---
 # Data and migrations
 
-`OfflineCPADbContext` is the EF Core model. Sets are `Accounts`, `Transactions`, `JournalEntries`, `Periods`, `Postings`, `LedgerAuditRecords`, `BookSettings`, `MileageLog`, `Vendors`, and `VendorPayments` (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L6-L27). Account `Code` is required, max 50, and unique. Posting `Amount` is `numeric(18,2)`. Audit `EventType` is required, max 40 (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L39-L140). Domain event lists are ignored by EF (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L93) (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L115).
+`OfflineCPADbContext` is the EF Core model. Sets are `Accounts`, `Transactions`, `JournalEntries`, `Periods`, `Postings`, `LedgerAuditRecords`, `BookSettings`, `MileageLog`, `Vendors`, and `VendorPayments` (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L7-L28). Account `Code` is required, max 50, and unique. Posting `Amount` is `numeric(18,2)`. Audit `EventType` is required, max 40 (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L41-L143). Domain event lists are ignored by EF (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L96) (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L118).
 
 ## Stores
 
@@ -44,13 +44,13 @@ Two stores can sit behind this model. With `ConnectionStrings:DefaultConnection`
 
 `CardBalanceAndDiscard` only adds columns: the balance meaning on a bank profile (0 is `FromAccountType`, so old profiles keep working) and the reset count and time on an import batch (repo: OfflineCPA/src/Infrastructure/Migrations/20261127135749_CardBalanceAndDiscard.cs#L12-L31).
 
-`Ledger_model_matches_the_snapshot` asserts `HasPendingModelChanges()` is false. The comment says it does not open a database (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs#L133-L142). Server mode calls `Database.Migrate()` at startup only when the Postgres store is registered, then adds missing chart accounts when book settings already exist; with no connection string the encrypted SQLite store migrates when the books first open, so a created, locked vault does not stop the host from starting (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L235-L251).
+`Ledger_model_matches_the_snapshot` asserts `HasPendingModelChanges()` is false. The comment says it does not open a database (repo: OfflineCPA/tests/TrueBalance.Tests/Ledger/LedgerArchitectureTests.cs#L204-L213). Server mode calls `Database.Migrate()` at startup only when the Postgres store is registered, then adds missing chart accounts when book settings already exist; with no connection string the encrypted SQLite store migrates when the books first open, so a created, locked vault does not stop the host from starting (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L247-L263).
 
 `StatementImport` adds the tables for import batches, staged rows, and CSV mapping profiles (repo: OfflineCPA/src/Infrastructure/Migrations/20261127054233_StatementImport.cs#L1-L20); their EF configuration lives in its own file (repo: OfflineCPA/src/Infrastructure/Data/ImportConfigurations.cs#L1-L36). See [[statement-import]]. `PaperTemplates` adds the `PaperTemplates` and `PaperRecords` tables, copies every `CsvMappingProfiles` row into a `statement` template (name from `BankName`, fields by header name), and drops the old profile table, in both stores (repo: OfflineCPA/src/Infrastructure/Migrations/20261203023143_PaperTemplates.cs#L80-L108). See [[paper-inbox]].
 
 `TripsAndExpenses` adds `Destination`, `StartingPoint`, `Vehicle`, `SourcePaperId` and `IsPersonal` to the mileage log, and creates the `Expenses` table with `CreditAccountId`, in both stores (repo: OfflineCPA/src/Infrastructure/Migrations/20261203124912_TripsAndExpenses.cs#L1-L40). See [[trips-and-expenses]].
 
-`Vendors` creates the vendor table: name, the 1099 flag, tax ID kind, last four, fingerprint, and the sealed tax ID. The fingerprint index is not unique (repo: OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs#L14-L35) (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L141-L149). `DropStoredTaxIds` later drops the fingerprint and sealed columns, and `PurgeStoredTaxIds` runs `VACUUM` (and, on SQLite, truncates the write-ahead log) outside a transaction.
+`Vendors` creates the vendor table: name, the 1099 flag, tax ID kind, last four, fingerprint, and the sealed tax ID. The fingerprint index is not unique (repo: OfflineCPA/src/Infrastructure/Migrations/20261202140407_Vendors.cs#L14-L35) (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L144-L152). `DropStoredTaxIds` later drops the fingerprint and sealed columns, and `PurgeStoredTaxIds` runs `VACUUM` (and, on SQLite, truncates the write-ahead log) outside a transaction.
 
 `Release2` adds nullable `LockedAtUtc` to `Periods` and creates the `VendorPayments` link table with a unique index on `LedgerEntryId` and foreign keys to `Vendors` and `JournalEntries` (both restrict on delete), in both stores (repo: OfflineCPA/src/Infrastructure/Migrations/20261203175819_Release2.cs#L14-L55) (repo: OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261203175831_Release2.cs#L14-L55). See [[ledger]] and [[vendors]].
 

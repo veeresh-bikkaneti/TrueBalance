@@ -3,6 +3,7 @@ using Application.Interfaces;
 using Application.Ledger;
 using Application.TaxPayments;
 using Domain.Ledger;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Backend.Endpoints;
@@ -26,8 +27,8 @@ public sealed class TaxPaymentEndpoints : IEndpointModule
 
     public void Map(IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/tax-payments", async (int? taxYear, TaxPaymentUseCases useCases, IPiiMasker masker, CancellationToken ct)
-            => await ApiErrors.RunAsync(masker, () => useCases.GetAsync(taxYear ?? DateTime.UtcNow.Year, ct)))
+        app.MapGet("/api/tax-payments", async (int? taxYear, TaxPaymentUseCases useCases, IPiiMasker masker, [FromServices] IClock clock, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, () => useCases.GetAsync(taxYear ?? clock.Today.Year, ct)))
             .WithName("GetTaxPayments");
 
         app.MapPost("/api/tax-payments", async (SaveTaxPaymentRequest request, TaxPaymentUseCases useCases,
@@ -48,10 +49,10 @@ public sealed class TaxPaymentEndpoints : IEndpointModule
             }))
             .WithName("DeleteTaxPayment");
 
-        app.MapGet("/api/tax-payments/export", async (int? taxYear, TaxPaymentUseCases useCases, IPiiMasker masker, CancellationToken ct)
+        app.MapGet("/api/tax-payments/export", async (int? taxYear, TaxPaymentUseCases useCases, IPiiMasker masker, [FromServices] IClock clock, CancellationToken ct)
             => await ApiErrors.RunResultAsync(masker, async () =>
             {
-                var year = taxYear ?? DateTime.UtcNow.Year;
+                var year = taxYear ?? clock.Today.Year;
                 var overview = await useCases.GetAsync(year, ct);
                 return Results.File(Encoding.UTF8.GetBytes(TaxPaymentCsv.Build(overview)), "text/csv",
                     $"tax-payments-{year}.csv");

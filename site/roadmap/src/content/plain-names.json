@@ -1,0 +1,20 @@
+{
+  "TD-329": "A separate data folder for test runs",
+  "TD-181": "Take a W-2 as a paper",
+  "TD-182": "Read a W-9: vendor name, last four of the tax ID, and date",
+  "TD-183": "PDF bank statements as a supported import",
+  "BG-376": "Payroll year-end totals and a step to pay withheld taxes",
+  "BG-377": "Pay collected sales tax to the state",
+  "BG-378": "Bounced payment, refund, chargeback or customer deposit",
+  "BG-379": "Split a card deposit into sales, processor fee and sales tax",
+  "BG-380": "Split a loan or card payment into principal and interest",
+  "TD-096": "Import batches show their account and posted count",
+  "TD-098": "Clear the open Dependabot pull requests",
+  "TD-186": "Home, Ledger and Reports open on the phone",
+  "TD-187": "Same answers as Windows, and no private data in errors",
+  "TD-188": "Books encrypted, with keys held in Android Keystore",
+  "TD-190": "Home shows what needs you, with categories on ledger rows",
+  "TD-191": "Export reports and the CPA packet from the phone",
+  "TD-192": "Back up and restore on the phone",
+  "TD-193": "Signed release build that cannot reach the internet"
+}

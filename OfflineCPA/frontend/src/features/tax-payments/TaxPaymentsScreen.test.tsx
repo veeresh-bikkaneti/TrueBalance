@@ -380,6 +380,27 @@ describe('TaxPaymentsScreen, change, delete and attach', () => {
 });
 
 // WCAG 4.1.3: one status region stays mounted, and only its text changes, so screen readers announce every message.
+describe('TaxPaymentsScreen, first load', () => {
+  it('waits for the books year and loads that year once, never the calendar year first', async () => {
+    // A book year that is not this calendar year: a screen that loads the calendar year first makes a second read.
+    const bookYear = new Date().getFullYear() - 1;
+    const loaded: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.startsWith('/api/books/settings')) return json({ kinds: [], current: { kind: 'sole-proprietor', taxYear: bookYear } });
+      if (url.startsWith('/api/tax-payments?')) {
+        loaded.push(url);
+        return json({ ...soleOverview, taxYear: bookYear, payments: [] });
+      }
+      if (url === '/api/ledger/accounts') return json(accounts);
+      return json({ error: `unexpected ${url}` }, 404);
+    }));
+    render(<TaxPaymentsScreen />);
+
+    await screen.findByText('IRS (federal) total');
+    expect(loaded).toEqual([expect.stringContaining(`taxYear=${bookYear}`)]);
+  });
+});
+
 describe('TaxPaymentsScreen, status region', () => {
   it('keeps the same status node through loading, attaching and saving', async () => {
     install(soleOverview);

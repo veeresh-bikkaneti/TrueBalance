@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Application.Interfaces;
 using Backend.Hosting;
 using Backend.Security;
 using Infrastructure.Options;
@@ -37,7 +38,8 @@ internal sealed class TestHost : IAsyncDisposable
     /// BG-164: a host on a completely fresh data folder — no books setup, no vault setup.
     /// The first call the setup screen makes must not 500.
     /// </summary>
-    public static async Task<TestHost> OpenFreshAsync(string root)
+    /// <param name="clock">When set, replaces the system clock, so a test can pin "today" and the time zone.</param>
+    public static async Task<TestHost> OpenFreshAsync(string root, IClock? clock = null)
     {
         var args = new[]
         {
@@ -47,7 +49,8 @@ internal sealed class TestHost : IAsyncDisposable
             "--Exports:Directory", Path.Combine(root, "data", "exports"),
             "--ConnectionStrings:DefaultConnection=",
         };
-        var app = BackendHost.Build(args, HostMode.Server, dataFolder: null);
+        var app = BackendHost.Build(args, HostMode.Server, dataFolder: null,
+            clock is null ? null : services => services.AddSingleton(clock));
         await app.StartAsync();
         var port = app.Services.GetRequiredService<LocalServerOptions>().Port;
         var token = app.Services.GetRequiredService<LaunchToken>();
@@ -80,6 +83,16 @@ internal sealed class TestHost : IAsyncDisposable
     /// <summary>Raw PUT for routes expected to refuse: answers the response without asserting success.</summary>
     public async Task<HttpResponseMessage> PutResponseAsync(string route, object? body = null)
         => await _client.PutAsJsonAsync(route, body ?? new { });
+
+    /// <summary>One file through the import screen's upload route.</summary>
+    public async Task<JsonElement> ImportUploadAsync(byte[] bytes, string fileName, string contentType)
+    {
+        using var content = new MultipartFormDataContent();
+        var file = new ByteArrayContent(bytes);
+        file.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        content.Add(file, "file", fileName);
+        return await Read(await _client.PostAsync("/api/upload", content), "/api/upload");
+    }
 
     /// <summary>A statement through the import screen's own upload; answers the batch it queued.</summary>
     public async Task<Guid> QueueCsvAsync(string csv)

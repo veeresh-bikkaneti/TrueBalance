@@ -1,18 +1,18 @@
 ---
 checked:
   docs/adr/0011-local-modular-monolith.md: 4792ef60fdc033c952b3dc6d252ba9138881bb26
-  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 67f056ab6c4c3b38a65f8653c3fa5bb8cbb06a62
+  OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 0a532ace6098e94cd4f0138cb2d38dc0b66a2d95
   OfflineCPA/src/Application/Networking/INetworkGate.cs: 77fab7a5d681fe7d25f236857a96c4ab8fe25914
   OfflineCPA/src/Infrastructure/Networking/LocalNetworkGate.cs: 9b776c957e947fa9159fe6cc21371dfa74ae1058
   OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs: 98f6f27b02c94a2298b2860b84e40a66d8f1b56c
-  OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 815216298b5b0524f1ab804254586bce3abc1586
-  OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: 3a8f31f236935d5119882d4ba5ca4f55ceb1db18
+  OfflineCPA/src/Application/Interfaces/IStatementImporter.cs: 511750d7c5bd04c9e7b888593db164744b4d3037
+  OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs: 00eb0b1bbd9ae0a8e4fe1a1e192321ccb9a0b9a3
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: ba552e818f292f4cf2867b80487ebb5c52a7fda9
   OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 73c8679955c7953ec8f2b6c2473566598b420ee5
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 287d906389f32dfa14f2b532ecce9051dda6b54b
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: b2026ceeb190e02524e2eed892e7953dd23fe8f3
   OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs: eb9d9a85324ec58feec91a70cb926d375c48342b
   OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs: e9a88657b2bea914a76921239982eba4df689c19
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8a351de64725b58cff525a71018ef6916fcc4aaf
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 0f2fceb1c320f4eca44d2ceedbb4819db45338ad
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/frontend/src/App.tsx: defe7c6c8a890b72dcbeedc7d04a60506f1a11e6
@@ -26,11 +26,11 @@ Code map for agents. Read [[index]] first, then one module page, then only the f
 
 The app is one local process. ADR 0011 (accepted) names the modules Ledger, Import, PII/Masking, Vault, TaxMaps, Reporting, and Settings, and keeps domain events in memory (repo: docs/adr/0011-local-modular-monolith.md#L13-L16).
 
-[[ledger]] is the double-entry book: draft, post, reverse, lock, close a calendar year, reopen one period or a whole year, balances, one account register, and entry search (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L132). Rules are on [[double-entry-invariants]]. The audit table is [[event-log]].
+[[ledger]] is the double-entry book: draft, post, reverse, lock, close a calendar year, reopen one period or a whole year, balances, one account register, and entry search (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L137). Rules are on [[double-entry-invariants]]. The audit table is [[event-log]].
 
 [[network-gate]] is the plug-in boundary: the ports in Application, the default-deny `INetworkGate` adapter, and `IAiAssist` with no implementation. Adapters register by module scan (repo: OfflineCPA/src/Application/Networking/INetworkGate.cs#L10-L36) (repo: OfflineCPA/src/Infrastructure/Networking/LocalNetworkGate.cs#L16-L56) (repo: OfflineCPA/src/Infrastructure/AdapterModuleRegistration.cs#L8-L22). The types renamed with it: `ILocalFileParser` is now `IStatementImporter` (repo: OfflineCPA/src/Application/Interfaces/IStatementImporter.cs#L10-L16).
 
-[[statement-import]] stages statement rows for review before posting. [[uploads]] seals a file under a generated name (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L203). [[pii-boundary]] records what that does and does not mask. [[charts-of-accounts]] seeds three JSON kinds through `POST /api/books/setup` (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L14) (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L13-L31). [[data-and-migrations]] is the EF model and the `InitialCreate` and `LedgerCore` migrations (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L6) (repo: OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs#L9) (repo: OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs#L17). [[backend-host]] loads `.env`, picks Postgres when a connection string is set and the encrypted SQLite store otherwise, and the compose file points the backend at `Host=database` (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L50) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L264-L280) (repo: OfflineCPA/docker-compose.yml#L27).
+[[statement-import]] stages statement rows for review before posting. [[uploads]] seals a file under a generated name (repo: OfflineCPA/src/Infrastructure/Vault/EncryptedFileVault.cs#L203). [[pii-boundary]] records what that does and does not mask. [[charts-of-accounts]] seeds three JSON kinds through `POST /api/books/setup` (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L14) (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L13-L31). [[data-and-migrations]] is the EF model and the `InitialCreate` and `LedgerCore` migrations (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L7) (repo: OfflineCPA/src/Infrastructure/Migrations/20261124120000_InitialCreate.cs#L9) (repo: OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs#L17). [[backend-host]] loads `.env`, picks Postgres when a connection string is set and the encrypted SQLite store otherwise, and the compose file points the backend at `Host=database` (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L51) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L277-L293) (repo: OfflineCPA/docker-compose.yml#L27).
 
 [[frontend-shell]] collects each feature folder. Steps 3 and 4 share the intake folder, and step 5 is imports. Reconcile, reports and settings are planned in ADR 0003, not built (repo: docs/adr/0003-clean-architecture-ports-adapters.md#L15) (repo: OfflineCPA/frontend/src/App.tsx#L4-L10).
 

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W18 review mockup</title>
+<meta name="claude:search" content="Static mockup for owner approval: Windows donut by stage, assisted example panel for W-2, bank import and journal entry screens, expense dialog layout fix, payroll and confirmation-number questions, and the loan payment screen with the asset refusal state. Synthetic data only.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fraunces@5.3.0/latin-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist@5.3.0/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist@5.3.0/latin-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-mono@5.3.0/latin-700.css">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#eef1f5, #0a0f17);
+  --paper: light-dark(#fbf8ef, #101a26);
+  --ink: light-dark(#0f1b2b, #e7edf6);
+  --soft: light-dark(#41506a, #b4c0d3);
+  --rule: light-dark(#c9d1dd, #2e3f5a);
+  --done: light-dark(#1f6b4f, #3fcf9f);
+  --peer: light-dark(#2f5d8c, #8fbdf0);
+  --qa: light-dark(#8a5a00, #f0c36b);
+  --wip: light-dark(#5d6b80, #a9b6c9);
+  --track: light-dark(#d5dbe5, #2a3a52);
+  --lit: light-dark(#fde9a8, #4a3d10);
+  --warn-bg: light-dark(#fbe3df, #3a1c18);
+  --warn-ink: light-dark(#7a1f12, #ffb4a6);
+  --shadow: 0 22px 48px -34px rgb(15 27 43 / 60%);
+  --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --sans: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'Geist Mono', ui-monospace, Consolas, monospace;
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+main { max-width: 800px; margin: 0 auto; padding: 16px; }
+h1, h2 { font-family: var(--serif); font-weight: 600; line-height: 1.2; margin: 0; }
+h1 { font-size: 28px; }
+h2 { font-size: 22px; margin-bottom: 6px; }
+h3 { font-size: 16px; margin: 0 0 6px; }
+p { margin: 0 0 10px; }
+.muted { color: var(--soft); }
+.small { font-size: 14px; color: var(--soft); }
+.approve { border-left: 4px solid var(--done); padding: 6px 10px; background: var(--paper); font-weight: 700; }
+.accent { color: var(--done); font-weight: 700; }
+section.card { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 16px; margin: 16px 0; box-shadow: var(--shadow); }
+button, select, input { font: inherit; color: inherit; min-height: 44px; }
+button { cursor: pointer; border: 1px solid var(--rule); background: var(--paper); border-radius: 6px; padding: 0 14px; }
+button[aria-selected=true], button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+input, select { width: 100%; border: 1px solid var(--rule); border-radius: 6px; background: var(--bg); padding: 0 10px; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid var(--done); outline-offset: 2px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.tag { display: inline-block; font: 700 14px/1 var(--mono); padding: 6px 8px; border: 1px solid var(--rule); border-radius: 4px; }
+.example-badge { font: 700 14px/1 var(--sans); padding: 8px 10px; border-radius: 4px; background: var(--track); }
+
+/* A: donut */
+.donut-wrap { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.donut-wrap svg { width: 220px; height: 220px; flex: none; }
+.pct { font: 600 30px var(--serif); fill: var(--ink); }
+.ring-label { font: 400 14px var(--sans); fill: var(--soft); }
+.key { list-style: none; padding: 0; margin: 0; flex: 1 1 240px; }
+.key li { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.swatch { width: 16px; height: 16px; border-radius: 3px; flex: none; }
+.fallback-note { display: none; font-weight: 700; color: var(--warn-ink); background: var(--warn-bg); padding: 8px 10px; border-radius: 6px; }
+.fallback .fallback-note { display: block; }
+.fallback .seg-part, .fallback .key .part { display: none; }
+.fallback .track { stroke: var(--track); }
+.fallback-toggle { margin-top: 10px; }
+
+/* B: assisted example */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.example-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.paper { background: var(--bg); border: 1px dashed var(--soft); border-radius: 6px; padding: 12px; }
+.pbox { border: 1px solid var(--rule); border-radius: 4px; padding: 8px; margin-bottom: 8px; background: var(--paper); transition: background 150ms, box-shadow 150ms; }
+.pbox span { display: block; font-size: 14px; color: var(--soft); }
+.pbox b { font: 700 16px var(--mono); }
+.pbox.lit { background: var(--lit); box-shadow: 0 0 0 3px var(--done); }
+.trow { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 6px; font: 14px var(--mono); padding: 6px; border-bottom: 1px solid var(--rule); }
+.trow.head { font-weight: 700; }
+.trow > span { padding: 4px; border-radius: 3px; }
+.trow > span.lit { background: var(--lit); box-shadow: 0 0 0 2px var(--done); }
+.example-form label { display: block; font-weight: 700; margin-bottom: 10px; }
+.example-form label input { margin-top: 4px; font-weight: 400; }
+.example-form input.lit { outline: 3px solid var(--done); outline-offset: 1px; background: var(--lit); }
+.example-form .pointer { font-size: 14px; color: var(--soft); margin: -4px 0 10px; }
+.never { font-weight: 700; }
+
+/* C: layout fix */
+.fix-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.fix-grid figure { margin: 0; }
+.fix-grid figcaption { font-weight: 700; margin-bottom: 8px; }
+.cell { position: relative; border: 1px dashed var(--soft); border-radius: 6px; padding: 10px; width: 100%; max-width: 300px; min-height: 150px; background: var(--bg); }
+.cell .row-text { font-size: 14px; color: var(--soft); margin-bottom: 8px; }
+.before .panel-mock { width: 448px; position: relative; left: 0; background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 8px; }
+.before .panel-mock input { width: 100%; outline: 2px solid var(--warn-ink); }
+.before .neighbor { position: absolute; top: 74px; left: 200px; background: var(--track); border-radius: 4px; padding: 4px 6px; font-size: 14px; }
+.after .panel-mock { width: 100%; max-width: 280px; background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 8px; }
+.after .panel-mock input { width: 100%; }
+.panel-mock label { display: block; font-size: 14px; margin-bottom: 6px; }
+.code { font: 14px/1.5 var(--mono); background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; padding: 10px; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+/* D: questions */
+.q { border-top: 1px solid var(--rule); padding: 12px 0; }
+.q fieldset { border: 0; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.q label.opt { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 6px; }
+.q input[type=radio] { width: 20px; height: 20px; min-height: 20px; margin: 0; }
+.rec { font-size: 14px; color: var(--done); font-weight: 700; }
+
+/* E: loan */
+.loan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.loan-grid label { display: block; font-weight: 700; margin-bottom: 10px; }
+.loan-grid label input, .loan-grid label select { font-weight: 400; margin-top: 4px; }
+.offer { border: 2px solid var(--done); border-radius: 8px; padding: 10px; background: var(--bg); }
+.offer label.opt { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 400; }
+.offer input[type=radio] { width: 20px; height: 20px; min-height: 20px; }
+.refused { display: none; margin-top: 10px; padding: 12px; border-radius: 6px; background: var(--warn-bg); color: var(--warn-ink); font-weight: 700; }
+.refused.show { display: block; }
+.excluded { font-size: 14px; color: var(--soft); }
+.sample-note { font-size: 14px; color: var(--soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+@media (max-width: 480px) {
+  .before .panel-mock { width: 100%; }
+  .before .neighbor { position: static; display: block; margin-top: 8px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <p class="tag">MOCKUP · SYNTHETIC DATA ONLY</p>
+      <h1>W18 review</h1>
+    </div>
+    <button type="button" id="theme-toggle" aria-pressed="false">Switch light / dark</button>
+  </header>
+  <p class="muted">Five parts for the owner to approve. Every name, number and ID here is made up for this page. Nothing is saved or sent.</p>
+
+  <!-- A. Donut -->
+  <section class="card" id="donut-card" aria-labelledby="a-h">
+    <h2 id="a-h">A. Windows donut by stage</h2>
+    <p class="approve">What you are approving: one Windows ring split by stage, with Delivered as the only figure called done, and the fallback wording.</p>
+    <p class="small">Illustrative counts, not live data. The rest of the ring is the New track.</p>
+    <div class="donut-wrap">
+      <svg viewBox="0 0 200 200" role="img" aria-label="Illustrative Windows ring: 62 percent delivered, 5 in peer review, 3 in QA, 7 in progress, 23 new">
+        <g transform="rotate(-90 100 100)">
+          <circle class="track" cx="100" cy="100" r="70" fill="none" stroke="var(--track)" stroke-width="22"/>
+          <circle class="seg-done" cx="100" cy="100" r="70" fill="none" stroke="var(--done)" stroke-width="22" stroke-dasharray="272.69 439.82" stroke-dashoffset="0"/>
+          <circle class="seg-part" cx="100" cy="100" r="70" fill="none" stroke="var(--peer)" stroke-width="22" stroke-dasharray="21.99 439.82" stroke-dashoffset="-272.69"/>
+          <circle class="seg-part" cx="100" cy="100" r="70" fill="none" stroke="var(--qa)" stroke-width="22" stroke-dasharray="13.19 439.82" stroke-dashoffset="-294.68"/>
+          <circle class="seg-part" cx="100" cy="100" r="70" fill="none" stroke="var(--wip)" stroke-width="22" stroke-dasharray="30.79 439.82" stroke-dashoffset="-307.87"/>
+        </g>
+        <text class="pct" x="100" y="100" text-anchor="middle">62%</text>
+        <text class="ring-label" x="100" y="124" text-anchor="middle">delivered</text>
+      </svg>
+      <ul class="key">
+        <li><span class="swatch" style="background:var(--done)"></span><span><strong>Delivered</strong>: 62 items</span></li>
+        <li class="part"><span class="swatch" style="background:var(--peer)"></span><span><strong>Peer review</strong>: 5 items</span></li>
+        <li class="part"><span class="swatch" style="background:var(--qa)"></span><span><strong>QA</strong>: 3 items</span></li>
+        <li class="part"><span class="swatch" style="background:var(--wip)"></span><span><strong>In progress</strong>: 7 items</span></li>
+        <li><span class="swatch" style="background:var(--track)"></span><span><strong>New</strong> (the rest): 23 items</span></li>
+      </ul>
+    </div>
+    <p class="fallback-note" role="status">Live stages not loaded, showing done only</p>
+    <button type="button" class="fallback-toggle" id="fallback-toggle" aria-pressed="false">Show the fallback state</button>
+    <p class="accent" style="margin-top:14px">Future releases will support Android too.</p>
+  </section>
+
+  <!-- B. Assisted example -->
+  <section class="card" aria-labelledby="b-h">
+    <h2 id="b-h">B. Assisted example panel</h2>
+    <p class="approve">What you are approving: a pre-filled example of the paper on each of three screens, with focus lighting the matching box.</p>
+    <p><span class="example-badge">Example</span> <span class="never">Never saved, never sent.</span> Click into a field to light the box it reads from.</p>
+    <div class="tabs" role="tablist" aria-label="Example screens">
+      <button type="button" role="tab" class="tab" aria-selected="true" data-panel="p-w2">1. Payroll run</button>
+      <button type="button" role="tab" class="tab" aria-selected="false" data-panel="p-bank">2. Bank statement import</button>
+      <button type="button" role="tab" class="tab" aria-selected="false" data-panel="p-journal">3. Journal entry (no paper)</button>
+    </div>
+
+    <div id="p-w2" role="tabpanel">
+      <div class="example-grid">
+        <div class="paper" aria-label="Sample payroll report, synthetic">
+          <p class="small">Your payroll report for one pay date, synthetic numbers. The wage lines are lettered the way your payroll screen names them (W-2 boxes 1, 3 and 5). Federal taxable pay is lower here because of a pre-tax retirement deduction.</p>
+          <div class="pbox" id="w2-gross"><span>Gross pay</span><b>4,000.00</b></div>
+          <div class="pbox" id="w2-b1"><span>Federal taxable wages (box 1)</span><b>3,800.00</b></div>
+          <div class="pbox" id="w2-b3"><span>Social Security wages (box 3)</span><b>4,000.00</b></div>
+          <div class="pbox" id="w2-b5"><span>Medicare wages (box 5)</span><b>4,000.00</b></div>
+          <div class="pbox" id="w2-tax"><span>Taxes withheld (not typed into these three fields)</span><b>726.00</b></div>
+        </div>
+        <form class="example-form" onsubmit="return false">
+          <label>Tax year <input readonly value="2026" data-target="w2-year"></label>
+          <label>Box 1 wages ($, blank = gross) <input readonly value="3,800.00" data-target="w2-b1"></label>
+          <label>Box 3 wages ($, blank = gross) <input readonly value="4,000.00" data-target="w2-b3"></label>
+          <label>Box 5 wages ($, blank = gross) <input readonly value="4,000.00" data-target="w2-b5"></label>
+          <p class="pointer">These are the three wage fields on the payroll run form. Type the amounts for this pay date only, not the year. There is no W-2 entry screen in the app today.</p>
+        </form>
+      </div>
+    </div>
+
+    <div id="p-bank" role="tabpanel" hidden>
+      <div class="example-grid">
+        <div class="paper" aria-label="Sample bank statement, synthetic">
+          <div class="pbox" id="bk-head"><span>Sample bank statement, account ending 0000</span><b>Example Bank</b></div>
+          <div class="trow head"><span id="bk-date">Date</span><span id="bk-desc">Description</span><span id="bk-amt">Amount</span></div>
+          <div class="trow"><span>2026-11-03</span><span>Sample Vendor A</span><span>-120.00</span></div>
+          <div class="trow"><span>2026-11-05</span><span>Sample Client B</span><span>850.00</span></div>
+        </div>
+        <form class="example-form" onsubmit="return false">
+          <label>Bank name <input readonly value="Example Bank" data-target="bk-head"></label>
+          <label>Date column <input readonly value="Date" data-target="bk-date"></label>
+          <label>Description column <input readonly value="Description" data-target="bk-desc"></label>
+          <label>Amount column <input readonly value="Amount" data-target="bk-amt"></label>
+          <label>Money out shows as <input readonly value="A minus sign"></label>
+        </form>
+      </div>
+    </div>
+
+    <div id="p-journal" role="tabpanel" hidden>
+      <p class="pointer">No paper for this one. You type the entry from the plan. Filled in here for the example only.</p>
+      <form class="example-form" onsubmit="return false" style="max-width:560px">
+        <label>Entry memo <input readonly value="Sample: bank service charge for the month"></label>
+        <label>Memo (line 1) <input readonly value="Sample bank fee"></label>
+        <label>Memo (line 2) <input readonly value="Sample bank fee, offset"></label>
+        <p class="small">Line 1 is money spent, so it goes in <b>Debit</b>. Line 2 is the money leaving your bank, so it goes in <b>Credit</b>.</p>
+        <table style="width:100%;border-collapse:collapse;text-align:left"><tr><th>Account</th><th>Debit</th><th>Credit</th></tr><tr><td>Bank fees</td><td>25.00</td><td></td></tr><tr><td>Checking</td><td></td><td>25.00</td></tr></table>
+        <p class="small">Debits 25.00 and credits 25.00, so the entry balances. Headers match the ledger screen.</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- C. Layout fix -->
+  <section class="card" aria-labelledby="c-h">
+    <h2 id="c-h">C. Expense edit and delete dialogs at small widths</h2>
+    <p class="approve">What you are approving: the fix for the "overlap INPUT" failure on expenses-edit and expenses-delete at 800px and up.</p>
+    <p><strong>Component:</strong> <span class="code" style="display:inline;padding:2px 4px">ExpenseCorrection.tsx</span> (the edit and delete panel), styled by <span class="code" style="display:inline;padding:2px 4px">expenses.css:48-53</span>.</p>
+    <p><strong>Cause (inferred, not run in a browser):</strong> the panel is sized from the window width, not from its row cell, so at narrow widths its fixed-width inputs run past the cell and sit on the row text beside them.</p>
+    <div class="fix-grid">
+      <figure class="before">
+        <figcaption>Before: 28rem input in a narrow cell</figcaption>
+        <div class="cell">
+          <div class="row-text">Purpose for Sample supply shop</div>
+          <div class="panel-mock"><label class="small">Paid to <input value="Sample supply shop" aria-label="Paid to, before"></label></div>
+          <div class="neighbor">Debit or bank</div>
+        </div>
+      </figure>
+      <figure class="after">
+        <figcaption>After: input fills its cell</figcaption>
+        <div class="cell">
+          <div class="row-text">Purpose for Sample supply shop</div>
+          <div class="panel-mock"><label class="small">Paid to <input value="Sample supply shop" aria-label="Paid to, after"></label></div>
+        </div>
+      </figure>
+    </div>
+    <p class="small" style="margin-top:12px">Proposed change (not applied):</p>
+    <pre class="code">.expenses .correction {
+  position: sticky;
+  left: 0;
+  width: 100%;
+  max-width: min(28rem, 100%);
+  padding: 8px 0;
+}
+.expenses .correction input { width: 100%; min-width: 0; }</pre>
+  </section>
+
+  <!-- D. Questions -->
+  <section class="card" aria-labelledby="d-h">
+    <h2 id="d-h">D. Three questions for the owner</h2>
+    <p class="approve">What you are approving: a yes or no on each of the three payroll items below.</p>
+
+    <div class="q">
+      <h3>1. "Tax year" select on the payroll screen</h3>
+      <p class="small">Not in the approved mockup. Code: PayrollScreen.tsx:65-74.</p>
+      <fieldset aria-label="Keep the tax year select?">
+        <label class="opt"><input type="radio" name="q1" value="keep"> Yes, keep</label>
+        <label class="opt"><input type="radio" name="q1" value="remove"> No, remove</label>
+      </fieldset>
+      <p class="rec">Reason: year-end W-2 totals depend on the year, so the select stops a wrong year being added up. Recommended: yes.</p>
+    </div>
+
+    <div class="q">
+      <h3>2. "Q1" to "Q4" choices on the payroll screen</h3>
+      <p class="small">Not in the approved mockup. On the payroll tax payment form, "What you are paying" lists Form 941 and state tax by quarter, and Form 940 by year. Code: PayrollForms.tsx:42-57.</p>
+      <fieldset aria-label="Keep the Q1 to Q4 choices?">
+        <label class="opt"><input type="radio" name="q2" value="keep"> Yes, keep</label>
+        <label class="opt"><input type="radio" name="q2" value="remove"> No, remove</label>
+      </fieldset>
+      <p class="rec">Reason: Form 941 is filed by quarter, so the quarter records which return the payment belongs to. Recommended: yes.</p>
+    </div>
+
+    <div class="q">
+      <h3>3. Payroll confirmation number that passes the card check</h3>
+      <p class="small">Example: you type confirmation number 4111 1111 1111 1111 (a made-up test number). It looks like a card number, so the app saves only <span class="code" style="display:inline;padding:0 4px">[CARD ****nnnn]</span>, while the preview before saving shows all of it. Keep your receipt, it holds the full number. Code: TaxPaymentUseCases.cs:228 and PayrollForms.tsx:179-180.</p>
+      <fieldset aria-label="Keep the saved masking as it is?">
+        <label class="opt"><input type="radio" name="q3" value="keep"> Yes, keep as is</label>
+        <label class="opt"><input type="radio" name="q3" value="change"> No, change</label>
+      </fieldset>
+      <p class="rec">Reason: the saved value is masked but the preview is not, so what the user sees differs from what is kept. Recommended: change, so the preview shows the same mask.</p>
+    </div>
+  </section>
+
+  <!-- E. Loan payment -->
+  <section class="card" aria-labelledby="e-h">
+    <h2 id="e-h">E. Loan payment: amount borrowed and the asset offer</h2>
+    <p class="approve">What you are approving: the "Amount borrowed" field, the offer to link an asset already booked, and the refused state with its exact message.</p>
+    <div class="loan-grid">
+      <div>
+        <label>Loan <select aria-label="Loan, sample"><option>Sample equipment loan</option></select></label>
+        <label>Date borrowed <input readonly value="2026-11-10"></label>
+        <label>Amount borrowed ($), if it differs from the balance below <input readonly value="1,000.00"></label>
+        <p class="sample-note"><b>Balance before this payment: $900.00.</b> You borrowed $1,000.00 and had already paid back $100.00.</p>
+      </div>
+      <div class="offer">
+        <p><strong>Borrowed in a different way?</strong></p>
+        <label class="opt"><input type="radio" name="borrow" value="bank"> This year, and the money came into a bank account</label>
+        <label class="opt"><input type="radio" name="borrow" value="asset" checked> This year, and it paid for something (like equipment)</label>
+        <label style="margin-top:10px">Asset account it paid for
+          <select aria-label="Asset account, sample"><option>Equipment</option></select>
+        </label>
+        <div class="refused show" style="background:transparent;color:inherit;border:1px solid var(--rule);font-weight:400">
+          <strong>Already booked: 2026-11-10, Sample equipment A, $1,000.00.</strong>
+          <label class="opt"><input type="radio" name="link" checked> Link it (nothing new is added)</label>
+          <label class="opt"><input type="radio" name="link"> Book a new one (it is a different purchase)</label>
+        </div>
+        <p class="excluded">If the match was paid from an imported bank line, it still shows, and choosing "Link it" is refused:</p>
+        <button type="button" id="refuse-btn" style="margin-top:8px">Try linking one paid from a bank line</button>
+        <div class="refused" id="refused" role="alert">That asset's purchase was paid from an imported bank line, so it can't be linked here. Pick "This year, and the money came into a bank account" instead. Nothing was posted.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  document.getElementById('theme-toggle').addEventListener('click', function (e) {
+    var dark = root.getAttribute('data-theme') !== 'light';
+    root.setAttribute('data-theme', dark ? 'light' : 'dark');
+    e.currentTarget.setAttribute('aria-pressed', dark ? 'true' : 'false');
+  });
+
+  var fb = document.getElementById('fallback-toggle');
+  fb.addEventListener('click', function () {
+    var on = !document.getElementById('donut-card').classList.contains('fallback');
+    document.getElementById('donut-card').classList.toggle('fallback', on);
+    fb.setAttribute('aria-pressed', on ? 'true' : 'false');
+    fb.textContent = on ? 'Hide the fallback state' : 'Show the fallback state';
+  });
+
+  var tabs = document.querySelectorAll('[role=tab]');
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      tabs.forEach(function (t) { t.setAttribute('aria-selected', t === tab ? 'true' : 'false'); });
+      document.querySelectorAll('[role=tabpanel]').forEach(function (p) {
+        p.hidden = p.id !== tab.getAttribute('data-panel');
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-target]').forEach(function (input) {
+    var target = function () { return document.getElementById(input.getAttribute('data-target')); };
+    input.addEventListener('focus', function () {
+      var t = target();
+      if (t) { t.classList.add('lit'); }
+      input.classList.add('lit');
+    });
+    input.addEventListener('blur', function () {
+      var t = target();
+      if (t) { t.classList.remove('lit'); }
+      input.classList.remove('lit');
+    });
+  });
+
+  var refuse = document.getElementById('refuse-btn');
+  refuse.addEventListener('click', function () {
+    document.getElementById('refused').classList.add('show');
+  });
+})();
+</script>
+</body>
+</html>

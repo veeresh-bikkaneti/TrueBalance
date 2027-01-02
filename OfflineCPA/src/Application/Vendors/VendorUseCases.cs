@@ -13,7 +13,11 @@ public sealed record VendorTaxDetails(
 public sealed record VendorRow(
     Guid Id, string Name, bool Issue1099, string? TaxIdType, string? TaxIdLastFour, VendorTaxDetails Tax, string? Warning = null);
 
-public sealed class VendorInputException(string message) : Exception(message);
+public sealed class VendorInputException(string message, string? field = null) : Exception(message)
+{
+    /// The form field the message is about (for example "taxId"), so the screen can link the error to its input.
+    public string? Field { get; } = field;
+}
 
 public sealed class VendorNotFoundException() : Exception("That vendor is not on the list.");
 
@@ -41,11 +45,13 @@ public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, IBookS
 
     public async Task<VendorRow> AddAsync(
         string? name, bool issue1099, string? taxIdType, string? taxId, CancellationToken cancellationToken = default,
-        VendorTaxDetails? tax = null)
+        VendorTaxDetails? tax = null, string? taxIdLastFour = null)
     {
         var business = await BusinessNameAsync(cancellationToken);
         var maskedName = MaskName(name, business);
         var parts = string.IsNullOrWhiteSpace(taxId) ? null : TaxIdShape.Read(masker, taxIdType, taxId);
+        // A W-9 typed by hand gives only the last four digits (TD-181 follow-up).
+        parts ??= string.IsNullOrWhiteSpace(taxIdLastFour) ? null : TaxIdShape.ReadLastFour(taxIdType, taxIdLastFour);
         var vendor = new Vendor
         {
             Id = Guid.NewGuid(),
@@ -73,15 +79,17 @@ public sealed class VendorUseCases(IVendorStore store, IPiiMasker masker, IBookS
     }
 
     public async Task<VendorRow> ReplaceTaxIdAsync(
-        Guid id, string? taxIdType, string? taxId, CancellationToken cancellationToken = default)
+        Guid id, string? taxIdType, string? taxId, CancellationToken cancellationToken = default, string? taxIdLastFour = null)
     {
         var vendor = await store.FindAsync(id, cancellationToken) ?? throw new VendorNotFoundException();
-        if (string.IsNullOrWhiteSpace(taxId))
+        if (string.IsNullOrWhiteSpace(taxId) && string.IsNullOrWhiteSpace(taxIdLastFour))
         {
-            throw new VendorInputException("Enter a tax ID.");
+            throw new VendorInputException("Enter a tax ID.", "taxId");
         }
 
-        var parts = TaxIdShape.Read(masker, taxIdType, taxId);
+        var parts = string.IsNullOrWhiteSpace(taxId)
+            ? TaxIdShape.ReadLastFour(taxIdType, taxIdLastFour!)
+            : TaxIdShape.Read(masker, taxIdType, taxId);
         vendor.TaxIdKind = parts.Kind;
         vendor.TaxIdLastFour = parts.Last4;
         await store.SaveAsync(cancellationToken);
@@ -209,18 +217,18 @@ internal static class TaxIdShape
         var normalized = (kind ?? string.Empty).Trim().ToLowerInvariant();
         if (normalized is not (Ssn or Ein))
         {
-            throw new VendorInputException("Choose SSN or EIN for the tax ID.");
+            throw new VendorInputException("Choose SSN or EIN for the tax ID.", "taxId");
         }
 
         if (raw.Any(char.IsLetter))
         {
-            throw new VendorInputException("A tax ID is digits and separators only.");
+            throw new VendorInputException("A tax ID is digits and separators only.", "taxId");
         }
 
         var digits = new string(raw.Where(char.IsDigit).ToArray());
         if (digits.Length != 9)
         {
-            throw new VendorInputException("A tax ID needs 9 digits.");
+            throw new VendorInputException("A tax ID needs 9 digits.", "taxId");
         }
 
         var probe = normalized == Ssn ? digits : digits[..2] + "-" + digits[2..];
@@ -233,5 +241,28 @@ internal static class TaxIdShape
         }
 
         return new TaxIdParts(normalized, match.Last4);
+    }
+
+    /// <summary>The last four digits only, typed by hand. A full SSN or EIN is refused, so it is never kept.</summary>
+    public static TaxIdParts ReadLastFour(string? kind, string raw)
+    {
+        var normalized = (kind ?? string.Empty).Trim().ToLowerInvariant();
+        if (normalized is not (Ssn or Ein))
+        {
+            throw new VendorInputException("Choose SSN or EIN for the tax ID.", "taxId");
+        }
+
+        var trimmed = raw.Trim();
+        if (trimmed.Length == 4 && trimmed.All(c => c is >= '0' and <= '9'))
+        {
+            return new TaxIdParts(normalized, trimmed);
+        }
+
+        if (trimmed.Count(char.IsDigit) > 4)
+        {
+            throw new VendorInputException("Type only the last four digits, not the full SSN or EIN.", "taxId");
+        }
+
+        throw new VendorInputException("Type exactly four digits for the last four of the tax ID.", "taxId");
     }
 }

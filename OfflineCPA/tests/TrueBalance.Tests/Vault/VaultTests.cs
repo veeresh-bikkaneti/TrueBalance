@@ -1,3 +1,4 @@
+using Infrastructure;
 using System.Text;
 using Application.Imports;
 using Application.Interfaces;
@@ -238,12 +239,15 @@ public sealed class VaultTests : IDisposable
         var vault = NewVault();
         var database = Guid.NewGuid().ToString();
         var services = new ServiceCollection();
-        services.AddSingleton<IDocumentVault>(vault);
-        services.AddSingleton<IStatementImporter>(new ReaderStatementImporter(new CsvPaperReader(), ".csv"));
-        services.AddSingleton<IClock, SystemClock>();
+        // The real adapters, as the app has them: the watcher asks intake whether a file is a tax form.
+        // The test's own vault and database are registered after, so they win.
+        services.AddOptions();
+        services.AddInfrastructureAdapterModules();
         services.AddDbContext<OfflineCPADbContext>(o => o.UseInMemoryDatabase(database));
-        services.AddScoped<IImportStore, EfImportStore>();
+        services.AddSingleton<IDocumentVault>(vault);
+        services.AddSingleton<IClock, SystemClock>();
         services.AddScoped<QueueImport>();
+        services.AddScoped<Application.Papers.IngestPapers>();
         using var provider = services.BuildServiceProvider();
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Bookkeeping:InputDirectory"] = input }).Build();

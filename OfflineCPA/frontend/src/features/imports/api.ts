@@ -93,6 +93,14 @@ export interface ProfileColumns {
 export interface LayoutBody {
   amountLayout: AmountLayout;
   debitsCarryMinus: boolean;
+  /** Word and HTML files with two or more tables: the table the rows are read from. */
+  tableIndex?: number;
+}
+
+/** A column the preview read, and what it is read as (for example `date` or `balance`). */
+export interface ReadColumn {
+  header: string;
+  role: string;
 }
 
 export interface PreviewRow {
@@ -109,6 +117,12 @@ export interface LayoutPreview {
   rows: PreviewRow[];
   balanceMeaning?: BalanceMeaning;
   balanceMeaningNote?: string | null;
+  /** Optional in the type: the API always sends them, older test doubles may not. */
+  columns?: ReadColumn[];
+  /** Headers in the file that the import does not read. Named on the confirm step, never dropped silently. */
+  notImported?: string[];
+  tableCount?: number;
+  tableIndex?: number;
 }
 
 export function listBatches() {
@@ -132,9 +146,10 @@ export async function startingBalance(accountId: string, from: string): Promise<
   return (await api<{ openingBalance: number }>(`/ledger/accounts/${accountId}/register?from=${from}`)).openingBalance;
 }
 
-/** Preview takes no bank name, so the name stays out of the URL. */
-export function previewLayout(batchId: string) {
-  return api<LayoutPreview>(`/imports/${batchId}/layout-preview`);
+/** Preview takes no bank name, so the name stays out of the URL. `tableIndex` picks a Word or HTML table. */
+export function previewLayout(batchId: string, tableIndex?: number) {
+  const query = tableIndex === undefined ? '' : `?tableIndex=${tableIndex}`;
+  return api<LayoutPreview>(`/imports/${batchId}/layout-preview${query}`);
 }
 
 export function importBatch(batchId: string, body: { bankAccountId: string; bankName: string; layout: LayoutBody }) {

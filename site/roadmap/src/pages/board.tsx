@@ -9,6 +9,7 @@ import { Footer, Header, useView } from '../shell/shell';
 import { siteUrl } from '../shell/site';
 import { mission, useSiteData } from '../shell/useSiteData';
 import { Donut } from '../ui/Donut';
+import { PlatformStatus } from '../ui/PlatformStatus';
 import { Progress } from '../ui/Progress';
 import { Destination, OpenWork, ReleaseMeter } from '../ui/ReleaseStory';
 
@@ -45,6 +46,7 @@ function BoardBody({ data }: { data: Loaded }) {
       <section className="masthead">
         <h1 className="masthead__title">{tech ? 'Features, bugs and tech debt' : 'How the project is going'}</h1>
       </section>
+      <PlatformStatus data={data} staging={staging} tech={tech} />
       {tech ? (
         <>
           <Progress data={data} />

@@ -1,152 +1,128 @@
-﻿using Application.Interfaces;
-using Application.Ledger;
-using Application.Payroll;
-using Domain.Entities;
+﻿using Domain.Entities;
 using Domain.Enums;
 using Domain.Ledger;
-using Domain.Pii;
-using TrueBalance.Tests.Ledger;
 
 namespace TrueBalance.Tests.Payroll;
 
 /// <summary>
-/// One payroll period goes in, one balanced journal entry comes out: gross is debited to the wage
-/// expense account, net pay and every withholding line are credited. Nothing posts unless the
-/// withholding lines add up to gross minus net. Accounts here are obviously fake.
+/// Domain rules for one payroll run and one tax payment: employee lines must add up to gross minus net, an employer line
+/// needs its expense account, every line needs a tax type and side, and a run needs a named person. Ids here are fake.
 /// </summary>
 public sealed class PayrollPostingTests
 {
     private static readonly DateTime Now = new(2026, 2, 1, 9, 0, 0, DateTimeKind.Utc);
-    private static readonly DateOnly PeriodStart = new(2026, 1, 1);
-    private static readonly DateOnly PeriodEnd = new(2026, 1, 31);
-
-    private static readonly Account Wages = Acct(11, "5100", "Fake Wages", AccountType.Expense);
-    private static readonly Account Checking = Acct(12, "1000", "Fake Checking", AccountType.Asset);
-    private static readonly Account Federal = Acct(13, "2210", "Fake Federal Withholding", AccountType.Liability);
-    private static readonly Account Medicare = Acct(14, "2240", "Fake Medicare Payable", AccountType.Liability);
+    private static readonly DateOnly Start = new(2026, 1, 1);
+    private static readonly DateOnly End = new(2026, 1, 31);
+    private static readonly Guid Wages = Guid.NewGuid();
+    private static readonly Guid Bank = Guid.NewGuid();
+    private static readonly Guid Federal = Guid.NewGuid();
+    private static readonly Guid Medicare = Guid.NewGuid();
+    private static readonly Guid Expense = Guid.NewGuid();
 
     [Fact]
-    public async Task Gross_equals_net_plus_the_withholding_lines()
+    public void Employee_lines_plus_net_equal_gross_and_the_pay_date_and_boxes_default()
     {
-        var (useCase, ledger, payroll) = Setup();
+        var record = Run(1000m, 700m, Employee(Federal, 200m, PayrollTaxType.FederalIncome),
+            Employee(Medicare, 100m, PayrollTaxType.Medicare));
 
-        var result = await useCase.HandleAsync(Command(1000m, 700m, Withheld(200m, 100m)));
-
-        Assert.Equal(1000m, result.Gross);
-        Assert.Equal(700m, result.Net);
-        Assert.Equal(300m, result.Withheld);
-        Assert.Equal(result.Gross, result.Net + result.Withheld);
-
-        var saved = Assert.Single(payroll.Records);
-        Assert.Equal(saved.Gross, saved.Net + saved.Withheld);
-        Assert.Equal(2, saved.Withholdings.Count);
-        Assert.Equal(result.EntryId, saved.PostedEntryId);
-        Assert.NotEmpty(await ledger.GetLedgerLinesAsync(PeriodStart, PeriodEnd));
+        Assert.Equal(record.Gross, record.Net + record.Withheld);
+        Assert.Equal(End, record.EffectivePayDate);
+        Assert.Equal(1000m, record.Box1Wages);
+        Assert.Equal(1000m, record.Box3Wages);
+        Assert.Equal(1000m, record.Box5Wages);
+        Assert.Equal(0m, record.EmployerTax);
+        Assert.False(record.NeedsDetails);
     }
 
     [Fact]
-    public async Task The_posted_entry_is_balanced_and_lands_in_the_period_it_names()
+    public void Employer_lines_sit_outside_the_gross_minus_net_rule()
     {
-        var (useCase, ledger, _) = Setup();
+        var record = Run(1000m, 700m, Employee(Federal, 200m, PayrollTaxType.FederalIncome),
+            Employee(Medicare, 100m, PayrollTaxType.Medicare),
+            PayrollWithholdingLine.Create(Medicare, "Medicare employer share", 100m, PayrollTaxType.Medicare, PayrollSide.Employer, Expense));
 
-        var result = await useCase.HandleAsync(Command(1000m, 700m, Withheld(200m, 100m)));
-
-        var entry = await ledger.FindEntryAsync(result.EntryId);
-        Assert.NotNull(entry);
-        Assert.Equal(JournalEntryStatus.Posted, entry!.Status);
-        Assert.Equal(0m, entry.Imbalance);
-        Assert.Equal(PeriodEnd, entry.Date);
-        var period = await ledger.FindPeriodAsync(entry.PeriodId);
-        Assert.NotNull(period);
-        Assert.True(period!.Contains(PeriodEnd), "The entry must land in the period that covers its pay date.");
-
-        // Debit gross once, credit net pay and each withholding line.
-        Assert.Equal(4, entry.Postings.Count);
-        Assert.Equal(1000m, Line(entry, Wages));
-        Assert.Equal(-700m, Line(entry, Checking));
-        Assert.Equal(-200m, Line(entry, Federal));
-        Assert.Equal(-100m, Line(entry, Medicare));
+        Assert.Equal(300m, record.Withheld);
+        Assert.Equal(100m, record.EmployerTax);
     }
 
     [Fact]
-    public async Task A_record_whose_lines_do_not_add_up_to_gross_minus_net_is_refused()
+    public void Employee_lines_that_do_not_add_up_to_gross_minus_net_are_refused()
     {
-        var (useCase, ledger, payroll) = Setup();
-
-        var refused = await Assert.ThrowsAsync<LedgerRuleException>(
-            () => useCase.HandleAsync(Command(1000m, 700m, Withheld(200m, 50m))));
+        var refused = Assert.Throws<LedgerRuleException>(() => Run(1000m, 700m, Employee(Federal, 200m, PayrollTaxType.FederalIncome)));
 
         Assert.Contains("add up", refused.Message);
-        Assert.Empty(payroll.Records);
-        Assert.Empty(await ledger.GetLedgerLinesAsync(PeriodStart, PeriodEnd));
-    }
-
-    [Theory]
-    [InlineData(-1000, 700, 300)]
-    [InlineData(1000, -700, 300)]
-    [InlineData(1000, 700, -300)]
-    public async Task A_negative_gross_net_or_withholding_is_refused(decimal gross, decimal net, decimal withheld)
-    {
-        var (useCase, ledger, payroll) = Setup();
-
-        await Assert.ThrowsAsync<LedgerRuleException>(
-            () => useCase.HandleAsync(new PostPayrollCommand(PeriodStart, PeriodEnd, gross, net,
-                Wages.Id, Checking.Id,
-                new[] { new PostPayrollWithholding(Federal.Id, "Federal income tax", withheld) }, "local")));
-
-        Assert.Empty(payroll.Records);
-        Assert.Empty(await ledger.GetLedgerLinesAsync(PeriodStart, PeriodEnd));
     }
 
     [Fact]
-    public async Task A_withholding_account_that_is_not_a_tax_liability_is_refused()
+    public void A_run_with_no_person_is_refused()
     {
-        var (useCase, ledger, payroll) = Setup();
+        var refused = Assert.Throws<LedgerRuleException>(() => Run(1000m, 700m, person: "  ",
+            Employee(Federal, 200m, PayrollTaxType.FederalIncome), Employee(Medicare, 100m, PayrollTaxType.Medicare)));
 
-        var refused = await Assert.ThrowsAsync<LedgerRuleException>(
-            () => useCase.HandleAsync(Command(1000m, 700m,
-                new[] { new PostPayrollWithholding(Wages.Id, "Federal income tax", 300m) })));
-
-        Assert.Contains("liability", refused.Message);
-        Assert.Empty(payroll.Records);
-        Assert.Empty(await ledger.GetLedgerLinesAsync(PeriodStart, PeriodEnd));
+        Assert.Contains("Say who", refused.Message);
     }
 
-    private static PostPayrollCommand Command(decimal gross, decimal net, IReadOnlyList<PostPayrollWithholding> withholdings)
-        => new(PeriodStart, PeriodEnd, gross, net, Wages.Id, Checking.Id, withholdings, "local");
-
-    private static IReadOnlyList<PostPayrollWithholding> Withheld(decimal federal, decimal medicare)
-        => new[]
-        {
-            new PostPayrollWithholding(Federal.Id, "Federal income tax", federal),
-            new PostPayrollWithholding(Medicare.Id, "Medicare", medicare)
-        };
-
-    private static decimal Line(JournalEntry entry, Account account)
-        => entry.Postings.Single(p => p.AccountId == account.Id).Amount;
-
-    private static (PostPayroll UseCase, InMemoryLedgerStore Ledger, FakePayrollStore Payroll) Setup()
+    [Fact]
+    public void A_line_with_no_tax_type_or_side_is_refused()
     {
-        var ledger = new InMemoryLedgerStore();
-        foreach (var account in new[] { Wages, Checking, Federal, Medicare }) ledger.AddAccount(account);
-        ledger.AddPeriod(LedgerTestData.YearPeriod());
-        var payroll = new FakePayrollStore();
-        var useCase = new PostPayroll(payroll, ledger, new KeepText(), new FakeClock(Now),
-            new DomainEventDispatcher(ledger));
-        return (useCase, ledger, payroll);
+        var refused = Assert.Throws<LedgerRuleException>(() => Run(1000m, 700m,
+            PayrollWithholdingLine.Create(Federal, "Federal", 200m, null, PayrollSide.Employee, null),
+            Employee(Medicare, 100m, PayrollTaxType.Medicare)));
+
+        Assert.Contains("tax type", refused.Message);
     }
 
-    private static Account Acct(int n, string code, string name, AccountType type)
+    [Fact]
+    public void An_employer_line_without_its_expense_account_is_refused()
     {
-        var account = LedgerTestData.MakeAccount(n, code, name);
-        account.Type = type;
-        return account;
+        Assert.Throws<LedgerRuleException>(() =>
+            PayrollWithholdingLine.Create(Medicare, "Medicare", 100m, PayrollTaxType.Medicare, PayrollSide.Employer, null));
     }
 
-    private sealed class KeepText : IPiiMasker
+    [Fact]
+    public void W2_boxes_can_be_entered_for_a_run_and_a_negative_box_is_refused()
     {
-        public string Mask(string text) => text;
-        public PiiMaskingResult MaskDetailed(string text) => new(text, Array.Empty<MaskedValue>());
-        public void Reload() { }
+        var record = PayrollRecord.Create(Start, End, null, "Person A", 1000m, 700m, Wages, Bank,
+            new[] { Employee(Federal, 200m, PayrollTaxType.FederalIncome), Employee(Medicare, 100m, PayrollTaxType.Medicare) },
+            Now, box1Wages: 900m);
+        Assert.Equal(900m, record.Box1Wages);
+
+        Assert.Throws<LedgerRuleException>(() => PayrollRecord.Create(Start, End, null, "Person A", 1000m, 700m, Wages, Bank,
+            new[] { Employee(Federal, 200m, PayrollTaxType.FederalIncome), Employee(Medicare, 100m, PayrollTaxType.Medicare) },
+            Now, box3Wages: -1m));
     }
+
+    [Fact]
+    public void A_payment_for_form_941_needs_a_quarter_and_form_940_must_not_have_one()
+    {
+        var line = PayrollTaxPaymentLine.Create(Federal, 100m);
+
+        Assert.Throws<LedgerRuleException>(() => PayrollTaxPayment.Create(Guid.NewGuid(), End, PayrollForm.Form941, 2026, null,
+            Bank, new[] { line }, Now));
+        Assert.Throws<LedgerRuleException>(() => PayrollTaxPayment.Create(Guid.NewGuid(), End, PayrollForm.Form941, 2026, 5,
+            Bank, new[] { line }, Now));
+        Assert.Throws<LedgerRuleException>(() => PayrollTaxPayment.Create(Guid.NewGuid(), End, PayrollForm.Form940, 2026, 4,
+            Bank, new[] { line }, Now));
+
+        var year = PayrollTaxPayment.Create(Guid.NewGuid(), End, PayrollForm.Form940, 2026, null, Bank, new[] { line }, Now);
+        Assert.Null(year.Quarter);
+    }
+
+    [Fact]
+    public void A_payment_cannot_name_the_same_account_twice()
+    {
+        var twice = new[] { PayrollTaxPaymentLine.Create(Federal, 100m), PayrollTaxPaymentLine.Create(Federal, 50m) };
+
+        Assert.Throws<LedgerRuleException>(() => PayrollTaxPayment.Create(Guid.NewGuid(), End, PayrollForm.Form941, 2026, 1,
+            Bank, twice, Now));
+    }
+
+    private static PayrollRecord Run(decimal gross, decimal net, params PayrollWithholdingLine[] lines)
+        => Run(gross, net, "Person A", lines);
+
+    private static PayrollRecord Run(decimal gross, decimal net, string? person, params PayrollWithholdingLine[] lines)
+        => PayrollRecord.Create(Start, End, null, person, gross, net, Wages, Bank, lines, Now);
+
+    private static PayrollWithholdingLine Employee(Guid account, decimal amount, PayrollTaxType type)
+        => PayrollWithholdingLine.Create(account, type.ToString(), amount, type, PayrollSide.Employee, null);
 }

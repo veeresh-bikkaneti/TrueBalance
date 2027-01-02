@@ -1,5 +1,5 @@
 import { ThemeToggle } from './ThemeToggle';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { api } from '../shared/api';
 
@@ -135,11 +135,21 @@ export function Shell({ routes }: { routes: readonly Route[] }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [back]);
 
+  // The top bar wraps to two rows on some window sizes; the side menu sticks below whatever height it has.
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const watch = new ResizeObserver(() => el.parentElement?.style.setProperty('--bar-h', `${el.offsetHeight}px`));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+
   const Screen = current?.component;
 
   return (
     <div className="app">
-      <header className="titlebar">
+      <header className="titlebar" ref={bar}>
         <div className="brand">
           <AppMark />
           <span className="brand-name">TrueBalance</span>

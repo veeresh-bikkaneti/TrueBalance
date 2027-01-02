@@ -29,7 +29,8 @@ public interface IImportStore
     Task<bool> AccountExistsAsync(Guid accountId, CancellationToken ct = default);
     /// <returns>Null when the account does not exist.</returns>
     Task<AccountType?> FindAccountTypeAsync(Guid accountId, CancellationToken ct = default);
-    Task<CsvMappingProfile?> FindProfileAsync(string bankName, CancellationToken ct = default);
+    /// <summary>Finds the saved layout for one bank and one file format. A CSV layout is never found for a PDF.</summary>
+    Task<CsvMappingProfile?> FindProfileAsync(string bankName, PaperFormat format = PaperFormat.Csv, CancellationToken ct = default);
     Task AddProfileAsync(CsvMappingProfile profile, CancellationToken ct = default);
     Task SaveChangesAsync(CancellationToken ct = default);
 }

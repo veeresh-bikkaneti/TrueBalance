@@ -7,59 +7,80 @@ using Domain.Ledger;
 namespace Application.Payroll;
 
 /// <summary>One withholding line as the screen sends it. The label is masked before it is stored.</summary>
-public sealed record PostPayrollWithholding(Guid AccountId, string Label, decimal Amount);
+public sealed record PostPayrollWithholding(Guid AccountId, string Label, decimal Amount, PayrollTaxType? TaxType,
+    PayrollSide? Side, Guid? ExpenseAccountId);
 
 /// <summary>
-/// A pay period, its gross and net figures, and the accounts the entry uses. The person picks every
-/// account; nothing is guessed from a name.
+/// One person's payroll run. <c>PayDate</c> defaults to the period end. The W-2 boxes default to gross. Every account is
+/// picked by the person; nothing is guessed from a name.
 /// </summary>
 public sealed record PostPayrollCommand(
-    DateOnly PeriodStart, DateOnly PeriodEnd, decimal Gross, decimal Net,
-    Guid WageAccountId, Guid NetAccountId, IReadOnlyList<PostPayrollWithholding> Withholdings, string LocalUserId);
+    DateOnly PeriodStart, DateOnly PeriodEnd, DateOnly? PayDate, string? PersonLabel, decimal Gross, decimal Net,
+    Guid WageAccountId, Guid NetAccountId, IReadOnlyList<PostPayrollWithholding> Withholdings,
+    decimal? Box1Wages, decimal? Box3Wages, decimal? Box5Wages, string LocalUserId);
 
-public sealed record PostPayrollResult(Guid PayrollId, Guid EntryId, decimal Gross, decimal Net, decimal Withheld);
+public sealed record PostPayrollResult(Guid PayrollId, Guid EntryId, decimal Gross, decimal Net, decimal Withheld, decimal EmployerTax);
 
 /// <summary>
-/// Records one payroll period and posts it as a balanced journal entry through the ledger use cases:
-/// gross is debited to the wage expense account, net pay and every withholding line are credited to
-/// their own accounts. That is what books pay gross to net instead of a single net figure.
+/// Records one payroll run and posts it as one balanced journal entry: gross is debited to the wage expense account; net
+/// pay and each employee line are credited; each employer line debits its expense account and credits its payable. The
+/// record and the entry are saved in one transaction, so a refusal leaves neither behind.
 /// </summary>
 public sealed class PostPayroll(
-    IPayrollStore payroll, ILedgerStore ledger, IPiiMasker masker, IClock clock, IDomainEventDispatcher dispatcher)
+    IPayrollStore payroll, ILedgerStore ledger, IBookLinkStore links, IPiiMasker masker, IClock clock,
+    IDomainEventDispatcher dispatcher)
 {
     public async Task<PostPayrollResult> HandleAsync(PostPayrollCommand command, CancellationToken ct = default)
     {
-        await ledger.EnsureOpenForDateAsync(command.PeriodEnd, ct);
-        var accounts = await ledger.GetAccountsAsync(ct);
-        var wageAccount = Require(accounts, command.WageAccountId, AccountType.Expense, "gross pay needs");
-        var netAccount = Require(accounts, command.NetAccountId, AccountType.Asset, "net pay comes out of");
-
-        var lines = new List<PayrollWithholdingLine>();
-        foreach (var withholding in command.Withholdings ?? Array.Empty<PostPayrollWithholding>())
+        // BG-376: the lock check stays outside the transaction lambda, where the lock-guard walk can see it.
+        await ledger.EnsureOpenForDateAsync(command.PayDate ?? command.PeriodEnd, ct);
+        return await links.InTransactionAsync(async () =>
         {
-            var account = Require(accounts, withholding.AccountId, AccountType.Liability, "a withholding line needs");
-            lines.Add(PayrollWithholdingLine.Create(account.Id, masker.Mask(withholding.Label ?? string.Empty),
-                withholding.Amount));
-        }
+            var payDate = command.PayDate ?? command.PeriodEnd;
+            var accounts = await ledger.GetAccountsAsync(ct);
+            var wageAccount = Require(accounts, command.WageAccountId, AccountType.Expense, "gross pay needs");
+            var netAccount = Require(accounts, command.NetAccountId, AccountType.Asset, "net pay comes out of");
 
-        // Refuses a negative or unbalanced record before any entry is written.
-        var record = PayrollRecord.Create(command.PeriodStart, command.PeriodEnd, command.Gross, command.Net,
-            wageAccount.Id, netAccount.Id, lines, clock.UtcNow);
+            var lines = new List<PayrollWithholdingLine>();
+            foreach (var withholding in command.Withholdings ?? Array.Empty<PostPayrollWithholding>())
+            {
+                var account = Require(accounts, withholding.AccountId, AccountType.Liability, "a withholding line needs");
+                var expenseId = withholding.Side == PayrollSide.Employer ? withholding.ExpenseAccountId : null;
+                if (expenseId is { } expense)
+                    Require(accounts, expense, AccountType.Expense, "an employer tax line needs");
+                lines.Add(PayrollWithholdingLine.Create(account.Id, masker.Mask(withholding.Label ?? string.Empty), withholding.Amount,
+                    withholding.TaxType, withholding.Side, expenseId));
+            }
 
-        var memo = masker.Mask($"Payroll {record.PeriodStart:yyyy-MM-dd} to {record.PeriodEnd:yyyy-MM-dd}");
-        var postings = new List<DraftPostingLine> { new(record.WageAccountId, record.Gross, memo) };
-        postings.Add(new DraftPostingLine(record.NetAccountId, -record.Net, memo));
-        postings.AddRange(record.Withholdings.Select(l => new DraftPostingLine(l.AccountId, -l.Amount, l.Label)));
+            var person = string.IsNullOrWhiteSpace(command.PersonLabel) ? null : masker.Mask(command.PersonLabel.Trim());
+            // Refuses a negative, unbalanced or unnamed record before any entry is written.
+            var record = PayrollRecord.Create(command.PeriodStart, command.PeriodEnd, payDate, person, command.Gross, command.Net,
+                wageAccount.Id, netAccount.Id, lines, clock.UtcNow, command.Box1Wages, command.Box3Wages, command.Box5Wages);
 
-        // The pay date is the last day of the period, so the entry lands in the period that covers it.
-        var entryId = await new CreateDraftEntry(ledger, clock, masker, dispatcher).HandleAsync(
-            new CreateDraftEntryCommand(record.PeriodEnd, memo, Guid.Empty, postings, command.LocalUserId), ct);
-        await new PostEntry(ledger, clock, masker, dispatcher).HandleAsync(new PostEntryCommand(entryId, command.LocalUserId), ct);
+            var memo = masker.Mask($"Payroll {record.PeriodStart:yyyy-MM-dd} to {record.PeriodEnd:yyyy-MM-dd}");
+            var postings = new List<DraftPostingLine>
+            {
+                new(record.WageAccountId, record.Gross, memo),
+                new(record.NetAccountId, -record.Net, memo)
+            };
+            foreach (var line in record.Withholdings)
+            {
+                if (line.Side == PayrollSide.Employer)
+                {
+                    postings.Add(new DraftPostingLine(line.ExpenseAccountId!.Value, line.Amount, line.Label));
+                }
+                postings.Add(new DraftPostingLine(line.AccountId, -line.Amount, line.Label));
+            }
 
-        record.MarkPosted(entryId, clock.UtcNow);
-        await payroll.AddAsync(record, ct);
-        await payroll.SaveChangesAsync(ct);
-        return new PostPayrollResult(record.Id, entryId, record.Gross, record.Net, record.Withheld);
+            var entryId = await new CreateDraftEntry(ledger, clock, masker, dispatcher).HandleAsync(
+                new CreateDraftEntryCommand(payDate, memo, Guid.Empty, postings, command.LocalUserId), ct);
+            await new PostEntry(ledger, clock, masker, dispatcher).HandleAsync(new PostEntryCommand(entryId, command.LocalUserId), ct);
+
+            record.MarkPosted(entryId, clock.UtcNow);
+            await payroll.AddAsync(record, ct);
+            await payroll.SaveChangesAsync(ct);
+            return new PostPayrollResult(record.Id, entryId, record.Gross, record.Net, record.Withheld, record.EmployerTax);
+        }, ct);
     }
 
     /// <summary>The account must be on file, active, and the type this side of the entry needs.</summary>
@@ -79,22 +100,28 @@ public sealed class PostPayroll(
     private static string Article(AccountType type) => type is AccountType.Expense or AccountType.Asset ? "an" : "a";
 }
 
-public sealed record PayrollWithholdingDto(Guid AccountId, string Label, decimal Amount);
+public sealed record PayrollWithholdingDto(Guid AccountId, string Label, decimal Amount, PayrollTaxType? TaxType,
+    PayrollSide? Side, Guid? ExpenseAccountId);
 
 public sealed record PayrollRecordDto(
-    Guid Id, DateOnly PeriodStart, DateOnly PeriodEnd, decimal Gross, decimal Net, decimal Withheld,
-    IReadOnlyList<PayrollWithholdingDto> Withholdings, Guid? PostedEntryId);
+    Guid Id, DateOnly PeriodStart, DateOnly PeriodEnd, DateOnly PayDate, string? PersonLabel, decimal Gross, decimal Net,
+    decimal Withheld, decimal EmployerTax, decimal? Box1Wages, decimal? Box3Wages, decimal? Box5Wages, bool NeedsDetails,
+    bool Reversed, IReadOnlyList<PayrollWithholdingDto> Withholdings, Guid? PostedEntryId);
 
-/// <summary>Every payroll period on file, newest first, for the payroll screen.</summary>
-public sealed class GetPayrollRecords(IPayrollStore payroll)
+/// <summary>Every payroll run on file, newest pay date first. A reversed run is listed, marked Reversed, and left out of totals.</summary>
+public sealed class GetPayrollRecords(IPayrollStore payroll, FlowEntryReads entries)
 {
     public async Task<IReadOnlyList<PayrollRecordDto>> HandleAsync(CancellationToken ct = default)
     {
+        var live = (await PayrollRuns.LiveAsync(payroll, entries, ct)).Select(r => r.Id).ToHashSet();
         var records = await payroll.ListAsync(ct);
         return records
-            .OrderByDescending(r => r.PeriodEnd)
-            .Select(r => new PayrollRecordDto(r.Id, r.PeriodStart, r.PeriodEnd, r.Gross, r.Net, r.Withheld,
-                r.Withholdings.Select(l => new PayrollWithholdingDto(l.AccountId, l.Label, l.Amount)).ToList(),
+            .OrderByDescending(r => r.EffectivePayDate)
+            .Select(r => new PayrollRecordDto(r.Id, r.PeriodStart, r.PeriodEnd, r.EffectivePayDate, r.PersonLabel, r.Gross, r.Net,
+                r.Withheld, r.EmployerTax, r.Box1Wages, r.Box3Wages, r.Box5Wages, r.NeedsDetails,
+                r.PostedEntryId is not null && !live.Contains(r.Id),
+                r.Withholdings.Select(l => new PayrollWithholdingDto(l.AccountId, l.Label, l.Amount, l.TaxType, l.Side, l.ExpenseAccountId))
+                    .ToList(),
                 r.PostedEntryId))
             .ToList();
     }

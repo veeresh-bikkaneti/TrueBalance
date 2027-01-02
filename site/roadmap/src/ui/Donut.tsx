@@ -1,3 +1,4 @@
+import { RING_WORDS, type RingStage, type WindowsRing } from '../data/platformStatus';
 import { donutSlices, progress } from '../data/boardChart';
 import type { Loaded } from '../data/loadSite';
 import { prettyDate } from '../data/stops';
@@ -66,5 +67,58 @@ export function Donut({ data }: { data: Loaded }) {
       </ul>
       <p className="donut__release">{release}</p>
     </section>
+  );
+}
+
+const RING_RADIUS = 80;
+const RING_STROKE = 24;
+/** The accent is --done. In progress is a lighter tint of it, so it reads apart from Delivered. */
+const SLICE_STYLE: Record<RingStage, string> = {
+  Delivered: 'var(--done)',
+  PR: 'var(--soft)',
+  QA: 'var(--ink)',
+  'In progress': 'color-mix(in srgb, var(--done) 78%, var(--paper))',
+  New: 'var(--rule)',
+};
+
+/** The Windows ring: Delivered, then each open stage clockwise from the top, and the bare track for New. */
+export function WindowsDonut({ ring }: { ring: WindowsRing }) {
+  const spoken = [
+    `${ring.percent}% done`,
+    `${ring.done} of ${ring.total} delivered`,
+    ...ring.slices.map((slice) => `${RING_WORDS[slice.stage]} ${slice.count}`),
+  ].join(', ');
+  let start = 0;
+  return (
+    <figure className="wdonut">
+      <svg viewBox="0 0 200 200" role="img" aria-label={spoken}>
+        <g transform="rotate(-90 100 100)">
+          <circle className="wdonut__track" cx="100" cy="100" r={RING_RADIUS} fill="none" strokeWidth={RING_STROKE} />
+          {ring.slices.map((slice) => {
+            const share = ring.total ? (slice.count / ring.total) * 100 : 0;
+            const offset = start;
+            start += share;
+            if (slice.stage === 'New' || share === 0) return null;
+            return (
+              <circle key={slice.stage} className="wdonut__slice" cx="100" cy="100" r={RING_RADIUS} fill="none"
+                strokeWidth={RING_STROKE} pathLength={100} strokeDasharray={`${share} ${100 - share}`}
+                strokeDashoffset={-offset} style={{ stroke: SLICE_STYLE[slice.stage] }} />
+            );
+          })}
+        </g>
+        <text className="wdonut__figure" x="100" y="106" textAnchor="middle">{ring.percent}%</text>
+        <text className="wdonut__done" x="100" y="130" textAnchor="middle">done</text>
+      </svg>
+      <ul className="wdonut__key">
+        {ring.slices.map((slice) => (
+          <li key={slice.stage}>
+            <span className="wdonut__swatch" style={{ background: SLICE_STYLE[slice.stage] }} aria-hidden="true" />
+            {RING_WORDS[slice.stage]} <strong>{slice.count}</strong>
+          </li>
+        ))}
+      </ul>
+      {ring.message && <p className="wdonut__message" role="status">{ring.message}</p>}
+      <p className="wdonut__note">{ring.note}</p>
+    </figure>
   );
 }

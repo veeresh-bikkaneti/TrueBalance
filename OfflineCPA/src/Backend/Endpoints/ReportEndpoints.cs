@@ -36,7 +36,7 @@ public sealed class ReportEndpoints : IEndpointModule
         // The audit entry is written only after the file exists and its size is > 0.
         app.MapGet("/api/reports/{name}", async (string name, BuildReport buildReport, IReportExporter exporter,
             IExportFileWriter fileWriter,
-            IBookSettingsStore settings, IPiiMasker masker, [FromServices] ILedgerStore ledger, HttpContext http,
+            IBookSettingsStore settings, IPiiMasker masker, [FromServices] ILedgerStore ledger, [FromServices] IClock clock, HttpContext http,
             int? year, int? month, int? quarter, DateOnly? from, DateOnly? to, string? format, CancellationToken ct) =>
         {
             if (!TryParseKind(name, out var kind))
@@ -50,7 +50,7 @@ public sealed class ReportEndpoints : IEndpointModule
             }
 
             var book = await settings.GetAsync(ct);
-            var taxYear = year ?? book?.TaxYear ?? DateTime.UtcNow.Year;
+            var taxYear = year ?? book?.TaxYear ?? clock.Today.Year;
             if (!TryBuildQuery(kind, taxYear, month, quarter, from, to, out var query, out var suffix, out var error))
             {
                 return Results.BadRequest(new { error = masker.Mask(error!) });
@@ -108,10 +108,10 @@ public sealed class ReportEndpoints : IEndpointModule
         // parses exactly like the main route (year, month, quarter or a from/to pair), and
         // errors are masked.
         app.MapGet("/api/reports/schedule-c-map/drill-down", async (BuildReport buildReport, IBookSettingsStore settings,
-            IPiiMasker masker, int? year, int? month, int? quarter, DateOnly? from, DateOnly? to, string? line, string? account, CancellationToken ct) =>
+            IPiiMasker masker, [FromServices] IClock clock, int? year, int? month, int? quarter, DateOnly? from, DateOnly? to, string? line, string? account, CancellationToken ct) =>
         {
             var book = await settings.GetAsync(ct);
-            var taxYear = year ?? book?.TaxYear ?? DateTime.UtcNow.Year;
+            var taxYear = year ?? book?.TaxYear ?? clock.Today.Year;
             if (!TryBuildQuery(ReportKind.ScheduleCMap, taxYear, month, quarter, from, to, out var query, out _, out var error))
             {
                 return Results.BadRequest(new { error = masker.Mask(error!) });
@@ -130,11 +130,11 @@ public sealed class ReportEndpoints : IEndpointModule
         .WithOpenApi();
 
         // TD-082: the indirect-method cash-flow report for a date range. Read-only GET.
-        app.MapGet("/api/reports/cash-flow", async (CashFlowReport cashFlow, IPiiMasker masker,
+        app.MapGet("/api/reports/cash-flow", async (CashFlowReport cashFlow, IPiiMasker masker, [FromServices] IClock clock,
             DateOnly? from, DateOnly? to, CancellationToken ct) =>
         {
-            var f = from ?? new DateOnly(DateTime.UtcNow.Year, 1, 1);
-            var t = to ?? new DateOnly(DateTime.UtcNow.Year, 12, 31);
+            var f = from ?? new DateOnly(clock.Today.Year, 1, 1);
+            var t = to ?? new DateOnly(clock.Today.Year, 12, 31);
             try
             {
                 return Results.Ok(await cashFlow.HandleAsync(f, t, ct));

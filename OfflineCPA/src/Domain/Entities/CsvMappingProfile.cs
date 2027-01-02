@@ -6,6 +6,8 @@ namespace Domain.Entities;
 public class CsvMappingProfile
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>TD-183: a saved layout belongs to one file format. A CSV layout never applies to a PDF.</summary>
+    public PaperFormat Format { get; set; } = PaperFormat.Csv;
     public string BankName { get; set; } = string.Empty;
     public string DateColumn { get; set; } = string.Empty;
     public string DescriptionColumn { get; set; } = string.Empty;

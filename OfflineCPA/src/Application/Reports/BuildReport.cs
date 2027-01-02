@@ -28,7 +28,8 @@ public sealed class BuildReport(
     Get1099Summary vendor1099,
     IPaperStore papers,
     CashFlowReport? cashFlow = null,
-    ICostOfGoodsStore? costOfGoods = null)
+    ICostOfGoodsStore? costOfGoods = null,
+    IClock? clock = null)
 {
     /// <summary>The map's id for Schedule C line 4.</summary>
     public const string CostOfGoodsLine = "SCHC-COGS";
@@ -352,7 +353,7 @@ public sealed class BuildReport(
             var reference = string.IsNullOrWhiteSpace(line.Reference) ? null : masker.MaskForDisplay(line.Reference);
             rows.Add(Row(
                 line.Date.ToString("yyyy-MM-dd"),
-                line.PostedAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "before tracking",
+                line.PostedAtUtc is { } posted ? PaperAddChecks.LocalTime(posted, clock?.Zone ?? TimeZoneInfo.Local).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : "before tracking",
                 numbers[line.EntryId],
                 masker.MaskForDisplay(line.Memo),
                 account?.Code ?? line.AccountId.ToString(),
@@ -985,7 +986,8 @@ public sealed class BuildReport(
         var rows = new List<IReadOnlyList<string>>();
         foreach (var batch in (await imports.GetBatchesAsync(ct)).OrderBy(b => b.CreatedAtUtc))
         {
-            var imported = DateOnly.FromDateTime(batch.CreatedAtUtc);
+            var importedAt = PaperAddChecks.LocalTime(batch.CreatedAtUtc, clock?.Zone ?? TimeZoneInfo.Local);
+            var imported = DateOnly.FromDateTime(importedAt);
             if (imported < query.Range.From || imported > query.Range.To)
                 continue;
             var staged = await imports.GetRowsAsync(batch.Id, ct);
@@ -993,7 +995,7 @@ public sealed class BuildReport(
                 batch.DocumentId.ToString(),
                 batch.Extension,
                 batch.Status.ToString(),
-                batch.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
+                importedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
                 staged.Count.ToString(CultureInfo.InvariantCulture),
                 staged.Count(r => r.Status == StagedRowStatus.Posted).ToString(CultureInfo.InvariantCulture),
                 string.Empty,
@@ -1016,7 +1018,7 @@ public sealed class BuildReport(
                 entryId?.ToString() ?? string.Empty, e.ReceiptKept ? "yes" : "no"));
         }
         return new ReportData("receipts-index", "Receipts and imported documents index", PeriodLabel(query),
-            Cols("Document", "Type", "Batch status", "Imported at (UTC)", "Rows", "Posted rows", "Entry", "Receipt kept"), rows);
+            Cols("Document", "Type", "Batch status", "Imported at (local time)", "Rows", "Posted rows", "Entry", "Receipt kept"), rows);
     }
 
     /// <summary>The entry a matched staged row became once it posted; null while the row still waits in Sort and post.</summary>
@@ -1093,16 +1095,17 @@ public sealed class BuildReport(
         // Newest first from the store; reversing before the stable sort keeps same-minute rows in write order.
         var records = (await ledger.EventLogRowsAsync(ct)).Reverse();
         var rows = new List<IReadOnlyList<string>>();
-        foreach (var r in records
-                     .Where(r => DateOnly.FromDateTime(r.OccurredAtUtc) >= from && DateOnly.FromDateTime(r.OccurredAtUtc) <= to)
-                     .OrderBy(r => r.OccurredAtUtc))
+        foreach (var (r, at) in records
+                     .Select(r => (Row: r, At: PaperAddChecks.LocalTime(r.OccurredAtUtc, clock?.Zone ?? TimeZoneInfo.Local)))
+                     .Where(x => DateOnly.FromDateTime(x.At) >= from && DateOnly.FromDateTime(x.At) <= to)
+                     .OrderBy(x => x.Row.OccurredAtUtc))
         {
             // The action time is when the row was written; the entry's own date is a separate fact.
             var entryDate = r.EntryDate is { } d
                 ? d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                 : string.Empty;
             var period = r.PeriodName.Length == 0 ? string.Empty : masker.Mask(r.PeriodName);
-            rows.Add(Row(r.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
+            rows.Add(Row(at.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
                 entryDate, period, r.Action, masker.Mask(r.Details)));
         }
         return new ReportData("event-log", "Event log", PeriodLabel(query),

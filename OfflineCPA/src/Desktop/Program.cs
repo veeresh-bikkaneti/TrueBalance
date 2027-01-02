@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Backend.Hosting;
 
 namespace TrueBalance.Desktop;
 
@@ -24,7 +25,18 @@ internal static class Program
             return SelfTestRunner.RunAsync().GetAwaiter().GetResult();
         }
 
-        var dataFolder = AppFolders.DataFolder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+        string dataFolder;
+        try
+        {
+            dataFolder = DesktopData.ResolveOverride(args, Environment.GetEnvironmentVariable(DesktopData.FolderEnvironmentVariable))
+                ?? DesktopData.DefaultFolder;
+        }
+        catch (DataFolderException ex)
+        {
+            MessageBox.Show(ex.Message, "TrueBalance", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return ExitFailure;
+        }
+
         var logFolder = AppFolders.LogsFolder(dataFolder);
         Directory.CreateDirectory(logFolder);
         AppLog.Start(logFolder);

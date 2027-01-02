@@ -1,13 +1,15 @@
 using Application.Backups;
 using Application.Imports;
 using Application.Interfaces;
+using Application.Papers;
 using Application.Uploads;
 
 namespace Backend.Services;
 
 /// <summary>
 /// Watches the input folder. Each supported file is stored in the vault and
-/// queued for import; it is never parsed or posted here.
+/// queued for import; it is never parsed or posted here. A tax form (W-2, W-9)
+/// is kept as a masked copy only (TD-181/TD-182) and is never queued.
 /// </summary>
 public class LocalFileProcessorService : BackgroundService
 {
@@ -93,6 +95,17 @@ public class LocalFileProcessorService : BackgroundService
                 {
                     // Left where it is until the owner unlocks.
                     _logger.LogWarning("Unlock the books first. File {FileId} is waiting.", fileId);
+                    continue;
+                }
+
+                // TD-181/TD-182: a tax form is kept as a masked copy only. Its original is never stored or queued,
+                // and the plain file goes once the masked copy is saved. Any other file falls through to the import.
+                var formId = await scope.ServiceProvider.GetRequiredService<IngestPapers>()
+                    .KeepTaxFormAsync(await File.ReadAllBytesAsync(file, stoppingToken), Path.GetFileName(file), null, stoppingToken);
+                if (formId is not null)
+                {
+                    File.Delete(file);
+                    _logger.LogInformation("Kept tax form {FileId} as a masked copy", fileId);
                     continue;
                 }
 

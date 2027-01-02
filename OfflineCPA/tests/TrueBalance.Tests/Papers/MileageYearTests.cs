@@ -39,7 +39,7 @@ public sealed class MileageYearTests
         await add.HandleAsync(new AddTripCommand(new DateOnly(2026, 3, 2), "Site visit", 7.77m,
             10063.845m, 10071.622m, "Site", "Home", "Sedan"));
 
-        var year = await new GetMileageLog(mileage).HandleAsync(2026);
+        var year = await new GetMileageLog(mileage, new FakeClock()).HandleAsync(2026);
 
         Assert.Equal(new[] { 12.34m, 7.77m }, year.Trips.Select(t => t.Miles).ToArray());
         Assert.Equal(20.11m, year.TotalBusinessMiles);

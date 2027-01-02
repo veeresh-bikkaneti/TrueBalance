@@ -96,7 +96,7 @@ internal sealed class FakeImportStoreWithAccounts : IImportStore
     public Task<bool> AccountExistsAsync(Guid accountId, CancellationToken ct = default) => Task.FromResult(Accounts.Contains(accountId));
     public Task<AccountType?> FindAccountTypeAsync(Guid accountId, CancellationToken ct = default)
         => Task.FromResult(Accounts.Contains(accountId) ? AccountType.Expense : (AccountType?)null);
-    public Task<CsvMappingProfile?> FindProfileAsync(string bankName, CancellationToken ct = default) => Task.FromResult<CsvMappingProfile?>(null);
+    public Task<CsvMappingProfile?> FindProfileAsync(string bankName, Domain.Enums.PaperFormat format = Domain.Enums.PaperFormat.Csv, CancellationToken ct = default) => Task.FromResult<CsvMappingProfile?>(null);
     public Task AddProfileAsync(CsvMappingProfile profile, CancellationToken ct = default) => Task.CompletedTask;
     public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
 }

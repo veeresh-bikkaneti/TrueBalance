@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Application.Papers;
 using Application.Uploads;
 using TrueBalance.Tests.Contract;
 
@@ -77,6 +78,17 @@ public sealed class PurgeOriginalsRouteTests : IDisposable
         var refused = preview.GetProperty("refused").EnumerateArray().ToList();
         Assert.Single(refused);
         Assert.Contains("still waiting in Sort and post", refused[0].GetProperty("reason").GetString());
+    }
+
+    // A fixed zone, because CI runs in UTC where a local-year bug cannot show.
+    [Fact]
+    public void A_Dec_31_evening_upload_belongs_to_the_year_on_the_uploaders_clock()
+    {
+        var central = TimeZoneInfo.CreateCustomTimeZone("t", TimeSpan.FromHours(-6), "t", "t");
+
+        var local = PaperAddChecks.LocalTime(new DateTime(2027, 1, 1, 0, 30, 0), central);
+
+        Assert.Equal(new DateTime(2026, 12, 31, 18, 30, 0), local);
     }
 
     /// <summary>The route answers a preview with the result body and a 400 status (nothing was purged).</summary>

@@ -1,5 +1,8 @@
 export type RowKind = 'FT' | 'BG' | 'TD';
 
+/** The app a row is for. A row whose gap text starts "Android:" is an Android row; every other row is Windows. */
+export type Platform = 'Windows' | 'Android';
+
 /** One line of docs/backlog/backlog.md: `- [ ] ID | Severity | Epic | Feature | Status | Seat | Gap | Evidence`. */
 export type Row = {
   id: string;
@@ -16,6 +19,7 @@ export type Row = {
   /** Every PR number named in the evidence column, for the Tech view links. */
   prs: number[];
   later: boolean;
+  platform: Platform;
 };
 
 /** One row of the Roadmap table: a chunk of work, its tickets, and its count. */
@@ -110,6 +114,7 @@ export function parseBoard(md: string): Board {
         evidence,
         prs: evidencePrs(evidence),
         later: isLater,
+        platform: (field[5] ?? '').startsWith('Android:') ? 'Android' : 'Windows',
       });
       if (isLater) later.push(row[2]);
       continue;

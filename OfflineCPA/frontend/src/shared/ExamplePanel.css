@@ -1,0 +1,69 @@
+/* Assisted example panel. Every colour is a theme.css variable, so light and dark both follow the theme. */
+.example-panel {
+  margin: 0 0 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface2);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.example-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.example-panel h3 { margin: 0; font-size: 16px; }
+.example-badge {
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  background: var(--accentSoft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.example-never { color: var(--muted); }
+.example-intro,
+.example-foot { margin: 10px 0 0; color: var(--ink2); }
+.example-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; min-width: 0; }
+/* Two columns only when the screen is wide enough; below 861px the panel stacks. */
+@media (min-width: 861px) {
+  .example-grid.has-paper { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+}
+.example-paper {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px dashed var(--lineStrong);
+  border-radius: var(--r-btn);
+  background: var(--surface);
+}
+.example-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.example-row.head { color: var(--muted); font-weight: 600; }
+.example-cell:last-child { font-weight: 600; }
+/* A lit box gets a dashed outline and bold text as well as a tint, so the cue does not depend on colour. */
+.example-row.is-lit,
+.example-cell.is-lit {
+  outline: 3px dashed var(--accent);
+  outline-offset: 2px;
+  font-weight: 700;
+  background: var(--accentSoft);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .example-row,
+  .example-cell { transition: background-color 0.15s ease, outline-color 0.15s ease; }
+}
+.example-fields { min-width: 0; }
+.example-values { margin: 0; display: grid; gap: 8px; }
+.example-value-row { display: grid; gap: 2px; }
+.example-values dt { color: var(--ink2); }
+.example-values dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.example-table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 10px; }
+.example-table th,
+.example-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.example-table th { color: var(--muted); font-weight: 600; }

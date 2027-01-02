@@ -151,6 +151,13 @@ function dateParts(iso: string): { year: number; month: number; day: number } | 
   return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
 }
 
+/** The date a stored moment falls on in this PC's own time zone. */
+function localDateParts(utc: string): { year: number; month: number; day: number } | null {
+  const at = new Date(utc);
+  if (Number.isNaN(at.getTime())) return null;
+  return { year: at.getFullYear(), month: at.getMonth() + 1, day: at.getDate() };
+}
+
 function actionLabel(action: string): string {
   return ACTION_LABEL[action] ?? action;
 }
@@ -877,7 +884,7 @@ function AuditTab({ year, onError }: { year: number; onError: (message: string) 
   const shown = rows.filter((row) => {
     if (action !== 'All' && actionLabel(row.action) !== action) return false;
     if (when === 'all') return true;
-    const parts = dateParts(row.occurredAtUtc);
+    const parts = localDateParts(row.occurredAtUtc);
     return parts !== null && parts.year === year && parts.month === month;
   });
 
@@ -923,7 +930,7 @@ function AuditTab({ year, onError }: { year: number; onError: (message: string) 
           </thead>
           <tbody>
             {shown.map((row, index) => {
-              const parts = dateParts(row.occurredAtUtc);
+              const parts = localDateParts(row.occurredAtUtc);
               const date = parts ? formatBookDate(parts.year, parts.month, parts.day, year) : row.occurredAtUtc;
               return (
                 <tr key={`${row.occurredAtUtc}-${index}`}>

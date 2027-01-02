@@ -23,6 +23,14 @@ export interface VendorInput {
   issue1099: boolean;
   taxIdType: string | null;
   taxId: string | null;
+  /** Exactly four digits typed by hand for a W-9; the server refuses a full number here. */
+  taxIdLastFour?: string | null;
+  tax?: VendorTax;
+}
+
+/** True when the typed tax ID is exactly four digits: the last four of a W-9, not a full SSN or EIN. */
+export function isLastFour(value: string): boolean {
+  return /^\d{4}$/.test(value.trim());
 }
 
 /** Last four only, in the shape the screen shows. A missing id stays "No W-9 yet". */
@@ -52,8 +60,8 @@ export function editVendor(id: string, name: string, issue1099: boolean, tax?: V
   return api<VendorRow>(`/vendors/${id}`, { method: 'PUT', body: { name, issue1099, tax } });
 }
 
-export function replaceTaxId(id: string, taxIdType: string, taxId: string): Promise<VendorRow> {
-  return api<VendorRow>(`/vendors/${id}/tax-id`, { method: 'PUT', body: { taxIdType, taxId } });
+export function replaceTaxId(id: string, taxIdType: string, taxId: string | null, taxIdLastFour: string | null = null): Promise<VendorRow> {
+  return api<VendorRow>(`/vendors/${id}/tax-id`, { method: 'PUT', body: { taxIdType, taxId, taxIdLastFour } });
 }
 
 /** How a linked payment was made, as the 1099 summary counts it. */

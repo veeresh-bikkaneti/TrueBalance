@@ -187,7 +187,7 @@ public sealed class ImportFlowTests : IDisposable
         Assert.False(ofx.IsExperimental);
     }
 
-    private sealed class PathVault(string path) : IDocumentVault
+    internal sealed class PathVault(string path) : IDocumentVault
     {
         public Task<Application.Uploads.StoredUpload> SaveAsync(Stream content, long length, string originalFileName,
             string? contentType, CancellationToken cancellationToken = default) => throw new NotSupportedException();

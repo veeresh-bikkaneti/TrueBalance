@@ -72,6 +72,8 @@ public sealed class AuditNoGuidRouteTests : IDisposable
 
         // Every row's details, across every action type above, must be human words only.
         var audit = await host.GetAsync("/api/ledger/audit");
+        // Without the "Z" the screen reads the stored UTC time as local time.
+        Assert.All(audit.EnumerateArray(), row => Assert.EndsWith("Z", row.GetProperty("occurredAtUtc").GetString()));
         var rows = audit.EnumerateArray().ToList();
         Assert.NotEmpty(rows);
 

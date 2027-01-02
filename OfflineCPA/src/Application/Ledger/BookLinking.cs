@@ -143,6 +143,20 @@ public sealed class BookLinking(IBookLinkStore links, ILedgerStore ledger, IExpe
         return entryId;
     }, ct);
 
+    /// <summary>
+    /// A link is unique per record, and it stays when its entry is reversed. This drops the links of <paramref name="sourceId"/>
+    /// whose entry is no longer posted, so the record can be posted again. No money is touched.
+    /// </summary>
+    public async Task ClearReversedLinksAsync(string source, Guid sourceId, CancellationToken ct = default)
+    {
+        var dead = new List<BookLink>();
+        foreach (var link in (await links.ListAsync(ct)).Where(l => l.Source == source && l.SourceId == sourceId))
+            if (await ledger.FindEntryAsync(link.EntryId, ct) is not { Status: JournalEntryStatus.Posted }) dead.Add(link);
+        if (dead.Count == 0) return;
+        foreach (var link in dead) links.Remove(link);
+        await ledger.SaveChangesAsync(ct);
+    }
+
     /// <summary>Takes a record out: reverses what it posted, once, and otherwise only removes the tie.</summary>
     public Task<bool> RemoveAsync(string source, Guid sourceId, CancellationToken ct = default) => links.InTransactionAsync(async () =>
     {
@@ -192,6 +206,22 @@ public sealed class BookLinking(IBookLinkStore links, ILedgerStore ledger, IExpe
         await ledger.SaveChangesAsync(ct);
         return moveId;
     }, ct);
+
+    /// <summary>
+    /// Ties a record to an entry it posted or chose, for flows that post several lines (<see cref="MoneyEventPosting"/>).
+    /// <paramref name="reclassEntryId"/> is the move that made the entry match the record; removing the record reverses it.
+    /// </summary>
+    public async Task AddRecordLinkAsync(string source, Guid sourceId, Guid entryId, bool postedHere, Guid? reclassEntryId,
+        CancellationToken ct = default)
+    {
+        await links.AddAsync(new BookLink
+        {
+            Source = source, SourceId = sourceId, EntryId = entryId, ReclassEntryId = reclassEntryId,
+            Role = LinkRole.Origin, PostedHere = postedHere, CreatedUtc = clock.UtcNow
+        }, ct);
+        await AuditAsync(entryId, LedgerAction.BookEntryLinked, "entry linked", ct);
+        await ledger.SaveChangesAsync(ct);
+    }
 
     private async Task AddAsync(LinkRequest request, Guid entryId, bool postedHere, CancellationToken ct)
     {

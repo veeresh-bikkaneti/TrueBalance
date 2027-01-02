@@ -86,6 +86,20 @@ public class CpaPacketReviewTests
     }
 
     [Fact]
+    public async Task The_event_log_shows_and_filters_the_local_date_of_an_action()
+    {
+        var store = StoreWith(YearPeriod("Fake Period 2026"), Array.Empty<Account>());
+        // 11:30 PM Dec 31 2026 in Chicago; the UTC date is already Jan 1 2027.
+        var at = new DateTime(2027, 1, 1, 5, 30, 0, DateTimeKind.Utc);
+        await store.AppendAuditAsync(LedgerAuditRecord.For(LedgerAction.PeriodLocked, "PeriodLocked", "local", at, null, null, "Locked a fake period"));
+        var clock = new Ledger.FakeClock(at, TimeZoneInfo.FindSystemTimeZoneById("America/Chicago"));
+
+        var log = (await UseCase(store, new RecordingTaxMaps(), clock).HandleAsync(new ReportQuery(ReportKind.EventLog, 2026))).Report;
+
+        Assert.Equal("2026-12-31 23:30", Assert.Single(log.Rows)[0]);
+    }
+
+    [Fact]
     public async Task Packet_has_an_event_log_and_a_readme_that_lists_periods_with_locks_and_one_reconcile_notice()
     {
         var period = YearPeriod("Fake Period 2026");
@@ -95,7 +109,7 @@ public class CpaPacketReviewTests
         await PostAsync(store, period, (checking.Id, 80m), (revenue.Id, -80m));
         period.Lock(Now);
         await store.AppendAuditAsync(LedgerAuditRecord.For(LedgerAction.PeriodLocked, "PeriodLocked", "local", Now, null, period.Id, "Locked a fake period"));
-        var packet = new CpaPacketExporter(UseCase(store, new RecordingTaxMaps()), new ReportFileExporter(), store);
+        var packet = new CpaPacketExporter(UseCase(store, new RecordingTaxMaps(), new Ledger.FakeClock(Now)), new ReportFileExporter(), store);
 
         using var archive = new ZipArchive(new MemoryStream(await packet.BuildPacketAsync(Year)), ZipArchiveMode.Read);
         var readme = await ReadAsync(archive, "README.txt");
@@ -142,10 +156,10 @@ public class CpaPacketReviewTests
         await store.AddEntryAsync(entry);
     }
 
-    private static BuildReport UseCase(InMemoryLedgerStore store, RecordingTaxMaps maps)
+    private static BuildReport UseCase(InMemoryLedgerStore store, RecordingTaxMaps maps, Application.Interfaces.IClock? clock = null)
         => new(store, new FakeImportStore(), new Settings(), maps, new MaskingPiiMasker(),
             new FakeMileageLogStore(), new FakeExpenseStore(),
-            new Get1099Summary(new FakeVendorStore(), store, new FakeVendorPaymentStore(), maps), new Fakes.FakePaperStore());
+            new Get1099Summary(new FakeVendorStore(), store, new FakeVendorPaymentStore(), maps), new Fakes.FakePaperStore(), clock: clock);
 
     private sealed class Settings : IBookSettingsStore
     {

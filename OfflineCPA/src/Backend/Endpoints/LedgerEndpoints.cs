@@ -94,7 +94,12 @@ public static class LedgerEndpoints
         app.MapGet("/api/ledger/audit", async (GetAuditLog useCase, IPiiMasker masker, CancellationToken ct) =>
         {
             var rows = await useCase.HandleAsync(ct);
-            return Results.Ok(rows.Select(r => r with { Details = masker.Mask(r.Details) }));
+            // SQLite drops the kind; without the "Z" the screen would read the stored UTC time as local.
+            return Results.Ok(rows.Select(r => r with
+            {
+                OccurredAtUtc = DateTime.SpecifyKind(r.OccurredAtUtc, DateTimeKind.Utc),
+                Details = masker.Mask(r.Details),
+            }));
         })
         .WithName("GetLedgerAudit")
         .WithOpenApi();

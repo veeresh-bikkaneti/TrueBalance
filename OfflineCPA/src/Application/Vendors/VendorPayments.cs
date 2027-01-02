@@ -298,7 +298,7 @@ public sealed class Get1099Summary(
             CardNote,
             NotKnownNote,
             rows,
-            clock is null ? null : DateOnly.FromDateTime(clock.UtcNow));
+            clock?.Today);
     }
 
     /// <summary>"EIN ••-•••4821" style, or "Missing". Never the full tax ID.</summary>

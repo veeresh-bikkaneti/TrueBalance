@@ -134,7 +134,7 @@ public class PaperPipelineTests
             => Task.FromResult(accountId == BankAccount);
         public Task<AccountType?> FindAccountTypeAsync(Guid accountId, CancellationToken ct = default)
             => Task.FromResult<AccountType?>(accountId == BankAccount ? AccountType.Asset : null);
-        public Task<CsvMappingProfile?> FindProfileAsync(string bankName, CancellationToken ct = default) => Task.FromResult<CsvMappingProfile?>(null);
+        public Task<CsvMappingProfile?> FindProfileAsync(string bankName, Domain.Enums.PaperFormat format = Domain.Enums.PaperFormat.Csv, CancellationToken ct = default) => Task.FromResult<CsvMappingProfile?>(null);
         public Task AddProfileAsync(CsvMappingProfile profile, CancellationToken ct = default) => Task.CompletedTask;
         public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
     }
@@ -233,7 +233,7 @@ public class PaperPipelineTests
         var upload = new PaperUpload(new MemoryStream(bytes), bytes.Length, "statement.csv", "text/csv");
         var ids = await ingest.HandleAsync(new[] { upload });
         templates.Templates.Add(StatementTemplate(StatementDocument(FakeStatementCsv)));
-        var setKind = new SetPaperKind(papers, templates, new IPaperKind[] { kind }, new MaskingPiiMasker());
+        var setKind = new SetPaperKind(papers, templates, new IPaperKind[] { kind }, new MaskingPiiMasker(), new FakeVault(), new FakeImportStore(), new TrueBalance.Tests.Fakes.FakeExpenseStore());
         var paper = await setKind.HandleAsync(ids[0], StatementKind.KindId);
         Assert.Equal(PaperStageState.Done, paper.IdentifyStage);
         Assert.Equal(PaperStageState.Done, paper.LayoutStage);
@@ -269,7 +269,7 @@ public class PaperPipelineTests
         });
         var template = StatementTemplate(document);
         templates.Templates.Add(template);
-        var setKind = new SetPaperKind(papers, templates, new IPaperKind[] { kind }, masker);
+        var setKind = new SetPaperKind(papers, templates, new IPaperKind[] { kind }, masker, new FakeVault(), new FakeImportStore(), new TrueBalance.Tests.Fakes.FakeExpenseStore());
         await setKind.HandleAsync(ids[0], StatementKind.KindId);
 
         // One line is already in the books (matched on the masked text the pipeline stored).

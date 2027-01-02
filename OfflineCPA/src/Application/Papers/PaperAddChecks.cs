@@ -73,8 +73,11 @@ public static class PaperAddChecks
         => RefusalCore(paper, kind, records, bankAccountId, skipRows);
 
     /// <summary>The day a stored UTC time falls on where the book is kept.</summary>
+    public static DateTime LocalTime(DateTime storedUtc, TimeZoneInfo zone)
+        => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(storedUtc, DateTimeKind.Utc), zone);
+
     public static string LocalDay(DateTime storedUtc, TimeZoneInfo zone)
-        => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(storedUtc, DateTimeKind.Utc), zone)
+        => LocalTime(storedUtc, zone)
             .ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>The shared checks: the duplicate flag, the stage gate, then the kind's own.</summary>

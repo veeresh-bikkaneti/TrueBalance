@@ -31,6 +31,7 @@ public class WatcherQueueTests
                 new Infrastructure.Options.UploadOptions { Directory = Path.Combine(root, "vault") }));
             services.AddInfrastructureAdapterModules();
             services.AddScoped<Application.Imports.QueueImport>();
+            services.AddScoped<Application.Papers.IngestPapers>();
             using var provider = services.BuildServiceProvider();
             var watcher = new LocalFileProcessorService(NullLogger<LocalFileProcessorService>.Instance, config, provider);
 

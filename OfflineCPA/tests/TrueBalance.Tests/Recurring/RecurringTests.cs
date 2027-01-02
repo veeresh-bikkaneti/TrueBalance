@@ -91,7 +91,8 @@ public sealed class RecurringTests : IDisposable
         await using var host = await OpenAsync();
         var checking = await AccountAsync(host, "1000");
         var rent = await AccountAsync(host, "5700");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // The app's "today" is the local date (BG-390), so the test uses the same date.
+        var today = DateOnly.FromDateTime(DateTime.Now);
         var firstDate = new DateOnly(today.Year, today.Month, 1).AddMonths(-1);
 
         var created = await host.PostAsync("/api/recurring", new
@@ -224,7 +225,8 @@ public sealed class RecurringTests : IDisposable
         await using var host = await OpenAsync();
         var checking = await AccountAsync(host, "1000");
         var rent = await AccountAsync(host, "5700");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // The app's "today" is the local date (BG-390), so the test uses the same date.
+        var today = DateOnly.FromDateTime(DateTime.Now);
         var d1 = today.AddDays(-10);
 
         // 1. Post recurring first, then import statement line -> bookedEntryId matches, single entry.
@@ -314,7 +316,8 @@ public sealed class RecurringTests : IDisposable
         await using var host = await OpenAsync();
         var checking = await AccountAsync(host, "1000");
         var rent = await AccountAsync(host, "5700");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // The app's "today" is the local date (BG-390), so the test uses the same date.
+        var today = DateOnly.FromDateTime(DateTime.Now);
         var d1 = today.AddDays(-40);
 
         var id = (await host.PostAsync("/api/recurring", new
@@ -418,7 +421,8 @@ public sealed class RecurringTests : IDisposable
         var card = await AccountAsync(host, "2000"); // Liability with Kind == null
         var housing = await AccountAsync(host, "5000");
         var salary = await AccountAsync(host, "4000");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // The app's "today" is the local date (BG-390), so the test uses the same date.
+        var today = DateOnly.FromDateTime(DateTime.Now);
 
         var outEntry = await host.PostAsync("/api/recurring", new
         {
@@ -473,7 +477,8 @@ public sealed class RecurringTests : IDisposable
         await using var host = await OpenAsync("sole-proprietor");
         var checking = await AccountAsync(host, "1000");
         var contractLabor = await AccountAsync(host, "5300");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // The app's "today" is the local date (BG-390), so the test uses the same date.
+        var today = DateOnly.FromDateTime(DateTime.Now);
 
         var vendorId = (await host.PostAsync("/api/vendors", new
         {
@@ -545,7 +550,8 @@ public sealed class RecurringTests : IDisposable
         var supplies = await AccountAsync(host, "5800");
         var office = await AccountAsync(host, "5600");
         var utilities = await AccountAsync(host, "6100");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // The app's "today" is the local date (BG-390), so the test uses the same date.
+        var today = DateOnly.FromDateTime(DateTime.Now);
 
         // 1. Post a staged row with no user rule -> upserts a learned rule.
         var row1 = await StatementRowAsync(host, checking, today.AddDays(-5), "Example Utility Co", -85m);
@@ -618,7 +624,8 @@ public sealed class RecurringTests : IDisposable
         await using var host = await OpenAsync();
         var checking = await AccountAsync(host, "1000");
         var utilities = await AccountAsync(host, "6100");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // The app's "today" is the local date (BG-390), so the test uses the same date.
+        var today = DateOnly.FromDateTime(DateTime.Now);
 
         var createdRec = await host.PostAsync("/api/recurring", new
         {

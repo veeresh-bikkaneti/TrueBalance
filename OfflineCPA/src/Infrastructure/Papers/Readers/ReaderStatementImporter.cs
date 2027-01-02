@@ -1,3 +1,4 @@
+using Application.Papers.Headers;
 using Application.Interfaces;
 using Application.Papers.Model;
 using Application.Papers.Ports;
@@ -37,8 +38,19 @@ public sealed class ReaderStatementImporter : IStatementImporter
             throw new StatementParseException(ex.Message);
         }
 
-        var table = document.Tables.OrderByDescending(t => t.Rows.Count).FirstOrDefault()
-            ?? throw new StatementParseException("No statement rows were found.");
+        var tables = document.Tables;
+        if (tables.Count == 0) throw new StatementParseException("No statement rows were found.");
+        // TD-183: a Word or HTML file reads its first table unless the person picked another one.
+        // A PDF keeps its largest table, as before.
+        var tableIndex = map?.TableIndex ?? (_reader is PdfPaperReader
+            ? Enumerable.Range(0, tables.Count).OrderByDescending(i => tables[i].Rows.Count).First()
+            : 0);
+        if (tableIndex < 0 || tableIndex >= tables.Count) throw new StatementParseException("That table is not in this file.");
+        var table = tables[tableIndex];
+        // Dated rows on a page that made no table, or in any table but the one kept, would vanish, so the import stops.
+        if (_reader is PdfPaperReader && HeaderRows.UnreadWarnings(document.Tables, PaperValues.Checks)
+                .Concat(document.Warnings.Where(w => w.Contains("was not read as a table"))).FirstOrDefault() is { } unread)
+            throw new StatementParseException(unread);
         var headers = table.Headers;
 
         int IndexOf(string? name, string column, bool optional, params string[] words)
@@ -66,8 +78,9 @@ public sealed class ReaderStatementImporter : IStatementImporter
         var balanceCol = IndexOf(map?.Balance, "balance", true, "balance");
         var indicatorCol = IndexOf(map?.IndicatorColumn, "indicator", true, "indicator", "dr", "cr", "type");
 
-        // Without a saved map, the plain headers are expected: amount, or debit and credit.
-        if (map is null)
+        // Without saved names, the plain headers are expected: amount, or debit and credit.
+        // A map with blank names (the confirmed layout, no profile) guesses them the same way.
+        if (map is null || string.IsNullOrWhiteSpace(map.Date))
         {
             if (amountCol < 0 && debitCol >= 0 && creditCol >= 0)
                 amountCol = -1;
@@ -164,17 +177,49 @@ public sealed class ReaderStatementImporter : IStatementImporter
             rows.Add(new ParsedRow(rowNumber, date, Cell(descCol) ?? string.Empty, amount, balance));
         }
 
-        var applied = map ?? new CsvColumnMap(
-            headers.ElementAtOrDefault(Math.Max(dateCol, 0)) ?? "date",
-            headers.ElementAtOrDefault(Math.Max(descCol, 0)) ?? "description",
-            amountCol >= 0 ? headers[amountCol] : null,
-            debitCol >= 0 ? headers[debitCol] : null,
-            creditCol >= 0 ? headers[creditCol] : null,
-            balanceCol >= 0 ? headers[balanceCol] : null,
-            null,
+        // The names the import really read, whether the person typed them, a profile held them, or the guess found them.
+        string? Name(int col) => col >= 0 && col < headers.Count ? headers[col].Trim() : null;
+        var used = new Dictionary<int, string>();
+        void Use(int col, string role)
+        {
+            if (col >= 0 && col < headers.Count) used.TryAdd(col, role);
+        }
+        Use(dateCol, "date");
+        Use(descCol, "description");
+        if (layout == AmountLayout.DebitCredit)
+        {
+            Use(debitCol, "debit");
+            Use(creditCol, "credit");
+        }
+        else Use(amountCol, "amount");
+        Use(balanceCol, "balance");
+        if (layout == AmountLayout.Indicator) Use(indicatorCol, "indicator");
+
+        var applied = new CsvColumnMap(
+            Name(dateCol) ?? string.Empty,
+            Name(descCol) ?? string.Empty,
+            layout == AmountLayout.DebitCredit ? null : Name(amountCol),
+            layout == AmountLayout.DebitCredit ? Name(debitCol) : null,
+            layout == AmountLayout.DebitCredit ? Name(creditCol) : null,
+            Name(balanceCol),
+            map?.DateFormat,
             layout, debitsCarryMinus,
-            useMarker ? headers[marker] : null, useMarker ? "CR" : null, useMarker ? "DR" : null);
-        return new ParsedStatement(rows, IsExperimental: _reader is PdfPaperReader) { AppliedMap = applied };
+            layout == AmountLayout.Indicator ? Name(indicatorCol) : null,
+            useMarker ? "CR" : map?.MoneyInMarker,
+            useMarker ? "DR" : map?.MoneyOutMarker,
+            tableIndex);
+        var columns = used.OrderBy(pair => pair.Key).Select(pair => new ReadColumn(headers[pair.Key].Trim(), pair.Value)).ToList();
+        var notImported = headers.Select((header, index) => (Header: header.Trim(), Index: index))
+            .Where(item => item.Header.Length > 0 && !used.ContainsKey(item.Index))
+            .Select(item => item.Header).ToList();
+        return new ParsedStatement(rows, IsExperimental: _reader is PdfPaperReader)
+        {
+            AppliedMap = applied,
+            Columns = columns,
+            NotImported = notImported,
+            TableCount = tables.Count,
+            TableIndex = tableIndex
+        };
     }
 
     private static decimal IndicatorAmount(string raw, string? indicator, string? moneyIn, string? moneyOut, int row)

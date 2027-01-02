@@ -1,5 +1,6 @@
 using Application.Imports;
 using Application.Interfaces;
+using Application.Papers;
 using Application.Uploads;
 
 namespace Backend.Endpoints;
@@ -7,7 +8,8 @@ namespace Backend.Endpoints;
 /// <summary>
 /// The upload route stores the file and queues it for import. Nothing is parsed
 /// or posted here, and neither the client file name nor the stored path reaches
-/// the database (ADR 0010).
+/// the database (ADR 0010). A tax form (W-2, W-9) is kept as a masked copy only
+/// (TD-181/TD-182): its original bytes are never stored.
 /// </summary>
 public static class UploadEndpoints
 {
@@ -19,6 +21,7 @@ public static class UploadEndpoints
             IEnumerable<IStatementImporter> importers,
             IPiiMasker masker,
             QueueImport queue,
+            IngestPapers papers,
             CancellationToken cancellationToken) =>
         {
             if (file == null || file.Length == 0)
@@ -29,9 +32,15 @@ public static class UploadEndpoints
             StoredUpload stored;
             try
             {
+                using var buffer = new MemoryStream();
+                await file.OpenReadStream().CopyToAsync(buffer, cancellationToken);
+                var bytes = buffer.ToArray();
+                if (await papers.KeepTaxFormAsync(bytes, file.FileName, file.ContentType, cancellationToken) is { } formId)
+                    return Results.Ok(new { message = "Tax form kept as a masked copy.", id = formId });
+
                 stored = await vault.SaveAsync(
-                    file.OpenReadStream(),
-                    file.Length,
+                    new MemoryStream(bytes),
+                    bytes.Length,
                     file.FileName,
                     file.ContentType,
                     cancellationToken);

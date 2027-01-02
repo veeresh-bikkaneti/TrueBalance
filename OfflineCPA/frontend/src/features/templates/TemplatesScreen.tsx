@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, api } from '../../shared/api';
 import './templates.css';
-import { appDate } from '../../shared/dates';
+import { appDateTime } from '../../shared/dates';
 
 interface TemplateRow {
   id: string;
@@ -83,7 +83,7 @@ export function TemplatesScreen() {
             )}
             <span className="muted">
               {t.kindId} · {t.format} · read {t.timesUsed} times
-              {t.lastUsedUtc ? ` · last ${appDate(t.lastUsedUtc)}` : ''}
+              {t.lastUsedUtc ? ` · last ${appDateTime(t.lastUsedUtc)}` : ''}
             </span>
             <span className="tpl-actions">
               {editing === t.id ? null : (

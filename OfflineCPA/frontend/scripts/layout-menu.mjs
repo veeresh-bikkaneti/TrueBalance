@@ -1,4 +1,5 @@
 // In a short, narrow window the open menu has to sit over the page, never inside it.
+import './harness-guard.mjs';
 import { chromium } from 'playwright';
 
 const browser = await chromium.launch({ executablePath: process.env.LAYOUT_BROWSER || undefined });

@@ -50,6 +50,46 @@ def later_ids(text: str) -> list[str]:
     return ids
 
 
+def platforms(text: str) -> dict[str, dict]:
+    """Launch rows (not tagged Plan: Later) per app: total, and the open ids in file order.
+
+    An Android row is one whose gap text (the seventh field) starts "Android:"; every other row is Windows.
+    """
+    done = rows(text)
+    out: dict[str, dict] = {"Windows": {"total": 0, "open": []}, "Android": {"total": 0, "open": []}}
+    for line in text.splitlines():
+        match = ROW.match(line)
+        if not match or "Plan: Later" in line:
+            continue
+        fields = ["", *match.group("rest").split(" | ")]
+        gap = fields[6].strip() if len(fields) > 6 else ""
+        name = "Android" if gap.startswith("Android:") else "Windows"
+        out[name]["total"] += 1
+        if not done[match.group("id")]:
+            out[name]["open"].append(match.group("id"))
+    return out
+
+
+def scope_lines(text: str) -> str:
+    """Rewrite the row count and open ids of the Windows and Android lines in the Scope baseline.
+
+    The done count at the baseline stays as written: it is a dated figure, not a live one.
+    """
+    counts = platforms(text)
+    ids = r"(?:(?:FT|BG|TD)-\d+(?:, )?)*"
+    text = re.sub(
+        r"(\*\*Windows 100%\*\* is )\d+( rows: .*?Open: )" + ids,
+        lambda m: f"{m.group(1)}{counts['Windows']['total']}{m.group(2)}{', '.join(counts['Windows']['open'])}",
+        text,
+    )
+    text = re.sub(
+        r"(\*\*Android 100%\*\* is )\d+( rows: )" + ids,
+        lambda m: f"{m.group(1)}{counts['Android']['total']}{m.group(2)}{', '.join(counts['Android']['open'])}",
+        text,
+    )
+    return text
+
+
 def rebuild(text: str) -> tuple[str, list[str]]:
     done = rows(text)
     later = later_ids(text)
@@ -80,12 +120,15 @@ def rebuild(text: str) -> tuple[str, list[str]]:
         match = LINE.match(line)
         if match:
             out[shipped] = line[: match.start("count")] + f"{totals['done']} / {totals['all']}" + line[match.end("count") :]
-    return "\n".join(out) + ("\n" if text.endswith("\n") else ""), problems
+    rebuilt = "\n".join(out) + ("\n" if text.endswith("\n") else "")
+    return scope_lines(rebuilt), problems
 
 
 def main() -> int:
     text = BOARD.read_text(encoding="utf-8")
     rebuilt, problems = rebuild(text)
+    for name, count in platforms(text).items():
+        print(f"roadmap_counts: {name}: {count['total'] - len(count['open'])} of {count['total']} done, {len(count['open'])} open")
     for problem in problems:
         print(f"roadmap_counts: {problem}", file=sys.stderr)
     changed = rebuilt != text

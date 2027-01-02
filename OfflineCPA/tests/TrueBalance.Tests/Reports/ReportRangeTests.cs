@@ -386,6 +386,7 @@ public class ReportRangeTests
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
+        builder.Services.AddSingleton<IClock>(new TrueBalance.Tests.Ledger.FakeClock());
         builder.Services.AddSingleton(store);
         builder.Services.AddSingleton<IImportStore>(new FakeImportStore());
         builder.Services.AddSingleton<IBookSettingsStore>(new FixedYearSettings());

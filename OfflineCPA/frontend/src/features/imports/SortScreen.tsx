@@ -10,6 +10,8 @@ import {
   type SplitDraft,
 } from '../../shared/splits';
 import { filterBankOrCardAccounts } from '../../shared/accounts';
+import { ExamplePanel } from '../../shared/ExamplePanel';
+import { BANK_EXAMPLE } from '../../shared/examplePanelData';
 import { batchCaption, batchState } from '../../shared/inboxRule';
 import { useBookTaxYear } from '../../shared/useBookTaxYear';
 import { yearOutsideBookYear } from '../../shared/postYear';
@@ -29,6 +31,7 @@ import {
   applyStagedDirection,
   type AccountBalance,
   type ImportBatch,
+  type LayoutBody,
   type LayoutPreview,
   type ProfileColumns,
   type RowEnvelope,
@@ -38,7 +41,7 @@ import {
 import { listVendorRefs, vendorMatchesPayee, type VendorRef } from '../../shared/vendors';
 
 import './imports.css';
-import { appDate } from '../../shared/dates';
+import { appDate, appDateTime } from '../../shared/dates';
 
 type RowState = 'pending' | 'duplicate' | 'posted' | 'discarded' | 'other';
 
@@ -81,8 +84,15 @@ function extLabel(extension: string): string {
   return extension.replace('.', '').toUpperCase() || 'FILE';
 }
 
-function isCsv(extension: string): boolean {
-  return extension.toLowerCase() === '.csv' || extension.toLowerCase() === 'csv';
+// CSV and PDF columns and signs are only guesses until a person confirms them.
+/** How many tables the preview found. Older previews without the field count as one. */
+function tablesOf(preview: LayoutPreview): number {
+  return preview.tableCount ?? 1;
+}
+
+/** Every file type whose columns and signs a person confirms before import (TD-183: Word and HTML too). */
+function needsLayout(extension: string): boolean {
+  return ['.csv', 'csv', '.pdf', 'pdf', '.docx', 'docx', '.html', '.htm', 'html', 'htm'].includes(extension.toLowerCase());
 }
 
 function Problem({ message, routes }: { message: string; routes: readonly Route[] }) {
@@ -123,6 +133,8 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
   const [sides, setSides] = useState(false);
   const [moneyOut, setMoneyOut] = useState<'minus' | 'plus'>('minus');
   const [preview, setPreview] = useState<LayoutPreview | null>(null);
+  // TD-183: the table a two-table Word or HTML file is read from; undefined means the first table.
+  const [tablePick, setTablePick] = useState<number | undefined>(undefined);
   const [previewOk, setPreviewOk] = useState(false);
   const [layoutError, setLayoutError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -283,6 +295,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     setStartBalance(null);
     setStagedDirection(null);
     setDirectionError(null);
+    setTablePick(undefined);
     if (batchState(batch.status) === 'staged') {
       await loadRows(batch.id);
       // BG-244: a staged paper batch can carry an unsigned Amount column; ask the server
@@ -310,13 +323,15 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     };
   };
 
-  const runPreview = async () => {
+  /** Reads the file with the given table (or the last table picked, or the first). */
+  const runPreview = async (pick?: number) => {
     if (!openId) return;
+    const table = pick ?? tablePick;
     setBusy(true);
     setLayoutError(null);
     clearPreview();
     try {
-      const result = await previewLayout(openId);
+      const result = await previewLayout(openId, table);
       // The preview rows come from the layout the server read, so the controls must match it,
       // or the import would use a different sign than the rows the user just approved.
       const read = result.layout;
@@ -346,7 +361,13 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     setBusy(true);
     setLayoutError(null);
     const mapped = columns();
-    const layout = { amountLayout: mapped.amountLayout, debitsCarryMinus: mapped.debitsCarryMinus };
+    // A two-table file sends the table the preview read, so the import reads that same table.
+    const tableIndex = preview && (preview.tableCount ?? 1) > 1 ? (preview.tableIndex ?? 0) : undefined;
+    const layout: LayoutBody = {
+      amountLayout: mapped.amountLayout,
+      debitsCarryMinus: mapped.debitsCarryMinus,
+      ...(tableIndex === undefined ? {} : { tableIndex }),
+    };
     try {
       await importBatch(openId, { bankAccountId, bankName, layout });
       setBroughtIn(true);
@@ -452,7 +473,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
     }
   };
 
-  const showLayout = openBatch !== null && isCsv(openBatch.extension)
+  const showLayout = openBatch !== null && needsLayout(openBatch.extension)
     && batchState(openBatch.status) !== 'staged' && !broughtIn;
   const staged = (openBatch !== null && batchState(openBatch.status) === 'staged') || broughtIn;
   // BG-244: a staged paper batch whose Amount column carries no signs waits for the direction
@@ -559,7 +580,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
               <span>
                 {batch.sourceName ? `${batch.sourceName} · ` : ''}
                 {batchCaption(batch.extension, batch.status, batch.resetCount, batch.waiting)}
-                {batch.createdAtUtc ? `, added ${appDate(batch.createdAtUtc)}` : ''}
+                {batch.createdAtUtc ? `, added ${appDateTime(batch.createdAtUtc)}` : ''}
               </span>
               <button type="button" onClick={() => void open(batch)}>Open {extLabel(batch.extension)} batch</button>
               {batch.failureReason && <Problem message={batch.failureReason} routes={routes} />}
@@ -578,6 +599,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
           }}
         >
           <h3 id="layout-heading">This bank's file layout is new</h3>
+          <ExamplePanel spec={BANK_EXAMPLE} />
           <div className="imports-field">
             <label htmlFor="bank-name">Bank name</label>
             <input id="bank-name" type="text" value={bankName} onChange={(event) => { setBankName(event.target.value); clearPreview(); }} />
@@ -636,6 +658,35 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
                 </li>
               ))}
               {preview.rows.length === 0 && <li>The preview came back with no rows to show.</li>}
+            </ul>
+          )}
+          {preview && (tablesOf(preview) > 1) && (
+            <div className="imports-field">
+              <p>{`This file has ${tablesOf(preview)} tables.`}</p>
+              <label htmlFor="table-pick">Table to read</label>
+              <select
+                id="table-pick"
+                value={String(preview.tableIndex ?? 0)}
+                onChange={(event) => {
+                  const next = Number(event.target.value);
+                  setTablePick(next);
+                  void runPreview(next);
+                }}
+              >
+                {Array.from({ length: tablesOf(preview) }, (_, index) => (
+                  <option key={index} value={index}>{`Table ${index + 1}`}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          {preview && ((preview.columns ?? []).length > 0 || (preview.notImported ?? []).length > 0) && (
+            <ul className="imports-preview" aria-label="Columns the import reads">
+              {(preview.columns ?? []).map((column) => (
+                <li key={`read-${column.header}`}>{`${column.header} is read as the ${column.role}.`}</li>
+              ))}
+              {(preview.notImported ?? []).map((header) => (
+                <li key={`skip-${header}`}>{`${header} will not be imported.`}</li>
+              ))}
             </ul>
           )}
           {unsignedWarning && preview && (

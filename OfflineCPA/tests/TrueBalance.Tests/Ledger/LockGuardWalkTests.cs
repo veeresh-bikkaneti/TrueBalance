@@ -29,6 +29,8 @@ public class LockGuardWalkTests
     {
         "Application.Ledger.BookPeriods",
         "Application.Vendors.PaymentLockRule",
+        // BG-377 onward: every guided money flow posts through this poster, which checks the period lock first.
+        "Application.Ledger.MoneyEventPosting",
     };
 
     // Read-only use cases never write, whatever store they read through.
@@ -54,6 +56,7 @@ public class LockGuardWalkTests
         ["Application.Reports.CashFlowReport"] = "read-only report; dates no booked money",
         ["Application.Reconciliation.ReconcileAccount"] = "appends an audit row only; the finish guard checks the period lock",
         ["Application.Papers.IngestPapers"] = "reads imports only to spot a copy of an added paper; stores papers, stages no row",
+        ["Application.Papers.SetPaperKind"] = "reads imports and expenses only to see if a scanned file is in use; dates no entry",
         ["Application.Papers.AddPaper"] = "BG-226: checks each record's own year via PaperAddChecks.LockedYearInRecordsAsync, which reads FindLockedThroughAsync",
     };
 
@@ -83,6 +86,14 @@ public class LockGuardWalkTests
         // so a future change that drops their store dependency cannot silently leave the walk.
         Assert.Contains(writeUseCases, t => t.Name == "AddPaper");
         Assert.Contains(writeUseCases, t => t.Name == "PostOpeningBalances");
+        // BG-377: a guided money save is in scope, and it reaches the lock only through MoneyEventPosting.
+        Assert.Contains(writeUseCases, t => t.Name == "RecordSalesTaxPayment");
+        // BG-379: the card payout save reaches the lock only through MoneyEventPosting, as the sales tax save does.
+        Assert.Contains(writeUseCases, t => t.Name == "RecordCardPayout");
+        // BG-380: the loan, card payment and card interest saves reach the lock only through MoneyEventPosting.
+        Assert.Contains(writeUseCases, t => t.Name == "RecordLoanPayment");
+        Assert.Contains(writeUseCases, t => t.Name == "RecordCardPayment");
+        Assert.Contains(writeUseCases, t => t.Name == "RecordCardInterest");
 
         var missing = writeUseCases
             .Where(t => !Exemptions.ContainsKey(t.FullName ?? t.Name))

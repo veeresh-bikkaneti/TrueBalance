@@ -47,7 +47,7 @@ describe('VendorsScreen', () => {
     expect(await screen.findByRole('heading', { name: 'Open your books to save a tax ID' })).toBeTruthy();
     expect(screen.getByText(/Nothing was saved/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Open my books' }).getAttribute('href')).toBe('#/vault');
-    expect(screen.queryByLabelText('Tax ID')).toBeNull();
+    expect(screen.queryByLabelText('Tax ID (full number or last four)')).toBeNull();
     expect(fetchMock.mock.calls.some((call) => String(call[0]).includes('/vendors'))).toBe(false);
   });
 
@@ -74,16 +74,17 @@ describe('VendorsScreen', () => {
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Pat Example' } });
     fireEvent.click(screen.getByLabelText('May need a 1099'));
     fireEvent.change(screen.getByLabelText('Tax ID type'), { target: { value: 'ssn' } });
-    fireEvent.change(screen.getByLabelText('Tax ID'), { target: { value: secret } });
+    fireEvent.change(screen.getByLabelText('Tax ID (full number or last four)'), { target: { value: secret } });
     fireEvent.click(screen.getByRole('button', { name: 'Add a vendor' }));
 
     expect(await screen.findByText('***-**-6789')).toBeTruthy();
     expect(screen.getByText('Yes')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('Another vendor has the same name and last four digits.');
-    expect(screen.getByText(/The full number stays on the paper W-9/)).toBeTruthy();
+    // Exact match: the list note also mentions the paper W-9, so a regex would find two.
+    expect(screen.getByText('The full number stays on the paper W-9.')).toBeTruthy();
     expect(document.body.textContent).not.toContain(secret);
-    expect((screen.getByLabelText('Tax ID') as HTMLInputElement).value).toBe('');
-    expect((screen.getByLabelText('Tax ID') as HTMLInputElement).type).toBe('password');
+    expect((screen.getByLabelText('Tax ID (full number or last four)') as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText('Tax ID (full number or last four)') as HTMLInputElement).type).toBe('password');
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     fireEvent.change(screen.getByLabelText('Name', { selector: '#vendor-edit-name' }), { target: { value: 'Pat Edited' } });
@@ -192,6 +193,7 @@ describe('VendorsScreen 1099 summary tab', () => {
     expect(screen.getByText('https://www.irs.gov/pub/irs-pdf/i1099mec.pdf')).toBeTruthy();
     expect(screen.getByText('Card payments are shown but not counted: the card company reports those.')).toBeTruthy();
     expect(screen.getByText('Missing tax ID: add it on the List tab before you file')).toBeTruthy();
+    expect(screen.getByText('The full number stays on the paper W-9.')).toBeTruthy();
   });
 
   it('shows the no-limit message and no Needs-a-1099 pill for a year without a limit', async () => {
@@ -347,5 +349,72 @@ describe('W-9 date on the vendor list', () => {
     const line = (name: string) => screen.getByText(name).closest('tr')!.textContent;
     expect(line('Sample Vendor A')).toContain(appDate('2026-03-04'));
     expect(line('Sample Vendor B')).toContain('No date yet');
+  });
+});
+
+describe('VendorsScreen tax ID error link', () => {
+  it('ties the add form error to the tax ID input and the type select', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (String(url).endsWith('/vault/status')) return json({ created: true, unlocked: true });
+      return json({ vendors: [] });
+    }));
+
+    render(<VendorsScreen routes={[]} />);
+    await screen.findByRole('heading', { name: 'Add a vendor' });
+    fireEvent.change(screen.getByLabelText('Tax ID (full number or last four)'), { target: { value: secret } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add a vendor' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.id).toBe('vendor-add-error');
+    const input = screen.getByLabelText('Tax ID (full number or last four)');
+    expect(input.getAttribute('aria-describedby')).toBe('vendor-add-error');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByLabelText('Tax ID type').getAttribute('aria-invalid')).toBe('true');
+    expect(document.body.textContent).not.toContain(secret);
+  });
+
+  it('ties the edit form error to its tax ID input', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (String(url).endsWith('/vault/status')) return json({ created: true, unlocked: true });
+      return json({ vendors: [{ id: '1', name: 'Pat Example', issue1099: false, taxIdType: null, taxIdLastFour: null, tax: null, warning: null }] });
+    }));
+
+    render(<VendorsScreen routes={[]} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    fireEvent.change(screen.getByLabelText('Tax ID (full number or last four)', { selector: '#vendor-edit-tax-id' }), { target: { value: secret } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.id).toBe('vendor-edit-error');
+    const input = screen.getByLabelText('Tax ID (full number or last four)', { selector: '#vendor-edit-tax-id' });
+    expect(input.getAttribute('aria-describedby')).toBe('vendor-edit-error');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+  });
+});
+
+describe('VendorsScreen server tax ID error link', () => {
+  it('ties a tax ID error returned by the server to the tax ID input', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).endsWith('/vault/status')) return json({ created: true, unlocked: true });
+      if (String(url).endsWith('/vendors') && init?.method === 'POST') {
+        return json({ error: 'A tax ID needs 9 digits.', field: 'taxId' }, 400);
+      }
+      return json({ vendors: [] });
+    }));
+
+    render(<VendorsScreen routes={[]} />);
+    await screen.findByRole('heading', { name: 'Add a vendor' });
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Pat Example' } });
+    fireEvent.change(screen.getByLabelText('Tax ID type'), { target: { value: 'ssn' } });
+    fireEvent.change(screen.getByLabelText('Tax ID (full number or last four)'), { target: { value: '123-45-678' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add a vendor' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('A tax ID needs 9 digits.');
+    const input = screen.getByLabelText('Tax ID (full number or last four)');
+    expect(input.getAttribute('aria-describedby')).toBe(alert.id);
+    expect(document.getElementById(input.getAttribute('aria-describedby')!)?.textContent).toBe('A tax ID needs 9 digits.');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(document.body.textContent).not.toContain('123-45-678');
   });
 });

@@ -65,9 +65,9 @@ public static class ImportEndpoints
                 }));
 
         app.MapGet("/api/imports/{batchId:guid}/layout-preview",
-            (Guid batchId, string? bankName, Guid? bankAccountId, PreviewCsvLayout useCase, IPiiMasker masker,
-                    CancellationToken ct)
-                => RunAsync(masker, () => useCase.HandleAsync(batchId, bankName, bankAccountId, ct)));
+            (Guid batchId, string? bankName, Guid? bankAccountId, int? tableIndex, PreviewCsvLayout useCase,
+                    IPiiMasker masker, CancellationToken ct)
+                => RunAsync(masker, () => useCase.HandleAsync(batchId, bankName, bankAccountId, tableIndex, ct)));
 
         app.MapPost("/api/imports/{batchId:guid}/discard",
             (Guid batchId, DiscardStagedBatch useCase, IPiiMasker masker, CancellationToken ct)

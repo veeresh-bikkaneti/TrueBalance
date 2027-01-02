@@ -39,7 +39,8 @@ public static class CsvProfileTemplates
             MoneyInMarker = options.MoneyInMarker,
             MoneyOutMarker = options.MoneyOutMarker,
             BalanceMeaning = options.Meaning,
-            LayoutConfirmed = template.LayoutConfirmed
+            LayoutConfirmed = template.LayoutConfirmed,
+            Format = template.Format
         };
     }
 

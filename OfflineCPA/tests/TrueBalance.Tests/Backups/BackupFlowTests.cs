@@ -172,6 +172,21 @@ public class BackupFlowTests
     }
 
     [Fact]
+    public async Task Reminder_ics_counts_from_the_local_today()
+    {
+        using var h = new BackupHarness();
+        await h.SetBackupFolderAsync();
+        await h.SetReminder().HandleAsync(7);
+        // 11:30 PM Dec 31 2026 in Chicago; the UTC date is already Jan 1 2027.
+        var clock = new Ledger.FakeClock(new DateTime(2027, 1, 1, 5, 30, 0, DateTimeKind.Utc),
+            TimeZoneInfo.FindSystemTimeZoneById("America/Chicago"));
+
+        var text = Encoding.UTF8.GetString(await new ReminderIcs(h.Settings, clock).HandleAsync());
+
+        Assert.Contains("DTSTART;VALUE=DATE:20270107", text);
+    }
+
+    [Fact]
     public async Task Reminder_ics_is_rfc5545_and_refused_when_never()
     {
         using var h = new BackupHarness();
