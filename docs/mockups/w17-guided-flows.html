@@ -10,6 +10,18 @@
 .pv table caption{text-align:start} .pv .pill{margin-inline-start:8px} tr.tot th,tr.tot td{border-top:2px solid currentColor}
 .panel h3{margin:18px 0 6px} .state h4{margin:0 0 6px} section.panel{scroll-margin-top:16px}
 .choices4 .choices{display:flex;flex-wrap:wrap;gap:8px}
+.w9grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin:10px 0}
+.w9scan,.w9sample{margin:0;border:1px solid var(--lineStrong);border-radius:12px;padding:12px;background:var(--surface);min-width:0}
+.w9scan__box{display:grid;place-content:center;gap:6px;text-align:center;min-height:220px;border-radius:8px;background:repeating-linear-gradient(135deg,var(--surface2) 0 10px,var(--surface) 10px 20px);color:var(--muted)}
+.w9scan figcaption{font-size:.85rem;color:var(--muted);margin-top:6px}
+.w9sample__title{font-weight:700;margin-bottom:6px}
+.w9row{display:flex;gap:10px;align-items:center;padding:8px;border-top:1px solid var(--line)}
+.w9row.hot{background:var(--accentSoft);border-radius:6px}
+.w9n{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accentInk);font-weight:700;font-size:.8rem}
+.w9n.dim{background:transparent;color:var(--muted)} .w9n.sm{min-width:20px;height:20px;margin-right:4px}
+.autosave{font-size:.85rem;color:var(--muted);align-self:center}
+.drafts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.drafts li{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)}
 </style>
 </head>
 <body>
@@ -19,11 +31,30 @@
   <div class="chips"><span class="chip flag">Mockup, not built</span><span class="chip">Sample S corporation books</span></div>
   <label class="yr">Tax year<select><option>2026</option><option>2027</option></select></label>
 </header>
-<nav class="menu" aria-label="Guided steps"><p>Guided money steps</p><a href="#payroll">Payroll year-end</a><a href="#sales-tax">Pay sales tax</a><a href="#customer-money">Customer money cases</a><a href="#card-deposit">Split a card payout</a><a href="#loan">Split a loan payment</a></nav>
+<nav class="menu" aria-label="Guided steps"><p>Guided money steps</p><a href="#drafts">Drafts and changes</a><a href="#payroll">Payroll year-end</a><a href="#sales-tax">Pay sales tax</a><a href="#customer-money">Customer money cases</a><a href="#card-deposit">Split a card payout</a><a href="#loan">Split a loan payment</a><a href="#w9-guide">Type a scanned W-9</a></nav>
 <main class="canvas">
   <div><h1>Guided money steps</h1><p class="lede">Five common money events, each recorded from one screen with a preview that must balance before it saves.</p></div>
   <p class="note warn">Mockup, not built. Nothing here saves. Sample numbers. TrueBalance is for recordkeeping only, not tax advice.</p>
-  <section class="panel" id="payroll" aria-labelledby="payroll-h"><div class="head"><h2 id="payroll-h">Payroll year-end and paying payroll taxes</h2><span class="chip">Board row BG-376</span></div><p class="lede">W-2 and Form 941/940 totals from the runs you posted, and one step to pay what was withheld.</p><div class="stats"><div class="stat"><span>Wages paid in 2026</span><strong>$64,000.00</strong></div><div class="stat"><span>Payroll taxes still owed</span><strong>$4,048.00</strong></div><div class="stat"><span>Posted payroll runs</span><strong>24</strong></div></div>
+    <section class="panel" id="drafts" aria-labelledby="drafts-h"><div class="head"><h2 id="drafts-h">Drafts and changes all year (approved by the owner on Jan 1, 2027)</h2><span class="chip flag">Mockup, not built</span></div>
+<p class="lede">Every guided step saves as you type, so you can stop and come back. Nothing posts until you press Save. Saved entries stay open to change until you lock the year.</p>
+<h3>Drafts you haven't finished</h3>
+<ul class="drafts">
+<li><span><strong>Split a card payout</strong> Dec 18 payout, $1,842.15. Draft saved Jan 1, 7:32 PM.</span><span class="row"><button type="button" class="btn primary">Continue</button><button type="button" class="btn">Delete draft</button></span></li>
+<li><span><strong>Type a scanned W-9</strong> Acme Design LLC. Draft saved Jan 1, 6:10 PM. The scan stays sealed until you save.</span><span class="row"><button type="button" class="btn primary">Continue</button><button type="button" class="btn">Delete draft</button></span></li>
+</ul>
+<p class="note">Home shows "2 drafts to finish" until they're saved or deleted.</p>
+<h3>Saved this year</h3>
+<ul class="drafts">
+<li><span><strong>Pay sales tax</strong> Oct to Dec 2026, $1,236.40, saved Jan 1.</span><span class="row"><button type="button" class="btn">Edit</button></span></li>
+</ul>
+<p class="note">Changing a saved amount or date reverses the old entry and posts one new one, so the history stays. Once you lock the year, Edit turns off and says "Unlock 2026 to change this."</p>
+<div class="states">
+<div class="state"><h4>Draft saved</h4><p class="note ok">Draft saved. Find it at the top of this screen or on Home.</p></div>
+<div class="state"><h4>Year locked</h4><p class="note">2026 is locked. Unlock it to change this entry.</p></div>
+<div class="state"><h4>Draft can't post yet</h4><p class="note warn">This draft's bank line was used by another entry. Pick another line or post a new entry.</p></div>
+</div>
+</section>
+<section class="panel" id="payroll" aria-labelledby="payroll-h"><div class="head"><h2 id="payroll-h">Payroll year-end and paying payroll taxes</h2><span class="chip">Board row BG-376</span></div><p class="lede">W-2 and Form 941/940 totals from the runs you posted, and one step to pay what was withheld.</p><div class="stats"><div class="stat"><span>Wages paid in 2026</span><strong>$64,000.00</strong></div><div class="stat"><span>Payroll taxes still owed</span><strong>$4,048.00</strong></div><div class="stat"><span>Posted payroll runs</span><strong>24</strong></div></div>
 <h3>W-2 totals for each person</h3><div class="wrapx"><table><caption>Added up from your posted payroll runs. Check them against the W-2s your payroll service files.</caption><thead><tr><th scope="col">Person</th><th scope="col" class="num">Wages (box 1)</th><th scope="col" class="num">Federal tax withheld (box 2)</th><th scope="col" class="num">Social security wages (box 3)</th><th scope="col" class="num">Social security tax withheld (box 4)</th><th scope="col" class="num">Medicare wages (box 5)</th><th scope="col" class="num">Medicare tax withheld (box 6)</th></tr></thead><tbody><tr><td data-label="Person">Shareholder A (officer)</td><td data-label="Wages (box 1)" class="num">$40,000.00</td><td data-label="Federal tax withheld (box 2)" class="num">$4,000.00</td><td data-label="Social security wages (box 3)" class="num">$40,000.00</td><td data-label="Social security tax withheld (box 4)" class="num">$2,480.00</td><td data-label="Medicare wages (box 5)" class="num">$40,000.00</td><td data-label="Medicare tax withheld (box 6)" class="num">$580.00</td></tr><tr><td data-label="Person">Employee B</td><td data-label="Wages (box 1)" class="num">$24,000.00</td><td data-label="Federal tax withheld (box 2)" class="num">$2,400.00</td><td data-label="Social security wages (box 3)" class="num">$24,000.00</td><td data-label="Social security tax withheld (box 4)" class="num">$1,488.00</td><td data-label="Medicare wages (box 5)" class="num">$24,000.00</td><td data-label="Medicare tax withheld (box 6)" class="num">$348.00</td></tr></tbody></table></div>
 <h3>Form 941 totals by quarter</h3><div class="wrapx"><table><caption>Each quarter is checked against the runs posted in it.</caption><thead><tr><th scope="col">Quarter</th><th scope="col" class="num">Wages</th><th scope="col" class="num">Federal tax withheld</th><th scope="col" class="num">Social security and Medicare, both halves</th><th scope="col">Posted runs</th></tr></thead><tbody><tr><td data-label="Quarter">Q1</td><td data-label="Wages" class="num">$16,000.00</td><td data-label="Federal tax withheld" class="num">$1,600.00</td><td data-label="Social security and Medicare, both halves" class="num">$2,448.00</td><td data-label="Posted runs"><span class="pill ok">Matches</span></td></tr><tr><td data-label="Quarter">Q2</td><td data-label="Wages" class="num">$16,000.00</td><td data-label="Federal tax withheld" class="num">$1,600.00</td><td data-label="Social security and Medicare, both halves" class="num">$2,448.00</td><td data-label="Posted runs"><span class="pill ok">Matches</span></td></tr><tr><td data-label="Quarter">Q3</td><td data-label="Wages" class="num">$16,000.00</td><td data-label="Federal tax withheld" class="num">$1,600.00</td><td data-label="Social security and Medicare, both halves" class="num">$2,448.00</td><td data-label="Posted runs"><span class="pill ok">Matches</span></td></tr><tr><td data-label="Quarter">Q4</td><td data-label="Wages" class="num">$16,000.00</td><td data-label="Federal tax withheld" class="num">$1,600.00</td><td data-label="Social security and Medicare, both halves" class="num">$2,448.00</td><td data-label="Posted runs"><span class="pill ok">Matches</span></td></tr></tbody></table></div>
 <dl><div><dt>Form 940 (federal unemployment), year total from posted runs</dt><dd>$84.00</dd></div></dl>
@@ -82,6 +113,42 @@
 <p class="note">Type the full number, or only the last four digits for a W-9 typed by hand.</p>
 <p class="note">The full number stays on the paper W-9.</p>
 <div class="states"><div class="state"><h4>Empty</h4><div class="fields"><label class="field">Tax ID<input type="password" autocomplete="off" spellcheck="false" value=""></label><label class="field">W-9 received<input type="date" value=""></label></div><p class="note">No vendors yet.</p></div><div class="state"><h4>Error</h4><div class="fields"><label class="field">Tax ID<input type="password" autocomplete="off" spellcheck="false" value="6789"></label></div><p class="err" role="alert">Choose SSN or EIN and enter the tax ID, or leave both blank.</p></div></div></section>
+  <section class="panel" id="w9-guide" aria-labelledby="w9-guide-h"><div class="head"><h2 id="w9-guide-h">Type a scanned W-9 (approved by the owner on Jan 1, 2027)</h2><span class="chip flag">Mockup, not built</span></div>
+<p class="lede">Opens when you pick W-9 for a sealed scan, in business books only. A W-9 is the form a contractor or vendor gave you so you can send them a 1099. You copy four things from your scan; TrueBalance reads nothing from the picture.</p>
+<div class="w9grid">
+  <figure class="w9scan" aria-label="Your scanned W-9">
+    <div class="w9scan__box"><strong>Your scan</strong><span>Shown here while you type. Sealed; nothing is read from it.</span></div>
+    <figcaption>Zoom and move the scan to find each box.</figcaption>
+  </figure>
+  <figure class="w9sample" aria-label="Sample W-9 showing which boxes to copy">
+    <div class="w9sample__title">Sample W-9 layout, not your form</div>
+    <div class="w9row hot"><span class="w9n">1</span><span><b>Line 1</b> Name. For a sole proprietor it is the owner's name; the 1099 uses it</span></div>
+    <div class="w9row"><span class="w9n dim">-</span><span><b>Line 2</b> Business name, if different (optional)</span></div>
+    <div class="w9row hot"><span class="w9n">2</span><span><b>Line 3a</b> Tax classification: the one box that is checked</span></div>
+    <div class="w9row"><span class="w9n dim">-</span><span><b>Lines 5 and 6</b> Address (not saved)</span></div>
+    <div class="w9row hot"><span class="w9n">3</span><span><b>Part I</b> SSN or EIN: copy only the last four digits</span></div>
+    <div class="w9row hot"><span class="w9n">4</span><span><b>Part II</b> Date beside the signature, if you don't know the day you got it</span></div>
+  </figure>
+</div>
+<div class="fields">
+  <label class="field"><span><span class="w9n sm">1</span> Vendor name (line 1)</span><input type="text" value="Acme Design LLC"></label>
+  <label class="field">Business name (line 2, optional)<input type="text" value=""></label>
+  <label class="field"><span><span class="w9n sm">2</span> Business type (line 3a)</span><select><option>Single-owner LLC</option><option>LLC taxed as a corporation</option><option>C corporation</option><option>S corporation</option><option>Not known yet</option></select></label>
+  <label class="field"><span><span class="w9n sm">3</span> Tax ID type</span><select><option>EIN</option><option>SSN</option></select></label>
+  <label class="field"><span><span class="w9n sm">3</span> Last four digits</span><input type="text" value="4821" inputmode="numeric"></label>
+  <label class="field">Type the last four again<input type="text" value="4821" inputmode="numeric"></label>
+  <label class="field"><span><span class="w9n sm">4</span> W-9 received (the day you got it)</span><input type="date" value="2027-01-02"></label>
+  <label class="choice"><input type="checkbox">This vendor is a lawyer or law firm</label>
+</div>
+<fieldset class="once"><legend>Which vendor is this?</legend><div class="choices"><label class="choice"><input type="radio" name="w9v" checked>Acme Design LLC (already in Vendors)</label><label class="choice"><input type="radio" name="w9v">Add as a new vendor</label></div></fieldset>
+<p class="note">Only the name, business type, the last four digits and the date are saved. Payments to a corporation usually need no 1099, but payments to a lawyer still do, so tick the lawyer box when it applies. The full number stays on the paper W-9; keep it, because your 1099 preparer needs it. Saving deletes the scan.</p>
+<div class="row"><button type="button" class="btn primary">Save and delete the scan</button><button type="button" class="btn">Save draft</button><button type="button" class="btn">Cancel, keep the scan sealed</button><span class="autosave" role="status">Draft saved 7:32 PM</span></div>
+<div class="states">
+  <div class="state"><h4>Error</h4><label class="field">Type the last four again<input type="text" value="4812" aria-invalid="true"><span class="err">The two entries don't match. Check Part I on your scan.</span></label><label class="field">Last four digits<input type="text" value="12-3456789" aria-invalid="true"><span class="err">Type only the last four digits, not the full SSN or EIN.</span></label></div>
+  <div class="state"><h4>Saved</h4><p class="note ok">Saved to Acme Design LLC. The scan was deleted.</p></div>
+  <div class="state"><h4>Cancelled</h4><p class="note">The scan stays sealed in your inbox until you pick what it is.</p></div>
+</div>
+</section>
   <p class="footnote">Board rows BG-376 to BG-380. Account numbers are from the S corporation chart on main; each posting rule gets an irs.gov source check by the council before it is built.</p>
 </main>
 </div>
