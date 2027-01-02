@@ -22,3 +22,6 @@ Open for the owner
 - A scanned file can't be known to be a W-2 at upload, so it sits sealed until the kind is picked. Enough?
 
 Resume: "Read docs/plans/w17/resume.md in .worktrees/w17 and docs/W17b-windows-100-resume-local.md in the main checkout, and continue with a new cap."
+
+QA safety
+- Always set TRUEBALANCE_DATA_FOLDER to a temp folder when running Backend.dll. With only --contentRoot, vault setup answered "already has a passphrase" on a fresh folder, so the vault may be read from the real data folder [Inferred, not confirmed in code]. Real db and vault were not modified (dated Dec 23).
