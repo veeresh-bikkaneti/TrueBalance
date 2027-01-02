@@ -183,8 +183,8 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px s
     <div id="p-w2" role="tabpanel">
       <div class="example-grid">
         <div class="paper" aria-label="Sample W-2, synthetic">
-          <p class="small">Form W-2 sample, synthetic numbers. Box names from the IRS 2026 instructions.</p>
-          <div class="pbox" id="w2-b1"><span>Box 1: Wages, tips, other compensation</span><b>48,250.00</b></div>
+          <p class="small">Form W-2 sample, synthetic numbers. Box names from the <a href="https://www.irs.gov/node/41536">IRS 2026 instructions</a> [Moderate 1/1]. Box 1 is lower than boxes 3 and 5 here because of a pre-tax retirement deduction, so type each box as printed.</p>
+          <div class="pbox" id="w2-b1"><span>Box 1: Wages, tips, other compensation</span><b>46,250.00</b></div>
           <div class="pbox" id="w2-b2"><span>Box 2: Federal income tax withheld</span><b>5,104.00</b></div>
           <div class="pbox" id="w2-b3"><span>Box 3: Social security wages</span><b>48,250.00</b></div>
           <div class="pbox" id="w2-b4"><span>Box 4: Social security tax withheld</span><b>2,991.50</b></div>
@@ -193,7 +193,7 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px s
         </div>
         <form class="example-form" onsubmit="return false">
           <label>Tax year <input readonly value="2026" data-target="w2-year"></label>
-          <label>Box 1 wages ($, blank = gross) <input readonly value="48,250.00" data-target="w2-b1"></label>
+          <label>Box 1 wages ($, blank = gross) <input readonly value="46,250.00" data-target="w2-b1"></label>
           <label>Box 3 wages ($, blank = gross) <input readonly value="48,250.00" data-target="w2-b3"></label>
           <label>Box 5 wages ($, blank = gross) <input readonly value="48,250.00" data-target="w2-b5"></label>
           <p class="pointer">These are the three wage boxes the payroll run form asks for. Boxes 2, 4 and 6 are tax amounts the form does not ask you to type here.</p>
@@ -225,7 +225,9 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px s
         <label>Entry memo <input readonly value="Sample: bank service charge for the month"></label>
         <label>Memo (line 1) <input readonly value="Sample bank fee"></label>
         <label>Memo (line 2) <input readonly value="Sample bank fee, offset"></label>
-        <p class="small">Debits 25.00 and credits 25.00, so the entry balances. The Debit and Credit column headers were not checked against the screen.</p>
+        <p class="small">Line 1 is money spent, so it goes in <b>Debit</b>. Line 2 is the money leaving your bank, so it goes in <b>Credit</b>.</p>
+        <table style="width:100%;border-collapse:collapse;text-align:left"><tr><th>Account</th><th>Debit</th><th>Credit</th></tr><tr><td>Bank fees</td><td>25.00</td><td></td></tr><tr><td>Checking</td><td></td><td>25.00</td></tr></table>
+        <p class="small">Debits 25.00 and credits 25.00, so the entry balances. Headers match the ledger screen.</p>
       </form>
     </div>
   </section>
@@ -291,7 +293,7 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px s
 
     <div class="q">
       <h3>3. Payroll confirmation number that passes the card check</h3>
-      <p class="small">A 13 to 19 digit number that passes the card checksum is saved as <span class="code" style="display:inline;padding:0 4px">[CARD ****nnnn]</span>, but the preview shows it in full. Code: TaxPaymentUseCases.cs:228 and PayrollForms.tsx:179-180.</p>
+      <p class="small">Example: you type confirmation number 4111 1111 1111 1111 (a made-up test number). It looks like a card number, so the app saves only <span class="code" style="display:inline;padding:0 4px">[CARD ****nnnn]</span>, while the preview before saving shows all of it. Keep your receipt, it holds the full number. Code: TaxPaymentUseCases.cs:228 and PayrollForms.tsx:179-180.</p>
       <fieldset aria-label="Keep the saved masking as it is?">
         <label class="opt"><input type="radio" name="q3" value="keep"> Yes, keep as is</label>
         <label class="opt"><input type="radio" name="q3" value="change"> No, change</label>
@@ -308,8 +310,8 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px s
       <div>
         <label>Loan <select aria-label="Loan, sample"><option>Sample equipment loan</option></select></label>
         <label>Date borrowed <input readonly value="2026-11-10"></label>
-        <label>Amount borrowed ($), if it differs from the balance <input readonly value="1,000.00"></label>
-        <p class="sample-note">From .scratch/w18/loan-screen.patch. The balance before this payment is not shown here.</p>
+        <label>Amount borrowed ($), if it differs from the balance below <input readonly value="1,000.00"></label>
+        <p class="sample-note"><b>Balance before this payment: $900.00.</b> You borrowed $1,000.00 and had already paid back $100.00.</p>
       </div>
       <div class="offer">
         <p><strong>Borrowed in a different way?</strong></p>
