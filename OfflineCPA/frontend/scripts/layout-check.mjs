@@ -9,7 +9,9 @@ const base = process.env.LAYOUT_BASE_URL ?? 'http://localhost:5173';
 const widths = [1440, 1024, 768, 480, 390];
 // X1: the screens a person reads all day must also fit at Windows display scaling.
 const zoomScreens = ['home', 'ledger', 'papers-skipped', 'sort', 'reports', 'card-payout', 'loan-payment', 'customer-money'];
-const sizes = [390, 1008, 1280, 1366, 1440, 1920].flatMap((width) => [1, 1.25, 1.5].map((zoom) => ({ width, zoom })));
+const sizes = [800, 1024, 1280, 1366, 1440, 1920].flatMap((width) => [1, 1.25, 1.5].map((zoom) => ({ width, zoom })));
+// Only zoomScreens run these, so the phone and 1008 checks stay as they were.
+const zoomOnlySizes = [390, 1008].flatMap((width) => [1, 1.25, 1.5].map((zoom) => ({ width, zoom })));
 const screens = [
   { id: 'home', hash: '#/' },
   { id: 'ledger', hash: '#/ledger' },
@@ -165,6 +167,8 @@ const expr = `(() => {
       const x = Math.max(0, Math.min(A.box.right, B.box.right) - Math.max(A.box.left, B.box.left));
       const y = Math.max(0, Math.min(A.box.bottom, B.box.bottom) - Math.max(A.box.top, B.box.top));
       if (x * y < 8) continue;
+      // Page content scrolling under the sticky top bar is normal. The side menu under it is not.
+      if (!A.el.closest('.titlebar') !== !B.el.closest('.titlebar') && (A.el.closest('main') || B.el.closest('main'))) continue;
       overlaps.push(A.text + ' | ' + B.text);
     }
   }
@@ -229,12 +233,14 @@ async function until(expression, ms = 15000) {
 const failures = [];
 for (const screen of screens) {
   const runs = widths.map((width) => ({ width, zoom: 1 }));
-  if (zoomScreens.includes(screen.id)) runs.push(...sizes.filter((s) => s.zoom !== 1 || !widths.includes(s.width)));
-  for (const { width: windowWidth, zoom } of runs) {
+  runs.push(...sizes.filter((s) => s.zoom !== 1 || !widths.includes(s.width)));
+  if (zoomScreens.includes(screen.id)) runs.push(...zoomOnlySizes.filter((s) => s.zoom !== 1 || !widths.includes(s.width)));
+  for (const scheme of ['light', 'dark']) for (const { width: windowWidth, zoom } of runs) {
     // Zoom shrinks the CSS viewport: a 1280 window at 150% lays out as 853.
     const width = Math.round(windowWidth / zoom);
-    const at = zoom === 1 ? `${width}` : `${windowWidth}@${zoom}`;
+    const at = (zoom === 1 ? `${width}` : `${windowWidth}@${zoom}`) + ` ${scheme}`;
     await send('Emulation.setDeviceMetricsOverride', { width, height: Math.round(900 / zoom), deviceScaleFactor: zoom, mobile: width < 768 });
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
     // A hash move to the same address does not reload, so an opened paper would stay open.
     await send('Page.navigate', { url: 'about:blank' });
     await send('Page.navigate', { url: `${base}/${screen.hash}` });
