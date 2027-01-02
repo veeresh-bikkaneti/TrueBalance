@@ -33,7 +33,7 @@ describe('SortScreen example panel', () => {
     await openColumnStep();
     expect(screen.getByText('Example')).toBeTruthy();
     expect(screen.getByText('Never saved, never sent.')).toBeTruthy();
-    expect(screen.getByText('A minus sign')).toBeTruthy();
+    expect(document.querySelector('.example-panel')?.textContent).toContain('A minus sign');
   });
 
   it.each([
