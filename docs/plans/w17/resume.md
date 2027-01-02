@@ -1,3 +1,23 @@
+# W17 resume (twenty-second run, 2027-01-01, stopped at about 5.1M of the 6M cap, cached reads counted)
+
+Done
+- CI on 877a87b5: frontend and wiki red, other five green.
+- Frontend cause found: on Linux the data-folder setting forced the DPAPI key store, so the host aborted. Fix is UNCOMMITTED here: BackendHost.cs (ProtectKeyFile = OperatingSystem.IsWindows()), new tests/TrueBalance.Tests/Hosting/DataFolderHostTests.cs, ci.yml prints the head of backend.log. Reproduced in a Linux container; new test passed on Windows. test:layout not run; /verify not run (commands not trusted).
+- Loan section copied into docs/mockups/w17-guided-flows.html, marked approved. NOT built yet.
+
+Left, in order
+1. Owner says yes to `gstack-checks trust` (or passes --allow-repo-commands); run /verify; commit the CI fix; `wiki_lint.py --refresh` (7 stale, after all code edits); push; `gh pr checks 239`.
+2. BG-376 in .worktrees/w17/.worktrees/bg376 (uncommitted migrations + PayrollUpgradeTests; worker stopped mid-task, check ZzDiag.cs and any temporary catch or moved migration files first). Prove the 500 cause, 8 PayrollYearRouteTests, payroll tests, LockGuardWalk, upgrade test, cherry-pick -n bbb4e185 and the new commit, then the screen with "Record a payroll run".
+3. Loan flow from the approved mockup block: three "when did you borrow it" choices, each balanced, 2100 never debit, balance not less than the principal, no double-counted deposit. Add to BG-380's tests.
+4. BG-378: screen already exists (756ace67); compare with mockup, confirm four cases tested, council, QA, tick.
+5. Older list: Vitest papers reload, clock and decision 1-3 tests, MoneyPathTests 20 runs, wiki, council, black-box QA, CHANGELOG, docs/ rebuild, advisor review, mark ready. TD-096 waits on PR 215. TD-341/342/343 open.
+
+QA safety: always set TRUEBALANCE_DATA_FOLDER to a temp folder. `OfflineCPA/frontend/data/` and `data/` (main checkout) hold dev vault files; left in place.
+
+Resume: "Read docs/plans/w17/resume.md in .worktrees/w17 and docs/W17b-windows-100-resume-local.md in the main checkout, and continue PR 239 with a new cap."
+
+---
+
 # W17 resume (twenty-first run, 2027-01-01, stopped at about 5.4M of the 6M cap, cached reads counted)
 
 Done and pushed
