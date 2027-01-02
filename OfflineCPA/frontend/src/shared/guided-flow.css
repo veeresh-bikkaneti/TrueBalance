@@ -1,6 +1,7 @@
 /* Guided money flows (BG-376 to BG-380). Theme tokens only, so light and dark stay readable. */
 .guided {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   min-width: 0;
   max-width: 100%;
@@ -32,8 +33,14 @@
 
 .guided .gf-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 12px;
+  min-width: 0;
+}
+
+/* A grid item's auto minimum width is its widest child, so a bare wrapper div can push the card past <main>. */
+.guided .gf-fields > *,
+.guided .gf-stats > * {
   min-width: 0;
 }
 
@@ -61,7 +68,7 @@
 
 .guided .gf-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
   gap: 12px;
 }
 
