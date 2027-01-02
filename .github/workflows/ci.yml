@@ -60,7 +60,7 @@ jobs:
             curl -fsS -o /dev/null http://localhost:5173/ && curl -s -o /dev/null http://127.0.0.1:8080/ && break
             sleep 0.25
           done
-          node scripts/layout-seed.mjs || { tail -40 backend.log; exit 1; }
+          node scripts/layout-seed.mjs || { echo "--- backend.log head"; head -40 backend.log; echo "--- backend.log tail"; tail -40 backend.log; exit 1; }
           npm run test:layout
 
   roadmap:

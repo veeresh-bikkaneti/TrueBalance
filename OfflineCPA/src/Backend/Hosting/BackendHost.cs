@@ -161,15 +161,16 @@ public static class BackendHost
         if (dataFolder is not null)
         {
             // Every path the app writes lives under the data folder, created for
-            // the current user only, and the fingerprint key file is DPAPI-wrapped,
+            // the current user only, and on Windows the fingerprint key file is DPAPI-wrapped,
             // so a copied data folder cannot be used to work tokens back into numbers.
+            // Elsewhere DPAPI does not exist, so the key is the plain owner-only file.
             // Desktop mode and Server mode with --data-folder both take this path.
             DesktopData.EnsureFolder(dataFolder);
             builder.Services.PostConfigure<UploadOptions>(options => options.Directory = DesktopData.UploadsFolder(dataFolder));
             builder.Services.PostConfigure<PiiOptions>(options =>
             {
                 options.FingerprintKeyPath = DesktopData.FingerprintKeyFile(dataFolder);
-                options.ProtectKeyFile = true;
+                options.ProtectKeyFile = OperatingSystem.IsWindows();
             });
         }
         else
