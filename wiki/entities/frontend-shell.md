@@ -1,6 +1,5 @@
 ---
 checked:
-  OfflineCPA/frontend/src/shared/dates.ts: e3ec7c0dc0fedf8c1d9be3193555f1fb157cbfc4
   OfflineCPA/frontend/src/main.tsx: 2f105beed929c4374aed329d30b5f3ab6a950498
   OfflineCPA/frontend/src/shell/ErrorBoundary.tsx: abe7776773a438be43c33f09a264e0d372fed7ec
   OfflineCPA/frontend/src/features/home/Home.tsx: abcf7095d9f11acb3e0c748afc5345f8f935ac7d
@@ -29,7 +28,7 @@ checked:
   OfflineCPA/frontend/src/features/reports/ReportsScreen.tsx: 3ff3f02d238f9f2d91921b2944be05690b58004d
   OfflineCPA/frontend/src/features/reports/CashFlowPanel.tsx: cc2cb54b2a3f404b0999076c5c5c9dc77ce4b03d
   OfflineCPA/frontend/src/features/reports/ScheduleCMapPanel.tsx: dbc5120db6e8024d7ce4178e02172257cc1489a1
-  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: d02492abb2fe9baca388e0332c7cd102ece3283d
+  OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx: fa8aae0e06a6c308b063532206915539b8ad1354
   docs/adr/0003-clean-architecture-ports-adapters.md: c9c7256eea1b992b1d2443ea30a1356ec0de5388
   OfflineCPA/frontend/src/features/reconcile/route.tsx: 9d1c413329a616807489766db81b86e140e1067e
   OfflineCPA/frontend/src/features/reconcile/ReconcileScreen.tsx: 0cd15a6d6fee3a46aee3accedd38af4f1716bf08
@@ -45,6 +44,9 @@ checked:
   OfflineCPA/frontend/src/shell/Shell.test.tsx: ec04943864b3e67a7e64e134853de2b15597ba89
   OfflineCPA/frontend/src/features/papers/PapersScreen.test.tsx: af4d0ac96588ae956c211ef613e7b1718701b30c
   OfflineCPA/frontend/src/features/reports/CloseTabLeaveOut.test.tsx: 0deef4e225dbda3ddac596b353fea57da187b420
+  OfflineCPA/frontend/src/shared/dates.ts: e3ec7c0dc0fedf8c1d9be3193555f1fb157cbfc4
+  OfflineCPA/frontend/src/shared/ExamplePanel.tsx: 28afc9d71f5ed73ad20d898d362227b076013b72
+  OfflineCPA/frontend/src/shared/examplePanelData.ts: 9a874e3cdf8c41b29cdc5821307dfc7bcd4840d5
 ---
 # Frontend shell
 
@@ -84,7 +86,7 @@ Reports is one main-menu screen at `/reports`, order 70. The footer note is "Not
 
 ## Ledger
 
-The Ledger screen is a main-menu route at `/ledger`, order 35, with its own chart icon and a status chip "Offline · books stay on this PC" (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L127-L130). One screen holds the tabs Accounts, Register, Journal entry, Opening balances, and Add account. It reads the chart, balances, and a register, searches entries, and posts, reverses, and saves opening balances on the ledger routes that already exist (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L160-L194). The Add account tab is live: it posts a new account to `POST /api/ledger/accounts` and refuses a code already in use (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L1059-L1096). The journal form keeps its draft in sessionStorage and takes ISO dates; see [[ledger]].
+The Ledger screen is a main-menu route at `/ledger`, order 35, with its own chart icon and a status chip "Offline · books stay on this PC" (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L127-L130). One screen holds the tabs Accounts, Register, Journal entry, Opening balances, and Add account. It reads the chart, balances, and a register, searches entries, and posts, reverses, and saves opening balances on the ledger routes that already exist (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L162-L196). The Add account tab is live: it posts a new account to `POST /api/ledger/accounts` and refuses a code already in use (repo: OfflineCPA/frontend/src/features/ledger/LedgerScreen.tsx#L1062-L1099). The journal form keeps its draft in sessionStorage and takes ISO dates; see [[ledger]].
 
 ## Planned, not built
 
@@ -134,3 +136,7 @@ A tick on Close the year posts `{ leftOut, reason }` before Lock can enable. An 
 ## One way to write a date (BG-147)
 
 Screens write dates as "Jan 5 2026" through `appDate`, and moments through `appDateTime` (repo: OfflineCPA/frontend/src/shared/dates.ts#L1-L16). The ledger drops the year inside the book year. Report period labels and exported files keep ISO dates.
+
+## Assisted example panel
+
+`ExamplePanel` shows a made-up sample of the paper in your hand next to the values you would type, so "which box is that?" has an answer on screen. It is static: nothing is saved or sent. Focusing a real field lights its box, matched by the field's `id` (repo: OfflineCPA/frontend/src/shared/ExamplePanel.tsx#L9-L27). The sample data and box maps live in one file; add a paper there, not in a screen (repo: OfflineCPA/frontend/src/shared/examplePanelData.ts#L38-L64).
