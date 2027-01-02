@@ -276,6 +276,42 @@ public sealed class LoanPaymentRouteTests : IDisposable
         Assert.Equal(-450m, await BalanceAsync(host, "1000"));
     }
 
+    /// <summary>A bank line imported the way the statement screen does it, then posted to the asset. Returns the entry the line made.</summary>
+    private static async Task<Guid> ImportedPurchaseAsync(TestHost host, Guid bank, Guid asset, decimal signedAmount)
+    {
+        var csv = $"Date,Description,Amount\n{Day:yyyy-MM-dd},Truck dealer,{signedAmount:0.00}\n";
+        var paper = await host.UploadAsync(csv, "statement.csv");
+        var batch = await host.AddStatementAsync(paper, bank);
+        var rowId = (await host.GetAsync($"/api/imports/{batch}/rows")).EnumerateArray().Single()
+            .GetProperty("row").GetProperty("id").GetGuid();
+        var posted = await host.PostAsync($"/api/imports/rows/{rowId}/post", new { categoryAccountId = asset });
+        return posted.GetProperty("id").GetGuid();
+    }
+
+    [Fact]
+    public async Task This_year_for_an_asset_refuses_a_purchase_paid_by_an_imported_bank_line_and_posts_nothing()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var asset = (await host.GetAsync("/api/guided/loan-payments")).GetProperty("assetAccounts").EnumerateArray().First();
+        var assetId = asset.GetProperty("accountId").GetGuid();
+        var assetCode = asset.GetProperty("code").GetString()!;
+        // The equipment was paid from the bank statement: the imported line is posted to the asset, so the bank paid for it.
+        var purchase = await ImportedPurchaseAsync(host, bank, assetId, -1000m);
+        var before = await EntryCountAsync(host);
+
+        var response = await host.PostResponseAsync("/api/guided/loan-payments",
+            Payment(bank, 450m, 120m, null, "Truck Loan", Mode("new"), balance: 1000m, borrowing: "asset", asset: assetId,
+                borrowedOn: Day, borrowEntry: Mode("existing", purchase)));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("into a bank account", await response.Content.ReadAsStringAsync());
+        Assert.Equal(before, await EntryCountAsync(host));
+        Assert.False(await HasAccountAsync(host, "2100"));
+        Assert.Equal(1000m, await BalanceAsync(host, assetCode));
+        Assert.Equal(-1000m, await BalanceAsync(host, "1000")); // the bank line stays as imported; no reclass moved it
+    }
+
     [Fact]
     public async Task This_year_into_the_bank_finds_the_deposit_by_the_amount_borrowed_not_the_balance_before_this_payment()
     {

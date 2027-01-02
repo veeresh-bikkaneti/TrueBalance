@@ -1,4 +1,5 @@
 using System.Globalization;
+using Application.Imports;
 using Application.Interfaces;
 using Application.Ledger;
 using Domain.Entities;
@@ -121,7 +122,7 @@ public sealed class GetLoanPayment(ILedgerStore ledger, IBookSettingsStore setti
 }
 
 /// <summary>Preview: the same checks and lines as Save, with nothing added or posted.</summary>
-public sealed class PreviewLoanPayment(ILedgerStore ledger, IBookSettingsStore settings)
+public sealed class PreviewLoanPayment(ILedgerStore ledger, IBookSettingsStore settings, IImportStore imports, IExpenseStore expenses)
 {
     public async Task<LoanPaymentPreview> PreviewAsync(LoanPaymentInput input, CancellationToken ct = default)
     {
@@ -168,11 +169,26 @@ public sealed class PreviewLoanPayment(ILedgerStore ledger, IBookSettingsStore s
         MoneyEvent? borrowing = null;
         if (newLoan)
         {
+            if (input.Borrowing == LoanPaymentLines.ForAsset) await RefuseBankLinePurchaseAsync(input.BorrowEntry, ct);
             var (borrowEvent, other) = PlanBorrowing(input, loan.Account.Id, bank, accounts, books?.Chart, books?.TaxYear, principal);
             borrowing = borrowEvent;
             shown[other.Id] = other;
         }
         return new LoanPaymentPlan(built, planned, shown, principal, borrowing);
+    }
+
+    /// <summary>
+    /// An asset already booked from an imported bank line is not linked here: the link would move the bank's money onto the loan,
+    /// so the bank would drift from the statement. Looks at the same imported rows the deposit search reads, and also a hand entry
+    /// that a statement line was later matched to.
+    /// </summary>
+    private async Task RefuseBankLinePurchaseAsync(EntryChoice? choice, CancellationToken ct)
+    {
+        if (choice is not { Mode: "existing", EntryId: { } picked }) return;
+        var (rows, _, _, _) = await TransferGuard.LoadAsync(imports, ledger, expenses, ct);
+        if (rows.Any(r => r.Status == StagedRowStatus.Posted && (r.Id == picked || r.JournalEntryId == picked)))
+            throw new LedgerRuleException(
+                "That asset's purchase was paid from an imported bank line, so it can't be linked here. Pick \"This year, and the money came into a bank account\" instead. Nothing was posted.");
     }
 
     /// <summary>A new loan takes the next free code from 2100 to 2199. A name that already exists as a liability is reused.</summary>
