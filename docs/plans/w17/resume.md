@@ -1,3 +1,10 @@
+# W17 run 24 (2027-01-02)
+
+- CI on 9bd70af9: all 7 checks green.
+- "Date borrowed" field and the deposit double-count fix: done, with route and screen tests. The run 23 "Do first" items 1-3 below are closed.
+- Still open, owner call: the deposit search uses the balance before this payment, which can differ from the amount borrowed.
+- Still open: the "asset" choice can book an asset that is already in the books.
+
 # W17 paused by owner (run 23, 2027-01-01, near 6.5M of the 8M cap)
 
 Owner approved: add a "Date borrowed" field to the loan screen, fix the double-count bug, test it. NOT started: no code changed.

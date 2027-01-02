@@ -58,6 +58,8 @@ export interface LoanPaymentBody {
   borrowEntry: Entry | null;
   /** Set only when borrowing is 'asset'. */
   borrowAssetId: string | null;
+  /** Set only when borrowing is 'bank' or 'asset'. */
+  borrowedOn: string | null;
 }
 
 export interface LoanPaymentPreview {

@@ -54,11 +54,14 @@ public sealed class LoanPaymentRouteTests : IDisposable
         => host.WithServicesAsync(s => s.GetRequiredService<OfflineCPADbContext>().JournalEntries.CountAsync());
 
     /// <summary>Posts a plain entry, the way an earlier sale or a filed bank line looks, so a period exists to lock.</summary>
-    private static async Task<Guid> HandPostAsync(TestHost host, params (Guid Account, decimal Amount)[] lines)
+    private static Task<Guid> HandPostAsync(TestHost host, params (Guid Account, decimal Amount)[] lines)
+        => HandPostOnAsync(host, Day, lines);
+
+    private static async Task<Guid> HandPostOnAsync(TestHost host, DateOnly on, params (Guid Account, decimal Amount)[] lines)
     {
         var draft = await host.PostAsync("/api/ledger/entries", new
         {
-            date = Day.ToString("yyyy-MM-dd"), memo = "Hand entry",
+            date = on.ToString("yyyy-MM-dd"), memo = "Hand entry",
             lines = lines.Select(l => new { accountId = l.Account, amount = l.Amount }).ToArray(),
         });
         var id = draft.GetProperty("id").GetGuid();
@@ -69,13 +72,14 @@ public sealed class LoanPaymentRouteTests : IDisposable
     /// <summary>A loan payment body. A new loan gets a starting balance of 1000 and the "before these books started" choice
     /// unless the test says otherwise; pass <c>borrowing: null</c> to leave the choice out.</summary>
     private static object Payment(Guid bank, decimal payment, decimal interest, Guid? loan, string? newLoan, object entry,
-        decimal balance = 1000m, string? borrowing = "before", object? borrowEntry = null, Guid? asset = null) => new
+        decimal balance = 1000m, string? borrowing = "before", object? borrowEntry = null, Guid? asset = null, DateOnly? borrowedOn = null) => new
     {
         date = Day.ToString("yyyy-MM-dd"), paymentAmount = payment, interestAmount = interest, loanAccountId = loan,
         newLoanName = newLoan, bankAccountId = bank, entry,
         startingBalance = newLoan is null ? null : (decimal?)balance,
         borrowing = newLoan is null ? null : borrowing,
         borrowEntry, borrowAssetId = asset,
+        borrowedOn = borrowedOn?.ToString("yyyy-MM-dd"),
     };
 
     private static object Mode(string mode, Guid? entryId = null) => new { mode, entryId };
@@ -204,11 +208,52 @@ public sealed class LoanPaymentRouteTests : IDisposable
         var deposit = await HandPostAsync(host, (bank, 1000m), (sales, -1000m));
 
         await host.PostAsync("/api/guided/loan-payments",
-            Payment(bank, 450m, 120m, null, "Truck Loan", Mode("new"), balance: 1000m, borrowing: "bank", borrowEntry: Mode("existing", deposit)));
+            Payment(bank, 450m, 120m, null, "Truck Loan", Mode("new"), balance: 1000m, borrowing: "bank", borrowEntry: Mode("existing", deposit), borrowedOn: Day));
 
         Assert.Equal(-670m, await BalanceAsync(host, "2100"));
         Assert.Equal(0m, await BalanceAsync(host, "4000")); // moved to the loan by a reclass, not left behind
         Assert.Equal(550m, await BalanceAsync(host, "1000")); // 1000 in once, 450 out once
+    }
+
+    [Fact]
+    public async Task A_deposit_weeks_before_the_payment_is_found_by_the_date_borrowed_and_counted_once()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var sales = await AccountAsync(host, "4000");
+        var borrowed = Day.AddDays(-21);
+        var deposit = await HandPostOnAsync(host, borrowed, (bank, 1000m), (sales, -1000m));
+
+        await host.PostAsync("/api/guided/loan-payments", Payment(bank, 450m, 120m, null, "Truck Loan", Mode("new"),
+            borrowing: "bank", borrowEntry: Mode("existing", deposit), borrowedOn: borrowed));
+
+        Assert.Equal(-670m, await BalanceAsync(host, "2100"));
+        Assert.Equal(0m, await BalanceAsync(host, "4000"));
+        Assert.Equal(550m, await BalanceAsync(host, "1000"));
+    }
+
+    [Theory]
+    [InlineData("bank", null, "Enter the date you borrowed it.")]
+    [InlineData("asset", null, "Enter the date you borrowed it.")]
+    [InlineData("bank", 1, "The date borrowed can't be after the payment date.")]
+    [InlineData("bank", -400, "The date borrowed must be in ")]
+    public async Task A_missing_or_impossible_date_borrowed_is_refused_and_nothing_is_added_or_posted(
+        string borrowing, int? daysFromPayment, string message)
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var overview = await host.GetAsync("/api/guided/loan-payments");
+        var asset = overview.GetProperty("assetAccounts").EnumerateArray().First().GetProperty("accountId").GetGuid();
+        var before = await EntryCountAsync(host);
+
+        var response = await host.PostResponseAsync("/api/guided/loan-payments", Payment(bank, 450m, 120m, null, "Truck Loan",
+            Mode("new"), borrowing: borrowing, borrowEntry: Mode("new"), asset: asset,
+            borrowedOn: daysFromPayment is { } days ? Day.AddDays(days) : null));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains(message, await response.Content.ReadAsStringAsync());
+        Assert.False(await HasAccountAsync(host, "2100"));
+        Assert.Equal(before, await EntryCountAsync(host));
     }
 
     [Fact]
@@ -222,7 +267,7 @@ public sealed class LoanPaymentRouteTests : IDisposable
         var assetCode = asset.GetProperty("code").GetString()!;
 
         await host.PostAsync("/api/guided/loan-payments",
-            Payment(bank, 450m, 120m, null, "Truck Loan", Mode("new"), balance: 1000m, borrowing: "asset", asset: assetId));
+            Payment(bank, 450m, 120m, null, "Truck Loan", Mode("new"), balance: 1000m, borrowing: "asset", asset: assetId, borrowedOn: Day));
 
         Assert.Equal(-670m, await BalanceAsync(host, "2100"));
         Assert.Equal(1000m, await BalanceAsync(host, assetCode));

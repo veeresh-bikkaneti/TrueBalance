@@ -10,11 +10,13 @@ namespace Application.GuidedMoney;
 /// <summary>
 /// What the Pay a loan screen sends. <c>PaymentAmount</c> is the bank line; <c>InterestAmount</c> is the part that is interest.
 /// The rest is principal and reduces the loan. The loan is one picked liability, or a new one named here. A new loan also needs
-/// <c>StartingBalance</c> and <c>Borrowing</c>, so the loan is credited before the payment debits it.
+/// <c>StartingBalance</c> and <c>Borrowing</c>, so the loan is credited before the payment debits it. Money borrowed this year
+/// also needs <c>BorrowedOn</c>, which dates the borrowing entry and the search for an imported deposit.
 /// </summary>
 public sealed record LoanPaymentInput(DateOnly Date, decimal PaymentAmount, decimal InterestAmount, Guid? LoanAccountId,
     string? NewLoanName, Guid BankAccountId, EntryChoice? Entry, string? InterestAccountCode = null,
-    decimal? StartingBalance = null, string? Borrowing = null, EntryChoice? BorrowEntry = null, Guid? BorrowAssetId = null);
+    decimal? StartingBalance = null, string? Borrowing = null, EntryChoice? BorrowEntry = null, Guid? BorrowAssetId = null,
+    DateOnly? BorrowedOn = null);
 
 /// <summary>The bank accounts, the active liabilities with what is still owed on each, the code a new loan takes next,
 /// the default interest account, the interest accounts the screen can pick from, and the asset accounts a loan can have paid for.</summary>
@@ -215,9 +217,10 @@ public sealed class PreviewLoanPayment(ILedgerStore ledger, IBookSettingsStore s
             }
             case LoanPaymentLines.IntoBank:
             {
+                var borrowedOn = BorrowedOn(input, taxYear);
                 if (input.BorrowEntry is null)
                     throw new LedgerRuleException("Say how to record the loan deposit: post a new entry, or use the bank line already imported.");
-                var deposit = new MoneyEvent(LoanPaymentLines.BorrowSource, Guid.NewGuid(), input.Date, bank.Id, balance,
+                var deposit = new MoneyEvent(LoanPaymentLines.BorrowSource, Guid.NewGuid(), borrowedOn, bank.Id, balance,
                     [new EventLine(loanId, -balance, "Loan received")], "Loan received", input.BorrowEntry, "deposit", loanId);
                 return (deposit, bank);
             }
@@ -226,7 +229,7 @@ public sealed class PreviewLoanPayment(ILedgerStore ledger, IBookSettingsStore s
                 var assetId = input.BorrowAssetId ?? throw new LedgerRuleException("Pick the asset the loan paid for.");
                 var asset = accounts.FirstOrDefault(a => a.Id == assetId && a.IsActive && a.Type == AccountType.Asset && a.Kind != AccountKind.Bank)
                     ?? throw new LedgerRuleException("Pick an active asset account, like equipment.");
-                var purchase = new MoneyEvent(LoanPaymentLines.BorrowSource, Guid.NewGuid(), input.Date, asset.Id, balance,
+                var purchase = new MoneyEvent(LoanPaymentLines.BorrowSource, Guid.NewGuid(), BorrowedOn(input, taxYear), asset.Id, balance,
                     [new EventLine(loanId, -balance, "Loan")], "Loan for an asset", new EntryChoice("new"), "purchase", loanId);
                 return (purchase, asset);
             }
@@ -234,6 +237,18 @@ public sealed class PreviewLoanPayment(ILedgerStore ledger, IBookSettingsStore s
                 throw new LedgerRuleException(
                     "Say when you borrowed it: before these books started, this year into a bank account, or this year for something it paid for.");
         }
+    }
+
+    /// <summary>The date of a loan taken this year: given, not after the payment, and inside the books' tax year.</summary>
+    private static DateOnly BorrowedOn(LoanPaymentInput input, int? taxYear)
+    {
+        var year = taxYear ?? throw new LedgerRuleException("Set up your books before you record a loan.");
+        var date = input.BorrowedOn ?? throw new LedgerRuleException("Enter the date you borrowed it.");
+        if (date > input.Date) throw new LedgerRuleException("The date borrowed can't be after the payment date.");
+        if (date.Year != year)
+            throw new LedgerRuleException(
+                $"The date borrowed must be in {year}. If you borrowed it earlier, pick Before these books started.");
+        return date;
     }
 }
 

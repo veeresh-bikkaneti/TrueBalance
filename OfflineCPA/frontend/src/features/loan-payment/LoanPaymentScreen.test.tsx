@@ -213,6 +213,7 @@ describe('LoanPaymentScreen', () => {
       borrowing: null,
       borrowEntry: null,
       borrowAssetId: null,
+      borrowedOn: null,
     });
   });
 
@@ -335,6 +336,40 @@ describe('LoanPaymentScreen', () => {
       newLoanName: 'Equipment loan',
       startingBalance: 24500,
       borrowing: 'before',
+      borrowedOn: null,
+    });
+  });
+
+  it('new loan into the bank: looks for the deposit around the date borrowed and sends that date', async () => {
+    const calls = install({
+      '/api/guided/loan-payments/preview': { ...loanPreview, borrowing: loanPreview.entry },
+    });
+    render(<LoanPaymentScreen />);
+    pick(/^Loan payment/);
+    await screen.findByLabelText('Payment ($)');
+
+    fillLoan();
+    const option = screen.getByRole('option', { name: 'New loan' }) as HTMLOptionElement;
+    fireEvent.change(screen.getByLabelText('Loan'), { target: { value: option.value } });
+    fireEvent.change(screen.getByLabelText('New loan name'), { target: { value: 'Equipment loan' } });
+    fireEvent.change(screen.getByLabelText(/^Balance before this payment/), { target: { value: '24500.00' } });
+    expect(screen.queryByLabelText('Date borrowed')).toBeNull();
+    fireEvent.click(screen.getByLabelText('This year, and the money came into a bank account'));
+    fireEvent.change(screen.getByLabelText('Date borrowed'), { target: { value: '2026-11-10' } });
+    const [depositChoice, paymentChoice] = screen.getAllByLabelText('Use the bank line already imported');
+    fireEvent.click(depositChoice!);
+    await vi.waitFor(() =>
+      expect(calls.some((c) => c.url.startsWith('/api/links/candidates') && c.url.includes('2026-11-10'))).toBe(true),
+    );
+    fireEvent.click(screen.getAllByLabelText('Post new entry')[0]!);
+    fireEvent.click(screen.getAllByLabelText('Post new entry')[1]!);
+    expect(paymentChoice).toBeTruthy();
+    expect(await screen.findAllByText('Balances')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Save split' }));
+    await vi.waitFor(() => expect(postsTo(calls, '/api/guided/loan-payments')).toHaveLength(1));
+    expect(postsTo(calls, '/api/guided/loan-payments')[0]?.body).toMatchObject({
+      borrowing: 'bank',
+      borrowedOn: '2026-11-10',
     });
   });
 });

@@ -23,6 +23,8 @@ interface Draft {
   balance: string;
   /** New loan only: when it was borrowed. '' until a choice is made. */
   borrowing: '' | LoanBorrowing;
+  /** Money borrowed this year only: the day it was borrowed. */
+  borrowedOn: string;
   borrowEntry: Entry | null;
   borrowAssetId: string;
   date: string;
@@ -38,6 +40,7 @@ const EMPTY: Draft = {
   newLoanName: '',
   balance: '',
   borrowing: '',
+  borrowedOn: '',
   borrowEntry: null,
   borrowAssetId: '',
   date: '',
@@ -62,8 +65,10 @@ function bodyFor(draft: Draft, overview: LoanPaymentOverview): LoanPaymentBody |
 
   const balance = isNew ? dollars(draft.balance) : null;
   const borrowing = isNew && draft.borrowing !== '' ? draft.borrowing : null;
+  const thisYear = borrowing === 'bank' || borrowing === 'asset';
   if (isNew) {
     if (balance === null || balance <= 0 || borrowing === null) return null;
+    if (thisYear && draft.borrowedOn === '') return null;
     if (borrowing === 'bank' && (draft.borrowEntry === null || (draft.borrowEntry.mode === 'existing' && draft.borrowEntry.entryId === ''))) {
       return null;
     }
@@ -83,6 +88,7 @@ function bodyFor(draft: Draft, overview: LoanPaymentOverview): LoanPaymentBody |
     borrowing,
     borrowEntry: borrowing === 'bank' ? draft.borrowEntry : null,
     borrowAssetId: borrowing === 'asset' ? draft.borrowAssetId : null,
+    borrowedOn: thisYear ? draft.borrowedOn : null,
   };
 }
 
@@ -275,12 +281,31 @@ export function LoanForm() {
                   This year, and it paid for something (like equipment)
                 </label>
               </fieldset>
+              {(draft.borrowing === 'bank' || draft.borrowing === 'asset') && (
+                <label className="gf-field">
+                  Date borrowed
+                  <input
+                    type="date"
+                    value={draft.borrowedOn}
+                    max={draft.date || undefined}
+                    onChange={(event) => {
+                      const borrowedOn = event.target.value;
+                      // A picked bank line belongs to the old date's search, so it is picked again.
+                      setDraft((current) => ({
+                        ...current,
+                        borrowedOn,
+                        borrowEntry: current.borrowEntry?.mode === 'existing' ? null : current.borrowEntry,
+                      }));
+                    }}
+                  />
+                </label>
+              )}
               {draft.borrowing === 'bank' && (
                 <PostOnce
                   name="loan-deposit-entry"
                   value={draft.borrowEntry}
                   onChange={(entry) => setDraft((current) => ({ ...current, borrowEntry: entry }))}
-                  query={candidateQuery(draft.bankId, dollars(draft.balance), draft.date)}
+                  query={candidateQuery(draft.bankId, dollars(draft.balance), draft.borrowedOn)}
                 />
               )}
               {draft.borrowing === 'asset' && (
