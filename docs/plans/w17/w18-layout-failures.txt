@@ -1,0 +1,69 @@
+=== group 1 ===
+layout check passed
+=== group 2 ===
+expenses-edit 800@1.5 light: overlap INPUT | Purpose for Sample office supply shop wi
+expenses-edit 1024@1.25 light: overlap INPUT | Not known
+Business card
+Debit or bank
+Ca
+expenses-edit 1024@1.5 light: overlap INPUT | Not known
+Business card
+Debit or bank
+Ca
+expenses-edit 1280@1.25 light: overlap INPUT | Reconcile
+expenses-edit 1366@1.5 light: overlap INPUT | Paper inbox
+3
+expenses-edit 1440@1.5 light: overlap INPUT | Mileage log
+expenses-edit 1920@1.5 light: overlap INPUT | Which card account?
+2000 Accounts Payabl
+expenses-edit 800@1.5 dark: overlap INPUT | Purpose for Sample office supply shop wi
+expenses-edit 1024@1.25 dark: overlap INPUT | Not known
+Business card
+Debit or bank
+Ca
+expenses-edit 1024@1.5 dark: overlap INPUT | Not known
+Business card
+Debit or bank
+Ca
+expenses-edit 1280@1.25 dark: overlap INPUT | Reconcile
+expenses-edit 1366@1.5 dark: overlap INPUT | Mileage log
+expenses-edit 1440@1.5 dark: overlap INPUT | Mileage log
+expenses-edit 1920@1.5 dark: overlap INPUT | Which card account?
+2000 Accounts Payabl
+expenses-delete 800@1.5 light: overlap INPUT | Purpose for Sample office supply shop wi
+expenses-delete 1024@1.5 light: overlap INPUT | Not known
+Business card
+Debit or bank
+Ca
+expenses-delete 1280@1.25 light: overlap INPUT | Mileage log
+expenses-delete 1280@1.5 light: overlap INPUT | Not known
+Business card
+Debit or bank
+Ca
+expenses-delete 1366@1.5 light: overlap INPUT | Rules and repeating entries
+expenses-delete 1440@1.5 light: overlap INPUT | Expenses
+expenses-delete 1920@1.5 light: overlap INPUT | Which card account?
+2000 Accounts Payabl
+expenses-delete 800@1.5 dark: overlap INPUT | Purpose for Sample office supply shop wi
+expenses-delete 1024@1.5 dark: overlap INPUT | Not known
+Business card
+Debit or bank
+Ca
+expenses-delete 1280@1.25 dark: overlap INPUT | Mileage log
+expenses-delete 1280@1.5 dark: overlap INPUT | Not known
+Business card
+Debit or bank
+Ca
+expenses-delete 1366@1.5 dark: overlap INPUT | Rules and repeating entries
+expenses-delete 1440@1.5 dark: overlap INPUT | Rules and repeating entries
+expenses-delete 1920@1.5 dark: overlap INPUT | Which card account?
+2000 Accounts Payabl
+FAILED: 28 layout checks
+=== group 3 ===
+layout check passed
+=== group 4 ===
+layout check passed
+=== group 5 ===
+layout check passed
+=== group 6 ===
+layout check passed

@@ -1,3 +1,31 @@
+# W18 resume (second run, 2027-01-02, stopped at about 8.9M of the 10M cap, past the 8M stop line)
+
+Head: this note's commit on `feat/w17-windows-100-b` (PR 239, draft). All 7 CI checks green on 2ead71ae. main 7c162b7b is already in.
+
+Done
+- Payroll diff reviewed, wiki updated. Found: a 13-19 digit confirmation number that passes the card checksum is saved as
+  `[CARD ****nnnn ...]` while the preview shows it in full. Masker left as is; put it on the G0 page as a question.
+- Asset-link vote (2/2): refuse the link when an imported bank line paid for the asset (votes.md). NOT built.
+- Layout check widened to every screen, light and dark: saved as `docs/plans/w17/layout-widths.patch`, not applied because
+  28 runs fail and CI runs the script. Failures (`w18-layout-failures.txt`): expenses edit and delete only, "overlap INPUT".
+
+Left, in order
+1. Build the asset-link refusal (LoanPaymentUseCases.cs, `ForAsset` case) with a route test that fails without it.
+2. G0 page `docs/mockups/w18-review.html` (NOT started): donut; example panel on three screens; layout fixes for the expense
+   dialogs; payroll Tax year select and Q1-Q4; confirmation number question; loan "Amount borrowed" field and asset-link offer.
+   Loan screen change is in `.worktrees/w17/.scratch/w18/loan-screen.patch` (apply after the owner's OK).
+3. Confirm BG-376 Done-when, tick (waits on G0). Recheck BG-380, which the PR title does not mark "part".
+4. Fix the expense dialogs after G0, then `git apply docs/plans/w17/layout-widths.patch`.
+5. BG-378, TD-341/342/343, TD-098 table, lane F, lane G, council, QA, /review, /verify (UNMAPPED so far), wrap-up.
+   TD-096 waits on PR 215. CHANGELOG and docs/ rebuild not done.
+
+Notes: `OfflineCPA/frontend/data/` is untracked test data, never `git add -A`. Read the token meter while helpers run;
+cached tokens count and grow fast.
+
+Resume: "Read docs/plans/w17/resume.md in .worktrees/w17 and docs/W18-windows-100-final-local.md in the main checkout, and continue PR 239 with a new cap."
+
+---
+
 # W18 resume (first run, 2027-01-02, stopped at about 7.6M of the 10M cap, before the 80% line)
 
 Done and pushed on PR 239 (draft)
