@@ -21,7 +21,7 @@ Set Dec 28, 2026, on main `6d3cfa9`. An AI review, not a licensed professional's
 
 **The rule: a row added after this baseline goes to Plan: Later unless the council marks it Must, so the launch percent only moves when work is done.**
 
-- **Windows 100%** is 312 rows: every row without the Later tag that is not an Android row. Done at the baseline: 295. Open: BG-376, BG-378, TD-096, TD-098, TD-341, TD-342, TD-343. The owner made W-2, W-9 and PDF statement support Must on Dec 28, and the five expert council gaps Must the same day.
+- **Windows 100%** is 313 rows: every row without the Later tag that is not an Android row. Done at the baseline: 295. Open: BG-376, BG-378, TD-096, TD-098, TD-341, TD-342, TD-343. The owner made W-2, W-9 and PDF statement support Must on Dec 28, and the five expert council gaps Must the same day.
 - **Android 100%** is 7 rows: TD-186, TD-187, TD-188, TD-190, TD-191, TD-192, TD-193. Done: 0. Android also runs the shared books code, so a shared fix is counted once, on the Windows list.
 
 ## Roadmap
@@ -35,7 +35,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
-| Now | Shipped before these waves | every Done row on this board | 341 / 445 |
+| Now | Shipped before these waves | every Done row on this board | 342 / 446 |
 | Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | Done (PR 171) |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 9 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 3 / 3 |
@@ -560,3 +560,4 @@ Note: books created before PR 161 read every balance-sheet account as "not sure"
 - [ ] TD-337 | Could | E4 Tax detail | F4.1 S-corp owner pay and shareholders | Backlog | Owner | The company path has no help line. | Recorded by W17, Dec 31 · Plan: Later
 - [ ] TD-338 | Could | E4 Tax detail | F4.1 S-corp owner pay and shareholders | Backlog | Owner | Field errors are not tied to their fields with aria-describedby. | Recorded by W17, Dec 31 · Plan: Later
 - [ ] TD-339 | Could | E4 Tax detail | F4.1 S-corp owner pay and shareholders | Backlog | Owner | Extension payments are not shown apart from the federal estimated total. | Recorded by W17, Dec 31 · Plan: Later
+- [x] TD-346 | Should | E6 Quality and docs | F6.3 Agent workflows | Backlog | Owner | AGENTS.md and the orchestrator persona lack a retry cap, fresh-window rule, worker limits and a stop at 80%, and nothing blocks model names in agent files. Done when: the loop template, the short persona, the AGENTS.md rules and a CI check are on main | owner decisions 2027-01-02 · Plan: Now
