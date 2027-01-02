@@ -17,3 +17,4 @@ Three independent cheaper-model seats (bookkeeper, CPA, privacy). Majority wins.
 | Data folder | argument, then variable, then default; relative path refused; empty counts as unset; unwritable folder fails loudly | 2/2 seats that answered |
 | W-2/W-9 masking | SSN, EIN beyond last four, address; also birth date and bank account and routing numbers | 3/3 on the first three, 2/3 on the extras |
 | Platform count | as in the prompt. Edge cases to test: `Plan: Later` in any column is Later even when ticked; prose that merely mentions it must not drop a row | 3/3 |
+| Loan link to an asset already booked | Refused when the asset's purchase was paid by an imported bank line; the screen points to the "into a bank account" choice, so the bank still matches the statement | 2/2 (bookkeeper, CPA), 2027-01-02 |
