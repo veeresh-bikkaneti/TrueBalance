@@ -1,3 +1,24 @@
+# W17 resume (twenty-first run, 2027-01-01, stopped at about 5.4M of the 6M cap, cached reads counted)
+
+Done and pushed
+- CI on dd18c1f5: 7/7 green. BG-379 and BG-380 ticked.
+- Safety guard (6d93af05): tests and layout/Cypress scripts refuse to run without a throwaway TRUEBALANCE_DATA_FOLDER. Only the guard, Hosting, Sqlite and SelfTest tests ran (76/76). Full suite, layout, Cypress and CI on the new head not checked.
+- Board (950d8419): TD-341, 342, 343 (Must), TD-344 (Later), drafts and W-9 mockup sections copied from the prompts zip (the notes folder has no such file), all approved. Windows meter 305 of 312.
+
+Left, in order
+1. `gh pr checks 239`; fix anything red from the guard.
+2. BG-376: a worker was stopped mid-task. Look at `git -C .worktrees/bg376 status` and diff first; there may be a temporary diagnostic to remove. Then: exception for the 500, fix, 8 PayrollYearRouteTests, payroll tests, LockGuardWalk, upgrade test, cherry-pick -n, then the screen ("Record a payroll run").
+3. BG-378: council, QA, tick.
+4. The older list below, items 4 and 5.
+
+Open for the owner
+- A loan first seen through a payment shows 2100 as a debit balance: the borrowing is never recorded. Record it?
+- `OfflineCPA/frontend/data/` (untracked, here) and `data/` (main checkout) hold dev vault files from runs without the variable. Left in place.
+
+Resume: "Read docs/plans/w17/resume.md in .worktrees/w17 and docs/W17b-windows-100-resume-local.md, and continue PR 239 with a new cap."
+
+---
+
 # W17 resume (twentieth run, 2027-01-01, stopped near 5.6M of the 8M cap)
 
 Done this run
