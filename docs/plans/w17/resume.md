@@ -4,7 +4,7 @@ Done
 - CI fix (DPAPI only on Windows) pushed at ace0af4a; new test fails without it on Linux, passes with it.
 - BG-376 backend pushed at 8e993270 (62 payroll, lock-guard and SQLite tests passed). Screen built by a worker.
 - Loan borrowing choices built (12 route tests by the worker's report).
-- Head after screens: none. Checks: CHECK tests FAIL 16.7s  local lane exited 1 (1 failed of 620 ran; 70 files; pipefail); 158 touched file(s) wit. CI on 8e993270 when read: backend=pending frontend=pending windows=pending GitGuardian Security Checks=pass ai-trailer=pass roadmap=pass wiki=pass 
+- Head after screens: a52a498fb8ec8a5ac741b63b5071af00a26d02b0. Checks: 620 tests and npm run build pass; verify verdict UNMAPPED. CI on 8e993270 when read: backend=pending frontend=pending windows=pending GitGuardian Security Checks=pass ai-trailer=pass roadmap=pass wiki=pass 
 
 Left, in order
 1. `gh pr checks 239`; fix anything red. `npm run test:layout` not run locally on the new screens.
