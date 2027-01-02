@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import '../../shared/guided-flow.css';
 import { errorText, usd } from '../../shared/guided/helpers';
-import { getPayrollYear, type PayrollYearSummary } from './api';
+import { downloadPayrollYearCsv, getPayrollYear, type PayrollYearSummary } from './api';
 import { PayRunForm, PayTaxesForm } from './PayrollForms';
 
 /** Last calendar year: at year-end the year that just closed is the one people want. */
@@ -15,6 +15,16 @@ export function PayrollScreen() {
   const [summary, setSummary] = useState<PayrollYearSummary | null>(null);
   const [loadError, setLoadError] = useState('');
   const [savedText, setSavedText] = useState('');
+  const [exportError, setExportError] = useState('');
+
+  const exportTotals = async () => {
+    setExportError('');
+    try {
+      await downloadPayrollYearCsv(year);
+    } catch (error: unknown) {
+      setExportError(errorText(error));
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -173,11 +183,11 @@ export function PayrollScreen() {
           )}
 
           <div className="gf-row">
-            <button type="button" className="btn" disabled>
+            <button type="button" className="btn" onClick={() => void exportTotals()}>
               Export year-end totals
             </button>
-            <span className="muted">Export is not built yet.</span>
           </div>
+          {exportError && <p role="alert" className="error-line">{exportError}</p>}
 
           <details className="gf-form" open>
             <summary className="btn">Pay payroll taxes</summary>

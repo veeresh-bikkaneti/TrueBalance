@@ -171,6 +171,68 @@ public sealed class PayrollYearRouteTests : IDisposable
         Assert.Equal(entriesBefore, await EntryCountAsync(host));
     }
 
+    [Fact]
+    public async Task Each_payroll_account_shows_what_is_owed_on_it_and_a_payment_lowers_it()
+    {
+        await using var host = await BooksAsync("sole-proprietor");
+        await PostFixtureAsync(host, "sole-proprietor");
+
+        var before = await YearAsync(host);
+        Assert.Equal(6400m, PayrollAccount(before, "2210").GetProperty("balance").GetDecimal());
+        Assert.Equal(7936m, PayrollAccount(before, "2230").GetProperty("balance").GetDecimal());
+        Assert.Equal(1856m, PayrollAccount(before, "2240").GetProperty("balance").GetDecimal());
+
+        var bank = await AccountAsync(host, "1000");
+        await host.PostAsync("/api/payroll/taxes",
+            await PaymentBodyAsync(host, "941", 2026, 4, bank, Paid, new[] { ("2210", 1600m), ("2230", 1984m), ("2240", 464m) }, "new"));
+
+        var after = await YearAsync(host);
+        Assert.Equal(4800m, PayrollAccount(after, "2210").GetProperty("balance").GetDecimal());
+    }
+
+    private static JsonElement PayrollAccount(JsonElement year, string code)
+        => year.GetProperty("payrollAccounts").EnumerateArray().Single(a => a.GetProperty("code").GetString() == code);
+
+    [Fact]
+    public async Task The_confirmation_number_is_kept_in_the_entry_memo_and_a_long_one_is_refused_without_being_echoed()
+    {
+        await using var host = await BooksAsync("sole-proprietor");
+        await PostFixtureAsync(host, "sole-proprietor");
+        var bank = await AccountAsync(host, "1000");
+        var lines = new[] { ("2210", 1600m), ("2230", 1984m), ("2240", 464m) };
+
+        var preview = await host.PostAsync("/api/payroll/taxes/preview",
+            await PaymentBodyAsync(host, "941", 2026, 4, bank, Paid, lines, "new", "EFT-0042-QX"));
+        var memos = preview.GetProperty("entry").GetProperty("lines").EnumerateArray()
+            .Select(l => l.GetProperty("memo").GetString() ?? string.Empty).ToList();
+        Assert.Equal(4, memos.Count);
+        Assert.All(memos, memo => Assert.Contains("confirmation EFT-0042-QX", memo));
+
+        var longNumber = new string('X', 41);
+        var refused = await host.PostResponseAsync("/api/payroll/taxes",
+            await PaymentBodyAsync(host, "941", 2026, 4, bank, Paid, lines, "new", longNumber));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        var message = await ErrorAsync(refused);
+        Assert.Contains("40 characters", message);
+        Assert.DoesNotContain(longNumber, message);
+    }
+
+    [Fact]
+    public async Task The_year_end_export_is_a_csv_of_the_totals_and_a_label_starting_with_equals_is_defused()
+    {
+        await using var host = await BooksAsync("sole-proprietor");
+        await PostRunAsync(host, "sole-proprietor", "=SUM(A1)", new DateOnly(2026, 2, 27), 1000m, 100m, 62m, 14m);
+
+        var response = await host.GetRawAsync("/api/payroll/export?year=2026");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/csv", response.Content.Headers.ContentType?.MediaType);
+        var csv = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Form 941,Q1 deposit,252.00,252.00", csv);
+        Assert.Contains("W-2,'=SUM(A1): box 1 wages,1000.00,", csv);
+        Assert.DoesNotContain("\n=", csv);
+    }
+
     /// <summary>The BG-376 fixture: two people. Each quarter wages are 16,000, Form 941 is 4,048, and Form 940 of 84 is in Q4.</summary>
     private static async Task PostFixtureAsync(TestHost host, string kind)
     {
@@ -222,7 +284,7 @@ public sealed class PayrollYearRouteTests : IDisposable
         => new { accountId = account, label, amount, taxType = type, side, expenseAccountId = expense };
 
     private static async Task<object> PaymentBodyAsync(TestHost host, string form, int year, int? quarter, Guid bank,
-        DateOnly paid, (string Code, decimal Amount)[] lines, string mode)
+        DateOnly paid, (string Code, decimal Amount)[] lines, string mode, string? confirmation = null)
     {
         var resolved = new List<object>();
         foreach (var (code, amount) in lines)
@@ -230,7 +292,7 @@ public sealed class PayrollYearRouteTests : IDisposable
         return new
         {
             datePaid = paid.ToString("yyyy-MM-dd"), form, year, quarter, paidFromAccountId = bank, lines = resolved,
-            entry = new { mode, entryId = (Guid?)null }
+            entry = new { mode, entryId = (Guid?)null }, confirmation
         };
     }
 

@@ -20,9 +20,12 @@ public sealed record PayrollQuarterTotals(int Quarter, int Runs, decimal Wages, 
     decimal SocialSecurityAndMedicare, decimal Form941Deposit, decimal StateIncomeWithheld, decimal RecordedLines,
     decimal LedgerCredits, bool Matches, decimal Owed941, decimal OwedStateIncome);
 
+/// <summary>A payroll liability account and what is owed on it now: its credit balance, never below zero.</summary>
+public sealed record PayrollLiabilityAccount(Guid AccountId, string Code, string Name, decimal Balance);
+
 public sealed record PayrollYearSummary(int Year, decimal WagesPaid, int RunCount, IReadOnlyList<PayrollYearPerson> People,
     IReadOnlyList<PayrollQuarterTotals> Quarters, decimal Form940Total, decimal Owed940, decimal TotalOwed,
-    IReadOnlyList<FlowAccount> PayrollAccounts, IReadOnlyList<FlowAccount> BankAccounts, IReadOnlyList<FlowAccount> ExpenseAccounts)
+    IReadOnlyList<PayrollLiabilityAccount> PayrollAccounts, IReadOnlyList<FlowAccount> BankAccounts, IReadOnlyList<FlowAccount> ExpenseAccounts)
 {
     /// <summary>What is still owed for one payment choice: a quarter of Form 941 or state income tax, or the Form 940 year.</summary>
     public decimal OwedFor(PayrollForm form, int? quarter) => form switch
@@ -81,7 +84,9 @@ public sealed class GetPayrollYear(IPayrollStore payroll, IPayrollTaxPaymentStor
 
         return new PayrollYearSummary(year, runs.Sum(r => r.Gross), runs.Count, people, quarters, form940, owed940,
             Math.Min(owedSum, creditOwed),
-            accounts.Where(a => a.IsActive && payrollIds.Contains(a.Id)).Select(ToFlow).ToList(),
+            accounts.Where(a => a.IsActive && payrollIds.Contains(a.Id))
+                .Select(a => new PayrollLiabilityAccount(a.Id, a.Code, a.Name,
+                    Math.Max(0m, -(balances.FirstOrDefault(b => b.AccountId == a.Id)?.Balance ?? 0m)))).ToList(),
             accounts.Where(a => a.IsActive && a.Kind is (AccountKind.Bank or AccountKind.CreditCard)).Select(ToFlow).ToList(),
             accounts.Where(a => a.IsActive && a.Type == AccountType.Expense).Select(ToFlow).ToList());
     }

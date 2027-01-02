@@ -1,4 +1,5 @@
 import { api } from '../../shared/api';
+import { downloadRawFile } from '../../shared/backups';
 import type { Entry } from '../../shared/EntryChoice';
 import type { PreviewLine } from '../../shared/PostingPreview';
 
@@ -52,6 +53,11 @@ export interface PayrollQuarterTotals {
   owedStateIncome: number;
 }
 
+/** A payroll liability account and what is owed on it now (its credit balance, never below zero). */
+export interface PayrollLiabilityAccount extends FlowAccount {
+  balance: number;
+}
+
 export interface PayrollYearSummary {
   year: number;
   wagesPaid: number;
@@ -61,7 +67,7 @@ export interface PayrollYearSummary {
   form940Total: number;
   owed940: number;
   totalOwed: number;
-  payrollAccounts: FlowAccount[];
+  payrollAccounts: PayrollLiabilityAccount[];
   bankAccounts: FlowAccount[];
   expenseAccounts: FlowAccount[];
 }
@@ -109,6 +115,8 @@ export interface PayrollTaxBody {
   paidFromAccountId: string;
   lines: { accountId: string; amount: number }[];
   entry: Entry;
+  /** The bank's confirmation number, or null. Kept in the entry memo; never logged. */
+  confirmation: string | null;
 }
 
 export interface EntryPreview {
@@ -139,3 +147,7 @@ export const previewPayrollTax = (body: PayrollTaxBody) =>
 
 export const savePayrollTax = (body: PayrollTaxBody) =>
   api<PayrollTaxSaved>('/payroll/taxes', { method: 'POST', body });
+
+/** The year-end totals as a CSV file, saved through the same guarded call as the other exports. */
+export const downloadPayrollYearCsv = (year: number) =>
+  downloadRawFile(`/payroll/export?year=${year}`, `payroll-year-end-${year}.csv`);

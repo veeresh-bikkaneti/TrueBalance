@@ -11,7 +11,7 @@ public sealed record PayrollTaxLineInput(Guid AccountId, decimal Amount);
 
 /// <summary>What the Pay payroll taxes screen sends. Each line is one payroll liability account and the amount paid off it.</summary>
 public sealed record PayrollTaxPaymentInput(DateOnly DatePaid, PayrollForm Form, int Year, int? Quarter, Guid PaidFromAccountId,
-    IReadOnlyList<PayrollTaxLineInput> Lines, EntryChoice? Entry);
+    IReadOnlyList<PayrollTaxLineInput> Lines, EntryChoice? Entry, string? Confirmation = null);
 
 /// <summary><c>Limit</c> is the most this payment can pay for its form and period: what is still owed.</summary>
 public sealed record PayrollTaxPreview(EntryPreview Entry, decimal Owed, decimal Limit);
@@ -71,7 +71,13 @@ public sealed class PreviewPayrollTaxPayment(ILedgerStore ledger, IClock clock, 
             throw new LedgerRuleException(
                 $"This is more than the {Usd(owed)} owed for {Label(input)}. Enter {Usd(owed)} or less.");
 
-        var memo = $"{Label(input)} payment";
+        // The confirmation number rides in the entry memo (no column to add). Refused by length only: the value is never echoed.
+        var confirmation = input.Confirmation?.Trim();
+        if (confirmation is { Length: > 40 })
+            throw new LedgerRuleException("The confirmation number is longer than 40 characters. Check what the bank gave you.");
+        var memo = string.IsNullOrEmpty(confirmation)
+            ? $"{Label(input)} payment"
+            : $"{Label(input)} payment, confirmation {confirmation}";
         var moneyLines = lines.Select(l => new EventLine(l.AccountId, l.Amount, memo)).ToList();
         var evt = new MoneyEvent(PayrollTaxPayment.LinkSource, payment.Id, input.DatePaid, bank.Id, -payment.Total, moneyLines,
             memo, input.Entry ?? new EntryChoice("new"), "payment", lines[0].AccountId);

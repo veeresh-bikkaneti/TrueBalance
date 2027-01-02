@@ -79,6 +79,7 @@ export function PayTaxesForm({
   const [choice, setChoice] = useState('');
   const [datePaid, setDatePaid] = useState('');
   const [bankId, setBankId] = useState('');
+  const [confirmation, setConfirmation] = useState('');
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [entry, setEntry] = useState<Entry | null>(null);
   const [saving, setSaving] = useState(false);
@@ -100,8 +101,18 @@ export function PayTaxesForm({
       return value !== null && value > 0 ? [{ accountId: a.accountId, amount: value }] : [];
     });
     if (lines.length === 0) return null;
-    return { datePaid, form: chosen.form, year, quarter: chosen.quarter, paidFromAccountId: bankId, lines, entry };
-  }, [choice, datePaid, bankId, amounts, entry, summary, year]);
+    const confirmationNumber = confirmation.trim();
+    return {
+      datePaid,
+      form: chosen.form,
+      year,
+      quarter: chosen.quarter,
+      paidFromAccountId: bankId,
+      lines,
+      entry,
+      confirmation: confirmationNumber === '' ? null : confirmationNumber,
+    };
+  }, [choice, datePaid, bankId, confirmation, amounts, entry, summary, year]);
 
   const total = body === null ? 0 : body.lines.reduce((sum, line) => sum + line.amount, 0);
   const { preview, error: previewError, checking } = usePreview(body, previewPayrollTax);
@@ -111,6 +122,7 @@ export function PayTaxesForm({
     setChoice('');
     setDatePaid('');
     setBankId('');
+    setConfirmation('');
     setAmounts({});
     setEntry(null);
     setSaveError('');
@@ -163,6 +175,10 @@ export function PayTaxesForm({
             {accountOptions(summary.bankAccounts)}
           </select>
         </label>
+        <label className="gf-field">
+          Confirmation number
+          <input type="text" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
+        </label>
       </div>
 
       {picked !== null && <p className="muted">Still owed for this choice: {usd(owedFor(summary, picked))}.</p>}
@@ -173,6 +189,7 @@ export function PayTaxesForm({
           <thead>
             <tr>
               <th scope="col">Owed on</th>
+              <th scope="col" className="num">Balance</th>
               <th scope="col" className="num">Paying now</th>
             </tr>
           </thead>
@@ -181,6 +198,9 @@ export function PayTaxesForm({
               <tr key={a.accountId}>
                 <td data-label="Owed on">
                   {a.code} {a.name}
+                </td>
+                <td data-label="Balance" className="num">
+                  {usd(a.balance)}
                 </td>
                 <td data-label="Paying now" className="num">
                   <input

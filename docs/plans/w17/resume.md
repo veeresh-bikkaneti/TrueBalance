@@ -1,3 +1,23 @@
+# W18 resume (first run, 2027-01-02, stopped at about 7.6M of the 10M cap, before the 80% line)
+
+Done and pushed on PR 239 (draft)
+- Lane E: title and body follow the board stage rules (checked with boardStages.ts).
+- D1 backend (cc10312c): optional `BorrowedAmount`, refusal when under the principal, link an already booked asset. 20 loan tests.
+- D2 payroll screen: Balance column, confirmation number (kept in the entry memo), Export CSV. Worker's report: 30 backend + 8 screen tests, tsc and eslint clean. Diff NOT reviewed by me.
+- Screen audit: docs/plans/w17/w18-screen-audit.md (22 screens, 21 with data entry, 0 with a filled example).
+- /verify: tests exit 0, verdict UNMAPPED (main has no .gstack/pregate.json).
+
+Left, in order
+1. `gh pr checks 239`; fix red. Review the payroll diff. Confirm BG-376 Done-when and tick it.
+2. G0 page `docs/mockups/w18-review.html` (NOT started): donut; example panel + layout fixes; payroll Tax year select and Q1-Q4; loan "Amount borrowed" field; loan asset-link offer. Loan screen change is ready in `.worktrees/w17/.scratch/w18/loan-screen.patch` (`git apply` after the owner's OK).
+3. Money council question: linking an asset moves the credit to the loan. If an imported bank line paid for it, the bank balance drifts from the statement. Refuse that case?
+4. BG-378, then lane B (TD-341, 342, 343), C (Dependabot table), F, G, council, QA, wrap-up. TD-096 waits on PR 215 (open).
+5. Not updated: wiki (anchors stale), CHANGELOG, docs/ rebuild.
+
+Resume: "Read docs/plans/w17/resume.md in .worktrees/w17 and docs/W18-windows-100-final-local.md in the main checkout, and continue PR 239 with a new cap."
+
+---
+
 # W17 run 24 (2027-01-02)
 
 - CI on 9bd70af9: all 7 checks green.

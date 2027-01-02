@@ -1,9 +1,15 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // eslint-disable-next-line no-restricted-imports
 import { brokenRules } from '../../test-a11y';
+import { downloadRawFile } from '../../shared/backups';
 import { PayrollScreen } from './PayrollScreen';
+
+vi.mock('../../shared/backups', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  downloadRawFile: vi.fn(async () => undefined),
+}));
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -28,9 +34,9 @@ afterEach(() => {
  */
 const YEAR = new Date().getFullYear() - 1;
 const cash = { accountId: 'a-cash', code: '1000', name: 'Cash' };
-const federal = { accountId: 'a-2210', code: '2210', name: 'Federal Income Tax Withholding Payable' };
-const socialSecurity = { accountId: 'a-2230', code: '2230', name: 'Social Security Tax Payable' };
-const medicare = { accountId: 'a-2240', code: '2240', name: 'Medicare Tax Payable' };
+const federal = { accountId: 'a-2210', code: '2210', name: 'Federal Income Tax Withholding Payable', balance: 1600 };
+const socialSecurity = { accountId: 'a-2230', code: '2230', name: 'Social Security Tax Payable', balance: 1984 };
+const medicare = { accountId: 'a-2240', code: '2240', name: 'Medicare Tax Payable', balance: 464 };
 const wages = { accountId: 'a-6100', code: '6100', name: 'Wages' };
 
 const quarter = (q: number, matches = true) => ({
@@ -223,7 +229,55 @@ describe('PayrollScreen', () => {
         { accountId: 'a-2240', amount: 464 },
       ],
       entry: { mode: 'new' },
+      confirmation: null,
     });
+  });
+
+  it('balance: each payroll account shows what is owed on it, beside Paying now', async () => {
+    install();
+    render(<PayrollScreen />);
+    await screen.findByLabelText('Paid from');
+
+    expect(screen.getByRole('columnheader', { name: 'Balance' })).toBeTruthy();
+    const owed: [string, string][] = [
+      ['2210', '$1,600.00'],
+      ['2230', '$1,984.00'],
+      ['2240', '$464.00'],
+    ];
+    for (const [code, text] of owed) {
+      const row = screen.getByLabelText(new RegExp(`^Paying now on ${code} `)).closest('tr');
+      expect(row?.querySelector('[data-label="Balance"]')?.textContent).toBe(text);
+    }
+  });
+
+  it('confirmation: the number you type goes with the payment', async () => {
+    const calls = install();
+    render(<PayrollScreen />);
+    await screen.findByLabelText('Paid from');
+
+    fireEvent.change(screen.getByLabelText('What you are paying'), { target: { value: '941-4' } });
+    fireEvent.change(screen.getByLabelText('Date paid'), { target: { value: '2027-01-15' } });
+    fireEvent.change(screen.getByLabelText('Paid from'), { target: { value: 'a-cash' } });
+    fireEvent.change(screen.getByLabelText('Confirmation number'), { target: { value: 'EFT-0042-QX' } });
+    fireEvent.change(screen.getByLabelText('Paying now on 2210 Federal Income Tax Withholding Payable'), { target: { value: '1600.00' } });
+    fireEvent.change(screen.getByLabelText('Paying now on 2230 Social Security Tax Payable'), { target: { value: '1984.00' } });
+    fireEvent.change(screen.getByLabelText('Paying now on 2240 Medicare Tax Payable'), { target: { value: '464.00' } });
+    fireEvent.click(screen.getByLabelText('Post new entry'));
+    expect(await screen.findByText('Balances')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+    expect(await screen.findByText(`Payment saved. $4,048.00 paid toward Form 941 Q4 ${YEAR}.`)).toBeTruthy();
+    expect(postsTo(calls, '/api/payroll/taxes')[0]?.body?.confirmation).toBe('EFT-0042-QX');
+  });
+
+  it('export: the year-end totals download as a CSV named for the year', async () => {
+    install();
+    render(<PayrollScreen />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Export year-end totals' }));
+
+    await waitFor(() =>
+      expect(vi.mocked(downloadRawFile)).toHaveBeenCalledWith(`/payroll/export?year=${YEAR}`, `payroll-year-end-${YEAR}.csv`),
+    );
   });
 
   it('record a run: posts the request shape, then says it saved', async () => {
