@@ -2,7 +2,7 @@
 checked:
   OfflineCPA/src/Application/Payroll/PayrollTaxPayments.cs: 4f92f9d543112a5ff154ed8602bb1659df813e7d
   OfflineCPA/src/Domain/Entities/PayrollRecord.cs: 92ed7350f33f48c37ccf8c58b08644bdfc6980b7
-  OfflineCPA/src/Application/Payroll/Payroll.cs: 756b193c21acb0ab984cfeafdbf7432d61285109
+  OfflineCPA/src/Application/Payroll/Payroll.cs: 9792dda1680b89971f3300148c17dfecbeb29daa
   OfflineCPA/src/Backend/Endpoints/PayrollEndpoints.cs: d0933b646a4a6e157a1391f45eeb0303c74b0ae6
   OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261217205259_PayrollRecords.cs: 656d2a89e1f64edd1bc6de3f2e12a751e9831e5c
   docs/mockups/payroll.html: df848b4c3c4a59c8bbe3e53471e5860626fb8c14

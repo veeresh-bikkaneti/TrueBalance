@@ -26,6 +26,10 @@ public sealed class FlowEntryReads(ILedgerStore ledger, IBookLinkStore links)
         return last;
     }
 
+    /// <summary>True when the entry exists and is still posted, so not reversed.</summary>
+    public async Task<bool> IsPostedAsync(Guid entryId, CancellationToken ct = default) =>
+        await ledger.FindEntryAsync(entryId, ct) is { Status: JournalEntryStatus.Posted };
+
     /// <summary>The ids of posted entries linked to <paramref name="source"/>, in any role. A reversed entry is left out.</summary>
     public async Task<HashSet<Guid>> LivePostedEntryIdsAsync(string source, CancellationToken ct = default)
     {

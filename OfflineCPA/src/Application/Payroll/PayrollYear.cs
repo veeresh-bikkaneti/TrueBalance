@@ -36,12 +36,12 @@ public sealed record PayrollYearSummary(int Year, decimal WagesPaid, int RunCoun
 /// <summary>The runs whose journal entry is still posted. A reversed run drops out of every total.</summary>
 internal static class PayrollRuns
 {
-    public static async Task<IReadOnlyList<PayrollRecord>> LiveAsync(IPayrollStore payroll, ILedgerStore ledger, CancellationToken ct)
+    public static async Task<IReadOnlyList<PayrollRecord>> LiveAsync(IPayrollStore payroll, FlowEntryReads entries, CancellationToken ct)
     {
         var live = new List<PayrollRecord>();
         foreach (var run in await payroll.ListAsync(ct))
         {
-            if (run.PostedEntryId is { } entryId && await ledger.FindEntryAsync(entryId, ct) is { Status: JournalEntryStatus.Posted })
+            if (run.PostedEntryId is { } entryId && await entries.IsPostedAsync(entryId, ct))
                 live.Add(run);
         }
         return live;
@@ -60,7 +60,7 @@ public sealed class GetPayrollYear(IPayrollStore payroll, IPayrollTaxPaymentStor
         var payrollIds = accounts
             .Where(a => a.Type == AccountType.Liability && a.Kind == AccountKind.PayrollLiability)
             .Select(a => a.Id).ToHashSet();
-        var runs = (await PayrollRuns.LiveAsync(payroll, ledger, ct)).Where(r => r.EffectivePayDate.Year == year).ToList();
+        var runs = (await PayrollRuns.LiveAsync(payroll, entries, ct)).Where(r => r.EffectivePayDate.Year == year).ToList();
         var livePayments = await LivePaymentsAsync(year, ct);
         var credits = (await entries.LiveLinesAsync(ct))
             .Where(l => payrollIds.Contains(l.AccountId) && l.Amount < 0m && l.Date.Year == year).ToList();

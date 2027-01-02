@@ -109,11 +109,11 @@ public sealed record PayrollRecordDto(
     bool Reversed, IReadOnlyList<PayrollWithholdingDto> Withholdings, Guid? PostedEntryId);
 
 /// <summary>Every payroll run on file, newest pay date first. A reversed run is listed, marked Reversed, and left out of totals.</summary>
-public sealed class GetPayrollRecords(IPayrollStore payroll, ILedgerStore ledger)
+public sealed class GetPayrollRecords(IPayrollStore payroll, FlowEntryReads entries)
 {
     public async Task<IReadOnlyList<PayrollRecordDto>> HandleAsync(CancellationToken ct = default)
     {
-        var live = (await PayrollRuns.LiveAsync(payroll, ledger, ct)).Select(r => r.Id).ToHashSet();
+        var live = (await PayrollRuns.LiveAsync(payroll, entries, ct)).Select(r => r.Id).ToHashSet();
         var records = await payroll.ListAsync(ct);
         return records
             .OrderByDescending(r => r.EffectivePayDate)
