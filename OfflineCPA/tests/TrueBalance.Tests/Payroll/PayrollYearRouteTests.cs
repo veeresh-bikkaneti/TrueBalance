@@ -194,6 +194,20 @@ public sealed class PayrollYearRouteTests : IDisposable
         => year.GetProperty("payrollAccounts").EnumerateArray().Single(a => a.GetProperty("code").GetString() == code);
 
     [Fact]
+    public async Task A_confirmation_number_that_looks_like_a_card_is_previewed_the_way_it_is_saved()
+    {
+        await using var host = await BooksAsync("sole-proprietor");
+        await PostFixtureAsync(host, "sole-proprietor");
+        var bank = await AccountAsync(host, "1000");
+
+        var preview = await host.PostAsync("/api/payroll/taxes/preview",
+            await PaymentBodyAsync(host, "941", 2026, 4, bank, Paid, new[] { ("2210", 1600m) }, "new", "4111111111111111"));
+
+        Assert.DoesNotContain("4111111111111111", preview.GetRawText());
+        Assert.Contains("[CARD ****1111", preview.GetRawText());
+    }
+
+    [Fact]
     public async Task The_confirmation_number_is_kept_in_the_entry_memo_and_a_long_one_is_refused_without_being_echoed()
     {
         await using var host = await BooksAsync("sole-proprietor");

@@ -25,12 +25,15 @@ internal sealed record PayrollTaxPlan(MoneyEvent Event, PayrollTaxPayment Paymen
 /// The one plan Preview and Save both use. Only payroll liability accounts can be paid here (never sales tax), no line can
 /// exceed the balance on its account, and the total cannot exceed what is owed for the form and period.
 /// </summary>
-public sealed class PreviewPayrollTaxPayment(ILedgerStore ledger, IClock clock, GetPayrollYear years)
+public sealed class PreviewPayrollTaxPayment(ILedgerStore ledger, IClock clock, GetPayrollYear years, IPiiMasker masker)
 {
     public async Task<PayrollTaxPreview> PreviewAsync(PayrollTaxPaymentInput input, CancellationToken ct = default)
     {
         var plan = await PlanAsync(input, ct);
-        return new PayrollTaxPreview(EntryPreview.Of(plan.Event, plan.Accounts, new HashSet<Guid>()), plan.Owed, plan.Owed);
+        // Show the memo as the ledger will keep it: a confirmation number that looks like a card number is masked on save.
+        var entry = EntryPreview.Of(plan.Event, plan.Accounts, new HashSet<Guid>());
+        entry = entry with { Lines = entry.Lines.Select(l => l with { Memo = l.Memo is null ? null : masker.Mask(l.Memo) }).ToList() };
+        return new PayrollTaxPreview(entry, plan.Owed, plan.Owed);
     }
 
     internal async Task<PayrollTaxPlan> PlanAsync(PayrollTaxPaymentInput input, CancellationToken ct)
