@@ -1,3 +1,13 @@
+# W18 resume (fourth run, 2027-01-02, in progress, cap 10M, stop at 8M)
+
+G0 answers: A yes, B yes, C yes, D1 keep Tax year, D2 keep Q1-Q4, D3 change, E yes.
+
+Done, uncommitted: expense layout (cause was the side menu under a wrapped top bar, not the dialog), layout widths patch,
+payroll preview mask (test proven), loan-screen patch applied. Left: loan match offer (G0 section E), donut, example panel,
+full test:layout, then the older list below.
+
+---
+
 # W18 resume (third run, 2027-01-02, stopped to wait for the owner's G0 answer, about 6.9M of the 10M cap)
 
 Head: this note's commit on `feat/w17-windows-100-b` (PR 239, draft). main 7c162b7b is already in (nothing to sync).
