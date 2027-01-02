@@ -1,10 +1,20 @@
-# W18 resume (fourth run, 2027-01-02, in progress, cap 10M, stop at 8M)
+# W18 resume (fourth run, 2027-01-02, stopped at about 7.2M of the 10M cap)
 
-G0 answers: A yes, B yes, C yes, D1 keep Tax year, D2 keep Q1-Q4, D3 change, E yes.
+G0 answers (owner): A yes, B yes, C yes, D1 keep Tax year, D2 keep Q1-Q4, D3 change, E yes. Do not ask again.
 
-Done, uncommitted: expense layout (cause was the side menu under a wrapped top bar, not the dialog), layout widths patch,
-payroll preview mask (test proven), loan-screen patch applied. Left: loan match offer (G0 section E), donut, example panel,
-full test:layout, then the older list below.
+Done and pushed: expense layout (side menu went under a wrapped top bar), layout widths check, payroll preview mask,
+loan amount borrowed and link offer, Windows donut. /verify: tests pass, verdict UNMAPPED.
+
+Left, in order
+1. `gh pr checks 239`; fix red.
+2. Example panel (G0 section B; not started).
+3. Full `npm run test:layout` (only expenses-edit and expenses-delete rerun after the menu fix).
+4. BG-376 tick, BG-380 recheck, BG-378, TD-343 (only the menu offset and scroll are done; 761px not checked), TD-341,
+   TD-342, TD-098 table, council, QA, review, CHANGELOG, docs/ rebuild, mark ready. TD-096 waits on PR 215.
+
+Owner to confirm: the donut work also removed the whole Android card (not only its ring); center says "done", mockup said "delivered".
+
+Resume: "Read docs/plans/w17/resume.md in .worktrees/w17 and docs/W18-windows-100-final-local.md in the main checkout, and continue PR 239 with a new cap."
 
 ---
 

@@ -4,7 +4,9 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parseBoard } from '../src/data/parseBacklog';
-import { platformStatus, plainName } from '../src/data/platformStatus';
+import { stageRows } from '../src/data/boardStages';
+import type { Pull } from '../src/data/loadSite';
+import { FUTURE_NOTE, NOT_LOADED, platformStatus, plainName, windowsRing, type RingStage } from '../src/data/platformStatus';
 
 // Built from a variable: a literal inside `new URL(..., import.meta.url)` is rewritten under jsdom.
 const boardPath = '../../../docs/backlog/backlog.md';
@@ -80,5 +82,58 @@ describe('parseBoard platform field', () => {
   it('marks Android rows and leaves others as Windows', () => {
     expect(board.byId.get('TD-186')?.platform).toBe('Android');
     expect(board.byId.get('TD-181')?.platform).toBe('Windows');
+  });
+});
+
+const pull = (number: number, title: string, extra: Partial<Pull>): Pull => ({
+  number, title, state: 'open', merged: false, url: '', mergedAt: null, mergeCommitSha: null,
+  headRef: `feat/${number}`, body: '', labels: [], draft: false, ...extra,
+});
+
+describe('windowsRing: the Windows donut', () => {
+  const open = status.Windows.open.map((row) => row.id);
+  // One open Windows row in each live stage; the rest stay New.
+  const [qa, peer, inProgress] = open;
+  const pulls: Pull[] = [
+    pull(901, `${qa} add the QA check`, { labels: ['qa'] }),
+    pull(902, `${peer} ready for review`, {}),
+    pull(903, `${inProgress} still drafting`, { draft: true }),
+  ];
+  const ring = windowsRing(board, stageRows(board.rows, pulls));
+  const count = (stage: RingStage) => ring.slices.find((slice) => slice.stage === stage)?.count;
+
+  it('has open Windows rows to fill every live stage', () => {
+    expect(open.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('splits the ring by live stage from a fixture with a row in every stage', () => {
+    expect(ring.live).toBe(true);
+    expect(ring.message).toBeNull();
+    expect(ring.slices.map((slice) => slice.stage)).toEqual(['Delivered', 'PR', 'QA', 'In progress', 'New']);
+    expect(count('Delivered')).toBe(status.Windows.done);
+    expect(count('PR')).toBe(1);
+    expect(count('QA')).toBe(1);
+    expect(count('In progress')).toBe(1);
+    expect(count('New')).toBe(open.length - 3);
+  });
+
+  it('counts every Windows row once, and no Android row', () => {
+    const sum = ring.slices.reduce((n, slice) => n + slice.count, 0);
+    expect(ring.total).toBe(status.Windows.total);
+    expect(sum).toBe(status.Windows.total);
+    expect(ring.percent).toBe(status.Windows.percent);
+  });
+
+  it('falls back to done only, with the exact line, when the pull list did not load', () => {
+    const fallback = windowsRing(board, stageRows(board.rows, null));
+    expect(fallback.live).toBe(false);
+    expect(fallback.message).toBe('Live stages not loaded, showing done only');
+    expect(fallback.message).toBe(NOT_LOADED);
+    expect(fallback.slices).toEqual([{ stage: 'Delivered', count: status.Windows.done }]);
+  });
+
+  it('carries the Android note under the ring', () => {
+    expect(ring.note).toBe('Future releases will support Android too.');
+    expect(ring.note).toBe(FUTURE_NOTE);
   });
 });
