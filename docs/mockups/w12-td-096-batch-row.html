@@ -12,35 +12,182 @@
   <span class="brand">TrueBalance</span>
   <div class="chips"><span class="chip flag">Mockup, not built</span><span class="chip">Sample data only</span></div>
 </header>
+<nav class="menu" aria-label="Screens">
+  <a href="#">Home</a>
+  <a href="#">Papers</a>
+  <a href="#">Sort</a>
+  <a href="#" aria-current="page">Import batches</a>
+  <a href="#">Reports</a>
+  <a href="#">Settings</a>
+</nav>
 <main class="canvas">
-  <div><h1>Import batches</h1><p class="lede">Each batch row names its file and its account, and says how many of its rows are posted, so you can tell two CSV batches apart at a glance.</p></div>
+  <div class="intro">
+    <h1>Import batches</h1>
+    <p class="lede">A batch is one statement file you added.</p>
+    <details class="terms" open>
+      <summary>What these words mean</summary>
+      <ul>
+        <li><strong>posted</strong> = saved to your books</li>
+        <li><strong>to sort</strong> = you still pick a category</li>
+        <li><strong>duplicate</strong> = already in your books from an earlier file</li>
+        <li><strong>skipped</strong> = you chose not to post it</li>
+      </ul>
+    </details>
+    <p class="footnote">Your bank's download page may call this file CSV or spreadsheet.</p>
+    <p class="footnote">Only have a paper statement? Add it in the Paper inbox, on the Papers screen.</p>
+  </div>
   <p class="note warn">Mockup, not built. Nothing here saves. TrueBalance is for recordkeeping only, not tax advice.</p>
 
-  <section class="panel" aria-labelledby="today-heading">
-    <h2 id="today-heading">Today</h2>
+  <section class="panel" aria-labelledby="batches-heading">
+    <h2 id="batches-heading">Your batches</h2>
     <ul class="batch-list">
       <li class="batch-row">
-        <span class="batch-name">sample-statement.csv</span>
-        <span class="batch-meta"><span>CSV, ready to sort, added Dec 3 2026</span></span>
-        <button type="button" class="btn">Open CSV batch</button>
+        <div class="batch-info">
+          <dl class="batch-facts">
+            <div><dt>File:</dt><dd class="batch-file">sample-pending.csv, imported Dec 4, 2026</dd></div>
+            <div><dt>Account:</dt><dd>picked when you bring it in</dd></div>
+            <div><dt>Statement dates:</dt><dd>after you bring it in</dd></div>
+            <div><dt>Rows:</dt><dd>after you bring it in</dd></div>
+          </dl>
+          <p class="batch-hint">Not brought in yet</p>
+        </div>
+        <button type="button" class="btn" aria-label="Bring in sample-pending.csv">Bring in</button>
+      </li>
+      <li class="batch-row">
+        <div class="batch-info">
+          <dl class="batch-facts">
+            <div><dt>File:</dt><dd class="batch-file">sample-failed.csv, imported Dec 5, 2026</dd></div>
+            <div><dt>Account:</dt><dd>picked when you bring it in</dd></div>
+            <div><dt>Statement dates:</dt><dd>after you bring it in</dd></div>
+            <div><dt>Rows:</dt><dd>after you bring it in</dd></div>
+          </dl>
+          <p class="batch-hint warn">We could not read this file. Download it again from your bank, then try again.</p>
+        </div>
+        <button type="button" class="btn" aria-label="Try again sample-failed.csv">Try again</button>
+      </li>
+      <li class="batch-row">
+        <div class="batch-info">
+          <dl class="batch-facts">
+            <div><dt>File:</dt><dd class="batch-file">sample-statement.csv, imported Dec 3, 2026</dd></div>
+            <div><dt>Account:</dt><dd>1010 Business Checking</dd></div>
+            <div><dt>Statement dates:</dt><dd>Nov 1 to Nov 30, 2026</dd></div>
+            <div><dt>Rows:</dt><dd>2 posted · 1 to sort · 1 duplicate · 1 skipped</dd></div>
+          </dl>
+          <p class="batch-hint">1 row left to sort</p>
+        </div>
+        <button type="button" class="btn" aria-label="Keep sorting sample-statement.csv">Keep sorting</button>
+      </li>
+      <li class="batch-row">
+        <div class="batch-info">
+          <dl class="batch-facts">
+            <div><dt>File:</dt><dd class="batch-file">sample-october.csv, imported Dec 2, 2026</dd></div>
+            <div><dt>Account:</dt><dd>1010 Business Checking</dd></div>
+            <div><dt>Statement dates:</dt><dd>Oct 1 to Oct 31, 2026</dd></div>
+            <div><dt>Rows:</dt><dd>3 posted · 0 to sort · 1 duplicate · 1 skipped</dd></div>
+          </dl>
+          <p class="batch-hint">All 5 rows handled</p>
+        </div>
+        <button type="button" class="btn" aria-label="View sample-october.csv">View</button>
+      </li>
+      <li class="batch-row">
+        <div class="batch-info">
+          <dl class="batch-facts">
+            <div><dt>File:</dt><dd class="batch-file">sample-cleared.csv, imported Dec 6, 2026</dd></div>
+            <div><dt>Account:</dt><dd>picked when you bring it in</dd></div>
+            <div><dt>Statement dates:</dt><dd>after you bring it in</dd></div>
+            <div><dt>Rows:</dt><dd>after you bring it in</dd></div>
+          </dl>
+          <p class="batch-hint">Discarded. Rows cleared, the file is kept</p>
+        </div>
+        <button type="button" class="btn" aria-label="Bring in again sample-cleared.csv">Bring in again</button>
       </li>
     </ul>
   </section>
 
-  <section class="panel" aria-labelledby="fix-heading">
-    <h2 id="fix-heading">With TD-096</h2>
-    <ul class="batch-list">
-      <li class="batch-row">
-        <span class="batch-name">sample-statement.csv</span>
-        <span class="batch-meta">
-          <span class="added">Example Checking<span class="added-tag">New</span></span>
-          <span>CSV, ready to sort, added Dec 3 2026</span>
-          <span class="added">2 of 5 posted<span class="added-tag">New</span></span>
-        </span>
-        <button type="button" class="btn">Open CSV batch</button>
-      </li>
+  <section class="panel" aria-labelledby="example-heading">
+    <div class="example-head">
+      <h2 id="example-heading">When you bring a batch in: copy from your statement like this</h2>
+      <span class="chip">Example only, sample data</span>
+    </div>
+    <div class="example">
+      <div class="example-side">
+        <div class="paper">
+          <p class="paper-bank">Sample Bank <span class="badge" aria-hidden="true">B</span></p>
+          <p class="paper-meta">Business Checking ending 0000 <span class="badge" aria-hidden="true">A</span></p>
+          <p class="paper-meta">Statement period Nov 1 to Nov 30, 2026</p>
+          <p class="paper-meta">Opening balance 1,000.00</p>
+          <div class="paper-table-wrap">
+            <table class="statement-table">
+              <thead>
+                <tr>
+                  <th scope="col">Date <span class="badge" aria-hidden="true">C</span></th>
+                  <th scope="col">Description <span class="badge" aria-hidden="true">C</span></th>
+                  <th scope="col" class="num">Amount <span class="badge" aria-hidden="true">D</span></th>
+                  <th scope="col" class="num">Balance</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Nov 3</td><td>Client payment</td><td class="num">500.00</td><td class="num">1,500.00</td></tr>
+                <tr><td>Nov 12</td><td>Office supplies</td><td class="num"><span class="sign">-</span>120.00</td><td class="num">1,380.00</td></tr>
+                <tr><td>Nov 20</td><td>Software subscription</td><td class="num"><span class="sign">-</span>45.00</td><td class="num">1,335.00</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <ul class="callouts">
+          <li id="call-a" class="callout"><span class="badge" aria-hidden="true">A</span><span>A: the account name, Business Checking. In field A, pick the account with that name.</span></li>
+          <li id="call-b" class="callout"><span class="badge" aria-hidden="true">B</span><span>B: the bank name. Type it in field B.</span></li>
+          <li id="call-c" class="callout"><span class="badge" aria-hidden="true">C</span><span>C: the Date and Description columns. In the boxes marked C, type the names the top line of your file uses for them. In this example they are the same words.</span></li>
+          <li id="call-d" class="callout"><span class="badge" aria-hidden="true">D</span><span>D: the Amount column. In the Amount column box, type your file's name for it. Money out means money you paid; here it has a minus sign, like -120.00, so pick A minus sign in the other box marked D.</span></li>
+        </ul>
+      </div>
+      <div class="form-side" role="group" aria-label="Bring-in form, filled example">
+        <label class="field">
+          <span class="field-name"><span class="badge" aria-hidden="true">A</span>Bank account</span>
+          <select disabled aria-describedby="call-a"><option>1010 Business Checking</option></select>
+        </label>
+        <label class="field">
+          <span class="field-name"><span class="badge" aria-hidden="true">B</span>Bank name</span>
+          <input type="text" value="Sample Bank" readonly aria-describedby="call-b">
+        </label>
+        <label class="field">
+          <span class="field-name"><span class="badge" aria-hidden="true">C</span>Date column</span>
+          <input type="text" value="Date" readonly aria-describedby="call-c">
+        </label>
+        <label class="field">
+          <span class="field-name"><span class="badge" aria-hidden="true">C</span>Description column</span>
+          <input type="text" value="Description" readonly aria-describedby="call-c">
+        </label>
+        <label class="field">
+          <span class="field-name"><span class="badge" aria-hidden="true">D</span>Amount column</span>
+          <input type="text" value="Amount" readonly aria-describedby="call-d">
+        </label>
+        <label class="field">
+          <span class="field-name"><span class="badge" aria-hidden="true">D</span>Money out shows as</span>
+          <select disabled aria-describedby="call-d"><option>A minus sign</option></select>
+        </label>
+      </div>
+    </div>
+    <div class="example-notes">
+      <p>Pick your business account, not a personal one.</p>
+      <p class="footnote">IRS Publication 583 says to keep them separate [Moderate 1/1].</p>
+      <p>The app asks these questions when it meets a bank's file layout for the first time.</p>
+      <p>The column boxes take the column names from the top line of the file you downloaded.</p>
+      <p>This form is for a file you download from your bank. Keep your paper statement beside you to check names and amounts.</p>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="notes-heading">
+    <h2 id="notes-heading">Review notes (not part of the product)</h2>
+    <p class="before">Before, today: sample-statement.csv · CSV, ready to sort, added Dec 3 2026. The row has a button labelled "Open CSV batch".</p>
+    <ul class="review-list">
+      <li>New: one panel with five batch states. Each row names its file, account, statement dates and rows as labelled lines.</li>
+      <li>New: "added" becomes "imported", with the date after the file name.</li>
+      <li>New: one button per row, labelled with its action and file name.</li>
+      <li>New: facts sit in 2 or 4 columns with the button at the side, set by panel width, not screen width.</li>
+      <li>New: a short word list and a worked example of the bring-in form (TD-114).</li>
+      <li>Duplicate and skipped look closed and neutral, never like something owed.</li>
     </ul>
-    <p class="legend-note">Blue text and the New tags are the TD-096 additions. The account name and the posted count are placeholders; the posted count is N of M rows.</p>
   </section>
 </main>
 </div>
