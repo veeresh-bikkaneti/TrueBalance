@@ -12,7 +12,7 @@ checked:
   OfflineCPA/src/Application/Uploads/PurgeOriginals.cs: 902b8b2d8f19773a7b397c781e607c4bdc4390a7
   OfflineCPA/src/Infrastructure/Options/UploadOptions.cs: fc001e7133419e9f39b450e2ec17defc33b9f264
   OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: b4c9125147aa46ce83d4482357f1310c0e86abca
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8b01e1c80ae1f81e7425abf71724544d619903d4
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 0f2fceb1c320f4eca44d2ceedbb4819db45338ad
   OfflineCPA/src/Backend/Services/LocalFileProcessorService.cs: 4b48ee96f772045df0ece9169dd7a97bffc62bbb
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultTests.cs: d057cc69313399720e85443f9a2801a09f751bc9
   OfflineCPA/tests/TrueBalance.Tests/Vault/VaultPassphraseTests.cs: fac2b528c223337673fa127df420b721ab3f2afb
@@ -60,7 +60,7 @@ An unlocked vault, given its passphrase again, can make a recovery code: 128 ran
 
 The paper inbox stores dropped files through the same vault path with the allow list extended to `.docx`, `.html`, `.htm` and `.txt`, then reads and masks them behind `IPaperReader`; see [[paper-inbox]] (repo: OfflineCPA/src/Infrastructure/Options/UploadOptions.cs#L11-L28).
 
-`POST /api/upload` stores the file through the vault and, when an importer supports the extension, queues an import batch (repo: OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs#L18-L61). Form bodies stay in memory so no plain temporary file is written (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L189-L195).
+`POST /api/upload` stores the file through the vault and, when an importer supports the extension, queues an import batch (repo: OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs#L18-L61). Form bodies stay in memory so no plain temporary file is written (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L190-L196).
 
 `LocalFileProcessorService` scans `Bookkeeping:InputDirectory` every 30 seconds. While the vault is locked it leaves files where they are. Otherwise it moves a file to `processing`, saves a vault copy, queues a batch, and deletes the staging file. If queueing fails the file goes back (repo: OfflineCPA/src/Backend/Services/LocalFileProcessorService.cs#L59-L130).
 

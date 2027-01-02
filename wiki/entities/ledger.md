@@ -1,6 +1,6 @@
 ---
 checked:
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: aae82507dfa3f148fe5c45adab89103c809d0d41
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: b2026ceeb190e02524e2eed892e7953dd23fe8f3
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 83629e75cb778954866069bc386908cfd85c7604
   OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs: 0a532ace6098e94cd4f0138cb2d38dc0b66a2d95
   OfflineCPA/src/Domain/Entities/Posting.cs: a3ccfafecd9474d5b4f0d7e8f60e1271078a1521
@@ -79,7 +79,7 @@ A reference is optional and at most 100 characters. Blank stores nothing. A reve
 
 Release 2 made three cleanups: `LedgerAction` is the one event list and `ToEventName()` next to it derives every stored or shown string (`LedgerEventType` is deleted; stored audit strings are unchanged, and `VendorPaymentLinked=6`/`VendorPaymentUnlinked=7` cover payment links, see [[vendors]]) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L1-L57). The dispatcher is injected as `IDomainEventDispatcher` instead of `new` inside the four use cases (repo: OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs#L1-L8). `Period.LockedAtUtc` records when locking happened, set from `IClock` at lock time, never `DateTime.UtcNow`; periods locked before Release 2 keep null and read as "Lock time not recorded" (repo: OfflineCPA/src/Domain/Entities/Period.cs#L17-L51). Reopen clears that timestamp and does not change posted entries (repo: OfflineCPA/src/Domain/Entities/Period.cs#L55-L63). The audit table and its append-only trigger are untouched.
 
-Posted times are stored in UTC and shown in the PC's own time. SQLite returns them without a time zone, so the database context marks every `*Utc` column as UTC when it reads it (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L231-L243), and the ledger report's "Posted at" column converts to local time (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L356).
+Posted times are stored in UTC and shown in the PC's own time. SQLite returns them without a time zone, so the database context marks every `*Utc` column as UTC when it reads it (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L233-L245), and the ledger report's "Posted at" column converts to local time (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L356).
 
 Routes stay thin and answer every refusal through the one error mapper `ApiErrors` (BG-157): known domain refusals keep their status and plain sentence, an argument exception loses the " (Parameter 'name')" suffix .NET appends, an out-of-range or null argument becomes one plain sentence, and anything unknown becomes one generic 500 that names no type and quotes no message (repo: OfflineCPA/src/Backend/Endpoints/ApiErrors.cs#L52-L80) (repo: OfflineCPA/tests/TrueBalance.Tests/ApiErrorMapperTests.cs#L43-L126). A ledger rule failure is HTTP 400. A wrong reopen phrase is HTTP 409 and the period stays locked; a wrong whole-year phrase is HTTP 409 and every period stays locked. Until a later prompt there is no auth, so the user id is the constant `local` (repo: OfflineCPA/src/Backend/Endpoints/LedgerEndpoints.cs#L9-L137):
 

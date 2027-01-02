@@ -29,6 +29,7 @@ public class OfflineCPADbContext : DbContext
     public DbSet<PaperTemplate> PaperTemplates { get; set; } = null!;
     public DbSet<PaperRecord> PaperRecords { get; set; } = null!;
     public DbSet<PayrollRecord> PayrollRecords { get; set; } = null!;
+    public DbSet<PayrollTaxPayment> PayrollTaxPayments { get; set; } = null!;
     public DbSet<CategoryRule> CategoryRules { get; set; } = null!;
     public DbSet<RecurringEntry> RecurringEntries { get; set; } = null!;
     public DbSet<RecurringOccurrence> RecurringOccurrences { get; set; } = null!;
@@ -44,6 +45,7 @@ public class OfflineCPADbContext : DbContext
         modelBuilder.ApplyConfiguration(new PaperRecordConfiguration());
         modelBuilder.ApplyConfiguration(new ExpenseRecordConfiguration());
         modelBuilder.ApplyConfiguration(new PayrollRecordConfiguration());
+        modelBuilder.ApplyConfiguration(new PayrollTaxPaymentConfiguration());
 
         modelBuilder.Entity<Account>(entity =>
         {

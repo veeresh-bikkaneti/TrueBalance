@@ -23,7 +23,7 @@ checked:
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 41681fa0e87af9753d3298245d573d5d1a84a2aa
   OfflineCPA/src/Application/Ledger/ReverseEntry.cs: c354caa4a22a7c705b87b01d587e78297ca9e627
   OfflineCPA/src/Backend/Extensions/PiiRedactionLoggerProvider.cs: 50ff20605e62fc05011c5f6a16392eeb23aeb600
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8b01e1c80ae1f81e7425abf71724544d619903d4
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 0f2fceb1c320f4eca44d2ceedbb4819db45338ad
   OfflineCPA/src/Backend/Endpoints/UploadEndpoints.cs: b4c9125147aa46ce83d4482357f1310c0e86abca
   OfflineCPA/tests/TrueBalance.Tests/Pii/Fixtures/FakePii.cs: 862083bc55b6f480ea7f19694bc08750f2eaacf4
   OfflineCPA/tests/TrueBalance.Tests/Pii/PiiNoLeakTests.cs: ffce9726d064f552e67163b9dd544565d211410f

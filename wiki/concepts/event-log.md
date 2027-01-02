@@ -8,7 +8,7 @@ checked:
   OfflineCPA/src/Application/Ledger/YearClose.cs: 1a94ad6d6b9433ff1455c1b78cd0a01ee3e9badf
   OfflineCPA/src/Application/Ledger/PostEntry.cs: fe7d10caab0365c906656f218304235e94c10ec5
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
-  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8b01e1c80ae1f81e7425abf71724544d619903d4
+  OfflineCPA/src/Backend/Hosting/BackendHost.cs: 0f2fceb1c320f4eca44d2ceedbb4819db45338ad
   OfflineCPA/src/Application/Ledger/DomainEventDispatcher.cs: 95b4916ba84ce9d71f84014cd990fb06c3f81b6c
   OfflineCPA/src/Domain/Entities/LedgerAuditRecord.cs: a364845a8971c0d605ea46a778e09261d8f282a4
   OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 41681fa0e87af9753d3298245d573d5d1a84a2aa

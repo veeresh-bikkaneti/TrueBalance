@@ -620,6 +620,15 @@ namespace Infrastructure.Data.Sqlite.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("Box1Wages")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("Box3Wages")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("Box5Wages")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("TEXT");
 
@@ -632,10 +641,17 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.Property<Guid>("NetAccountId")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("PayDate")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateOnly>("PeriodEnd")
                         .HasColumnType("TEXT");
 
                     b.Property<DateOnly>("PeriodStart")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PersonLabel")
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("PostedEntryId")
@@ -649,6 +665,8 @@ namespace Infrastructure.Data.Sqlite.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("PayDate");
+
                     b.HasIndex("PeriodEnd");
 
                     b.HasIndex("PeriodStart");
@@ -656,6 +674,41 @@ namespace Infrastructure.Data.Sqlite.Migrations
                     b.HasIndex("PostedEntryId");
 
                     b.ToTable("PayrollRecords");
+                });
+
+            modelBuilder.Entity("Domain.Entities.PayrollTaxPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Form")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PaidFromAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("PayDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("PostedEntryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Quarter")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PostedEntryId");
+
+                    b.ToTable("PayrollTaxPayments", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Period", b =>
@@ -1093,12 +1146,21 @@ namespace Infrastructure.Data.Sqlite.Migrations
                             b1.Property<decimal>("Amount")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<Guid?>("ExpenseAccountId")
+                                .HasColumnType("TEXT");
+
                             b1.Property<string>("Label")
                                 .IsRequired()
                                 .HasMaxLength(100)
                                 .HasColumnType("TEXT");
 
                             b1.Property<Guid>("PayrollRecordId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Side")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("TaxType")
                                 .HasColumnType("TEXT");
 
                             b1.HasKey("Id");
@@ -1112,6 +1174,36 @@ namespace Infrastructure.Data.Sqlite.Migrations
                         });
 
                     b.Navigation("Withholdings");
+                });
+
+            modelBuilder.Entity("Domain.Entities.PayrollTaxPayment", b =>
+                {
+                    b.OwnsMany("Domain.Entities.PayrollTaxPaymentLine", "Lines", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("AccountId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("Amount")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("PayrollTaxPaymentId")
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("PayrollTaxPaymentId");
+
+                            b1.ToTable("PayrollTaxPaymentLines", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("PayrollTaxPaymentId");
+                        });
+
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("Domain.Entities.Posting", b =>

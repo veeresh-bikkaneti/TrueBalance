@@ -1,4 +1,5 @@
 ﻿using Domain.Entities;
+using Domain.Enums;
 using Infrastructure.Data;
 using Infrastructure.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -32,11 +33,11 @@ public sealed class PayrollStoreTests : SqliteStoreTestBase
             Assert.Contains(await TablesAsync(db), t => t == "PayrollWithholdingLines");
 
             var store = new EfPayrollStore(db);
-            var record = PayrollRecord.Create(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31), 1000m, 700m,
-                Guid.NewGuid(), Guid.NewGuid(), new[]
+            var record = PayrollRecord.Create(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31), null, "Person A",
+                1000m, 700m, Guid.NewGuid(), Guid.NewGuid(), new[]
                 {
-                    PayrollWithholdingLine.Create(federal, "Federal income tax", 200m),
-                    PayrollWithholdingLine.Create(medicare, "Medicare", 100m)
+                    PayrollWithholdingLine.Create(federal, "Federal income tax", 200m, PayrollTaxType.FederalIncome, PayrollSide.Employee, null),
+                    PayrollWithholdingLine.Create(medicare, "Medicare", 100m, PayrollTaxType.Medicare, PayrollSide.Employee, null)
                 }, Now);
             recordId = record.Id;
             await store.AddAsync(record);

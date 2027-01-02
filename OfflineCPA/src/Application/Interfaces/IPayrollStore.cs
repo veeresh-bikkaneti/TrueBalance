@@ -14,3 +14,12 @@ public interface IPayrollStore
 
     Task SaveChangesAsync(CancellationToken ct = default);
 }
+
+/// <summary>Port for the payroll tax payments: what was paid to the government, by form and period.</summary>
+public interface IPayrollTaxPaymentStore
+{
+    /// <summary>Adds the payment and saves it.</summary>
+    Task AddPaymentAsync(PayrollTaxPayment payment, CancellationToken ct = default);
+
+    Task<IReadOnlyList<PayrollTaxPayment>> ListPaymentsAsync(CancellationToken ct = default);
+}
