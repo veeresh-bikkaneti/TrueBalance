@@ -271,6 +271,7 @@ describe('TaxPaymentsScreen, change, delete and attach', () => {
     const calls = install(overview);
     render(<TaxPaymentsScreen />);
     await screen.findByText('IRS (federal) total');
+    await waitFor(() => expect(calls.some((c) => c.url.includes('taxYear=2026'))).toBe(true));
     return calls;
   };
 
@@ -322,16 +323,18 @@ describe('TaxPaymentsScreen, change, delete and attach', () => {
   });
 
   // WCAG 2.4.3: when the control a key press came from goes away, focus must not fall back to the body.
+  // The count before the action varies: a book year other than the calendar year costs one extra load.
   const reloads = (calls: Call[]) => calls.filter((c) => c.url.startsWith('/api/tax-payments?')).length;
 
   it('after Save changes, focuses that row\'s Edit button once the reload has landed', async () => {
     const calls = await open();
+    const before = reloads(calls);
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit payment 1' }));
     fireEvent.change(screen.getByLabelText('Amount ($)'), { target: { value: '1600' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
-    await waitFor(() => expect(reloads(calls)).toBe(2));
+    await waitFor(() => expect(reloads(calls)).toBe(before + 1));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit payment 1' })));
   });
 
@@ -353,23 +356,25 @@ describe('TaxPaymentsScreen, change, delete and attach', () => {
 
   it('after Delete payment, the row is gone and focus lands on the Payments heading after the reload', async () => {
     const calls = await open();
+    const before = reloads(calls);
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete payment 1' }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete payment' }));
 
-    await waitFor(() => expect(reloads(calls)).toBe(2));
+    await waitFor(() => expect(reloads(calls)).toBe(before + 1));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Delete payment 3' })).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Payments' })));
   });
 
   it('after deleting the only payment, the list unmounts and focus still lands on the heading', async () => {
     const calls = await open({ ...soleOverview, payments: [row({})] });
+    const before = reloads(calls);
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete payment 1' }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete payment' }));
 
     await waitFor(() => expect(screen.getByText('No payments yet. Record your first payment below.')).toBeTruthy());
-    expect(reloads(calls)).toBe(2);
+    expect(reloads(calls)).toBe(before + 1);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Payments' })));
   });
 });
