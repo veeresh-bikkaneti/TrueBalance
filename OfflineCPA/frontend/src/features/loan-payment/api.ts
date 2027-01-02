@@ -36,7 +36,11 @@ export interface LoanPaymentOverview {
   interestAccountCode: string;
   interestAccountName: string;
   interestAccounts: InterestAccount[];
+  assetAccounts: FlowAccount[];
 }
+
+/** When a new loan was borrowed: before these books started, this year into a bank account, or this year for an asset. */
+export type LoanBorrowing = 'before' | 'bank' | 'asset';
 
 export interface LoanPaymentBody {
   date: string;
@@ -47,12 +51,21 @@ export interface LoanPaymentBody {
   bankAccountId: string;
   interestAccountCode: string;
   entry: Entry;
+  /** Set only for a new loan: the balance before this payment. */
+  startingBalance: number | null;
+  borrowing: LoanBorrowing | null;
+  /** Set only when borrowing is 'bank': the deposit already in the books, or 'new'. */
+  borrowEntry: Entry | null;
+  /** Set only when borrowing is 'asset'. */
+  borrowAssetId: string | null;
 }
 
 export interface LoanPaymentPreview {
   entry: EntryPreview;
   principal: number;
   interest: number;
+  /** The starting-balance table for a new loan, or null for an existing loan. */
+  borrowing: EntryPreview | null;
 }
 
 export interface CardPaymentOverview {

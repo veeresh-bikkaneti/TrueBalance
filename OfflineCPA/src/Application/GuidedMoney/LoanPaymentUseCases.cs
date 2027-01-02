@@ -9,15 +9,18 @@ namespace Application.GuidedMoney;
 
 /// <summary>
 /// What the Pay a loan screen sends. <c>PaymentAmount</c> is the bank line; <c>InterestAmount</c> is the part that is interest.
-/// The rest is principal and reduces the loan. The loan is one picked liability, or a new one named here.
+/// The rest is principal and reduces the loan. The loan is one picked liability, or a new one named here. A new loan also needs
+/// <c>StartingBalance</c> and <c>Borrowing</c>, so the loan is credited before the payment debits it.
 /// </summary>
 public sealed record LoanPaymentInput(DateOnly Date, decimal PaymentAmount, decimal InterestAmount, Guid? LoanAccountId,
-    string? NewLoanName, Guid BankAccountId, EntryChoice? Entry, string? InterestAccountCode = null);
+    string? NewLoanName, Guid BankAccountId, EntryChoice? Entry, string? InterestAccountCode = null,
+    decimal? StartingBalance = null, string? Borrowing = null, EntryChoice? BorrowEntry = null, Guid? BorrowAssetId = null);
 
 /// <summary>The bank accounts, the active liabilities with what is still owed on each, the code a new loan takes next,
-/// the default interest account, and the interest accounts the screen can pick from.</summary>
+/// the default interest account, the interest accounts the screen can pick from, and the asset accounts a loan can have paid for.</summary>
 public sealed record LoanPaymentOverview(IReadOnlyList<FlowAccount> BankAccounts, IReadOnlyList<LoanBalance> LoanAccounts,
-    string? NextLoanCode, string InterestAccountCode, string InterestAccountName, IReadOnlyList<InterestChoice> InterestAccounts);
+    string? NextLoanCode, string InterestAccountCode, string InterestAccountName, IReadOnlyList<InterestChoice> InterestAccounts,
+    IReadOnlyList<FlowAccount> AssetAccounts);
 
 /// <summary>A loan the screen can pick. <c>Balance</c> is what is still owed from posted entries, the same figure the sales tax overview shows.</summary>
 public sealed record LoanBalance(Guid AccountId, string Code, string Name, decimal Balance);
@@ -25,12 +28,13 @@ public sealed record LoanBalance(Guid AccountId, string Code, string Name, decim
 /// <summary>One interest expense account the screen can pick.</summary>
 public sealed record InterestChoice(string Code, string Name);
 
-/// <summary>The Dr/Cr table, and the principal and interest parts the screen shows beside it.</summary>
-public sealed record LoanPaymentPreview(EntryPreview Entry, decimal Principal, decimal Interest);
+/// <summary>The Dr/Cr table, and the principal and interest parts the screen shows beside it. <c>Borrowing</c> is the table for
+/// the new loan's starting balance, or null when the loan already exists.</summary>
+public sealed record LoanPaymentPreview(EntryPreview Entry, decimal Principal, decimal Interest, EntryPreview? Borrowing = null);
 
 /// <summary>The one plan Preview and Save both use. Save adds the planned accounts only after the checks pass.</summary>
 internal sealed record LoanPaymentPlan(MoneyEvent Event, IReadOnlyList<AccountPlan> Planned,
-    IReadOnlyDictionary<Guid, Account> Accounts, decimal Principal);
+    IReadOnlyDictionary<Guid, Account> Accounts, decimal Principal, MoneyEvent? Borrowing = null);
 
 /// <summary>The interest expense accounts a flow can post to. Sole proprietor: 6340 Vehicle Loan Interest, then 6350 Other Interest. S corporation: 5700 Interest.</summary>
 public static class InterestLines
@@ -57,10 +61,15 @@ public static class InterestLines
     }
 }
 
-/// <summary>BG-380: a loan payment is split. Dr loan for the principal, Dr interest for the interest, Cr bank for the whole payment.</summary>
+/// <summary>BG-380: a loan payment is split. Dr loan for the principal, Dr interest for the interest, Cr bank for the whole payment.
+/// A new loan is first credited for the balance it started with, so 2100 never shows a debit balance.</summary>
 public static class LoanPaymentLines
 {
     public const string Source = "loan-payment";
+    public const string BorrowSource = "loan-borrowing";
+    public const string BeforeBooks = "before";
+    public const string IntoBank = "bank";
+    public const string ForAsset = "asset";
     public const int FirstLoanCode = 2100;
     public const int LastLoanCode = 2199;
 
@@ -101,7 +110,8 @@ public sealed class GetLoanPayment(ILedgerStore ledger, IBookSettingsStore setti
             accounts.Where(a => a.IsActive && a.Type == AccountType.Liability)
                 .Select(a => new LoanBalance(a.Id, a.Code, a.Name, GetSalesTaxPayment.OwedOn(balances, a.Id))).ToList(),
             LoanPaymentLines.NextFreeCode(accounts), code, name,
-            InterestLines.Choices(chart).Select(c => new InterestChoice(c.Code, c.Name)).ToList());
+            InterestLines.Choices(chart).Select(c => new InterestChoice(c.Code, c.Name)).ToList(),
+            accounts.Where(a => a.IsActive && a.Type == AccountType.Asset && a.Kind != AccountKind.Bank).Select(ToFlow).ToList());
     }
 
     private static FlowAccount ToFlow(Account a) => new(a.Id, a.Code, a.Name);
@@ -114,22 +124,27 @@ public sealed class PreviewLoanPayment(ILedgerStore ledger, IBookSettingsStore s
     {
         var plan = await PlanAsync(input, ct);
         IReadOnlySet<Guid> willBeAdded = new HashSet<Guid>(plan.Planned.Where(p => p.WillBeAdded).Select(p => p.Account.Id));
-        return new LoanPaymentPreview(EntryPreview.Of(plan.Event, plan.Accounts, willBeAdded), plan.Principal, input.InterestAmount);
+        var borrowing = plan.Borrowing is { } b ? EntryPreview.Of(b, plan.Accounts, willBeAdded) : null;
+        return new LoanPaymentPreview(EntryPreview.Of(plan.Event, plan.Accounts, willBeAdded), plan.Principal, input.InterestAmount, borrowing);
     }
 
-    /// <summary>Validates the parts, finds or plans the loan and the interest account (planned, not added), and builds the event.</summary>
+    /// <summary>Validates the parts, finds or plans the loan and the interest account (planned, not added), and builds the events.</summary>
     internal async Task<LoanPaymentPlan> PlanAsync(LoanPaymentInput input, CancellationToken ct)
     {
         LoanPaymentLines.ValidateFields(input);
         var accounts = await ledger.GetAccountsAsync(ct);
+        var books = await settings.GetAsync(ct);
         var bank = accounts.FirstOrDefault(a => a.Id == input.BankAccountId && a.IsActive && a.Kind == AccountKind.Bank)
             ?? throw new LedgerRuleException("Pick the bank account the payment left from.");
+        var newLoan = input.LoanAccountId is null;
+        if (!newLoan && input.Borrowing is not null)
+            throw new LedgerRuleException("Borrowing is only recorded for a new loan. Nothing was posted.");
         var loan = input.LoanAccountId is { } loanId
             ? new AccountPlan(accounts.FirstOrDefault(a => a.Id == loanId && a.IsActive && a.Type == AccountType.Liability)
                 ?? throw new LedgerRuleException("Pick an active loan account."), false)
             : PlanNewLoan(accounts, input.NewLoanName);
 
-        var (interestCode, interestName) = InterestLines.Resolve((await settings.GetAsync(ct))?.Chart, input.InterestAccountCode);
+        var (interestCode, interestName) = InterestLines.Resolve(books?.Chart, input.InterestAccountCode);
         var interest = input.InterestAmount > 0m
             ? AccountOnFirstUse.Plan(accounts, interestCode, interestName, AccountType.Expense)
             : null;
@@ -146,7 +161,15 @@ public sealed class PreviewLoanPayment(ILedgerStore ledger, IBookSettingsStore s
         }
         var built = new MoneyEvent(LoanPaymentLines.Source, Guid.NewGuid(), input.Date, bank.Id, -input.PaymentAmount, lines,
             "Loan payment", input.Entry ?? new EntryChoice("new"), "payment", loan.Account.Id);
-        return new LoanPaymentPlan(built, planned, shown, principal);
+
+        MoneyEvent? borrowing = null;
+        if (newLoan)
+        {
+            var (borrowEvent, other) = PlanBorrowing(input, loan.Account.Id, bank, accounts, books?.Chart, books?.TaxYear, principal);
+            borrowing = borrowEvent;
+            shown[other.Id] = other;
+        }
+        return new LoanPaymentPlan(built, planned, shown, principal, borrowing);
     }
 
     /// <summary>A new loan takes the next free code from 2100 to 2199. A name that already exists as a liability is reused.</summary>
@@ -161,11 +184,63 @@ public sealed class PreviewLoanPayment(ILedgerStore ledger, IBookSettingsStore s
         if (plan.WillBeAdded) plan.Account.Kind = AccountKind.Loan;
         return plan;
     }
+
+    /// <summary>
+    /// The borrowing entry that credits the new loan with its starting balance. Checks the balance is at least the principal of
+    /// this payment, and builds the entry for the picked choice. Returns the other side's account so the preview can show it.
+    /// </summary>
+    private static (MoneyEvent Event, Account Other) PlanBorrowing(LoanPaymentInput input, Guid loanId, Account bank,
+        IReadOnlyList<Account> accounts, string? chart, int? taxYear, decimal principal)
+    {
+        if (input.StartingBalance is not { } balance || balance <= 0m)
+            throw new LedgerRuleException("Enter the balance before this payment, from your lender's statement.");
+        Money.Validated(balance);
+        if (balance < principal)
+            throw new LedgerRuleException(
+                $"The balance can't be less than the ${principal.ToString("N2", CultureInfo.InvariantCulture)} principal in this payment.");
+
+        switch (input.Borrowing)
+        {
+            case LoanPaymentLines.BeforeBooks:
+            {
+                var code = chart is null ? null : PostOpeningBalances.EquityCodeFor(chart);
+                var equity = accounts.FirstOrDefault(a => a.IsActive && a.Code == code)
+                    ?? throw new LedgerRuleException("Your starting balances account is not in this chart. Nothing was posted.");
+                var year = taxYear ?? throw new LedgerRuleException("Set up your books before you record a loan.");
+                var openingDate = new DateOnly(year, 1, 1).AddDays(-1);
+                var opening = new MoneyEvent(LoanPaymentLines.BorrowSource, Guid.NewGuid(), openingDate, equity.Id, balance,
+                    [new EventLine(loanId, -balance, "Starting balance")], "Loan owed when the books started",
+                    new EntryChoice("new"), "balance", loanId);
+                return (opening, equity);
+            }
+            case LoanPaymentLines.IntoBank:
+            {
+                if (input.BorrowEntry is null)
+                    throw new LedgerRuleException("Say how to record the loan deposit: post a new entry, or use the bank line already imported.");
+                var deposit = new MoneyEvent(LoanPaymentLines.BorrowSource, Guid.NewGuid(), input.Date, bank.Id, balance,
+                    [new EventLine(loanId, -balance, "Loan received")], "Loan received", input.BorrowEntry, "deposit", loanId);
+                return (deposit, bank);
+            }
+            case LoanPaymentLines.ForAsset:
+            {
+                var assetId = input.BorrowAssetId ?? throw new LedgerRuleException("Pick the asset the loan paid for.");
+                var asset = accounts.FirstOrDefault(a => a.Id == assetId && a.IsActive && a.Type == AccountType.Asset && a.Kind != AccountKind.Bank)
+                    ?? throw new LedgerRuleException("Pick an active asset account, like equipment.");
+                var purchase = new MoneyEvent(LoanPaymentLines.BorrowSource, Guid.NewGuid(), input.Date, asset.Id, balance,
+                    [new EventLine(loanId, -balance, "Loan")], "Loan for an asset", new EntryChoice("new"), "purchase", loanId);
+                return (purchase, asset);
+            }
+            default:
+                throw new LedgerRuleException(
+                    "Say when you borrowed it: before these books started, this year into a bank account, or this year for something it paid for.");
+        }
+    }
 }
 
 /// <summary>
 /// BG-380 save: one transaction. The lock is checked before any account is added, then the planned accounts are added, then the
-/// money is posted through <see cref="MoneyEventPosting"/>. A refusal leaves no account, entry, link or bank-line change.
+/// borrowing (for a new loan) and the payment are posted through <see cref="MoneyEventPosting"/>. A refusal leaves no account,
+/// entry, link or bank-line change.
 /// </summary>
 public sealed class RecordLoanPayment(ILedgerStore ledger, IBookLinkStore links, AccountOnFirstUse accountsOnFirstUse,
     PreviewLoanPayment preview, MoneyEventPosting posting)
@@ -175,8 +250,10 @@ public sealed class RecordLoanPayment(ILedgerStore ledger, IBookLinkStore links,
         if (input.Entry is null)
             throw new LedgerRuleException("Say how to record this: post a new entry, or use the bank line already imported.");
         var plan = await preview.PlanAsync(input, ct);
+        if (plan.Borrowing is { } borrowing) await ledger.EnsureOpenForDateAsync(borrowing.Date, ct);
         await ledger.EnsureOpenForDateAsync(input.Date, ct);
         foreach (var planned in plan.Planned) await accountsOnFirstUse.EnsureAsync(planned, ct);
+        if (plan.Borrowing is { } toPost) await posting.RecordAsync(toPost, ct);
         return await posting.RecordAsync(plan.Event, ct);
     }, ct);
 }

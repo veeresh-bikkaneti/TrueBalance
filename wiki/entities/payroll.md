@@ -18,4 +18,4 @@ Each record is one person's run with a masked label, a pay date, and a tax type 
 
 Routes: `GET /api/payroll` lists records, `POST /api/payroll` records and posts one, and the year view and tax payment routes sit beside them (repo: OfflineCPA/src/Backend/Endpoints/PayrollEndpoints.cs#L1-L101). The tables are in both migration sets (repo: OfflineCPA/src/Infrastructure/Data/Sqlite/Migrations/20261217205259_PayrollRecords.cs#L1-L40).
 
-No screen is built yet. The approved layout lives in `docs/mockups/payroll.html` (repo: docs/mockups/payroll.html#L1-L315) and waits for the owner to say yes before any screen code.
+The guided payroll screen is in `OfflineCPA/frontend/src/features/payroll`. An older layout lives in `docs/mockups/payroll.html` (repo: docs/mockups/payroll.html#L1-L315) .

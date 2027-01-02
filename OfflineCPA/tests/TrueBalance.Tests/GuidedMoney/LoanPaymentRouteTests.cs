@@ -9,8 +9,8 @@ namespace TrueBalance.Tests.GuidedMoney;
 
 /// <summary>
 /// BG-380: a loan payment split into principal and interest, through the real HTTP host and EF store, on fresh sole proprietor
-/// books. Covers the preview that creates nothing, a new loan on code 2100, a later payment on the picked loan with no interest
-/// line, and the lock, which leaves no new loan account behind.
+/// books. Covers the preview that creates nothing, a new loan on code 2100 with each of the three borrowing choices, a later
+/// payment on the picked loan with no interest line, and the lock, which leaves no new loan account behind.
 /// </summary>
 public sealed class LoanPaymentRouteTests : IDisposable
 {
@@ -66,10 +66,16 @@ public sealed class LoanPaymentRouteTests : IDisposable
         return id;
     }
 
-    private static object Payment(Guid bank, decimal payment, decimal interest, Guid? loan, string? newLoan, object entry) => new
+    /// <summary>A loan payment body. A new loan gets a starting balance of 1000 and the "before these books started" choice
+    /// unless the test says otherwise; pass <c>borrowing: null</c> to leave the choice out.</summary>
+    private static object Payment(Guid bank, decimal payment, decimal interest, Guid? loan, string? newLoan, object entry,
+        decimal balance = 1000m, string? borrowing = "before", object? borrowEntry = null, Guid? asset = null) => new
     {
         date = Day.ToString("yyyy-MM-dd"), paymentAmount = payment, interestAmount = interest, loanAccountId = loan,
         newLoanName = newLoan, bankAccountId = bank, entry,
+        startingBalance = newLoan is null ? null : (decimal?)balance,
+        borrowing = newLoan is null ? null : borrowing,
+        borrowEntry, borrowAssetId = asset,
     };
 
     private static object Mode(string mode, Guid? entryId = null) => new { mode, entryId };
@@ -78,6 +84,7 @@ public sealed class LoanPaymentRouteTests : IDisposable
     {
         date = Day.ToString("yyyy-MM-dd"), paymentAmount = payment, interestAmount = interest, loanAccountId = (Guid?)null,
         newLoanName = newLoan, bankAccountId = bank, entry = Mode("new"), interestAccountCode = interestCode,
+        startingBalance = 1000m, borrowing = "before",
     };
 
     [Fact]
@@ -95,7 +102,7 @@ public sealed class LoanPaymentRouteTests : IDisposable
 
         Assert.Equal(120m, await BalanceAsync(host, "6340"));
         Assert.Equal(0m, await BalanceAsync(host, "6350"));
-        Assert.Equal(330m, await BalanceAsync(host, "2100"));
+        Assert.Equal(-670m, await BalanceAsync(host, "2100"));
         Assert.Equal(-450m, await BalanceAsync(host, "1000"));
         var overview = await host.GetAsync("/api/guided/loan-payments");
         Assert.Equal("6350", overview.GetProperty("interestAccountCode").GetString());
@@ -159,17 +166,102 @@ public sealed class LoanPaymentRouteTests : IDisposable
         Assert.Equal(330m, preview.GetProperty("principal").GetDecimal());
         Assert.Contains(preview.GetProperty("entry").GetProperty("lines").EnumerateArray(),
             l => l.GetProperty("code").GetString() == "2100" && l.GetProperty("willBeAdded").GetBoolean());
+        Assert.True(preview.GetProperty("borrowing").GetProperty("balances").GetBoolean());
         Assert.Equal(accountsBefore, await AccountCountAsync(host));
         Assert.Equal(before, await EntryCountAsync(host));
 
         var saved = await host.PostAsync("/api/guided/loan-payments", body);
 
         Assert.NotEqual(Guid.Empty, saved.GetProperty("entryId").GetGuid());
-        Assert.Equal(before + 1, await EntryCountAsync(host));
+        Assert.Equal(before + 2, await EntryCountAsync(host)); // the starting balance, then the payment
         Assert.Equal(-450m, await BalanceAsync(host, "1000"));
-        Assert.Equal(330m, await BalanceAsync(host, "2100"));
+        Assert.Equal(-670m, await BalanceAsync(host, "2100"));
+        Assert.Equal(1000m, await BalanceAsync(host, "3000"));
         Assert.Equal(120m, await BalanceAsync(host, "6350"));
         Assert.Equal(accountsBefore + 1, await AccountCountAsync(host));
+    }
+
+    [Fact]
+    public async Task Before_these_books_started_credits_the_new_loan_so_2100_never_shows_a_debit()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+
+        await host.PostAsync("/api/guided/loan-payments", Payment(bank, 450m, 120m, null, "Truck Loan", Mode("new"), balance: 1000m));
+
+        Assert.True(await BalanceAsync(host, "2100") <= 0m);
+        Assert.Equal(-670m, await BalanceAsync(host, "2100"));
+        Assert.Equal(1000m, await BalanceAsync(host, "3000"));
+    }
+
+    [Fact]
+    public async Task This_year_into_the_bank_counts_an_already_booked_deposit_once()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var sales = await AccountAsync(host, "4000");
+        // The loan deposit is already in the books as money in from 4000. The loan takes it over instead of a second deposit.
+        var deposit = await HandPostAsync(host, (bank, 1000m), (sales, -1000m));
+
+        await host.PostAsync("/api/guided/loan-payments",
+            Payment(bank, 450m, 120m, null, "Truck Loan", Mode("new"), balance: 1000m, borrowing: "bank", borrowEntry: Mode("existing", deposit)));
+
+        Assert.Equal(-670m, await BalanceAsync(host, "2100"));
+        Assert.Equal(0m, await BalanceAsync(host, "4000")); // moved to the loan by a reclass, not left behind
+        Assert.Equal(550m, await BalanceAsync(host, "1000")); // 1000 in once, 450 out once
+    }
+
+    [Fact]
+    public async Task This_year_for_an_asset_credits_the_loan_and_debits_the_asset()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var overview = await host.GetAsync("/api/guided/loan-payments");
+        var asset = overview.GetProperty("assetAccounts").EnumerateArray().First();
+        var assetId = asset.GetProperty("accountId").GetGuid();
+        var assetCode = asset.GetProperty("code").GetString()!;
+
+        await host.PostAsync("/api/guided/loan-payments",
+            Payment(bank, 450m, 120m, null, "Truck Loan", Mode("new"), balance: 1000m, borrowing: "asset", asset: assetId));
+
+        Assert.Equal(-670m, await BalanceAsync(host, "2100"));
+        Assert.Equal(1000m, await BalanceAsync(host, assetCode));
+        Assert.Equal(-450m, await BalanceAsync(host, "1000"));
+    }
+
+    [Fact]
+    public async Task A_balance_below_the_principal_is_refused_and_nothing_is_added_or_posted()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var accountsBefore = await AccountCountAsync(host);
+        var before = await EntryCountAsync(host);
+
+        var response = await host.PostResponseAsync("/api/guided/loan-payments",
+            Payment(bank, 450m, 120m, null, "Truck Loan", Mode("new"), balance: 200m));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("The balance can't be less than the $330.00 principal in this payment.",
+            await response.Content.ReadAsStringAsync());
+        Assert.Equal(accountsBefore, await AccountCountAsync(host));
+        Assert.Equal(before, await EntryCountAsync(host));
+        Assert.False(await HasAccountAsync(host, "2100"));
+    }
+
+    [Fact]
+    public async Task A_new_loan_without_a_borrowing_choice_is_refused()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var before = await EntryCountAsync(host);
+
+        var response = await host.PostResponseAsync("/api/guided/loan-payments",
+            Payment(bank, 450m, 120m, null, "Truck Loan", Mode("new"), borrowing: null));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Say when you borrowed it", await response.Content.ReadAsStringAsync());
+        Assert.False(await HasAccountAsync(host, "2100"));
+        Assert.Equal(before, await EntryCountAsync(host));
     }
 
     [Fact]
@@ -185,7 +277,7 @@ public sealed class LoanPaymentRouteTests : IDisposable
 
         await host.PostAsync("/api/guided/loan-payments", Payment(bank, 200m, 0m, loan, null, Mode("new")));
 
-        Assert.Equal(530m, await BalanceAsync(host, "2100"));
+        Assert.Equal(-470m, await BalanceAsync(host, "2100"));
         Assert.Equal(120m, await BalanceAsync(host, "6350"));
         Assert.Equal(-650m, await BalanceAsync(host, "1000"));
     }
@@ -228,7 +320,7 @@ public sealed class LoanPaymentRouteTests : IDisposable
         await host.PostAsync("/api/guided/loan-payments", Payment(bank, 450m, 120m, null, "Bank Note", Mode("new")));
 
         Assert.Equal(-450m, await BalanceAsync(host, "1000"));
-        Assert.Equal(330m, await BalanceAsync(host, "2101"));
+        Assert.Equal(-670m, await BalanceAsync(host, "2101"));
         Assert.Equal(0m, await BalanceAsync(host, "2100"));
         Assert.Equal(120m, await BalanceAsync(host, "5700"));
         var notesPayable = (await host.GetAsync("/api/ledger/accounts")).EnumerateArray()

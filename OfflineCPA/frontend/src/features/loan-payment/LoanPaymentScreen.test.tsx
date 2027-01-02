@@ -32,6 +32,7 @@ const card = { accountId: 'a-2300', code: '2300', name: 'Credit Card Payable' };
 const loanOverview = {
   bankAccounts: [cash],
   loanAccounts: [{ accountId: 'a-2100', code: '2100', name: 'Notes Payable: equipment loan', balance: 24500 }],
+  assetAccounts: [],
   nextLoanCode: '2101',
   interestAccountCode: '5700',
   interestAccountName: 'Interest',
@@ -73,6 +74,7 @@ const loanPreview = {
   },
   principal: 1037.6,
   interest: 212.4,
+  borrowing: null,
 };
 
 const cardPaymentPreview = {
@@ -113,7 +115,7 @@ function install(overrides: Record<string, object> = {}) {
     if (path === '/api/links/candidates') return json(candidates);
     if (method === 'GET' && path in served) return json(served[path]);
     if (refusal && refusal.path === path) return json({ error: refusal.message }, 400);
-    if (method === 'POST' && path.endsWith('/preview') && path in previews) return json(previews[path]);
+    if (method === 'POST' && path.endsWith('/preview') && path in previews) return json({ ...previews, ...overrides }[path]);
     if (method === 'POST') return json({ entryId: 'ent-new' });
     return json({ error: `unexpected ${method} ${url}` }, 404);
   });
@@ -207,6 +209,10 @@ describe('LoanPaymentScreen', () => {
       bankAccountId: 'a-cash',
       interestAccountCode: '5700',
       entry: { mode: 'new' },
+      startingBalance: null,
+      borrowing: null,
+      borrowEntry: null,
+      borrowAssetId: null,
     });
   });
 
@@ -302,5 +308,33 @@ describe('LoanPaymentScreen', () => {
 
     expect((await screen.findByRole('alert')).textContent).toBe('Pick the card the charge is on.');
     expect(screen.getByRole('button', { name: 'Save interest' })).toBeTruthy();
+  });
+
+  it('new loan owed before the books started: shows both entries and sends the balance and choice', async () => {
+    const calls = install({
+      '/api/guided/loan-payments/preview': { ...loanPreview, borrowing: loanPreview.entry },
+    });
+    render(<LoanPaymentScreen />);
+    pick(/^Loan payment/);
+    await screen.findByLabelText('Payment ($)');
+
+    fillLoan();
+    const option = screen.getByRole('option', { name: 'New loan' }) as HTMLOptionElement;
+    fireEvent.change(screen.getByLabelText('Loan'), { target: { value: option.value } });
+    fireEvent.change(screen.getByLabelText('New loan name'), { target: { value: 'Equipment loan' } });
+    fireEvent.change(screen.getByLabelText(/^Balance before this payment/), { target: { value: '24500.00' } });
+    fireEvent.click(screen.getByLabelText('Before these books started'));
+    fireEvent.click(screen.getByLabelText('Post new entry'));
+    expect(await screen.findAllByText('Balances')).toHaveLength(2);
+    expect(postsTo(calls, '/api/guided/loan-payments')).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save split' }));
+    await vi.waitFor(() => expect(postsTo(calls, '/api/guided/loan-payments')).toHaveLength(1));
+    expect(postsTo(calls, '/api/guided/loan-payments')[0]?.body).toMatchObject({
+      loanAccountId: null,
+      newLoanName: 'Equipment loan',
+      startingBalance: 24500,
+      borrowing: 'before',
+    });
   });
 });

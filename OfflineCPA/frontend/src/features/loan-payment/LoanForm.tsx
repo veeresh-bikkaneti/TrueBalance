@@ -2,7 +2,14 @@ import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 
 import type { Entry } from '../../shared/EntryChoice';
 import { PostingPreview } from '../../shared/PostingPreview';
-import { getLoanPayments, previewLoanPayment, saveLoanPayment, type LoanPaymentBody, type LoanPaymentOverview } from './api';
+import {
+  getLoanPayments,
+  previewLoanPayment,
+  saveLoanPayment,
+  type LoanBorrowing,
+  type LoanPaymentBody,
+  type LoanPaymentOverview,
+} from './api';
 import { candidateQuery, dollars, errorText, usd, usePreview } from '../../shared/guided/helpers';
 import { PostOnce } from '../../shared/guided/PostOnce';
 
@@ -12,6 +19,12 @@ interface Draft {
   /** '' until a choice is made, NEW_LOAN for a loan not in the books yet, or a loan's accountId. */
   loanId: string;
   newLoanName: string;
+  /** New loan only: the balance before this payment, from the lender's statement. */
+  balance: string;
+  /** New loan only: when it was borrowed. '' until a choice is made. */
+  borrowing: '' | LoanBorrowing;
+  borrowEntry: Entry | null;
+  borrowAssetId: string;
   date: string;
   payment: string;
   interest: string;
@@ -23,6 +36,10 @@ interface Draft {
 const EMPTY: Draft = {
   loanId: '',
   newLoanName: '',
+  balance: '',
+  borrowing: '',
+  borrowEntry: null,
+  borrowAssetId: '',
   date: '',
   payment: '',
   interest: '',
@@ -43,6 +60,16 @@ function bodyFor(draft: Draft, overview: LoanPaymentOverview): LoanPaymentBody |
   const newName = draft.newLoanName.trim();
   if (isNew ? newName === '' : !overview.loanAccounts.some((loan) => loan.accountId === draft.loanId)) return null;
 
+  const balance = isNew ? dollars(draft.balance) : null;
+  const borrowing = isNew && draft.borrowing !== '' ? draft.borrowing : null;
+  if (isNew) {
+    if (balance === null || balance <= 0 || borrowing === null) return null;
+    if (borrowing === 'bank' && (draft.borrowEntry === null || (draft.borrowEntry.mode === 'existing' && draft.borrowEntry.entryId === ''))) {
+      return null;
+    }
+    if (borrowing === 'asset' && draft.borrowAssetId === '') return null;
+  }
+
   return {
     date: draft.date,
     paymentAmount: payment,
@@ -52,6 +79,10 @@ function bodyFor(draft: Draft, overview: LoanPaymentOverview): LoanPaymentBody |
     bankAccountId: draft.bankId,
     interestAccountCode: draft.interestCode || overview.interestAccountCode,
     entry: draft.entry,
+    startingBalance: balance,
+    borrowing,
+    borrowEntry: borrowing === 'bank' ? draft.borrowEntry : null,
+    borrowAssetId: borrowing === 'asset' ? draft.borrowAssetId : null,
   };
 }
 
@@ -84,6 +115,7 @@ export function LoanForm() {
   const payment = dollars(draft.payment);
   const interest = draft.interest.trim() === '' ? 0 : dollars(draft.interest);
   const picked = overview?.loanAccounts.find((loan) => loan.accountId === draft.loanId) ?? null;
+  const isNew = draft.loanId === NEW_LOAN;
   const principalCents =
     payment !== null && interest !== null && interest <= payment ? Math.round(payment * 100) - Math.round(interest * 100) : null;
   const principal = principalCents === null ? null : principalCents / 100;
@@ -93,7 +125,7 @@ export function LoanForm() {
       ? `Interest can't be more than the ${usd(payment)} payment.`
       : null;
 
-  const canSave = preview !== null && preview.entry.balances && !saving;
+  const canSave = preview !== null && preview.entry.balances && (preview.borrowing === null || preview.borrowing.balances) && !saving;
 
   const text = (field: keyof Draft) => (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { value } = event.target;
@@ -155,7 +187,7 @@ export function LoanForm() {
                 <option value={NEW_LOAN}>New loan</option>
               </select>
             </label>
-            {draft.loanId === NEW_LOAN && (
+            {isNew && (
               <label className="gf-field">
                 New loan name
                 <input type="text" value={draft.newLoanName} onChange={text('newLoanName')} />
@@ -206,6 +238,67 @@ export function LoanForm() {
             </label>
           </div>
 
+          {isNew && (
+            <div className="gf-new-loan">
+              <p className="muted">A new loan account needs its balance first, or it would show a minus balance. Nothing posts until you press Save.</p>
+              <label className="gf-field">
+                Balance before this payment, from your lender&apos;s statement ($)
+                <input type="text" inputMode="decimal" value={draft.balance} onChange={text('balance')} />
+              </label>
+              <fieldset className="gf-entry">
+                <legend>When did you borrow it?</legend>
+                <label className="gf-check">
+                  <input
+                    type="radio"
+                    name="loan-borrowing"
+                    checked={draft.borrowing === 'before'}
+                    onChange={() => setDraft((current) => ({ ...current, borrowing: 'before' }))}
+                  />
+                  Before these books started
+                </label>
+                <label className="gf-check">
+                  <input
+                    type="radio"
+                    name="loan-borrowing"
+                    checked={draft.borrowing === 'bank'}
+                    onChange={() => setDraft((current) => ({ ...current, borrowing: 'bank' }))}
+                  />
+                  This year, and the money came into a bank account
+                </label>
+                <label className="gf-check">
+                  <input
+                    type="radio"
+                    name="loan-borrowing"
+                    checked={draft.borrowing === 'asset'}
+                    onChange={() => setDraft((current) => ({ ...current, borrowing: 'asset' }))}
+                  />
+                  This year, and it paid for something (like equipment)
+                </label>
+              </fieldset>
+              {draft.borrowing === 'bank' && (
+                <PostOnce
+                  name="loan-deposit-entry"
+                  value={draft.borrowEntry}
+                  onChange={(entry) => setDraft((current) => ({ ...current, borrowEntry: entry }))}
+                  query={candidateQuery(draft.bankId, dollars(draft.balance), draft.date)}
+                />
+              )}
+              {draft.borrowing === 'asset' && (
+                <label className="gf-field">
+                  Asset it paid for
+                  <select value={draft.borrowAssetId} onChange={text('borrowAssetId')}>
+                    <option value="">Choose one</option>
+                    {overview.assetAccounts.map((account) => (
+                      <option key={account.accountId} value={account.accountId}>
+                        {account.code} {account.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+          )}
+
           <div className="gf-stats">
             <div className="gf-stat">
               <span>Principal (payment - interest)</span>
@@ -229,6 +322,14 @@ export function LoanForm() {
           />
 
           {body !== null && checking && <p className="muted">Checking the entry…</p>}
+          {preview !== null && preview.borrowing !== null && (
+            <PostingPreview
+              lines={preview.borrowing.lines}
+              debit={preview.borrowing.debit}
+              credit={preview.borrowing.credit}
+              balances={preview.borrowing.balances}
+            />
+          )}
           {preview !== null && (
             <PostingPreview
               lines={preview.entry.lines}
