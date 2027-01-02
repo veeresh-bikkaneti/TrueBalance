@@ -37,25 +37,26 @@ public sealed class PurgeOriginalsRouteTests : IDisposable
     public async Task After_a_successful_purge_the_preview_no_longer_offers_the_purged_file()
     {
         await using var host = await TestHost.OpenAsync(_root);
-        await host.UploadAsync("date,description,amount\n2026-01-05,Fake row,10.00\n", "fake-jan-2026.csv");
+        var year = DateTime.Now.Year;
+        await host.UploadAsync($"date,description,amount\n{year}-01-05,Fake row,10.00\n", "fake-jan.csv");
 
-        // Lock 2026; the uploaded paper is unimported, so the owner leaves it out on purpose.
-        var close = await host.PostResponseAsync("/api/ledger/years/2026/close", new { allowUnimportedPapers = true });
+        // Lock this year; the uploaded paper is unimported, so the owner leaves it out on purpose.
+        var close = await host.PostResponseAsync($"/api/ledger/years/{year}/close", new { allowUnimportedPapers = true });
         Assert.Equal(HttpStatusCode.OK, close.StatusCode);
 
         // The preview offers the one stored original.
-        var before = await PreviewAsync(host, 2026);
+        var before = await PreviewAsync(host, year);
         Assert.Equal(1, before.GetProperty("count").GetInt32());
 
         // The purge deletes the file.
-        var purged = await host.PostResponseAsync("/api/vault/purge-originals", new { year = 2026, confirm = true });
+        var purged = await host.PostResponseAsync("/api/vault/purge-originals", new { year, confirm = true });
         Assert.Equal(HttpStatusCode.OK, purged.StatusCode);
         using var purgedDoc = JsonDocument.Parse(await TestHost.BodyAsync(purged));
         Assert.Equal(1, purgedDoc.RootElement.GetProperty("deleted").GetInt32());
 
         // BG-242: the preview is built from vault file existence, not from the paper record,
         // which the purge leaves behind — so it now agrees with what is actually on disk.
-        var after = await PreviewAsync(host, 2026);
+        var after = await PreviewAsync(host, year);
         Assert.Equal(0, after.GetProperty("count").GetInt32());
     }
 
@@ -63,14 +64,15 @@ public sealed class PurgeOriginalsRouteTests : IDisposable
     public async Task The_preview_still_lists_the_waiting_line_protection_for_a_file_that_exists()
     {
         await using var host = await TestHost.OpenAsync(_root);
-        var paper = await host.UploadAsync("date,description,amount\n2026-01-05,Fake row,10.00\n", "fake-jan-2026.csv");
+        var year = DateTime.Now.Year;
+        var paper = await host.UploadAsync($"date,description,amount\n{year}-01-05,Fake row,10.00\n", "fake-jan.csv");
         var bank = await host.FirstAccountAsync("asset");
         await host.AddStatementAsync(paper, bank); // rows staged and still waiting in Sort and post
 
-        var close = await host.PostResponseAsync("/api/ledger/years/2026/close", new { allowUnimportedPapers = true });
+        var close = await host.PostResponseAsync($"/api/ledger/years/{year}/close", new { allowUnimportedPapers = true });
         Assert.Equal(HttpStatusCode.OK, close.StatusCode);
 
-        var preview = await PreviewAsync(host, 2026);
+        var preview = await PreviewAsync(host, year);
         Assert.Equal(0, preview.GetProperty("count").GetInt32());
         var refused = preview.GetProperty("refused").EnumerateArray().ToList();
         Assert.Single(refused);
