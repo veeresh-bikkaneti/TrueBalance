@@ -1,3 +1,23 @@
+# W18 resume (third run, 2027-01-02, stopped to wait for the owner's G0 answer, about 6.5M of the 10M cap)
+
+Head: this note's commit on `feat/w17-windows-100-b` (PR 239, draft). main 7c162b7b is already in (nothing to sync).
+
+Done
+- Asset-link refusal (1d8aa2a6): route test red then green, 21 loan tests. /verify: 624 tests, exit 0, verdict UNMAPPED.
+- G0 page `docs/mockups/w18-review.html` (d9a9f186), council of four run once, fixes applied. Waiting for the owner's OK.
+
+Left, in order
+1. `gh pr checks 239` (backend, frontend, windows were pending).
+2. After G0 OK: donut (D3); shared example panel; expense dialog fix then `git apply docs/plans/w17/layout-widths.patch`;
+   payroll extras and confirmation mask per the answers; `git apply .scratch/w18/loan-screen.patch` AND add what it lacks:
+   the asset-link offer, leaving bank-line assets out of the asset list.
+3. No OK needed: BG-376 check and tick (after payroll answers), BG-380 recheck, BG-378, TD-343, TD-341, TD-342,
+   TD-098 table, council, QA, review pass, wiki, CHANGELOG, docs/ rebuild, mark ready. TD-096 waits on PR 215.
+
+Resume: "Read docs/plans/w17/resume.md in .worktrees/w17 and docs/W18-windows-100-final-local.md in the main checkout, and continue PR 239 with a new cap. G0 answers: <yours>."
+
+---
+
 # W18 resume (second run, 2027-01-02, stopped at about 8.9M of the 10M cap, past the 8M stop line)
 
 Head: this note's commit on `feat/w17-windows-100-b` (PR 239, draft). All 7 CI checks green on 2ead71ae. main 7c162b7b is already in.
