@@ -18,7 +18,7 @@ public sealed record CardPayoutRequest(DateOnly Date, decimal BankAmount, decima
 public sealed record LoanPaymentRequest(DateOnly Date, decimal PaymentAmount, decimal InterestAmount, Guid? LoanAccountId,
     string? NewLoanName, Guid BankAccountId, EntryChoice? Entry, string? InterestAccountCode = null,
     decimal? StartingBalance = null, string? Borrowing = null, EntryChoice? BorrowEntry = null, Guid? BorrowAssetId = null,
-    DateOnly? BorrowedOn = null);
+    DateOnly? BorrowedOn = null, decimal? BorrowedAmount = null);
 
 /// <summary>What the Pay a card screen sends. The whole amount is the payment; it is never split.</summary>
 public sealed record CardPaymentRequest(DateOnly Date, decimal Amount, Guid CardAccountId, Guid BankAccountId, EntryChoice? Entry);
@@ -227,7 +227,7 @@ public sealed class GuidedMoneyEndpoints : IEndpointModule
 
     private static LoanPaymentInput ToInput(LoanPaymentRequest r) =>
         new(r.Date, r.PaymentAmount, r.InterestAmount, r.LoanAccountId, r.NewLoanName, r.BankAccountId, r.Entry, r.InterestAccountCode,
-            r.StartingBalance, r.Borrowing, r.BorrowEntry, r.BorrowAssetId, r.BorrowedOn);
+            r.StartingBalance, r.Borrowing, r.BorrowEntry, r.BorrowAssetId, r.BorrowedOn, r.BorrowedAmount);
 
     private static CardPaymentInput ToInput(CardPaymentRequest r) =>
         new(r.Date, r.Amount, r.CardAccountId, r.BankAccountId, r.Entry);

@@ -72,7 +72,8 @@ public sealed class LoanPaymentRouteTests : IDisposable
     /// <summary>A loan payment body. A new loan gets a starting balance of 1000 and the "before these books started" choice
     /// unless the test says otherwise; pass <c>borrowing: null</c> to leave the choice out.</summary>
     private static object Payment(Guid bank, decimal payment, decimal interest, Guid? loan, string? newLoan, object entry,
-        decimal balance = 1000m, string? borrowing = "before", object? borrowEntry = null, Guid? asset = null, DateOnly? borrowedOn = null) => new
+        decimal balance = 1000m, string? borrowing = "before", object? borrowEntry = null, Guid? asset = null, DateOnly? borrowedOn = null,
+        decimal? borrowed = null) => new
     {
         date = Day.ToString("yyyy-MM-dd"), paymentAmount = payment, interestAmount = interest, loanAccountId = loan,
         newLoanName = newLoan, bankAccountId = bank, entry,
@@ -80,6 +81,7 @@ public sealed class LoanPaymentRouteTests : IDisposable
         borrowing = newLoan is null ? null : borrowing,
         borrowEntry, borrowAssetId = asset,
         borrowedOn = borrowedOn?.ToString("yyyy-MM-dd"),
+        borrowedAmount = borrowed,
     };
 
     private static object Mode(string mode, Guid? entryId = null) => new { mode, entryId };
@@ -271,6 +273,60 @@ public sealed class LoanPaymentRouteTests : IDisposable
 
         Assert.Equal(-670m, await BalanceAsync(host, "2100"));
         Assert.Equal(1000m, await BalanceAsync(host, assetCode));
+        Assert.Equal(-450m, await BalanceAsync(host, "1000"));
+    }
+
+    [Fact]
+    public async Task This_year_into_the_bank_finds_the_deposit_by_the_amount_borrowed_not_the_balance_before_this_payment()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var sales = await AccountAsync(host, "4000");
+        // 1000 came in. The balance before this payment is 800, so the deposit must be found by 1000, not by 800.
+        var deposit = await HandPostOnAsync(host, Day, (bank, 1000m), (sales, -1000m));
+
+        var response = await host.PostResponseAsync("/api/guided/loan-payments",
+            Payment(bank, 450m, 120m, null, "Truck Loan", Mode("new"), balance: 800m, borrowing: "bank",
+                borrowEntry: Mode("existing", deposit), borrowedOn: Day, borrowed: 1000m));
+
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        Assert.Equal(-670m, await BalanceAsync(host, "2100")); // 1000 borrowed, less the 330 principal
+        Assert.Equal(0m, await BalanceAsync(host, "4000"));
+        Assert.Equal(550m, await BalanceAsync(host, "1000"));
+    }
+
+    [Fact]
+    public async Task This_year_into_the_bank_refuses_an_amount_borrowed_under_the_principal()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+
+        var response = await host.PostResponseAsync("/api/guided/loan-payments",
+            Payment(bank, 450m, 120m, null, "Truck Loan", Mode("new"), balance: 800m, borrowing: "bank",
+                borrowEntry: Mode("new"), borrowedOn: Day, borrowed: 100m));
+
+        Assert.False(response.IsSuccessStatusCode);
+        Assert.Contains("can't be less than the principal", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task This_year_for_an_asset_links_the_purchase_already_in_the_books_and_posts_no_second_asset()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var assetAccount = (await host.GetAsync("/api/guided/loan-payments")).GetProperty("assetAccounts").EnumerateArray().First();
+        var assetId = assetAccount.GetProperty("accountId").GetGuid();
+        var assetCode = assetAccount.GetProperty("code").GetString()!;
+        // The equipment is already booked: 1000 to the asset, paid from the bank.
+        var purchase = await HandPostAsync(host, (assetId, 1000m), (bank, -1000m));
+
+        var response = await host.PostResponseAsync("/api/guided/loan-payments",
+            Payment(bank, 450m, 120m, null, "Truck Loan", Mode("new"), balance: 1000m, borrowing: "asset", asset: assetId,
+                borrowedOn: Day, borrowEntry: Mode("existing", purchase)));
+
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        Assert.Equal(-670m, await BalanceAsync(host, "2100"));
+        Assert.Equal(1000m, await BalanceAsync(host, assetCode)); // once, not twice
         Assert.Equal(-450m, await BalanceAsync(host, "1000"));
     }
 

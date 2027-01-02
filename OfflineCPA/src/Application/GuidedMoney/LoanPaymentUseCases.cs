@@ -11,12 +11,13 @@ namespace Application.GuidedMoney;
 /// What the Pay a loan screen sends. <c>PaymentAmount</c> is the bank line; <c>InterestAmount</c> is the part that is interest.
 /// The rest is principal and reduces the loan. The loan is one picked liability, or a new one named here. A new loan also needs
 /// <c>StartingBalance</c> and <c>Borrowing</c>, so the loan is credited before the payment debits it. Money borrowed this year
-/// also needs <c>BorrowedOn</c>, which dates the borrowing entry and the search for an imported deposit.
+/// also needs <c>BorrowedOn</c>, which dates the borrowing entry and the search for an imported deposit. <c>BorrowedAmount</c>
+/// is the amount that came in on that deposit; when it is null the starting balance is used.
 /// </summary>
 public sealed record LoanPaymentInput(DateOnly Date, decimal PaymentAmount, decimal InterestAmount, Guid? LoanAccountId,
     string? NewLoanName, Guid BankAccountId, EntryChoice? Entry, string? InterestAccountCode = null,
     decimal? StartingBalance = null, string? Borrowing = null, EntryChoice? BorrowEntry = null, Guid? BorrowAssetId = null,
-    DateOnly? BorrowedOn = null);
+    DateOnly? BorrowedOn = null, decimal? BorrowedAmount = null);
 
 /// <summary>The bank accounts, the active liabilities with what is still owed on each, the code a new loan takes next,
 /// the default interest account, the interest accounts the screen can pick from, and the asset accounts a loan can have paid for.</summary>
@@ -220,8 +221,13 @@ public sealed class PreviewLoanPayment(ILedgerStore ledger, IBookSettingsStore s
                 var borrowedOn = BorrowedOn(input, taxYear);
                 if (input.BorrowEntry is null)
                     throw new LedgerRuleException("Say how to record the loan deposit: post a new entry, or use the bank line already imported.");
-                var deposit = new MoneyEvent(LoanPaymentLines.BorrowSource, Guid.NewGuid(), borrowedOn, bank.Id, balance,
-                    [new EventLine(loanId, -balance, "Loan received")], "Loan received", input.BorrowEntry, "deposit", loanId);
+                var amount = input.BorrowedAmount ?? balance;
+                if (amount <= 0m) throw new LedgerRuleException("The amount borrowed must be more than zero.");
+                Money.Validated(amount);
+                if (amount < principal)
+                    throw new LedgerRuleException("The amount borrowed can't be less than the principal in this payment. Nothing was posted.");
+                var deposit = new MoneyEvent(LoanPaymentLines.BorrowSource, Guid.NewGuid(), borrowedOn, bank.Id, amount,
+                    [new EventLine(loanId, -amount, "Loan received")], "Loan received", input.BorrowEntry, "deposit", loanId);
                 return (deposit, bank);
             }
             case LoanPaymentLines.ForAsset:
@@ -230,7 +236,7 @@ public sealed class PreviewLoanPayment(ILedgerStore ledger, IBookSettingsStore s
                 var asset = accounts.FirstOrDefault(a => a.Id == assetId && a.IsActive && a.Type == AccountType.Asset && a.Kind != AccountKind.Bank)
                     ?? throw new LedgerRuleException("Pick an active asset account, like equipment.");
                 var purchase = new MoneyEvent(LoanPaymentLines.BorrowSource, Guid.NewGuid(), BorrowedOn(input, taxYear), asset.Id, balance,
-                    [new EventLine(loanId, -balance, "Loan")], "Loan for an asset", new EntryChoice("new"), "purchase", loanId);
+                    [new EventLine(loanId, -balance, "Loan")], "Loan for an asset", input.BorrowEntry ?? new EntryChoice("new"), "purchase", loanId);
                 return (purchase, asset);
             }
             default:
