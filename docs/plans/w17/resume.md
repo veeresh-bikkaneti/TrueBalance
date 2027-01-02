@@ -1,3 +1,21 @@
+# W17 paused by owner (run 23, 2027-01-01, near 6.5M of the 8M cap)
+
+Owner approved: add a "Date borrowed" field to the loan screen, fix the double-count bug, test it. NOT started: no code changed.
+
+Do first
+1. `LoanPaymentInput` gets `DateOnly? BorrowedOn` (endpoint too, GuidedMoneyEndpoints.cs near lines 20 and 229). Required for
+   "bank" and "asset" in `PlanBorrowing` (LoanPaymentUseCases.cs), not after the payment date, inside the tax year;
+   it dates the borrowing entry. "before" stays as is, no field.
+2. LoanForm.tsx: date field for those two choices; the imported-line search (`candidateQuery`) uses it, not the payment date.
+3. Tests: LoanPaymentRouteTests (`Payment(...)` helper; an imported deposit weeks before the payment is counted once),
+   LoanPaymentScreen.test.tsx (field sent; the four-null save body gains it).
+4. Check after: the deposit search uses the balance before this payment, which differs from the amount borrowed if
+   earlier payments exist. That can still miss a deposit. Decide with the owner.
+
+Then: the run 23 list below (CI on 353af8e9 was: roadmap, wiki, ai-trailer, GitGuardian pass; backend, frontend, windows pending).
+
+---
+
 # W17 resume (twenty-third run, 2027-01-01, stopped near 5.9M of the 8M cap, cached and helpers counted)
 
 Done
