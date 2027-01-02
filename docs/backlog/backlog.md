@@ -35,7 +35,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 
 | Wave | Chunk | Tickets | Done / total |
 |---|---|---|---|
-| Now | Shipped before these waves | every Done row on this board | 334 / 433 |
+| Now | Shipped before these waves | every Done row on this board | 334 / 434 |
 | Wave 1 (parallel) | A3 roadmap audit and layout pack, on `chore/roadmap-audit` | A3 | Done (PR 171) |
 | Wave 1 (parallel) | Chunk 1 v1.0.2 polish and tidy | BG-211, BG-212, BG-129, BG-130, BG-133, BG-010, BG-172, BG-174, TD-079 | 9 / 9 |
 | Wave 2 (parallel) | Chunk 4 books and reports | TD-069, TD-082, TD-080 | 3 / 3 |
@@ -46,7 +46,7 @@ Pages site are generated from these rows at load time, so they cannot go stale.
 | Wave 3 (in order) | Chunk 2 Schedule C complete (BG-125 mapped as our own reading) | TD-046, TD-083, TD-084, TD-086, TD-088, BG-125 | 6 / 6 |
 | Wave 3 (in order) | Chunk 3 1099 and vendors | TD-044, TD-045, TD-085 | 3 / 3 |
 | Owner decisions | Code signing and the license pick | TD-077, TD-092 | 2 / 2 |
-| Later | Every row marked Later, counted not listed | Plan: Later | 36 / 118 |
+| Later | Every row marked Later, counted not listed | Plan: Later | 36 / 119 |
 | Every wave | A QA round on the Windows exe after the wave closes | — | — |
 
 TD-088 appears twice on purpose: its screen preview is approved in wave 2, and the screen itself is built inside chunk 2 in wave 3.
@@ -409,6 +409,7 @@ Missing screens, missing features, weak tests and stale docs: nothing is broken,
 - [ ] TD-039 | Should | E4 Tax detail | F4.5 Assets, home office, sales tax, inventory | Backlog | CPA | No fixed-asset register (placed in service, cost, business use, method, disposal) for Form 4562 | inferred · Plan: Later · 2026-12-27: mockup approved by the owner 2026-12-28 (PR 212), not built
 - [ ] TD-040 | Should | E4 Tax detail | F4.5 Assets, home office, sales tax, inventory | Backlog | CPA | No home office inputs and no accountable-plan reimbursement report | inferred · Plan: Later · 2026-12-27: mockup approved by the owner 2026-12-28 (PR 212), not built
 - [x] TD-041 | Should | E4 Tax detail | F4.5 Assets, home office, sales tax, inventory | Done | CPA | No sales-tax payable account, so deposits that include sales tax inflate gross receipts | tax-maps · Plan: Later · 2026-12-27: 2260 Sales Tax Payable, split deposit keeps tax out of line 1 [Tested] · PR 214 · split-deposit and remittance route tests
+- [ ] TD-345 | Should | E5 Papers and daily flow | F5.2 Faster sorting | Backlog | Bookkeeper | The bring-in form has no worked example showing which part of a paper statement goes in which field. | Owner, Jan 2, 2027; mockup panel in docs/mockups/w12-td-096-batch-row.html (PR 215) · Plan: Later
 - [x] TD-042 | Should | E4 Tax detail | F4.5 Assets, home office, sales tax, inventory | Done | CPA | No inventory account, so beginning and ending inventory for COGS can't be kept | tax-maps/1120s-2026.json · Plan: Later · 2026-12-27: 1200 Inventory feeds Part III lines 35 and 41, nothing auto-posted [Tested]; 1125-A is TD-102 · PR 214 · CostOfGoodsRouteTests
 - [ ] TD-043 | Should | E4 Tax detail | F4.3 1099 rules | Backlog | CPA | No place to record 1099s the business receives (NEC, MISC, K, INT) or check them against gross receipts | features/papers · Plan: Later · 2026-12-27: mockup approved by the owner 2026-12-28 (PR 212), not built
 - [x] TD-044 | Should | E4 Tax detail | F4.3 1099 rules | Done | Known | 1099 rules: entity type, attorney flag, payment kind; count expense or COGS debits only; exempt corporations except attorneys | cpa-review-2026-12-03 item 7 · Plan: Rel3 · Done on feat/w3a-tax-lane-v2: business type, attorney flag, payment kind, $2,000 limit, corporations exempt except attorneys, card payments listed apart (a8c2cc7, 4d768c0).
