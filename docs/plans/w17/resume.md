@@ -1,3 +1,25 @@
+# W17 resume (twenty-third run, 2027-01-01, stopped near 5.9M of the 8M cap, cached and helpers counted)
+
+Done
+- CI fix (DPAPI only on Windows) pushed at ace0af4a; new test fails without it on Linux, passes with it.
+- BG-376 backend pushed at 8e993270 (62 payroll, lock-guard and SQLite tests passed). Screen built by a worker.
+- Loan borrowing choices built (12 route tests by the worker's report).
+- Head after screens: none. Checks: CHECK tests FAIL 16.7s  local lane exited 1 (1 failed of 620 ran; 70 files; pipefail); 158 touched file(s) wit. CI on 8e993270 when read: backend=pending frontend=pending windows=pending GitGuardian Security Checks=pass ai-trailer=pass roadmap=pass wiki=pass 
+
+Left, in order
+1. `gh pr checks 239`; fix anything red. `npm run test:layout` not run locally on the new screens.
+2. Loan bug (found in review, not fixed): the "into a bank account" deposit uses the PAYMENT date, and the
+   imported-line search looks within 3 days of it, so an earlier imported deposit is missed and counted twice.
+   Needs a borrowed-on date field (owner OK, mockup change). Also check the "asset" choice cannot double an asset already booked.
+3. Payroll screen vs mockup: no Balance column, no confirmation number, Export disabled, added Tax year select,
+   Q1-Q4 choices. Decide, then fix. Do not tick BG-376 or BG-380 yet.
+4. wiki/entities/windows-app.md cites ci.yml#L128-L144 for the exe-alone self-test; it now lives near L176-L190 (anchor rule forbids hand moves).
+5. BG-378: compare with mockup, four cases tested, council, QA. Then the older list (run 22, item 5).
+
+Resume: "Read docs/plans/w17/resume.md in .worktrees/w17 and docs/W17b-windows-100-resume-local.md in the main checkout, and continue PR 239 with a new cap."
+
+---
+
 # W17 resume (twenty-second run, 2027-01-01, stopped at about 5.1M of the 6M cap, cached reads counted)
 
 Done
