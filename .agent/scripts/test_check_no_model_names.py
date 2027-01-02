@@ -72,6 +72,19 @@ def test_bare_family_name_fails():
     assert hits_for(**{"AGENTS.md": f"Use {FAMILY} for this.\n"}), "a family name with no version must fail"
 
 
+def labels_for(text: str) -> str:
+    return " ".join(hits_for(**{".agent/rules/rules.md": text + "\n"}))
+
+
+def test_each_id_pattern_fails_with_its_label():
+    assert "model name with version" in labels_for("fa" + "ble 5")
+    assert "o-series id" in labels_for("use o" + "1 here")
+    assert "o-series id" in labels_for("use o" + "1-preview here")
+    assert "gpt model" in labels_for(GPT + "_4")
+    assert "vendor model" in labels_for("qw" + "en3")
+    assert "vendor model" in labels_for("ll" + "ama-3")
+
+
 def test_persona_model_name_fails_case_insensitive():
     hits = hits_for(**{".agent/agents/test-engineer.md": f"Pick {CLAUDE.upper()} 5 here.\n"})
     assert hits, "upper-case model family in a persona must fail"

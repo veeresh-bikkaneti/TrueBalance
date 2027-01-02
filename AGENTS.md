@@ -28,13 +28,13 @@ Read this file, `docs/README.md`, and `docs/specs/prompts/INDEX.md` first. Every
 
 ### Orchestration loop
 - The full loop is in `.agent/prompts/orchestrator-v2.md`.
-- At most 2 corrections per subtask. Then the circuit breaker: re-scope, take over, or stop.
+- At most 2 corrections per subtask. Then the circuit breaker: re-scope, take over, or stop. That choice is a plan fork, so the advisor may make it.
 - One reused worker per lane. Start a fresh window after about 12 turns, with a written handoff.
 - One evidence pack per lane. Wiki before code.
 - Worker reports run about 200 words, never over 300.
-- Delegate only sizeable independent work. Never delegate review or verification.
+- Delegate only sizeable independent work. Review seats advise; the orchestrator's acceptance review and verification are never delegated.
 - Run narrow tests per loop. Run the full suite and CI once.
-- Council only for money, tax, legal or privacy.
+- Council only for money, tax, legal or privacy. The tier's seat counts apply only when a council runs. Otherwise the orchestrator's review is the gate.
 - Fixed rules first, task last, so the prompt prefix caches.
 
 ## Council of experts and roles
@@ -102,7 +102,7 @@ When Veeresh corrects you, fix the mistake and add the rule here. A rule with no
 The Tech board works out each ticket's stage from main's backlog row and the pull requests that name its id (`site/roadmap/src/data/boardStages.ts`; plan in `docs/plans/b5-board-stages.md`). Every build follows these steps:
 
 - **Branch exists (In progress):** open a draft PR. Its title, body or branch name names each id it works on.
-- **Council passes (PR):** mark the PR ready. Never before council passes.
+- **Council passes (PR):** mark the PR ready. Never before council passes; where no council applies, never before the orchestrator's review passes.
 - **Black-box QA starts (QA):** add the `qa` label. Remove it when QA ends.
 - **Merge (Delivered):** tick the row in `docs/backlog/backlog.md` in the same PR. A merged PR also delivers an id that its title or head branch names, but never an id named only in its body.
 - **Naming:** name in the title or head branch only the ids the PR delivers. Body mentions are fine for In progress, PR and QA, and never deliver. Write "part" next to an id the PR leaves unfinished, in the title or branch, for example `FT-123 part 2` or `ft-123-part`. A part mark there stops a merged PR from delivering that id.

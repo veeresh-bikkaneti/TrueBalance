@@ -38,14 +38,14 @@ PATTERNS = [
         "model name with version",
         re.compile(r"\b(?:%s)[-_ ]?v?\d" % "|".join(FAMILIES), re.IGNORECASE),
     ),
-    ("bare model family", re.compile(r"\b(?:%s)\b" % "|".join(FAMILIES[:4]), re.IGNORECASE)),
+    ("bare model family", re.compile(r"\b(?:%s)\b" % "|".join(FAMILIES), re.IGNORECASE)),
     (
         "model family",
         re.compile(r"\b%s[-_ ]?(?:v?\d|%s|instant)" % (CLAUDE, "|".join(FAMILIES)), re.IGNORECASE),
     ),
-    ("gpt model", re.compile(r"\b%s(?:\b|-?\d)" % GPT, re.IGNORECASE)),
-    ("vendor model", re.compile(r"\b(?:%s)\b" % "|".join(VENDORS), re.IGNORECASE)),
-    ("o-series id", re.compile(r"\b(?:o[134]-(?:mini|pro)|o[34])\b", re.IGNORECASE)),
+    ("gpt model", re.compile(r"\b%s(?:\b|[-_ ]?\d)" % GPT, re.IGNORECASE)),
+    ("vendor model", re.compile(r"\b(?:%s)(?:[-_ ]?v?\d+)?(?![a-z])" % "|".join(VENDORS), re.IGNORECASE)),
+    ("o-series id", re.compile(r"\bo[134](?:-(?:mini|pro|preview))?\b", re.IGNORECASE)),
 ]
 
 FRONTMATTER_MODEL = re.compile(r"^model:\s*(.*?)\s*$")
