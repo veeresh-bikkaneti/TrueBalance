@@ -1,5 +1,7 @@
 import { appDateTime } from '../../shared/dates';
 import { useEffect, useMemo, useState } from 'react';
+import { ExamplePanel } from '../../shared/ExamplePanel';
+import { JOURNAL_EXAMPLE } from '../../shared/examplePanelData';
 import { ApiError, api } from '../../shared/api';
 import { yearOutsideBookYear } from '../../shared/postYear';
 import {
@@ -881,6 +883,7 @@ function JournalTab({
           ))}
         </div>
       </div>
+      <ExamplePanel spec={JOURNAL_EXAMPLE} />
       <div className="ledger-fields">
         <label className="ledger-field">
           Date

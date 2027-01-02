@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { ExamplePanel } from '../../shared/ExamplePanel';
+import { PAYROLL_EXAMPLE } from '../../shared/examplePanelData';
 
 import type { Entry } from '../../shared/EntryChoice';
 import { PostingPreview } from '../../shared/PostingPreview';
@@ -365,6 +367,7 @@ export function PayRunForm({ summary, onSaved }: { summary: PayrollYearSummary; 
     <label className="gf-field">
       {label}
       <input
+        id={`run-${key}`}
         type={type}
         inputMode={decimal ? 'decimal' : undefined}
         value={run[key]}
@@ -395,6 +398,7 @@ export function PayRunForm({ summary, onSaved }: { summary: PayrollYearSummary; 
 
   return (
     <>
+      <ExamplePanel spec={PAYROLL_EXAMPLE} />
       <div className="gf-fields">
         {textField('Pay period start', 'periodStart', 'date')}
         {textField('Pay period end', 'periodEnd', 'date')}

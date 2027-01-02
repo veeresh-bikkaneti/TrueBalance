@@ -10,6 +10,8 @@ import {
   type SplitDraft,
 } from '../../shared/splits';
 import { filterBankOrCardAccounts } from '../../shared/accounts';
+import { ExamplePanel } from '../../shared/ExamplePanel';
+import { BANK_EXAMPLE } from '../../shared/examplePanelData';
 import { batchCaption, batchState } from '../../shared/inboxRule';
 import { useBookTaxYear } from '../../shared/useBookTaxYear';
 import { yearOutsideBookYear } from '../../shared/postYear';
@@ -597,6 +599,7 @@ export function SortScreen({ routes }: { routes: readonly Route[] }) {
           }}
         >
           <h3 id="layout-heading">This bank's file layout is new</h3>
+          <ExamplePanel spec={BANK_EXAMPLE} />
           <div className="imports-field">
             <label htmlFor="bank-name">Bank name</label>
             <input id="bank-name" type="text" value={bankName} onChange={(event) => { setBankName(event.target.value); clearPreview(); }} />
