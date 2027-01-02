@@ -236,7 +236,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
-      - run: python3 .agent/scripts/check_ai_trailer.py
       - run: python3 .agent/scripts/test_check_no_model_names.py
       - run: python3 .agent/scripts/check_no_model_names.py
+      - run: python3 .agent/scripts/check_ai_trailer.py
 

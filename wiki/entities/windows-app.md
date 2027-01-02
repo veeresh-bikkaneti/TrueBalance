@@ -17,7 +17,7 @@ checked:
   OfflineCPA/src/Desktop/SelfTestRunner.cs: e69b94aba06fe12e4a28e604f9067e21b5c28410
   OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: 28b993b5dc1ef4c3ea379c197b6b7f75d5d26627
   OfflineCPA/src/Desktop/AppHost.cs: 43830c8213b9bec06df240e7dee025ede8798d34
-  .github/workflows/ci.yml: fb0982035b0da1ebd79b2500453754bb6df95cb4
+  .github/workflows/ci.yml: 548aa6f4be6e8d07cc42e18fe3a6c1cf89e5394d
   .github/workflows/release.yml: 8133e2a5c3242878515b605e65b5f69443897572
   OfflineCPA/src/Backend/Security/LaunchToken.cs: 4b321fb3e9fca2c1104820546941ed8d470b128e
   OfflineCPA/src/Desktop/Desktop.csproj: 415eb0ae4c01f81a40e871ca39a8c1c9005e48f9
