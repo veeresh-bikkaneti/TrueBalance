@@ -23,10 +23,16 @@ public class OfflineCPADbContext : DbContext
     public DbSet<CostOfGoodsAnswers> CostOfGoodsAnswers { get; set; } = null!;
     public DbSet<ExpenseRecord> Expenses { get; set; } = null!;
     public DbSet<Vendor> Vendors { get; set; } = null!;
+    public DbSet<BookLink> BookLinks { get; set; } = null!;
     public DbSet<VendorPayment> VendorPayments { get; set; } = null!;
     public DbSet<PaperTemplate> PaperTemplates { get; set; } = null!;
     public DbSet<PaperRecord> PaperRecords { get; set; } = null!;
     public DbSet<PayrollRecord> PayrollRecords { get; set; } = null!;
+    public DbSet<CategoryRule> CategoryRules { get; set; } = null!;
+    public DbSet<RecurringEntry> RecurringEntries { get; set; } = null!;
+    public DbSet<RecurringOccurrence> RecurringOccurrences { get; set; } = null!;
+    public DbSet<Shareholder> Shareholders { get; set; } = null!;
+    public DbSet<TaxPayment> TaxPayments { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -157,6 +163,16 @@ public class OfflineCPADbContext : DbContext
             entity.Property(e => e.TaxIdLastFour).HasMaxLength(4);
         });
 
+        modelBuilder.Entity<BookLink>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Source).IsRequired().HasMaxLength(30);
+            entity.Property(e => e.Role).HasConversion<string>().HasMaxLength(10);
+            entity.HasIndex(e => new { e.EntryId, e.Role }).IsUnique();
+            entity.HasIndex(e => new { e.Source, e.SourceId }).IsUnique();
+            entity.HasOne<JournalEntry>().WithMany().HasForeignKey(l => l.EntryId).OnDelete(DeleteBehavior.Restrict);
+        });
+
         modelBuilder.Entity<VendorPayment>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -167,6 +183,49 @@ public class OfflineCPADbContext : DbContext
             // A link always points at a real vendor and a real entry; neither can be deleted while linked.
             entity.HasOne<Vendor>().WithMany().HasForeignKey(p => p.VendorId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<JournalEntry>().WithMany().HasForeignKey(p => p.LedgerEntryId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<CategoryRule>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.PayeeContains).IsRequired().HasMaxLength(CategoryRule.MaxPayeeLength);
+            entity.HasIndex(e => new { e.Learned, e.SortOrder });
+        });
+
+        modelBuilder.Entity<RecurringEntry>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Payee).IsRequired().HasMaxLength(RecurringEntry.MaxPayeeLength);
+            entity.Property(e => e.Amount).HasColumnType("numeric(18,2)");
+            entity.Property(e => e.Frequency).HasConversion<string>().HasMaxLength(16);
+        });
+
+        modelBuilder.Entity<RecurringOccurrence>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.PeriodKey).IsRequired().HasMaxLength(16);
+            entity.Property(e => e.State).IsRequired().HasMaxLength(16);
+            entity.HasIndex(e => new { e.RecurringEntryId, e.PeriodKey }).IsUnique();
+            entity.HasOne<RecurringEntry>().WithMany().HasForeignKey(o => o.RecurringEntryId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Shareholder>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(400);
+        });
+
+        modelBuilder.Entity<TaxPayment>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.TaxYear);
+            entity.Property(e => e.Who).IsRequired().HasMaxLength(12);
+            entity.Property(e => e.Type).IsRequired().HasMaxLength(12);
+            entity.Property(e => e.StateName).HasMaxLength(60);
+            entity.Property(e => e.Amount).HasColumnType("numeric(18,2)");
+            entity.Property(e => e.Confirmation).HasMaxLength(100);
+            entity.Property(e => e.DifferentFromLineIds).HasMaxLength(400);
+            entity.HasOne<Shareholder>().WithMany().HasForeignKey(t => t.ShareholderId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

@@ -221,7 +221,8 @@ public sealed class ExpenseReportKind(IPiiMasker? masker = null) : IPaperKind
         var paidWithText = (values.GetValueOrDefault("paidWith") ?? string.Empty).ToLowerInvariant();
         var paidWith = paidWithText.Contains("personal") ? PaidWith.PersonalCard
             : paidWithText.Contains("cash") ? PaidWith.Cash
-            : paidWithText.Contains("business") || paidWithText.Contains("card") || paidWithText.Contains("bank") ? PaidWith.BusinessCard
+            : paidWithText.Contains("debit") || paidWithText.Contains("bank") ? PaidWith.DebitOrBank
+            : paidWithText.Contains("business") || paidWithText.Contains("card") ? PaidWith.BusinessCard
             : PaidWith.NotKnown; // includes an empty column: not known is a question, never assumed to be the business card
         var receiptKnown = KindParsing.YesNo(values.GetValueOrDefault("receipt"), out var receiptYes);
 

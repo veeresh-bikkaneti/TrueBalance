@@ -4,9 +4,9 @@ using Microsoft.EntityFrameworkCore;
 namespace TrueBalance.Tests.Data;
 
 /// <summary>
-/// ADR 0012. SQLite stays the default. Postgres scripts come from the one EF folder
-/// OfflineCPA/src/Infrastructure/Migrations. A new Migrations directory fails this test.
-/// The provider-specific SQLite history folder is the one already applied on disk.
+/// ADR 0012. SQLite stays the default. Postgres scripts come from the EF folder
+/// OfflineCPA/src/Infrastructure/Migrations. The encrypted SQLite store migrates from its own
+/// folder, so new work lands in both. A third Migrations directory fails this test.
 /// </summary>
 public sealed class OneMigrationSourceTests
 {
@@ -39,6 +39,31 @@ public sealed class OneMigrationSourceTests
         Assert.NotEmpty(npgsqlIds);
         Assert.Equal(npgsqlIds, sqliteIds);
     }
+
+    /// <summary>
+    /// TD-097: the encrypted store migrates from its own folder, so a migration written for one store
+    /// needs a twin with the same name in the other. The timestamps differ on purpose (ADR 0012).
+    /// </summary>
+    [Fact]
+    public void Every_migration_has_a_twin_with_the_same_name_in_the_other_folder()
+    {
+        var src = SrcRoot();
+        var sqlite = MigrationIds(Path.Combine(src, "Infrastructure", "Data", "Sqlite", "Migrations"));
+        // The SQLite store began with one InitialCreate that already held everything the EF folder had by then.
+        var start = sqlite[0];
+        var ef = MigrationIds(Path.Combine(src, "Infrastructure", "Migrations"))
+            .Where(id => string.CompareOrdinal(id, start) > 0);
+
+        Assert.Equal(ef.Select(NameOf), sqlite.Skip(1).Select(NameOf));
+    }
+
+    private static List<string> MigrationIds(string folder) => Directory.GetFiles(folder, "*.cs")
+        .Select(file => Path.GetFileNameWithoutExtension(file))
+        .Where(id => !id.EndsWith(".Designer", StringComparison.Ordinal) && !id.EndsWith("ModelSnapshot", StringComparison.Ordinal))
+        .OrderBy(id => id, StringComparer.Ordinal)
+        .ToList();
+
+    private static string NameOf(string id) => id[(id.IndexOf('_', StringComparison.Ordinal) + 1)..];
 
     private static string SrcRoot()
     {

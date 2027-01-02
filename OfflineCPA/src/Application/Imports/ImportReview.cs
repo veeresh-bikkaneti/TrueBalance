@@ -1,4 +1,5 @@
 using Application.Interfaces;
+using Application.Recurring;
 using Domain.Entities;
 using Domain.Enums;
 
@@ -60,7 +61,7 @@ public sealed class ImportReviewMemory
 /// The import review list. Two staged rows on accounts the user owns, same amount, opposite sign,
 /// within <see cref="TransferWindowDays"/> days, are labeled a matched transfer.
 /// </summary>
-public sealed class ImportReview(IImportStore store, ILedgerStore ledger, IExpenseStore expenses, ImportReviewMemory? memory = null, IPiiMasker? masker = null)
+public sealed class ImportReview(IImportStore store, ILedgerStore ledger, IExpenseStore expenses, ImportReviewMemory? memory = null, IPiiMasker? masker = null, IRecurringStore? recurring = null)
 {
     public const string MatchedTransferLabel = "Matched transfer";
     /// <summary>BG-236: the label on a card statement line an already-posted card expense holds.</summary>
@@ -74,19 +75,21 @@ public sealed class ImportReview(IImportStore store, ILedgerStore ledger, IExpen
         bool includeDiscarded = false)
     {
         var owned = (await ledger.GetAccountsAsync(ct)).Select(a => a.Id).ToHashSet();
-        var (staged, lines, allExpenses) = await TransferGuard.LoadAsync(store, ledger, expenses, ct);
+        var (staged, lines, allExpenses, links) = await TransferGuard.LoadAsync(store, ledger, expenses, ct);
         var pairs = Pairs(staged, owned);
         var accountOf = staged.ToDictionary(r => r.Id, r => r.BankAccountId);
 
+        var rules = recurring is null ? [] : await recurring.ListRulesAsync(ct);
         var rows = await store.GetRowsAsync(batchId, ct, includeDiscarded);
         var result = new List<ImportReviewRow>(rows.Count);
         foreach (var row in rows)
         {
             var suggested = row.Status == StagedRowStatus.Discarded
                 ? null
-                : await store.LastPostedCategoryAsync(row.MatchKey, ct);
+                : CategoryRules.Match(rules, row.Description, row.Amount > 0m, masker)?.CategoryAccountId
+                  ?? await store.LastPostedCategoryAsync(row.MatchKey, ct);
             Guid? pair = pairs.TryGetValue(row.Id, out var other) ? other : null;
-            var booked = TransferGuard.FindBooked(row, staged, lines, allExpenses, masker);
+            var booked = TransferGuard.FindBooked(row, staged, lines, allExpenses, masker, links);
             // BG-236: a line an already-posted card expense holds says so in its own words.
             var label = booked is { FromExpense: true } ? BookedExpenseLabel
                 : pair is null ? null : MatchedTransferLabel;

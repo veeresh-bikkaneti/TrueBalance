@@ -69,12 +69,12 @@ public class Period
 
     /// <summary>Opens a locked period again. Posted entries are left as they are.</summary>
     /// <exception cref="LedgerRuleException">The period is not locked.</exception>
-    public void Reopen()
+    public void Reopen(string reason = "")
     {
         if (!IsLocked)
             throw new LedgerRuleException($"Period '{Name}' is not locked.");
         IsLocked = false;
         LockedAtUtc = null;
-        _events.Add(new PeriodReopened(Id));
+        _events.Add(new PeriodReopened(Id, reason));
     }
 }

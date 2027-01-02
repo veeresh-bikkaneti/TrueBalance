@@ -28,6 +28,11 @@ export type Pull = {
   url: string;
   mergedAt: string | null;
   mergeCommitSha: string | null;
+  /** The fields the board's stage rule reads. Optional, so a copy cached before they existed still parses. */
+  draft?: boolean;
+  labels?: string[];
+  body?: string | null;
+  headRef?: string | null;
 };
 
 export type SiteData = {
@@ -42,7 +47,7 @@ export type SiteData = {
 const REPO = 'veeresh-bikkaneti/TrueBalance';
 export const BOARD_URL = `https://raw.githubusercontent.com/${REPO}/main/docs/backlog/backlog.md`;
 export const RELEASES_URL = `https://api.github.com/repos/${REPO}/releases?per_page=20`;
-export const PULLS_URL = `https://api.github.com/repos/${REPO}/pulls?state=all&per_page=60`;
+export const PULLS_URL = `https://api.github.com/repos/${REPO}/pulls?state=all&per_page=100`;
 /** The same files, bundled next to the page at build time. Read when GitHub is limited or offline. */
 export const BUNDLED_BOARD = 'backlog/backlog.md';
 export const BUNDLED_CHANGELOG = 'CHANGELOG.md';
@@ -53,6 +58,24 @@ const TTL = 15 * 60 * 1000;
 /** Where the spent budget is remembered, and how long after the reset before asking again. */
 const LIMIT_KEY = 'tb.ratelimit';
 const LIMIT_SLACK = 1000;
+export const DATA_CACHE_KEYS = ['tb.board', 'tb.releases', 'tb.pulls', 'tb.pulls.v2', 'tb.changelog', 'tb.board.bundled'] as const;
+
+/** Drop the cached data entries so the next load re-fetches from GitHub, keeping the rate-limit gate intact. */
+export function dropSiteCache(io: Io = defaultIo()): void {
+  for (const key of DATA_CACHE_KEYS) {
+    try {
+      io.storage.remove(key);
+    } catch {
+      // A blocked storage loses only the cache drop, never the page.
+    }
+  }
+}
+
+/** Epoch ms when the rate-limit gate opens again, or null when the gate is open. */
+export function rateLimitResetAt(io: Io = defaultIo()): number | null {
+  const until = closedUntil(io);
+  return until > io.now() ? until : null;
+}
 
 type Entry = { at: number; etag?: string; body: string };
 
@@ -265,6 +288,10 @@ export type GithubPull = {
   merged_at: string | null;
   merge_commit_sha: string | null;
   html_url: string;
+  draft?: boolean;
+  labels?: { name: string }[];
+  body?: string | null;
+  head?: { ref: string };
 };
 
 export function pullsFromGithub(list: GithubPull[] | null): Pull[] {
@@ -276,6 +303,10 @@ export function pullsFromGithub(list: GithubPull[] | null): Pull[] {
     url: pull.html_url,
     mergedAt: pull.merged_at,
     mergeCommitSha: pull.merge_commit_sha,
+    draft: Boolean(pull.draft),
+    labels: (pull.labels ?? []).map((label) => label.name),
+    body: pull.body ?? null,
+    headRef: pull.head?.ref ?? null,
   }));
 }
 
@@ -298,7 +329,7 @@ export async function loadSiteData(io: Io = defaultIo()): Promise<Loaded> {
   const [board, releases, pulls, changelog] = await Promise.all([
     fetchText(BOARD_URL, 'tb.board', io),
     fetchJson<GithubRelease[]>(RELEASES_URL, 'tb.releases', io),
-    fetchJson<GithubPull[]>(PULLS_URL, 'tb.pulls', io),
+    fetchJson<GithubPull[]>(PULLS_URL, 'tb.pulls.v2', io),
     fetchText(bundledUrl(BUNDLED_CHANGELOG), 'tb.changelog', io).catch(() => ({ body: null, source: null })),
   ]);
 

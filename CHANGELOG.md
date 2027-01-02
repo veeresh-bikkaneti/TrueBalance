@@ -4,6 +4,34 @@ All notable changes to TrueBalance are listed here, newest first. The format fol
 
 ## [Unreleased]
 
+### Added
+
+- Estimated tax payments: record each one with its date, quarter, amount and confirmation number, post it or link it to an entry already in your books, attach the confirmation, and export the list as CSV. S corporations can name the shareholder. A new entry is refused while an imported bank line already covers the payment, and a reversed payment can't be changed. If a bank line or entry already holds the money, you can use it or say it is a different payment. Long confirmation numbers stay readable; card, Social Security and employer ID numbers are masked (TD-038).
+- A Refresh button in the project site footer to re-fetch live board, release, and pull request data on demand while respecting GitHub's rate-limit window (B4).
+- Household books: expenses need no business purpose, money in can be recorded on the Expenses screen, Healthcare items ask about insurance, and the vendor and 1099 page is hidden (TD-055, part).
+- Edit and Delete on every expense. A posted expense is reversed, never erased, and a bank line matched to it is free to match again (TD-055).
+- A Healthcare expense shows the insurance deposit linked to it, with its date and amount (TD-055).
+- "Debit or bank" as a way an expense was paid. It matches imported bank lines, so the same payment is not counted twice (TD-055, part).
+
+## [1.2.5] - Unreleased
+
+### Added
+
+- The CPA packet now holds the Schedule C map with Part III and the chart of accounts (TD-099).
+- Locking a year lists bank and card accounts that are not reconciled (TD-104).
+- Help says that not every seller has to keep inventory (TD-106).
+
+### Changed
+
+- Reopening a month asks for a reason (TD-103).
+- The records footer also names the 4 years for employment tax records (TD-105).
+
+### Fixed
+
+- A hotel stay under $75 with no receipt now gets a warning (BG-310).
+- A meals account you added can be counted at half, and your own account on a built-in number is handled (TD-108).
+- Setting up books again as another kind is refused, so nothing gets renamed or mixed (TD-109).
+
 ## [1.2.4] - Unreleased
 
 ### Added

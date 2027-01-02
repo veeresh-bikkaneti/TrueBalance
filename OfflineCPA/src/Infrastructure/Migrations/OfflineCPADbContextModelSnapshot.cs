@@ -65,6 +65,48 @@ namespace Infrastructure.Migrations
                     b.ToTable("Accounts");
                 });
 
+            modelBuilder.Entity("Domain.Entities.BookLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("PostedHere")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("ReclassEntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntryId", "Role")
+                        .IsUnique();
+
+                    b.HasIndex("Source", "SourceId")
+                        .IsUnique();
+
+                    b.ToTable("BookLinks");
+                });
+
             modelBuilder.Entity("Domain.Entities.BookSettings", b =>
                 {
                     b.Property<int>("Id")
@@ -114,6 +156,42 @@ namespace Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("BookSettings");
+                });
+
+            modelBuilder.Entity("Domain.Entities.CategoryRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CategoryAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Learned")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("MoneyAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("MoneyIn")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("PayeeContains")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Learned", "SortOrder");
+
+                    b.ToTable("CategoryRules");
                 });
 
             modelBuilder.Entity("Domain.Entities.CostOfGoodsAnswers", b =>
@@ -168,6 +246,9 @@ namespace Infrastructure.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<int>("InsuranceAnswer")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("MatchedEntryId")
                         .HasColumnType("uuid");
 
@@ -192,6 +273,9 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("PurposeRequired")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("ReceiptKept")
                         .HasColumnType("boolean");
@@ -635,6 +719,100 @@ namespace Infrastructure.Migrations
                     b.ToTable("Postings");
                 });
 
+            modelBuilder.Entity("Domain.Entities.RecurringEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateOnly>("AnchorDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("CategoryAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Frequency")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("MoneyAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("MoneyIn")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Payee")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<bool>("Stopped")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("RecurringEntries");
+                });
+
+            modelBuilder.Entity("Domain.Entities.RecurringOccurrence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("PeriodKey")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("RecurringEntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecurringEntryId", "PeriodKey")
+                        .IsUnique();
+
+                    b.ToTable("RecurringOccurrences");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Shareholder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Shareholders");
+                });
+
             modelBuilder.Entity("Domain.Entities.StagedRow", b =>
                 {
                     b.Property<Guid>("Id")
@@ -700,6 +878,73 @@ namespace Infrastructure.Migrations
                     b.HasIndex("BankAccountId", "Date");
 
                     b.ToTable("StagedRows");
+                });
+
+            modelBuilder.Entity("Domain.Entities.TaxPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid?>("CompanyAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Confirmation")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("DatePaid")
+                        .HasColumnType("date");
+
+                    b.Property<string>("DifferentFromLineIds")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<bool>("Federal")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("PaidFromAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PaperId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Quarter")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("ShareholderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("StateName")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<int>("TaxYear")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<string>("Who")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShareholderId");
+
+                    b.HasIndex("TaxYear");
+
+                    b.ToTable("TaxPayments");
                 });
 
             modelBuilder.Entity("Domain.Entities.Transaction", b =>
@@ -821,6 +1066,15 @@ namespace Infrastructure.Migrations
                     b.ToTable("VendorPayments");
                 });
 
+            modelBuilder.Entity("Domain.Entities.BookLink", b =>
+                {
+                    b.HasOne("Domain.Entities.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Domain.Entities.JournalEntry", b =>
                 {
                     b.HasOne("Domain.Entities.Period", null)
@@ -882,6 +1136,15 @@ namespace Infrastructure.Migrations
                     b.Navigation("Account");
                 });
 
+            modelBuilder.Entity("Domain.Entities.RecurringOccurrence", b =>
+                {
+                    b.HasOne("Domain.Entities.RecurringEntry", null)
+                        .WithMany()
+                        .HasForeignKey("RecurringEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Domain.Entities.StagedRow", b =>
                 {
                     b.HasOne("Domain.Entities.Account", null)
@@ -895,6 +1158,14 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("BatchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Entities.TaxPayment", b =>
+                {
+                    b.HasOne("Domain.Entities.Shareholder", null)
+                        .WithMany()
+                        .HasForeignKey("ShareholderId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Domain.Entities.VendorPayment", b =>

@@ -1,5 +1,6 @@
 using Application.Imports;
 using Application.Interfaces;
+using Application.Recurring;
 using Application.Vendors;
 
 using Domain.Entities;
@@ -15,7 +16,7 @@ public sealed record PostStagedRowCommand(
 
 /// <summary>Turns one staged row into one balanced entry: bank account against the chosen category.
 /// A money-out row with a vendor picked links the new entry to that vendor in the same unit of work.</summary>
-public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, IExpenseStore expenses, IClock clock, IVendorPaymentStore vendorPayments, IVendorStore vendors, IPiiMasker? masker = null)
+public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, IExpenseStore expenses, IClock clock, IVendorPaymentStore vendorPayments, IVendorStore vendors, IPiiMasker? masker = null, IRecurringStore? recurring = null)
 {
     public async Task<Guid> HandleAsync(PostStagedRowCommand command, CancellationToken ct = default)
     {
@@ -32,8 +33,8 @@ public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, IEx
             throw new LedgerRuleException("A zero amount row cannot be posted.");
         if (!command.AllowSecondTransfer)
         {
-            var (rows, lines, allExpenses) = await TransferGuard.LoadAsync(imports, ledger, expenses, ct);
-            TransferGuard.EnsureFirstSide(row, new[] { command.CategoryAccountId }, rows, lines, allExpenses, masker);
+            var (rows, lines, allExpenses, links) = await TransferGuard.LoadAsync(imports, ledger, expenses, ct);
+            TransferGuard.EnsureFirstSide(row, new[] { command.CategoryAccountId }, rows, lines, allExpenses, masker, links);
         }
         await ledger.EnsureOpenForDateAsync(row.Date, ct);
         var period = await ledger.ForDateAsync(row.Date, ct);
@@ -63,6 +64,10 @@ public sealed class PostStagedRow(IImportStore imports, ILedgerStore ledger, IEx
                 clock.UtcNow, entryId, "vendor payment linked", ct);
         }
 
+        if (recurring is not null && !string.IsNullOrWhiteSpace(row.Description))
+            await CategoryRules.UpsertLearnedAsync(recurring, row.Description, row.Amount > 0m,
+                command.CategoryAccountId, row.BankAccountId, clock.UtcNow, ct);
+
         await ledger.SaveChangesAsync(ct);
         return entryId;
     }
@@ -85,6 +90,7 @@ internal sealed class AlreadyMasked : IPiiMasker
 /// <summary>Holds back saves and finds the entry that is not saved yet.</summary>
 internal sealed class SingleSaveLedger(ILedgerStore inner) : ILedgerStore
 {
+    public Task<IReadOnlyList<Domain.Entities.BookLink>> ListBookLinksAsync(CancellationToken ct = default) => inner.ListBookLinksAsync(ct);
     private JournalEntry? _added;
 
     public Task AddEntryAsync(JournalEntry entry, CancellationToken ct = default)

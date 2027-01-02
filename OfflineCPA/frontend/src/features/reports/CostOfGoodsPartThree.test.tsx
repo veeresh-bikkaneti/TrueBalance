@@ -95,6 +95,12 @@ it('asks for the year-end count when the account starts and ends the year alike'
   expect(await screen.findByText('Start and end inventory are the same. Post your year-end count against Cost of Goods Sold (5000).')).toBeTruthy();
 });
 
+it('says that not every seller has to keep inventory', async () => {
+  install(saved);
+  render(<CostOfGoodsPartThree year={2026} onSaved={() => {}} />);
+  expect((await screen.findByText(/Not every seller must keep inventory/)).textContent).toContain('Pub 334');
+});
+
 it("shows the server's inventory warnings", async () => {
   const warning = 'Cost of goods sold is 0.00 while inventory grew. If you sold goods, post your year-end count against Cost of Goods Sold (5000).';
   install({ ...saved, line35: 0, line41: 9500, line42: 0, inventoryAccounts: '1200', warnings: [warning] });

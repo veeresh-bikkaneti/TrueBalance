@@ -13,14 +13,15 @@ public sealed record BookedEntry(Guid EntryId, Guid OtherAccountId, bool FromExp
 /// <summary>Money moved between two owned accounts is on both statements. It reaches the books once.</summary>
 public static class TransferGuard
 {
-    public static async Task<(IReadOnlyList<StagedRow> Rows, IReadOnlyList<LedgerLine> Lines, IReadOnlyList<ExpenseRecord> Expenses)> LoadAsync(
+    public static async Task<(IReadOnlyList<StagedRow> Rows, IReadOnlyList<LedgerLine> Lines, IReadOnlyList<ExpenseRecord> Expenses,
+        IReadOnlyList<BookLink> Links)> LoadAsync(
         IImportStore store, ILedgerStore ledger, IExpenseStore expenses, CancellationToken ct = default)
     {
         var rows = new List<StagedRow>();
         foreach (var batch in await store.GetBatchesAsync(ct))
             rows.AddRange(await store.GetRowsAsync(batch.Id, ct));
         return (rows, await ledger.GetLedgerLinesAsync(DateOnly.MinValue, DateOnly.MaxValue, ct),
-            await expenses.ListAsync(ct));
+            await expenses.ListAsync(ct), await ledger.ListBookLinksAsync(ct));
     }
 
     /// <summary>
@@ -32,7 +33,7 @@ public static class TransferGuard
     /// compared the way import would have stored it. Pass the masker or a known payee is missed.
     /// </summary>
     public static BookedEntry? FindBooked(StagedRow row, IReadOnlyList<StagedRow> rows, IReadOnlyList<LedgerLine> lines,
-        IReadOnlyList<ExpenseRecord> expenses, IPiiMasker? masker = null)
+        IReadOnlyList<ExpenseRecord> expenses, IPiiMasker? masker = null, IReadOnlyList<BookLink>? links = null)
     {
         if (row.Status is not (StagedRowStatus.Pending or StagedRowStatus.Duplicate)) return null;
         var dead = Dead(lines);
@@ -48,7 +49,7 @@ public static class TransferGuard
         }
 
         foreach (var expense in expenses.Where(e => e.Status == ExpenseStatus.Posted
-                     && e.PaidWith == PaidWith.BusinessCard && e.PostedEntryId is not null
+                     && e.PaidWith is PaidWith.BusinessCard or PaidWith.DebitOrBank && e.PostedEntryId is not null
                      && e.CreditAccountId == row.BankAccountId)
                      .OrderBy(e => Math.Abs(e.Date.DayNumber - row.Date.DayNumber)).ThenBy(e => e.Id))
         {
@@ -61,6 +62,17 @@ public static class TransferGuard
             if (ExpenseMatcher.SameCardCharge(expense, row.Date, row.Amount, row.Description, masker))
                 return new BookedEntry(expenseEntryId, expense.CategoryAccountId ?? row.BankAccountId, FromExpense: true);
         }
+
+        // TD-055: an entry recorded from another screen holds its money too, and answers for one row only.
+        foreach (var entryId in (links ?? []).Select(l => l.EntryId).Distinct().Where(id => !dead.Contains(id)).Order())
+        {
+            var held = lines.Count(l => l.EntryId == entryId && l.AccountId == row.BankAccountId && l.Amount == row.Amount
+                && ExpenseMatcher.DateWithin(row.Date, l.Date));
+            var claimed = Posted(rows).Count(o => o.JournalEntryId == entryId && o.BankAccountId == row.BankAccountId && o.Amount == row.Amount);
+            if (held > claimed)
+                return new BookedEntry(entryId, lines.FirstOrDefault(l => l.EntryId == entryId && l.AccountId != row.BankAccountId)?.AccountId
+                    ?? row.BankAccountId);
+        }
         return null;
     }
 
@@ -71,10 +83,12 @@ public static class TransferGuard
     /// Post and Discard all read this, so they can never disagree.
     /// </summary>
     public static IReadOnlyDictionary<Guid, Guid> FindBookedEntries(IReadOnlyList<ExpenseRecord> expenses,
-        IReadOnlyList<StagedRow> rows, IReadOnlyList<LedgerLine> lines, IPiiMasker? masker = null)
+        IReadOnlyList<StagedRow> rows, IReadOnlyList<LedgerLine> lines, IPiiMasker? masker = null,
+        IReadOnlyList<BookLink>? links = null)
     {
         var entryOfRow = rows.Where(r => r.JournalEntryId is not null).ToDictionary(r => r.Id, r => r.JournalEntryId!.Value);
         var taken = Dead(lines);
+        taken.UnionWith((links ?? []).Select(l => l.EntryId));
         foreach (var expense in expenses)
         {
             if (expense.PostedEntryId is { } posted) taken.Add(posted);
@@ -92,7 +106,7 @@ public static class TransferGuard
         };
 
         var found = new Dictionary<Guid, Guid>();
-        foreach (var expense in expenses.Where(e => e.PaidWith == PaidWith.BusinessCard)
+        foreach (var expense in expenses.Where(e => e.PaidWith is PaidWith.BusinessCard or PaidWith.DebitOrBank)
             .OrderBy(e => e.Date).ThenBy(e => e.Id))
         {
             if (OpenOnCard(expense) is not { } card) continue;
@@ -110,9 +124,10 @@ public static class TransferGuard
 
     /// <summary>Refuses a post that would put one movement of money in the books twice.</summary>
     public static void EnsureFirstSide(StagedRow row, IReadOnlyCollection<Guid> categoryAccountIds,
-        IReadOnlyList<StagedRow> rows, IReadOnlyList<LedgerLine> lines, IReadOnlyList<ExpenseRecord> expenses, IPiiMasker? masker = null)
+        IReadOnlyList<StagedRow> rows, IReadOnlyList<LedgerLine> lines, IReadOnlyList<ExpenseRecord> expenses, IPiiMasker? masker = null,
+        IReadOnlyList<BookLink>? links = null)
     {
-        if (FindBooked(row, rows, lines, expenses, masker) is { } booked)
+        if (FindBooked(row, rows, lines, expenses, masker, links) is { } booked)
             throw new LedgerRuleException(booked.FromExpense
                 ? "This line is already in your books as a posted expense. Match this row to that entry instead."
                 : "Already in your books from the other account. Match this row to that entry instead.");
@@ -152,8 +167,8 @@ public sealed class MatchStagedRow(IImportStore store, ILedgerStore ledger, IExp
         row.EnsureCanPost(allowDuplicate: true, reviewed: true);
         await ledger.EnsureOpenForDateAsync(row.Date, ct);
         await ledger.EnsureEntryPeriodOpenAsync(entryId, ct);
-        var (rows, lines, allExpenses) = await TransferGuard.LoadAsync(store, ledger, expenses, ct);
-        var booked = TransferGuard.FindBooked(row, rows, lines, allExpenses, masker);
+        var (rows, lines, allExpenses, links) = await TransferGuard.LoadAsync(store, ledger, expenses, ct);
+        var booked = TransferGuard.FindBooked(row, rows, lines, allExpenses, masker, links);
         if (booked is null || booked.EntryId != entryId)
             throw new LedgerRuleException("That entry can't take this row. Reload and try again.");
         row.MarkPosted(entryId, booked.OtherAccountId, clock.UtcNow);

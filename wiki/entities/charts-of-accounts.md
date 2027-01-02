@@ -2,13 +2,13 @@
 checked:
   OfflineCPA/src/Infrastructure/Seed/household.json: 603fc448b8da598e21a8e99942e64fe4013f49e1
   OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs: ba552e818f292f4cf2867b80487ebb5c52a7fda9
-  OfflineCPA/src/Domain/Enums/AccountKind.cs: 0cb9e04a82a6be80b0c4b59785d69ce668cab0a5
-  OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json: 0027998b30ce2761d56b955f2ba9d3f3821a2355
+  OfflineCPA/src/Domain/Enums/AccountKind.cs: 63e822ebcb6113d42f716a7c5c2a6bf6d17f5a76
+  OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json: a45385ac0be2a1b9605abfaa3756cfb4ad3956ed
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
-  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: d12e6296e864153bb44ddaca753bf347b718af29
-  OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs: 50156483e1c36ea94e29d2f4287a16f70a0825a5
+  OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs: 287d906389f32dfa14f2b532ecce9051dda6b54b
+  OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs: 3db046dc32ffb0f9d44ad026644ef34aaa5f6a50
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8a351de64725b58cff525a71018ef6916fcc4aaf
-  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: c415dfe5da0a6f06d4afd1ac843063e72b8964bf
+  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 73c8679955c7953ec8f2b6c2473566598b420ee5
   OfflineCPA/src/Application/Charts/GetBookSettings.cs: 97a0741208df2fb6ed160a8da94784ace788fb5c
   OfflineCPA/src/Infrastructure/Services/ServicesModule.cs: 410217432b6871b0d41edb2b43e9a2b63aa5d98f
   OfflineCPA/src/Application/Charts/BookKinds.cs: bcc3b91c94fc1b327712832abe151d0d6fac275d
@@ -18,9 +18,11 @@ checked:
   OfflineCPA/tests/TrueBalance.Tests/ChartSeedTests.cs: bf0a63e48dcb6be30dcdf29d008cc788d9898f50
   OfflineCPA/tests/TrueBalance.Tests/Charts/BookSettingsTests.cs: a90f2be4e91f78688bfb4ab1018727595d76ba75
   OfflineCPA/src/Domain/Entities/Account.cs: 84f47caca3b2f73d24467ce1023cd3f96e367e13
-  OfflineCPA/frontend/src/features/ledger/format.ts: c399063c789748ad786f79e136ece259ecd685a1
-  OfflineCPA/src/Infrastructure/Seed/s-corporation.json: 79ddd4f204c62107599d4dbf18f1a3e26cc6f554
-  OfflineCPA/src/Application/Reports/BuildReport.cs: f12e39abfe1df80ddf1b35c35f5f15c332893b09
+  OfflineCPA/frontend/src/features/ledger/format.ts: 72e29af7ff54ca74230d02e67ffc441bb91927ee
+  OfflineCPA/src/Infrastructure/Seed/s-corporation.json: b6d30c235e5dfcd92b3faa498535a31e2e641258
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 63fbf0db7bfa682f2ec6326eda174cfd74c95c3b
+  OfflineCPA/src/Application/Ledger/AccountKinds.cs: b37c6bafe0879cd409d4ada392a6efd85205a4e8
+  OfflineCPA/src/Infrastructure/Data/EfChartStore.cs: b9e359fe67fe252c813d39aa84d5fc819dc4fac8
 ---
 # Charts of accounts
 
@@ -28,11 +30,11 @@ Three seed files ship with the app: `household.json`, `sole-proprietor.json`, an
 
 ## Seeder and route
 
-`JsonChartOfAccountsSeeder` loads `Seed/<kind>.json` from `ContentFolder.Root`, which is the program folder by default and, in the desktop app, the folder where the exe unpacked its embedded copy at start (repo: OfflineCPA/src/Infrastructure/Services/ContentFolder.cs#L1-L11) with a case-insensitive JSON reader (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L31-L43). `SeedAsync` takes the tax year from the book settings. For a new set of books it takes the year given, which must have a map, or the newest map when none is given. It refuses a year with no map, and a second year for books already set up, before anything is written. It skips codes that already exist, refuses a line ID that the map does not have and an account kind that is not in `AccountKind`, and writes the book settings once (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L2-L179). Account codes are unique in the database (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L33-L38).
+`JsonChartOfAccountsSeeder` loads `Seed/<kind>.json` from `ContentFolder.Root`, which is the program folder by default and, in the desktop app, the folder where the exe unpacked its embedded copy at start (repo: OfflineCPA/src/Infrastructure/Services/ContentFolder.cs#L1-L11) with a case-insensitive JSON reader (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L31-L43). `SeedAsync` takes the tax year from the book settings. For a new set of books it takes the year given, which must have a map, or the newest map when none is given. It refuses a year with no map, and a second year for books already set up, before anything is written. It skips codes that already exist, refuses a line ID that the map does not have and an account kind that is not in `AccountKind`, and writes the book settings once (repo: OfflineCPA/src/Infrastructure/Services/JsonChartOfAccountsSeeder.cs#L2-L179). Account codes are unique in the database (repo: OfflineCPA/src/Infrastructure/Data/OfflineCPADbContext.cs#L39-L44).
 
 When book settings already exist, the next open adds seed codes that are missing and does not rewrite an account row or a posted entry. SQLite does that after migrate, and skips it when there are no settings yet (repo: OfflineCPA/src/Infrastructure/Data/Sqlite/SqliteBooksMigrator.cs#L45-L51). Postgres does the same just after its startup migrate (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L235-L251).
 
-`POST /api/books/setup` takes an optional `taxYear` and an optional `businessName`. It rejects an unknown kind, a year with no map, and a name over 120 characters, with a 400 in plain words that changes nothing and never repeats the name back. Otherwise it returns the kind plus `accountsAdded` and saves the name on the one settings row, which the summary reads back as `businessName` (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L1-L85) (repo: OfflineCPA/src/Application/Charts/GetBookSettings.cs#L7-L9). The seeder is registered as `IChartOfAccountsSeeder` (repo: OfflineCPA/src/Infrastructure/Services/ServicesModule.cs#L1-L17).
+`POST /api/books/setup` takes an optional `taxYear` and an optional `businessName`. It rejects an unknown kind, a year with no map, and a name over 120 characters, with a 400 in plain words that changes nothing and never repeats the name back. Otherwise it returns the kind plus `accountsAdded` and saves the name on the one settings row, which the summary reads back as `businessName` (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L1-L93) (repo: OfflineCPA/src/Application/Charts/GetBookSettings.cs#L7-L9). The seeder is registered as `IChartOfAccountsSeeder` (repo: OfflineCPA/src/Infrastructure/Services/ServicesModule.cs#L1-L17).
 
 ## Settings read and the tax year
 
@@ -57,4 +59,10 @@ Add an account in the JSON file and extend `ChartSeedTests` if the shape changes
 The s-corporation seed carries `1510 Accumulated Depreciation`, a contra asset, so the depreciation template has both accounts it needs (repo: OfflineCPA/src/Infrastructure/Seed/s-corporation.json#L1-L38). The owner contribution and depreciation templates now exist for the s-corporation chart as well as the sole-proprietor one (repo: OfflineCPA/frontend/src/features/ledger/format.ts#L81-L111). Account 5630 maps to 1120-S line 12 [Inferred] (BG-125).
 
 ## Starting balances (TD-087)
-Sole-proprietor `3000 Owner Equity` carries `"kind": "startingBalances"` in the seed, and `AccountKind.StartingBalances` is appended after `NotSure` on purpose because the kind is stored as its ordinal (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L7-L7) (repo: OfflineCPA/src/Domain/Enums/AccountKind.cs#L1-L24). The Schedule C left-out list labels it "Starting balances you entered - not income", apart from the not-sure catch-all (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L561-L571).
+Sole-proprietor `3000 Owner Equity` carries `"kind": "startingBalances"` in the seed, and `AccountKind.StartingBalances` is appended after `NotSure` on purpose because the kind is stored as its ordinal (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L7-L7) (repo: OfflineCPA/src/Domain/Enums/AccountKind.cs#L1-L26). The Schedule C left-out list labels it "Starting balances you entered - not income", apart from the not-sure catch-all (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L581-L591).
+
+## Meals and taken codes (TD-108)
+
+An expense account a person added can be set to the `meals` kind on the ledger screen, which turns its 50% meals flag on; `notSure` turns it off (repo: OfflineCPA/src/Application/Ledger/AccountKinds.cs#L27-L27) (repo: OfflineCPA/src/Infrastructure/Data/EfChartStore.cs#L22-L22).
+
+The `1200` Inventory and `2260` Sales Tax Payable seeds are movable, so a person's own account on either code leaves the built-in one on the next free code (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L26-L26) (repo: OfflineCPA/src/Infrastructure/Seed/sole-proprietor.json#L34-L34).

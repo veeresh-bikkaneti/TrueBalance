@@ -53,6 +53,7 @@ public sealed class SqliteBooksMigrator
             {
                 using var scope = provider.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<SqliteOfflineCPADbContext>();
+                var hadPending = db.Database.GetPendingMigrations().Any();
                 db.Database.Migrate();
                 // Missing seed rows land on open. No settings yet means setup has not run.
                 var settings = db.BookSettings.SingleOrDefault();
@@ -61,6 +62,11 @@ public sealed class SqliteBooksMigrator
                     var seeder = scope.ServiceProvider.GetRequiredService<IChartOfAccountsSeeder>();
                     // The open can be on a UI thread. SeedAsync must not resume there.
                     Task.Run(() => seeder.SeedAsync(settings.Chart, settings.TaxYear)).GetAwaiter().GetResult();
+                }
+
+                if (hadPending)
+                {
+                    db.Database.ExecuteSqlRaw("PRAGMA wal_checkpoint(TRUNCATE);");
                 }
 
                 _migrated = true;

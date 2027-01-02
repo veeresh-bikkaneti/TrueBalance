@@ -6,19 +6,19 @@ checked:
   OfflineCPA/src/Application/Networking/INetworkGate.cs: 77fab7a5d681fe7d25f236857a96c4ab8fe25914
   OfflineCPA/src/Backend/Extensions/SecureErrorHandling.cs: 02bb3ad8a43a7a42152774e19d46832841585acf
   OfflineCPA/src/Backend/Backend.csproj: 9f226b909dc2abd86fc156988ec0f401c9737257
-  OfflineCPA/frontend/src/shared/wire-enums.json: 45359f26d33b1ed2de529d9a640797f4e3bea46a
+  OfflineCPA/frontend/src/shared/wire-enums.json: e17f26537f400173558e1f14f3c6498a24972583
   OfflineCPA/tests/TrueBalance.Tests/Contract/WireEnumContractTests.cs: 310c49927b97dd9c2e13c4393d473672cb50015a
   OfflineCPA/src/Application/Ledger/GetChartAccounts.cs: ad6eae8cd44296ced4090fcfa1eb31877a3cf2dc
   OfflineCPA/src/Backend/Endpoints/TemplateEndpoints.cs: 8a90abcfb56173d7c8fe3c00455aad7d9075ec49
   OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs: 64ea0d433d717f99fda6bfc21be80e8cb85dd809
   OfflineCPA/src/Backend/Endpoints/EndpointModuleRegistration.cs: 09be4350fefe20e05976b9d3535c01b3978e9306
-  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: c415dfe5da0a6f06d4afd1ac843063e72b8964bf
+  OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs: 73c8679955c7953ec8f2b6c2473566598b420ee5
   OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs: 0cbd6386d062bca5dca8e1a8098f22a0d0d4f254
-  OfflineCPA/src/Infrastructure/Reporting/ReportFileExporter.cs: 3291554599adb1ed5e74f5f4ab82d6a87d02f14c
+  OfflineCPA/src/Application/Csv/CsvCell.cs: 2c4481bb8ed67a8f60c7438ad71579dfd2c73d4b
   OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs: 0795cd99ec1ac9a5da9f52218a8e29cc3a389dfe
   OfflineCPA/docker-compose.yml: bf787f349e19e2ea266c10a9dc5f17cf1f114962
   OfflineCPA/docker-compose.dev.yml: 85710bca8c67616598ad95d352f47c551a33d1e1
-  OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: 197180ca6729ad5c9ef8cb8b1cfe27fa853f957b
+  OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs: d073752fbe0897640f370f91284d33450050e1c2
 ---
 # Backend host
 
@@ -34,7 +34,7 @@ One enum policy covers the whole API (BG-134): `AddWireEnumPolicy` adds a single
 
 ## Routes
 
-A new route adds itself: write a class in `Backend/Endpoints` that implements `IEndpointModule`, register anything only it needs in `AddServices` (it may do nothing), and map it in `Map` (repo: OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs#L7-L13). The class needs a public parameterless constructor (repo: OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs#L3-L6). `AddEndpointModules` and `MapEndpointModules` find every non-abstract module in the Backend assembly, ordered by full name (repo: OfflineCPA/src/Backend/Endpoints/EndpointModuleRegistration.cs#L8-L35), and `Program.cs` calls each once (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L117) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L226). `BookEndpoints` holds `POST /api/books/setup` (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L23-L41); `ReportEndpoints` holds `GET /api/transactions`, `GET /api/reports/{name}` (CSV or XLSX per report, built from posted ledger entries; the names include schedule-c-map, see [[tax-maps]], and since BG-238 reconciliation), the dedicated `GET /api/reports/cash-flow` (repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L133-L146), `GET /api/reports/schedule-c-map/drill-down` (the read-only transactions behind one Schedule C line or account, repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L77-L77) and `POST /api/exports/cpa-packet` (one zip per tax year, twelve reports since BG-238 added the reconciliation report, repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L16-L30) (repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L20-L82). CSV export prefixes any cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return (and is not a plain number) with a single quote, so spreadsheet apps read it as text instead of a formula (repo: OfflineCPA/src/Infrastructure/Reporting/ReportFileExporter.cs#L54-L75); the XLSX path already writes every value as text. The upload, ledger and import routes still use their own `Map*Endpoints` calls (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L224-L228). Vault routes are an endpoint module, so `Program.cs` does not map them itself (repo: OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs#L16) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L226).
+A new route adds itself: write a class in `Backend/Endpoints` that implements `IEndpointModule`, register anything only it needs in `AddServices` (it may do nothing), and map it in `Map` (repo: OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs#L7-L13). The class needs a public parameterless constructor (repo: OfflineCPA/src/Backend/Endpoints/IEndpointModule.cs#L3-L6). `AddEndpointModules` and `MapEndpointModules` find every non-abstract module in the Backend assembly, ordered by full name (repo: OfflineCPA/src/Backend/Endpoints/EndpointModuleRegistration.cs#L8-L35), and `Program.cs` calls each once (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L117) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L226). `BookEndpoints` holds `POST /api/books/setup` (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L23-L41); `ReportEndpoints` holds `GET /api/transactions`, `GET /api/reports/{name}` (CSV or XLSX per report, built from posted ledger entries; the names include schedule-c-map, see [[tax-maps]], and since BG-238 reconciliation), the dedicated `GET /api/reports/cash-flow` (repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L133-L146), `GET /api/reports/schedule-c-map/drill-down` (the read-only transactions behind one Schedule C line or account, repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L77-L77) and `POST /api/exports/cpa-packet` (one zip per tax year, twelve reports since BG-238 added the reconciliation report, repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L16-L30) (repo: OfflineCPA/src/Backend/Endpoints/ReportEndpoints.cs#L20-L82). CSV export prefixes any cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return (and is not a plain number) with a single quote, so spreadsheet apps read it as text instead of a formula (repo: OfflineCPA/src/Application/Csv/CsvCell.cs#L5-L24); the XLSX path already writes every value as text. The upload, ledger and import routes still use their own `Map*Endpoints` calls (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L224-L228). Vault routes are an endpoint module, so `Program.cs` does not map them itself (repo: OfflineCPA/src/Backend/Endpoints/VaultEndpoints.cs#L16) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L226).
 
 ## Compose
 
@@ -46,4 +46,6 @@ A new adapter gets its own folder and module class. A new route gets its own end
 
 ## Recordkeeping basis (Release 2)
 
-`PUT /api/books/basis` saves the accounting basis, cash or accrual, in book settings (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L25-L35). The label is stated on the report header, in each .xlsx, and in the CPA packet README; each .csv stays a plain table (repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L64-L64).
+`PUT /api/books/basis` saves the accounting basis, cash or accrual, in book settings (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L25-L35). The label is stated on the report header, in each .xlsx, and in the CPA packet README; each .csv stays a plain table (repo: OfflineCPA/src/Infrastructure/Reporting/CpaPacketExporter.cs#L72-L72).
+
+Setting up books again as a different kind is refused with HTTP 409 before anything is written (TD-109) (repo: OfflineCPA/src/Backend/Endpoints/BookEndpoints.cs#L62-L68).

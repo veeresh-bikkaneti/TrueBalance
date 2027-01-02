@@ -175,3 +175,15 @@ export function ThemeIcon(props: IconProps) {
     </svg>
   );
 }
+
+/** Rules and repeating entries: a repeating loop arrow. */
+export function RecurringIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M17 2.8l3.2 3.2L17 9.2" />
+      <path d="M4 11V9a3 3 0 0 1 3-3h13" />
+      <path d="M7 21.2 3.8 18 7 14.8" />
+      <path d="M20 13v2a3 3 0 0 1-3 3H4" />
+    </svg>
+  );
+}

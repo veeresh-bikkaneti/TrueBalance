@@ -2,25 +2,25 @@
 checked:
   docs/adr/0011-local-modular-monolith.md: 4792ef60fdc033c952b3dc6d252ba9138881bb26
   OfflineCPA/src/Domain/Ledger/IDomainEvent.cs: ba907ed5f4659c16c52c0e6250a48cf89af5390b
-  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 5f745037829d60b42870dbda1309029f363a8375
+  OfflineCPA/src/Domain/Enums/LedgerAction.cs: 8f5fd711f9528067bdb360f9b5b6b02150b5d0ed
   OfflineCPA/src/Domain/Entities/JournalEntry.cs: 83629e75cb778954866069bc386908cfd85c7604
-  OfflineCPA/src/Domain/Entities/Period.cs: b1f38f82f6668a4eba80b9e8d8f9487d3eb3c4d5
-  OfflineCPA/src/Application/Ledger/YearClose.cs: c0329869d0f1fd3ca0604b12995c67b9ec2a457a
+  OfflineCPA/src/Domain/Entities/Period.cs: b7cd2732d133fe2d22ee91b54165092b31d34a54
+  OfflineCPA/src/Application/Ledger/YearClose.cs: 1a94ad6d6b9433ff1455c1b78cd0a01ee3e9badf
   OfflineCPA/src/Application/Ledger/PostEntry.cs: fe7d10caab0365c906656f218304235e94c10ec5
   OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs: e078a07f148ded05916849cad7fe8e3c0ae7108d
   OfflineCPA/src/Backend/Hosting/BackendHost.cs: 8a351de64725b58cff525a71018ef6916fcc4aaf
-  OfflineCPA/src/Application/Ledger/DomainEventDispatcher.cs: 4f1408224d3710b077716d95447a85ef3876c93f
+  OfflineCPA/src/Application/Ledger/DomainEventDispatcher.cs: 95b4916ba84ce9d71f84014cd990fb06c3f81b6c
   OfflineCPA/src/Domain/Entities/LedgerAuditRecord.cs: a364845a8971c0d605ea46a778e09261d8f282a4
-  OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 11ea4fe9e99ef9979a7ba929782c120691da370a
+  OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs: 41681fa0e87af9753d3298245d573d5d1a84a2aa
   OfflineCPA/src/Application/Ledger/LockPeriod.cs: 833e569f4f81c885c9e12ac0fba0a33822b74f06
   OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs: e9a88657b2bea914a76921239982eba4df689c19
   OfflineCPA/src/Application/Ledger/LedgerNetworkAttemptLog.cs: 97acf66ec4e0ad83f2dffc3397c4a2bf57d5d27a
   docs/architecture/modules.md: 3d9497c0c96c00fe368eac6fba2caba23dd4e726
-  OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs: c281b52745cb54a02760a7243f5611686e0b940f
+  OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs: 74772d875ab2aef4f1a2f443404cc5ae7fc6ec32
   OfflineCPA/src/Application/Ledger/LedgerReads.cs: dcddedfadaf6a5e6384fa32b2ace9c4fb5304004
-  OfflineCPA/src/Application/Reports/BuildReport.cs: f12e39abfe1df80ddf1b35c35f5f15c332893b09
+  OfflineCPA/src/Application/Reports/BuildReport.cs: 63fbf0db7bfa682f2ec6326eda174cfd74c95c3b
   OfflineCPA/src/Application/Reconciliation/ReconciliationMarkerText.cs: 1fbe776780e8fcd91f36e70d67a6bd48d416c6fe
-  OfflineCPA/src/Application/Reconciliation/ReconciliationSummary.cs: 6d9bc2557c6c84362e41b92345d5914570e2337c
+  OfflineCPA/src/Application/Reconciliation/ReconciliationSummary.cs: 82bc51cafb92b74f3693795c0332410f08a9ef58
   OfflineCPA/src/Application/Reconciliation/ReconcileAccount.cs: e34ede6a6b7091243140bf64c6ebce8b5636551d
 ---
 # Event log
@@ -29,19 +29,19 @@ Domain events stay in memory on the aggregate. There is no broker. ADR 0011 (acc
 
 ## Events
 
-`EntryDrafted`, `EntryPosted`, `EntryReversed`, `PeriodLocked`, and `PeriodReopened` are the five aggregate events. Their stored `EventType` strings come from the single event list: `LedgerAction` in `Domain/Enums` plus the `ToEventName()` mapping next to it; the old `LedgerEventType` class is deleted and existing audit rows keep reading the same strings (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L1-L53). Two more event types exist for the network gate; see [[network-gate]] and the last section. The aggregate adds the event only after the rule passes: draft at create, posted at post, reversed at reverse, and period locked at lock (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L73) (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L99) (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L144) (repo: OfflineCPA/src/Domain/Entities/Period.cs#L67). Year close raises that same `PeriodLocked` event once per month it locks (repo: OfflineCPA/src/Application/Ledger/YearClose.cs#L90-L97). Reopen raises `PeriodReopened` (repo: OfflineCPA/src/Domain/Entities/Period.cs#L78). A reversing entry is born Posted and does not raise `EntryPosted`. The original raises one `EntryReversed` (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L128-L144). A refused post is not an aggregate event, but it writes a row of its own: `PostRefused` (17) carries the entry id, the period id and the masked reason, saved before the original exception is rethrown, so the event log shows the attempt (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L22-L22) (repo: OfflineCPA/src/Application/Ledger/PostEntry.cs#L36-L53).
+`EntryDrafted`, `EntryPosted`, `EntryReversed`, `PeriodLocked`, and `PeriodReopened` are the five aggregate events. Their stored `EventType` strings come from the single event list: `LedgerAction` in `Domain/Enums` plus the `ToEventName()` mapping next to it; the old `LedgerEventType` class is deleted and existing audit rows keep reading the same strings (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L1-L57). Two more event types exist for the network gate; see [[network-gate]] and the last section. The aggregate adds the event only after the rule passes: draft at create, posted at post, reversed at reverse, and period locked at lock (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L73) (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L99) (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L147) (repo: OfflineCPA/src/Domain/Entities/Period.cs#L67). Year close raises that same `PeriodLocked` event once per month it locks (repo: OfflineCPA/src/Application/Ledger/YearClose.cs#L90-L97). Reopen raises `PeriodReopened` (repo: OfflineCPA/src/Domain/Entities/Period.cs#L78). A reversing entry is born Posted and does not raise `EntryPosted`. The original raises one `EntryReversed` (repo: OfflineCPA/src/Domain/Entities/JournalEntry.cs#L128-L144). A refused post is not an aggregate event, but it writes a row of its own: `PostRefused` (17) carries the entry id, the period id and the masked reason, saved before the original exception is rethrown, so the event log shows the attempt (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L22-L22) (repo: OfflineCPA/src/Application/Ledger/PostEntry.cs#L36-L53).
 
 ## Dispatcher and table
 
-`DomainEventDispatcher` appends one `LedgerAuditRecords` row per event. It is injected, not created inside use cases: the use cases take `IDomainEventDispatcher`, registered once as `DomainEventDispatcher` in the host (repo: OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs#L1-L8) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L125-L125). The summaries are fixed: `draft created`, `entry posted`, `entry reversed`, `period locked`, `period reopened` (repo: OfflineCPA/src/Application/Ledger/DomainEventDispatcher.cs#L12-L29). `PeriodLocked` stores a null journal-entry id and the period id (repo: OfflineCPA/src/Application/Ledger/DomainEventDispatcher.cs#L29). The row holds a local user id, a time, an action, an event type, one entity id, and that summary (repo: OfflineCPA/src/Domain/Entities/LedgerAuditRecord.cs#L6-L16).
+`DomainEventDispatcher` appends one `LedgerAuditRecords` row per event. It is injected, not created inside use cases: the use cases take `IDomainEventDispatcher`, registered once as `DomainEventDispatcher` in the host (repo: OfflineCPA/src/Application/Ledger/IDomainEventDispatcher.cs#L1-L8) (repo: OfflineCPA/src/Backend/Hosting/BackendHost.cs#L125-L125). The summaries are fixed: `draft created`, `entry posted`, `entry reversed`, `period locked`, `period reopened` (repo: OfflineCPA/src/Application/Ledger/DomainEventDispatcher.cs#L12-L30). `PeriodLocked` stores a null journal-entry id and the period id (repo: OfflineCPA/src/Application/Ledger/DomainEventDispatcher.cs#L30). The row holds a local user id, a time, an action, an event type, one entity id, and that summary (repo: OfflineCPA/src/Domain/Entities/LedgerAuditRecord.cs#L6-L16).
 
-The use case calls dispatch and then `SaveChanges`, so a thrown rule writes neither the entity nor the row (repo: OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs#L43-L45) (repo: OfflineCPA/src/Application/Ledger/DomainEventDispatcher.cs#L8-L10). The same order is in post, reverse, and lock (repo: OfflineCPA/src/Application/Ledger/PostEntry.cs#L55-L56) (repo: OfflineCPA/src/Application/Ledger/LockPeriod.cs#L27-L28).
+The use case calls dispatch and then `SaveChanges`, so a thrown rule writes neither the entity nor the row (repo: OfflineCPA/src/Application/Ledger/CreateDraftEntry.cs#L65-L67) (repo: OfflineCPA/src/Application/Ledger/DomainEventDispatcher.cs#L8-L10). The same order is in post, reverse, and lock (repo: OfflineCPA/src/Application/Ledger/PostEntry.cs#L55-L56) (repo: OfflineCPA/src/Application/Ledger/LockPeriod.cs#L27-L28).
 
 `TR_LedgerAuditRecords_AppendOnly` raises on every update and delete (repo: OfflineCPA/src/Infrastructure/Migrations/20261125000000_LedgerCore.cs#L193-L205).
 
 ## Network gate rows
 
-The gate writes two more actions to the same append-only table: `NetworkGateDenied` and `NetworkGateGranted`, with strings from `ToEventName()` (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L25-L53). The wired decorator `ScopedNetworkAttemptLog` opens a fresh scope per attempt, so the row is the only change that scope saves; see [[network-gate]]. They are not aggregate events; `LedgerNetworkAttemptLog` appends the row, and the summary carries only the sanitized adapter name and host (repo: OfflineCPA/src/Application/Ledger/LedgerNetworkAttemptLog.cs#L25-L47).
+The gate writes two more actions to the same append-only table: `NetworkGateDenied` and `NetworkGateGranted`, with strings from `ToEventName()` (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L25-L57). The wired decorator `ScopedNetworkAttemptLog` opens a fresh scope per attempt, so the row is the only change that scope saves; see [[network-gate]]. They are not aggregate events; `LedgerNetworkAttemptLog` appends the row, and the summary carries only the sanitized adapter name and host (repo: OfflineCPA/src/Application/Ledger/LedgerNetworkAttemptLog.cs#L25-L47).
 
 ## Reconciliation markers (BG-238)
 
@@ -53,4 +53,4 @@ Add the event on the aggregate, a `LedgerAction` value with its `ToEventName()` 
 
 ## Expense and trip actions (Release 2)
 
-Actions 13 to 16 are `ExpenseCreated`, `ExpenseChanged`, `ExpensePosted` and `TripCreated`, added in that order so the existing numbers keep their meaning, and action 17 is `PostRefused` (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L18-L22). Actions 23 and 24 are `ProcessedOriginalsSwept` and `DataKeyRotated`, appended after `ReconciliationUndone` so the earlier numbers stay put (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L28-L30) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L64-L65). The vault routes write those two rows through the ledger store. A failure to write the row is logged and does not fail the sweep or the rotation. Each expense and trip row also carries the period the change belongs to, so the event log can name it (repo: OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs#L13-L50). The event-log report keeps the journal-entry and period ids on every row and resolves the entry's own date and the period name, so its columns are Date, Entry date, Period, Action, Details (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L22-L46) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L804-L826).
+Actions 13 to 16 are `ExpenseCreated`, `ExpenseChanged`, `ExpensePosted` and `TripCreated`, added in that order so the existing numbers keep their meaning, and action 17 is `PostRefused` (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L18-L22). Actions 23 and 24 are `ProcessedOriginalsSwept` and `DataKeyRotated`, appended after `ReconciliationUndone` so the earlier numbers stay put (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L28-L30) (repo: OfflineCPA/src/Domain/Enums/LedgerAction.cs#L68-L69). The vault routes write those two rows through the ledger store. A failure to write the row is logged and does not fail the sweep or the rotation. Each expense and trip row also carries the period the change belongs to, so the event log can name it (repo: OfflineCPA/src/Application/Ledger/ExpenseTripAudit.cs#L13-L58). The event-log report keeps the journal-entry and period ids on every row and resolves the entry's own date and the period name, so its columns are Date, Entry date, Period, Action, Details (repo: OfflineCPA/src/Application/Ledger/LedgerReads.cs#L22-L46) (repo: OfflineCPA/src/Application/Reports/BuildReport.cs#L824-L846).

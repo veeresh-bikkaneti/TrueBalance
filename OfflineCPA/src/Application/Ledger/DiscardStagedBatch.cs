@@ -32,8 +32,8 @@ public sealed class DiscardStagedBatch(IImportStore store, ILedgerStore ledger, 
                 $"Reverse the posted entries from this batch first. Rows still posted: {standing}.");
 
         // Asked before the rows go: which waiting expenses does a posted line already cover?
-        var (allRows, lines, allExpenses) = await TransferGuard.LoadAsync(store, ledger, expenses, ct);
-        var booked = TransferGuard.FindBookedEntries(allExpenses, allRows, lines, masker);
+        var (allRows, lines, allExpenses, links) = await TransferGuard.LoadAsync(store, ledger, expenses, ct);
+        var booked = TransferGuard.FindBookedEntries(allExpenses, allRows, lines, masker, links);
 
         batch.Reset(clock.UtcNow);
         foreach (var row in rows) row.Discard();

@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Application.Backups;
 using Application.Interfaces;
 using Application.Ledger;
+using Application.Recurring;
 using Application.Uploads;
 using Application.Vendors;
 using Domain.Ledger;
@@ -52,7 +53,7 @@ public static class ApiErrors
     {
         PeriodReopenConflictException or YearReopenConflictException
             => Results.Conflict(new { error = masker.Mask(Plain(ex.Message)) }),
-        VendorPaymentConflictException or BackupConflictException
+        VendorPaymentConflictException or BackupConflictException or RecurringConflictException
             => Results.Conflict(new { error = masker.Mask(Plain(ex.Message)) }),
         DbUpdateConcurrencyException
             => Results.Conflict(new { error = "Someone else changed this item first. Reload and try again." }),
@@ -63,6 +64,12 @@ public static class ApiErrors
         InvalidUploadException or VendorInputException or BackupException or StatementParseException
             or Application.Papers.Ports.PaperReadException
             => Results.BadRequest(new { error = masker.Mask(Plain(ex.Message)) }),
+        // Must stay above LedgerRuleException: the screen offers its two choices on this code, never on the sentence.
+        PossibleDuplicateException duplicate => Results.BadRequest(new
+        {
+            error = masker.Mask(Plain(duplicate.Message)), code = "possible_duplicate", matchedLineId = duplicate.MatchedLineId,
+            matched = new { date = duplicate.Matched.Date, amount = duplicate.Matched.Amount, memo = masker.Mask(duplicate.Matched.Memo) }
+        }),
         LedgerRuleException => Results.BadRequest(new { error = masker.Mask(Plain(ex.Message)) }),
         // Raw .NET argument sentences are never screen text.
         ArgumentOutOfRangeException => Results.BadRequest(new { error = "That number is outside the allowed range." }),

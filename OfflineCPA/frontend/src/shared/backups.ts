@@ -145,7 +145,7 @@ export const confirmRestore = (id: string, confirmation: string, unlockConfirmat
  * link: the desktop host's download handler shows the save dialog, a plain browser uses
  * its own downloads folder.
  */
-async function downloadRawFile(path: string, fileName: string): Promise<void> {
+export async function downloadRawFile(path: string, fileName: string): Promise<void> {
   const base = import.meta.env.VITE_API_URL || '/api';
   const headers: Record<string, string> = {};
   const token = document.querySelector<HTMLMetaElement>('meta[name="tb-token"]')?.content ?? '';

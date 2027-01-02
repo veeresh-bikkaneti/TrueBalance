@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { REPO_PAGE, TRUST_PAGE } from '../data/loadSite';
+import { createContext, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { rateLimitResetAt, REPO_PAGE, TRUST_PAGE } from '../data/loadSite';
 import { siteUrl } from './site';
+import { refreshSiteData } from './useSiteData';
 
 /**
  * The view state: Product or Tech. One switch on the pages that have a Tech view, remembered
@@ -113,13 +114,44 @@ export function Header({ active, views = false }: { active: string; views?: bool
  * The one footer: the scope line, the links, and one quiet line on the data. `stale` is only set
  * once the data has loaded, so the data line stays out of a page that has nothing to report yet.
  */
-export function Footer({ asOf, stale }: { asOf?: string; stale?: boolean }) {
+export function Footer({
+  asOf,
+  stale,
+  onRefresh,
+}: {
+  asOf?: string;
+  stale?: boolean;
+  onRefresh?: () => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const limitReasonId = useId();
+  const limitUntil = rateLimitResetAt();
   const dataLine = [
     asOf ? `Project data as of ${asOf}.` : '',
     stale ? 'Project data is a saved copy; GitHub could not be reached.' : '',
   ]
     .filter(Boolean)
     .join(' ');
+
+  const handleRefresh = async () => {
+    if (busy || limitUntil !== null) return;
+    setBusy(true);
+    setRefreshError(null);
+    try {
+      await (onRefresh ? onRefresh() : refreshSiteData());
+    } catch {
+      setRefreshError('Could not refresh from GitHub. Showing the last loaded data.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resetLabel =
+    limitUntil !== null
+      ? new Date(limitUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+      : '';
+
   return (
     <footer className="foot">
       <p>TrueBalance helps you keep records. It is not tax or legal advice.</p>
@@ -130,7 +162,34 @@ export function Footer({ asOf, stale }: { asOf?: string; stale?: boolean }) {
         <a href={siteUrl('roadmap/')}>Roadmap</a>
         <a href={REPO_PAGE}>Source on GitHub</a>
       </nav>
-      {stale !== undefined && dataLine && <p className="foot__data">{dataLine}</p>}
+      {stale !== undefined && dataLine && (
+        <div className="foot__live">
+          <div className="foot__refresh">
+            <p className="foot__data">{dataLine}</p>
+            <button
+              type="button"
+              className="foot__btn"
+              disabled={busy || limitUntil !== null}
+              aria-busy={busy ? 'true' : undefined}
+              aria-describedby={limitUntil !== null ? limitReasonId : undefined}
+              onClick={handleRefresh}
+            >
+              {busy ? 'Refreshing...' : 'Refresh'}
+            </button>
+          </div>
+          {limitUntil !== null && (
+            <p id={limitReasonId} className="foot__status">
+              {`GitHub's hourly limit for this network is used up. Try again after ${resetLabel}.`}
+            </p>
+          )}
+          {refreshError && (
+            <p className="foot__status foot__status--error" role="status">
+              {refreshError}
+            </p>
+          )}
+          <p className="foot__hint">GitHub can take up to 5 minutes to show a change.</p>
+        </div>
+      )}
     </footer>
   );
 }

@@ -30,3 +30,33 @@
 .expenses button {
   min-height: 44px;
 }
+
+.expenses .money-in label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.expenses .money-in form {
+  max-width: 28rem;
+}
+
+.expenses fieldset input[type='radio'] {
+  margin-right: 6px;
+}
+
+/* Stays in view while the wide table scrolls sideways. */
+.expenses .correction {
+  position: sticky;
+  left: 0;
+  width: min(28rem, calc(100vw - 6rem));
+  padding: 8px 0;
+}
+
+.expenses .correction label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.expenses .correction h3 {
+  margin: 0 0 6px;
+}

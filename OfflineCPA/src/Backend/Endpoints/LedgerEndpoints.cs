@@ -20,7 +20,7 @@ public static class LedgerEndpoints
                 // BG-157: the date is parsed here, not by JSON binding, so both yyyy-MM-dd
                 // and M/d/yyyy are accepted and a bad date names the field.
                 var date = AppDateParser.Parse(request.Date, "date");
-                var lines = request.Lines.Select(l => new DraftPostingLine(l.AccountId, l.Amount, l.Memo)).ToList();
+                var lines = request.Lines.Select(l => DraftPostingLine.FromRequest(l.AccountId, l.Amount, l.Debit, l.Credit, l.Memo)).ToList();
                 var id = await useCase.HandleAsync(new CreateDraftEntryCommand(date, request.Memo ?? string.Empty, request.PeriodId, lines, LocalUserId, request.Reference), ct);
                 return new { id };
             }))
@@ -71,7 +71,7 @@ public static class LedgerEndpoints
         app.MapPost("/api/ledger/periods/{id:guid}/reopen", async (Guid id, ReopenPeriodRequest request, ReopenPeriod useCase, IPiiMasker masker, CancellationToken ct)
             => await ApiErrors.RunAsync(masker, async () =>
             {
-                await useCase.HandleAsync(new ReopenPeriodCommand(id, request.Confirmation ?? string.Empty, LocalUserId), ct);
+                await useCase.HandleAsync(new ReopenPeriodCommand(id, request.Confirmation ?? string.Empty, LocalUserId, masker.Mask(request.Reason ?? string.Empty)), ct);
                 return new { id };
             }))
         .WithName("ReopenLedgerPeriod")
@@ -80,7 +80,7 @@ public static class LedgerEndpoints
         app.MapPost("/api/ledger/years/{year:int}/reopen", async (int year, ReopenYearRequest request, ReopenYear useCase, IPiiMasker masker, CancellationToken ct)
             => await ApiErrors.RunAsync(masker, async () =>
             {
-                var result = await useCase.HandleAsync(new ReopenYearCommand(year, request.Phrase ?? string.Empty, LocalUserId), ct);
+                var result = await useCase.HandleAsync(new ReopenYearCommand(year, request.Phrase ?? string.Empty, LocalUserId, masker.Mask(request.Reason ?? string.Empty)), ct);
                 return new { reopened = result.Reopened };
             }))
         .WithName("ReopenLedgerYear")

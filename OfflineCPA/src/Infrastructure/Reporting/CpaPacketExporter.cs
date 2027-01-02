@@ -51,13 +51,21 @@ public sealed class CpaPacketExporter(BuildReport buildReport, IReportExporter f
 
             var warnings = new List<string>();
             string? basis = null;
-            foreach (var kind in PacketReports)
+            async Task AddAsync(ReportData report)
+            {
+                await WriteEntryAsync(archive, $"{report.Name}.csv", await files.ExportCsvAsync(report, cancellationToken), cancellationToken);
+                await WriteEntryAsync(archive, $"{report.Name}.xlsx", await files.ExportXlsxAsync(report, cancellationToken), cancellationToken);
+                readme.AppendLine($"- {report.Name}.csv and {report.Name}.xlsx: {report.Title}");
+            }
+
+            await AddAsync(await buildReport.ChartOfAccountsAsync(taxYear, cancellationToken));
+            var kinds = await buildReport.FilesScheduleCAsync(cancellationToken)
+                ? [.. PacketReports, ReportKind.ScheduleCMap]
+                : PacketReports;
+            foreach (var kind in kinds)
             {
                 var result = await buildReport.HandleAsync(new ReportQuery(kind, taxYear), cancellationToken);
-                var name = result.Report.Name;
-                await WriteEntryAsync(archive, $"{name}.csv", await files.ExportCsvAsync(result.Report, cancellationToken), cancellationToken);
-                await WriteEntryAsync(archive, $"{name}.xlsx", await files.ExportXlsxAsync(result.Report, cancellationToken), cancellationToken);
-                readme.AppendLine($"- {name}.csv and {name}.xlsx: {result.Report.Title}");
+                await AddAsync(result.Report);
                 warnings.AddRange(result.Warnings);
                 basis ??= result.Basis;
             }

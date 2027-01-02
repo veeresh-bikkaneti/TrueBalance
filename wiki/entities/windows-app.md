@@ -1,7 +1,7 @@
 ---
 checked:
   OfflineCPA/src/Backend/Security/LaunchPage.cs: 6fa27a0f8a10eedb62c148690f1a5d44442a6732
-  OfflineCPA/frontend/src/shared/api.ts: 8bb52b159e176a72f44ad7586adae9fe0b0c3b19
+  OfflineCPA/frontend/src/shared/api.ts: 664d876b94ee7040599356a4df571492ffe4ccd0
   OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs: 69a9a580a08baf7aec2591a4022c2edc420f1c46
   OfflineCPA/src/Desktop/Core/SingleInstanceGate.cs: 565fb31ff3ef6fdbd68bafaa0702b7ac7570dcc7
   OfflineCPA/src/Desktop/Program.cs: dca261e8da685a295d478f56f5632b57847064e8
@@ -9,13 +9,13 @@ checked:
   docs/adr/0006-encrypted-sqlite-default-store.md: 43c41603a5cda401188f64be90788310c09f9ca8
   OfflineCPA/src/Desktop/Core/AppArgs.cs: 4a9e760f08cc09f4f4baff6e684d015158ad4113
   OfflineCPA/src/Infrastructure/Services/ContentFolder.cs: 8d823d76c69acb2e4f38ee8ea74c80c1091cb137
-  docs/trust.md: 381bee2633b1678801e0182cb6af854d961dbcb9
+  docs/trust.md: 6c710db4ac4b92985f9fa35f4fec577acacddbb6
   OfflineCPA/src/Infrastructure/Backups/BackupPaths.cs: 9772b73253035f356879f7621ee9a39794b1a039
   OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs: 4fb02bfbd741996b1b430531af350e29ae491747
-  OfflineCPA/frontend/src/shell/Shell.tsx: 34a711cf05499199ce1e8b81ef74bb7996e167b5
+  OfflineCPA/frontend/src/shell/Shell.tsx: 788e7d435475a062c9d175819d301d595ea56943
   OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx: 5247d0d9e33a0dedd2733b78c0097819c8321882
-  OfflineCPA/src/Desktop/SelfTestRunner.cs: 86acdc371fdc7ff4f7f5285b94352f3d50dd02aa
-  OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: addce7a70ab2e81d250aa257b67c0ecdc4322df6
+  OfflineCPA/src/Desktop/SelfTestRunner.cs: e69b94aba06fe12e4a28e604f9067e21b5c28410
+  OfflineCPA/src/Desktop/Core/SelfTestChecks.cs: 28b993b5dc1ef4c3ea379c197b6b7f75d5d26627
   OfflineCPA/src/Desktop/AppHost.cs: 43830c8213b9bec06df240e7dee025ede8798d34
   .github/workflows/ci.yml: e53c64207f6b8827f6c14bf62860530f7e93c1eb
   .github/workflows/release.yml: 8133e2a5c3242878515b605e65b5f69443897572
@@ -24,6 +24,7 @@ checked:
   OfflineCPA/frontend/scripts/version.mjs: aa46f017be9806903d984e2a5db6e6852cb84740
   OfflineCPA/frontend/src/shared/version.ts: 8c85672e16473ac28ca501d171a4a8b0f4231c55
   .agent/scripts/check_release_workflow.py: 86333003ae9ef87f908ff06ada9a37529e338e8b
+  OfflineCPA/src/Desktop/Core/SelfTestCleanup.cs: 4eb9b13fcc25d7ae0037b101a77e693e18ba43b9
 ---
 # Windows app
 
@@ -31,7 +32,7 @@ checked:
 
 ## One host, two front doors
 
-Both doors start the same host: `BackendHost.Build(args, mode, dataFolder)` in `OfflineCPA/src/Backend/Hosting/BackendHost.cs` returns the built `WebApplication`; `HostMode.Server` is today's console server and `HostMode.Desktop` is the window. [Inferred] See [[backend-host]]. The built screens (`wwwroot/index.html`, copied from the frontend build) are served at `/` with the launch token injected (repo: OfflineCPA/src/Backend/Security/LaunchPage.cs#L1-L20), so the window opens `http://127.0.0.1:<port>/` and the shell sends the token on every call (repo: OfflineCPA/frontend/src/shared/api.ts#L1-L57). The lock is unchanged: loopback, Host check, Origin check (repo: OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs#L1-L123). See [[local-server-lock]].
+Both doors start the same host: `BackendHost.Build(args, mode, dataFolder)` in `OfflineCPA/src/Backend/Hosting/BackendHost.cs` returns the built `WebApplication`; `HostMode.Server` is today's console server and `HostMode.Desktop` is the window. [Inferred] See [[backend-host]]. The built screens (`wwwroot/index.html`, copied from the frontend build) are served at `/` with the launch token injected (repo: OfflineCPA/src/Backend/Security/LaunchPage.cs#L1-L20), so the window opens `http://127.0.0.1:<port>/` and the shell sends the token on every call (repo: OfflineCPA/frontend/src/shared/api.ts#L1-L79). The lock is unchanged: loopback, Host check, Origin check (repo: OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs#L1-L123). See [[local-server-lock]].
 
 ## One instance, one window
 
@@ -49,11 +50,11 @@ WebView2's user data folder lives under the data folder. Dev tools, the default 
 
 ## The offline claim says only what is measured (BG-135)
 
-The shell chip reads "Offline · books stay on this PC" (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L124-L127). What that claim covers is stated, not implied: the app's own code is loopback-only, while the Microsoft WebView2 runtime that draws the window may send Microsoft its own diagnostic data — `docs/trust.md` says exactly this (repo: docs/trust.md#L64-L67), and the Settings network tab repeats it (repo: OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx#L72-L72). `DesktopStoreTests.Reputation_checking_is_off_before_the_first_navigation` guards the settings order, so reputation checking is off before the first navigation (repo: OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs#L253-L267).
+The shell chip reads "Offline · books stay on this PC" (repo: OfflineCPA/frontend/src/shell/Shell.tsx#L127-L130). What that claim covers is stated, not implied: the app's own code is loopback-only, while the Microsoft WebView2 runtime that draws the window may send Microsoft its own diagnostic data — `docs/trust.md` says exactly this (repo: docs/trust.md#L64-L67), and the Settings network tab repeats it (repo: OfflineCPA/frontend/src/features/settings/SettingsScreen.tsx#L72-L72). `DesktopStoreTests.Reputation_checking_is_off_before_the_first_navigation` guards the settings order, so reputation checking is off before the first navigation (repo: OfflineCPA/tests/TrueBalance.Tests/Desktop/DesktopStoreTests.cs#L253-L267).
 
 ## Self-test
 
-`TrueBalance.exe --self-test` starts the host with no window and a temporary data folder and runs the checks in `SelfTestChecks` over HTTP with a client the runner supplies (repo: OfflineCPA/src/Desktop/SelfTestRunner.cs#L1-L116) (repo: OfflineCPA/src/Desktop/Core/SelfTestChecks.cs#L1-L204). First the screens: `/` must be the real `index.html` (it has the app root element and the launch token meta, plus the security headers), and one script or style sheet it names under `/assets/` must load with status 200, a non-empty body and the right content type; if not, it fails with a message that says the screens may be missing from the exe. Then the vault status with the token (200) and without it (401). Any other failure prints only the exception type, since other exceptions can carry a path or address. Then a flow on fake data, one line printed per step: set up the books and the vault, lock (the books answer "Unlock the books first."), unlock, import a three-row CSV statement, post the three rows, and export the profit and loss as CSV and check the total. It stops, deletes the temporary folder and exits 0 or 1. A failure message names the step and the status code, never a body, a path or a secret. The one thing the flow cannot do through a route is create the accounting period, because no route does yet (backlog TD-013), so the host adds a 2026 period through `AppHost.AddPeriodAsync` (repo: OfflineCPA/src/Desktop/AppHost.cs#L51-L63). The Windows CI job runs it. The job also copies only `TrueBalance.exe` into a new empty folder under the runner's temp folder and runs the self-test from there, so the screens, the seed charts and the tax maps must come from inside the exe (repo: .github/workflows/ci.yml#L128-L144); the release job does the same (repo: .github/workflows/release.yml#L89-L105). The unit tests run the same checks against a fake client and, for the flow, a real Server-mode host (`SelfTestChecksTests`), and the desktop-host case is Windows only and shows as skipped elsewhere. [Tested] The 401-without-token and header checks reuse the guard's behaviour (repo: OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs#L1-L123); the token shape is `LaunchToken.Generate` (repo: OfflineCPA/src/Backend/Security/LaunchToken.cs#L1-L40).
+`TrueBalance.exe --self-test` starts the host with no window and a temporary data folder and runs the checks in `SelfTestChecks` over HTTP with a client the runner supplies (repo: OfflineCPA/src/Desktop/SelfTestRunner.cs#L1-L100) (repo: OfflineCPA/src/Desktop/Core/SelfTestChecks.cs#L1-L215). First the screens: `/` must be the real `index.html` (it has the app root element and the launch token meta, plus the security headers), and one script or style sheet it names under `/assets/` must load with status 200, a non-empty body and the right content type; if not, it fails with a message that says the screens may be missing from the exe. Then the vault status with the token (200) and without it (401). Any other failure prints only the exception type, since other exceptions can carry a path or address. Then a flow on fake data, one line printed per step: set up the books and the vault, lock (the books answer "Unlock the books first."), unlock, import a three-row CSV statement, post the three rows, and export the profit and loss as CSV and check the total. The export goes to `exports` inside the temporary folder, not to Documents, and the flow fails if the file lands anywhere else (repo: OfflineCPA/src/Desktop/Core/SelfTestChecks.cs#L168-L171). It stops, empties the SQLite connection pools (a pooled connection keeps the books file open), deletes the temporary folder and exits 0 or 1. If the delete fails it prints a warning with the folder name and keeps the exit code (repo: OfflineCPA/src/Desktop/Core/SelfTestCleanup.cs#L1-L38). A failure message names the step and the status code, never a body, a path or a secret. The one thing the flow cannot do through a route is create the accounting period, because no route does yet (backlog TD-013), so the host adds a 2026 period through `AppHost.AddPeriodAsync` (repo: OfflineCPA/src/Desktop/AppHost.cs#L51-L63). The Windows CI job runs it. The job also copies only `TrueBalance.exe` into a new empty folder under the runner's temp folder and runs the self-test from there, so the screens, the seed charts and the tax maps must come from inside the exe (repo: .github/workflows/ci.yml#L128-L144); the release job does the same (repo: .github/workflows/release.yml#L89-L105). The unit tests run the same checks against a fake client and, for the flow, a real Server-mode host (`SelfTestChecksTests`), and the desktop-host case is Windows only and shows as skipped elsewhere. [Tested] The 401-without-token and header checks reuse the guard's behaviour (repo: OfflineCPA/src/Backend/Security/LocalRequestGuardMiddleware.cs#L1-L123); the token shape is `LaunchToken.Generate` (repo: OfflineCPA/src/Backend/Security/LaunchToken.cs#L1-L40).
 
 ## Publish
 

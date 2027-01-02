@@ -59,6 +59,14 @@ public sealed class BookEndpoints : IEndpointModule
                 return Results.BadRequest(new { error = $"Keep the business name to {MaxBusinessNameLength} characters or fewer." });
             }
 
+            // TD-109: a second setup with another kind would keep the old kind, rename the business and add the other chart's accounts.
+            var existing = await store.GetAsync(ct);
+            if (existing is not null && !string.IsNullOrEmpty(existing.Chart)
+                && !string.Equals(existing.Chart, request.Kind.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return Results.Conflict(new { error = "These books are already set up as a different kind. To change the kind, make new books." });
+            }
+
             try
             {
                 var added = await seeder.SeedAsync(request.Kind, request.TaxYear);

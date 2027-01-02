@@ -11,7 +11,7 @@ public sealed record CloseYearCommand(int Year, string LocalUserId, bool AllowUn
 
 public sealed record CloseYearResult(int Year, int PeriodsLocked, int UnpostedStagedRows);
 
-public sealed record ReopenPeriodCommand(Guid PeriodId, string Confirmation, string LocalUserId);
+public sealed record ReopenPeriodCommand(Guid PeriodId, string Confirmation, string LocalUserId, string Reason);
 
 /// <summary>Wrong reopen phrase. The period is left as it was. Mapped to HTTP 409.</summary>
 public sealed class PeriodReopenConflictException : Exception
@@ -22,7 +22,7 @@ public sealed class PeriodReopenConflictException : Exception
     }
 }
 
-public sealed record ReopenYearCommand(int Year, string Confirmation, string LocalUserId);
+public sealed record ReopenYearCommand(int Year, string Confirmation, string LocalUserId, string Reason);
 
 public sealed record ReopenYearResult(int Year, int Reopened);
 
@@ -146,6 +146,18 @@ public sealed class ReopenPeriod
 
     public static string PhraseFor(string periodName) => "UNLOCK " + periodName;
 
+    public const int MaxReasonLength = 200;
+
+    /// <summary>TD-103: the change history says why. The caller masks it first.</summary>
+    public static string ReopenReason(string? reason)
+    {
+        var text = (reason ?? string.Empty).Trim();
+        if (text.Length == 0)
+            throw new LedgerRuleException("Give a short reason for reopening.");
+        return text.Length <= MaxReasonLength ? text
+            : throw new LedgerRuleException($"Keep the reason to {MaxReasonLength} characters or fewer.");
+    }
+
     public async Task HandleAsync(ReopenPeriodCommand command, CancellationToken ct = default)
     {
         var period = await _store.FindPeriodAsync(command.PeriodId, ct)
@@ -153,7 +165,7 @@ public sealed class ReopenPeriod
         if (!string.Equals(command.Confirmation, PhraseFor(period.Name), StringComparison.Ordinal))
             throw new PeriodReopenConflictException();
 
-        period.Reopen();
+        period.Reopen(ReopenReason(command.Reason));
         await _dispatcher.DispatchAsync(period.PullEvents(), command.LocalUserId, _clock.UtcNow, ct);
         await _store.SaveChangesAsync(ct);
     }
@@ -193,7 +205,7 @@ public sealed class ReopenYear
             if (!period.IsLocked || period.StartDate.Year != command.Year)
                 continue;
             await reopen.HandleAsync(
-                new ReopenPeriodCommand(period.Id, ReopenPeriod.PhraseFor(period.Name), command.LocalUserId), ct);
+                new ReopenPeriodCommand(period.Id, ReopenPeriod.PhraseFor(period.Name), command.LocalUserId, command.Reason), ct);
             reopened++;
         }
 

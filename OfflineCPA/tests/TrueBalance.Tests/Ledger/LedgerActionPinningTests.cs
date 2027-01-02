@@ -52,9 +52,9 @@ public class LedgerActionPinningTests
     }
 
     [Fact]
-    public void The_enum_has_exactly_these_twenty_eight_values()
+    public void The_enum_has_exactly_these_thirty_values()
     {
-        Assert.Equal(28, Enum.GetValues<LedgerAction>().Length);
+        Assert.Equal(30, Enum.GetValues<LedgerAction>().Length);
         Assert.Equal(
             new[]
             {
@@ -69,7 +69,8 @@ public class LedgerActionPinningTests
                 LedgerAction.Reconciled, LedgerAction.ReconciliationUndone,
                 LedgerAction.ProcessedOriginalsSwept, LedgerAction.DataKeyRotated, LedgerAction.TripChanged,
                 LedgerAction.TaxAnswersSaved,
-                LedgerAction.AccountKindSet
+                LedgerAction.AccountKindSet,
+                LedgerAction.BookEntryLinked, LedgerAction.BookEntryUnlinked
             },
             Enum.GetValues<LedgerAction>());
     }
@@ -95,6 +96,8 @@ public class LedgerActionPinningTests
     [InlineData(LedgerAction.TripCreated, "TripCreated")]
     [InlineData(LedgerAction.PostRefused, "PostRefused")]
     [InlineData(LedgerAction.ReportExported, "ReportExported")]
+    [InlineData(LedgerAction.BookEntryLinked, "BookEntryLinked")]
+    [InlineData(LedgerAction.BookEntryUnlinked, "BookEntryUnlinked")]
     public void Audit_row_written_with_literal_strings_reads_the_same(LedgerAction action, string literalEventName)
     {
         var row = LedgerAuditRecord.For(action, literalEventName, "fake-user", Now, details: "seeded before the change");

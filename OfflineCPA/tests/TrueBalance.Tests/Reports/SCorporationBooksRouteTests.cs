@@ -137,6 +137,97 @@ public sealed class SCorporationBooksRouteTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("1200", "1201", "inventory")]
+    [InlineData("2260", "2261", "salesTaxPayable")]
+    public async Task A_users_own_account_on_an_inventory_or_sales_tax_code_still_leaves_a_built_in_one(string own, string builtIn, string kind)
+    {
+        await OlderBooksAsync(async db =>
+        {
+            var account = await db.Accounts.SingleAsync(a => a.Code == own);
+            account.Name = "Sample own account";
+            account.Kind = null;
+        });
+
+        await using var host = await ReopenAsync();
+        var accounts = (await host.GetAsync("/api/ledger/accounts")).EnumerateArray()
+            .ToDictionary(a => a.GetProperty("code").GetString()!);
+
+        Assert.Equal("Sample own account", accounts[own].GetProperty("name").GetString());
+        Assert.Equal(kind, accounts[builtIn].GetProperty("accountKind").GetString());
+    }
+
+    // A person's own meals account counts 100% until they say it is meals.
+    [Fact]
+    public async Task Marking_an_added_expense_account_as_meals_counts_half_and_can_be_undone()
+    {
+        await using var host = await NewBooksAsync();
+        await host.PostAsync("/api/ledger/accounts", new { code = "6900", name = "Team lunches", type = "expense", taxLineId = "1120S-20" });
+        await PostAsync(host, "6900", "1000", 100m);
+        var row = Assert.Single((await host.GetAsync("/api/ledger/account-kinds")).EnumerateArray(), a => a.GetProperty("code").GetString() == "6900");
+        Assert.Equal(["meals", "notSure"], row.GetProperty("choices").EnumerateArray().Select(c => c.GetString()));
+        // Built-in expense accounts keep their own setting and are not offered.
+        Assert.DoesNotContain((await host.GetAsync("/api/ledger/account-kinds")).EnumerateArray(), a => a.GetProperty("code").GetString() == "6400");
+
+        var route = $"/api/ledger/accounts/{row.GetProperty("accountId").GetGuid()}/kind";
+        Assert.Equal("100.00", (await TaxLinesAsync(host)).Single(r => r[0] == "1120S-20")[2]);
+        await host.PutAsync(route, new { kind = "meals" });
+        Assert.Equal("50.00", (await TaxLinesAsync(host)).Single(r => r[0] == "1120S-20")[2]);
+        await host.PutAsync(route, new { kind = "notSure" });
+        Assert.Equal("100.00", (await TaxLinesAsync(host)).Single(r => r[0] == "1120S-20")[2]);
+    }
+
+    // TD-108: a person's own account on a movable built-in code keeps the code. The built-in account moves to the next free code.
+    [Theory]
+    [InlineData("1200", "1201", "inventory")]
+    [InlineData("2260", "2261", "salesTaxPayable")]
+    public async Task A_persons_own_account_on_a_built_in_code_keeps_it_and_the_built_in_moves(string code, string movedTo, string kind)
+    {
+        await OlderBooksAsync(async db =>
+        {
+            var built = await db.Accounts.SingleAsync(a => a.Code == code);
+            built.Name = "Sample own account";
+            built.Kind = null;
+            built.TaxLineId = null;
+        });
+
+        await using var host = await ReopenAsync();
+        var accounts = (await host.GetAsync("/api/ledger/accounts")).EnumerateArray()
+            .ToDictionary(a => a.GetProperty("code").GetString()!, a => a);
+        Assert.Equal("Sample own account", accounts[code].GetProperty("name").GetString());
+        Assert.Equal(kind, accounts[movedTo].GetProperty("accountKind").GetString());
+
+        // Posting to the person's own account keeps the books balanced.
+        await PostAsync(host, code, "1000", 100m);
+        var trial = await host.GetAsync("/api/reports/trial-balance?year=2026&format=json");
+        Assert.DoesNotContain(trial.GetProperty("warnings").EnumerateArray(), w => w.GetString()!.Contains("does not balance", StringComparison.Ordinal));
+    }
+
+    // TD-104: warn before a lock. Nothing posted means nothing to reconcile.
+    [Fact]
+    public async Task Unreconciled_bank_and_card_accounts_are_listed_through_a_date()
+    {
+        await using var host = await NewBooksAsync();
+        async Task<string[]> CodesAsync(string through) => (await host.GetAsync($"/api/reconcile/unreconciled?through={through}"))
+            .EnumerateArray().Select(a => a.GetProperty("code").GetString()!).ToArray();
+        Assert.Empty(await CodesAsync("2026-12-31"));
+
+        await PostAsync(host, "5630", "1000", 100m); // dated 2026-02-10
+        Assert.Equal(["1000"], await CodesAsync("2026-12-31"));
+
+        var cash = (await host.GetAsync("/api/ledger/accounts")).EnumerateArray()
+            .Single(a => a.GetProperty("code").GetString() == "1000").GetProperty("accountId").GetGuid();
+        var lines = (await host.GetAsync($"/api/reconcile/accounts/{cash}/lines?through=2026-02-28")).GetProperty("lines");
+        await host.PostAsync($"/api/reconcile/accounts/{cash}/finish", new
+        {
+            statementEndDate = "2026-02-28",
+            statementEndingBalance = -100m,
+            clearedEntryIds = lines.EnumerateArray().Select(l => l.GetProperty("entryId").GetGuid()).ToArray()
+        });
+        // Nothing moved after the statement, so the year end is covered.
+        Assert.Empty(await CodesAsync("2026-12-31"));
+    }
+
     // The card pickers need one, and a shareholder loan owed to the company is not a "loan" taken out.
     [Theory]
     [InlineData("new", "2300")]
@@ -177,6 +268,55 @@ public sealed class SCorporationBooksRouteTests : IDisposable
         var codes = (await host.GetAsync("/api/ledger/accounts")).EnumerateArray()
             .Where(a => a.GetProperty("name").GetString() == "Inventory").Select(a => a.GetProperty("code").GetString());
         Assert.Equal(new[] { "1250" }, codes);
+    }
+
+    [Fact]
+    public async Task Setting_up_again_as_another_kind_is_refused_and_changes_nothing()
+    {
+        await using var host = await NewBooksAsync();
+        var before = (await host.GetAsync("/api/books/settings")).GetProperty("current").GetRawText();
+
+        var response = await host.PostResponseAsync("/api/books/setup", new { kind = "sole-proprietor", businessName = "Other Name" });
+
+        Assert.Equal(System.Net.HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Contains("already set up", await TestHost.BodyAsync(response), StringComparison.Ordinal);
+        Assert.Equal(before, (await host.GetAsync("/api/books/settings")).GetProperty("current").GetRawText());
+    }
+
+    [Theory]
+    [InlineData("sole-proprietor", true)]
+    [InlineData("s-corporation", false)]
+    public async Task The_cpa_packet_holds_the_chart_of_accounts_and_the_schedule_c_map_only_where_filed(string kind, bool scheduleC)
+    {
+        await using var host = await TestHost.OpenFreshAsync(_root);
+        await host.PostAsync("/api/books/setup", new { kind });
+        await host.PostAsync("/api/vault/setup", new { passphrase = Passphrase });
+        if (scheduleC)
+        {
+            await host.PutAsync("/api/reports/cost-of-goods?year=2026", new
+            {
+                method = "cost", methodChanged = false, openingInventory = 4321m, labor = 0m, materials = 0m, otherCosts = 0m, closingInventory = 0m,
+            });
+        }
+
+        var bytes = await host.WithServicesAsync(s => s.GetRequiredService<Application.Interfaces.ICpaPacketExporter>().BuildPacketAsync(2026));
+
+        using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(bytes), System.IO.Compression.ZipArchiveMode.Read);
+        var names = zip.Entries.Select(e => e.FullName).ToList();
+        Assert.Contains("chart-of-accounts.xlsx", names);
+        using var reader = new StreamReader(zip.GetEntry("chart-of-accounts.csv")!.Open());
+        var csv = await reader.ReadToEndAsync();
+        Assert.StartsWith("Code,Name,Type,Tax line,Status", csv, StringComparison.Ordinal);
+        Assert.Contains("\n1000,", csv, StringComparison.Ordinal);
+        Assert.Equal(scheduleC, names.Contains("schedule-c-map.csv"));
+        Assert.Equal(scheduleC, names.Contains("schedule-c-map.xlsx"));
+        if (scheduleC)
+        {
+            using var map = new StreamReader(zip.GetEntry("schedule-c-map.csv")!.Open());
+            var text = await map.ReadToEndAsync();
+            Assert.Contains("4321.00", text, StringComparison.Ordinal);
+            Assert.Contains("SCHC-COGS", text, StringComparison.Ordinal);
+        }
     }
 
     private async Task<TestHost> NewBooksAsync()

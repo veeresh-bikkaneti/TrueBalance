@@ -1,4 +1,5 @@
 using Application.Interfaces;
+using Application.Ledger;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Infrastructure.Data;
@@ -17,5 +18,9 @@ public sealed class DataModule : IAdapterModule
         services.AddScoped<IExpenseStore, EfExpenseStore>();
         services.AddScoped<IPayrollStore, EfPayrollStore>();
         services.AddScoped<IChartStore, EfChartStore>();
+        services.AddScoped<IBookLinkStore, EfBookLinkStore>();
+        services.AddScoped<IRecurringStore, EfRecurringStore>();
+        services.AddScoped<ITaxPaymentStore, EfTaxPaymentStore>();
+        services.AddScoped<IShareholderStore, EfShareholderStore>();
     }
 }

@@ -53,6 +53,8 @@ const ACTION_LABEL: Record<string, string> = {
   ExpenseCreated: 'Expense added',
   ExpenseChanged: 'Expense changed',
   ExpensePosted: 'Expense posted',
+  BookEntryLinked: 'Entry linked',
+  BookEntryUnlinked: 'Entry unlinked',
   TripCreated: 'Trip added',
   TripChanged: 'Trip changed',
   TaxAnswersSaved: 'Tax answers saved',
@@ -513,6 +515,9 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
   const [note, setNote] = useState('');
   const [typed, setTyped] = useState('');
   const [yearTyped, setYearTyped] = useState('');
+  // TD-103: the change history records why.
+  const [reopenReason, setReopenReason] = useState('');
+  const [yearReason, setYearReason] = useState('');
   const [targetId, setTargetId] = useState<string | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -520,6 +525,23 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
   // prior year can be locked from the screen. The selector below lists every year
   // the periods know about plus the tax year and defaults to the tax year.
   const [selectedYear, setSelectedYear] = useState(year);
+  // TD-104: asked for when the confirm step opens. A warning only; a failed read shows the error.
+  const [unreconciled, setUnreconciled] = useState<readonly { code: string; name: string }[]>([]);
+  useEffect(() => {
+    setUnreconciled([]);
+    if (!confirmClose) return;
+    let active = true;
+    api<{ code: string; name: string }[]>(`/reconcile/unreconciled?through=${selectedYear}-12-31`)
+      .then((list) => {
+        if (active && Array.isArray(list)) setUnreconciled(list);
+      })
+      .catch((err: unknown) => {
+        if (active) onError(errorText(err));
+      });
+    return () => {
+      active = false;
+    };
+  }, [confirmClose, selectedYear, onError]);
 
   const refresh = useCallback(() => {
     Promise.all([
@@ -562,12 +584,12 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
   const reopenTarget = locked.find((period) => period.id === targetId) ?? lastLocked(locked);
   const phrase = reopenTarget ? `UNLOCK ${reopenTarget.name}` : '';
   // The typed phrase is a safety rule: it must equal the expected phrase exactly, not contain it.
-  const reopenReady = reopenTarget !== null && typed === phrase;
+  const reopenReady = reopenTarget !== null && typed === phrase && reopenReason.trim() !== '';
   // BG-163: with all 12 months locked there is nothing left to lock.
   const yearLocked = MONTHS.every((_, index) => monthStatus(periods, selectedYear, index + 1) === 'Locked');
   const lockedOn = lastLockDate(locked);
   const yearPhrase = `UNLOCK ${selectedYear}`;
-  const yearReopenReady = yearTyped === yearPhrase;
+  const yearReopenReady = yearTyped === yearPhrase && yearReason.trim() !== '';
 
   // BG-253: a tick writes the leave-out. An empty reason does not count, and Lock stays
   // off until the server says every unimported paper is left out.
@@ -616,8 +638,9 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
     if (!reopenTarget || !reopenReady) return;
     setBusy(true);
     try {
-      await api(`/ledger/periods/${reopenTarget.id}/reopen`, { method: 'POST', body: { confirmation: typed } });
+      await api(`/ledger/periods/${reopenTarget.id}/reopen`, { method: 'POST', body: { confirmation: typed, reason: reopenReason.trim() } });
       setNote(`${reopenTarget.name} is open again.`);
+      setReopenReason('');
       setTyped('');
       onError('');
       refresh();
@@ -634,10 +657,11 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
     try {
       const result = await api<{ reopened: number }>(`/ledger/years/${selectedYear}/reopen`, {
         method: 'POST',
-        body: { phrase: yearTyped },
+        body: { phrase: yearTyped, reason: yearReason.trim() },
       });
       setNote(`Reopened ${result.reopened} periods of ${selectedYear}. They accept new posts again.`);
       setYearTyped('');
+      setYearReason('');
       onError('');
       refresh();
     } catch (err) {
@@ -663,6 +687,8 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
             // The typed phrases and the confirm step belong to the year they named.
             setTyped('');
             setYearTyped('');
+            setReopenReason('');
+            setYearReason('');
             setTargetId(null);
             setConfirmClose(false);
             setNote('');
@@ -730,6 +756,12 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
       {confirmClose ? (
         <div className="reports-block">
           <p>This locks all 12 months of {selectedYear}. Locked months refuse new posts.</p>
+          {unreconciled.length > 0 && (
+            <p className="reports-warn" role="alert">
+              Not reconciled through the end of {selectedYear}: {unreconciled.map((a) => `${a.code} ${a.name}`).join(', ')}.{' '}
+              <a href="#/reconcile">Reconcile first</a>, or confirm to lock anyway.
+            </p>
+          )}
           <p>
             <button type="button" className="btn btn-primary" disabled={busy || unimportedPapers.length > 0} onClick={() => void lock()}>
               Confirm
@@ -765,6 +797,7 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
               onChange={(event) => {
                 setTargetId(event.target.value);
                 setTyped('');
+                setReopenReason('');
               }}
             >
               {locked.map((period) => (
@@ -778,6 +811,10 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
           <label className="reports-field">
             Type {phrase}
             <input value={typed} autoComplete="off" placeholder={phrase} onChange={(event) => setTyped(event.target.value)} />
+          </label>
+          <label className="reports-field">
+            Why reopen this period?
+            <input value={reopenReason} maxLength={200} onChange={(event) => setReopenReason(event.target.value)} />
           </label>
           <p>
             <button type="button" className="btn btn-primary" disabled={!reopenReady || busy} onClick={() => void reopen()}>
@@ -798,6 +835,10 @@ function CloseTab({ year, onError }: { year: number; onError: (message: string) 
               placeholder={yearPhrase}
               onChange={(event) => setYearTyped(event.target.value)}
             />
+          </label>
+          <label className="reports-field">
+            Why reopen the year?
+            <input value={yearReason} maxLength={200} onChange={(event) => setYearReason(event.target.value)} />
           </label>
           <p>
             <button type="button" className="btn btn-primary" disabled={!yearReopenReady || busy} onClick={() => void reopenYear()}>
