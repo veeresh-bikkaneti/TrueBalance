@@ -32,6 +32,9 @@ public sealed record LoanBalance(Guid AccountId, string Code, string Name, decim
 /// <summary>One interest expense account the screen can pick.</summary>
 public sealed record InterestChoice(string Code, string Name);
 
+/// <summary>A booked asset entry the "Asset it paid for" choice can link. <c>Name</c> is the entry's memo.</summary>
+public sealed record BookedAsset(Guid EntryId, DateOnly Date, string Name, decimal Amount);
+
 /// <summary>The Dr/Cr table, and the principal and interest parts the screen shows beside it. <c>Borrowing</c> is the table for
 /// the new loan's starting balance, or null when the loan already exists.</summary>
 public sealed record LoanPaymentPreview(EntryPreview Entry, decimal Principal, decimal Interest, EntryPreview? Borrowing = null);
@@ -116,6 +119,23 @@ public sealed class GetLoanPayment(ILedgerStore ledger, IBookSettingsStore setti
             LoanPaymentLines.NextFreeCode(accounts), code, name,
             InterestLines.Choices(chart).Select(c => new InterestChoice(c.Code, c.Name)).ToList(),
             accounts.Where(a => a.IsActive && a.Type == AccountType.Asset && a.Kind != AccountKind.Bank).Select(ToFlow).ToList());
+    }
+
+    /// <summary>
+    /// Booked asset entries the screen can link: same asset, same amount, within the deposit search's date window, nearest first.
+    /// Unlike the bank-line search, an entry already paid from a bank line is still listed, so the screen can show the refusal.
+    /// </summary>
+    public async Task<IReadOnlyList<BookedAsset>> BookedAssetsAsync(Guid assetAccountId, decimal amount, DateOnly date,
+        CancellationToken ct = default)
+    {
+        var window = Application.Expenses.ExpenseMatcher.DateWindowDays;
+        var lines = await ledger.GetLedgerLinesAsync(date.AddDays(-window), date.AddDays(window), ct);
+        return lines.Where(l => l.AccountId == assetAccountId && l.Amount == amount && l.Status == JournalEntryStatus.Posted
+                && l.ReversesEntryId is null)
+            .DistinctBy(l => l.EntryId)
+            .OrderBy(l => Math.Abs(l.Date.DayNumber - date.DayNumber)).ThenBy(l => l.EntryId)
+            .Select(l => new BookedAsset(l.EntryId, l.Date, l.Memo, l.Amount))
+            .ToList();
     }
 
     private static FlowAccount ToFlow(Account a) => new(a.Id, a.Code, a.Name);

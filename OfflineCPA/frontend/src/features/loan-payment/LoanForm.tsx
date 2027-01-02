@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 
-import type { Entry } from '../../shared/EntryChoice';
+import { api } from '../../shared/api';
+import type { CandidateQuery, Entry } from '../../shared/EntryChoice';
 import { PostingPreview } from '../../shared/PostingPreview';
 import {
   getLoanPayments,
@@ -25,6 +26,9 @@ interface Draft {
   borrowing: '' | LoanBorrowing;
   /** Money borrowed this year only: the day it was borrowed. */
   borrowedOn: string;
+  /** Money borrowed this year into a bank account, when it differs from the balance. '' uses the balance. */
+  borrowedAmount: string;
+  /** Bank deposit for 'bank', or the booked asset entry for 'asset': an entry already in the books, or a new one. */
   borrowEntry: Entry | null;
   borrowAssetId: string;
   date: string;
@@ -41,6 +45,7 @@ const EMPTY: Draft = {
   balance: '',
   borrowing: '',
   borrowedOn: '',
+  borrowedAmount: '',
   borrowEntry: null,
   borrowAssetId: '',
   date: '',
@@ -69,10 +74,12 @@ function bodyFor(draft: Draft, overview: LoanPaymentOverview): LoanPaymentBody |
   if (isNew) {
     if (balance === null || balance <= 0 || borrowing === null) return null;
     if (thisYear && draft.borrowedOn === '') return null;
+    if (borrowing === 'bank' && draft.borrowedAmount.trim() !== '' && (dollars(draft.borrowedAmount) ?? 0) <= 0) return null;
     if (borrowing === 'bank' && (draft.borrowEntry === null || (draft.borrowEntry.mode === 'existing' && draft.borrowEntry.entryId === ''))) {
       return null;
     }
-    if (borrowing === 'asset' && draft.borrowAssetId === '') return null;
+    // An asset waits for the look-up to answer: Link or Book new must be chosen before Save can send it.
+    if (borrowing === 'asset' && (draft.borrowAssetId === '' || draft.borrowEntry === null)) return null;
   }
 
   return {
@@ -86,10 +93,97 @@ function bodyFor(draft: Draft, overview: LoanPaymentOverview): LoanPaymentBody |
     entry: draft.entry,
     startingBalance: balance,
     borrowing,
-    borrowEntry: borrowing === 'bank' ? draft.borrowEntry : null,
+    borrowEntry: borrowing === 'bank' || borrowing === 'asset' ? draft.borrowEntry : null,
     borrowAssetId: borrowing === 'asset' ? draft.borrowAssetId : null,
     borrowedOn: thisYear ? draft.borrowedOn : null,
+    borrowedAmount: borrowing === 'bank' && draft.borrowedAmount.trim() !== '' ? dollars(draft.borrowedAmount) : null,
   };
+}
+
+/** One booked asset entry, as the server lists it: same asset, amount and date window. */
+interface BookedAsset {
+  entryId: string;
+  date: string;
+  name: string;
+  amount: number;
+}
+
+const getBookedAssets = (query: CandidateQuery) =>
+  api<BookedAsset[]>(`/guided/loan-payments/booked-assets?accountId=${query.accountId}&amount=${query.amount}&date=${query.date}`);
+
+/** The booked asset entries for this query. `list` stays null until the answer for this exact query arrives. */
+function useBookedAssets(query: CandidateQuery | null) {
+  const [found, setFound] = useState<{ query: CandidateQuery; list: BookedAsset[] } | null>(null);
+  const [failed, setFailed] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    setFailed('');
+    if (query !== null) {
+      getBookedAssets(query)
+        .then((list) => {
+          if (active) setFound({ query, list });
+        })
+        .catch((error: unknown) => {
+          if (active) setFailed(errorText(error));
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [query]);
+
+  const list = query !== null && found !== null && found.query === query ? found.list : null;
+  return { list, failed };
+}
+
+/**
+ * "Asset it paid for": the booked entry that matches, linked by default. A match paid from a bank line still shows;
+ * choosing Link is then refused by the server, and that sentence appears in the preview.
+ */
+function BookedAssetMatch({ query, value, onChange }: {
+  query: CandidateQuery | null;
+  value: Entry | null;
+  onChange: (entry: Entry) => void;
+}) {
+  const { list, failed } = useBookedAssets(query);
+  const first = list?.[0] ?? null;
+
+  // Nothing chosen yet: link the nearest match, or book a new entry when there is none.
+  useEffect(() => {
+    if (list === null || value !== null) return;
+    onChange(first ? { mode: 'existing', entryId: first.entryId } : { mode: 'new' });
+  }, [list, first, value, onChange]);
+
+  if (query === null) return null;
+  if (failed !== '') return <p role="alert" className="error-line">{failed}</p>;
+  if (first === null) return null;
+
+  return (
+    <div className="gf-entry">
+      <p>
+        <strong>Already booked: {first.date}, {first.name}, {usd(first.amount)}.</strong>
+      </p>
+      <label className="gf-check">
+        <input
+          type="radio"
+          name="loan-asset-entry"
+          checked={value?.mode === 'existing'}
+          onChange={() => onChange({ mode: 'existing', entryId: first.entryId })}
+        />
+        Link it (nothing new is added)
+      </label>
+      <label className="gf-check">
+        <input
+          type="radio"
+          name="loan-asset-entry"
+          checked={value?.mode === 'new'}
+          onChange={() => onChange({ mode: 'new' })}
+        />
+        Book a new one (it is a different purchase)
+      </label>
+    </div>
+  );
 }
 
 /** Loan payment: split into principal and interest. Dr loan for the principal, Dr interest, Cr bank for the whole payment. */
@@ -122,6 +216,13 @@ export function LoanForm() {
   const interest = draft.interest.trim() === '' ? 0 : dollars(draft.interest);
   const picked = overview?.loanAccounts.find((loan) => loan.accountId === draft.loanId) ?? null;
   const isNew = draft.loanId === NEW_LOAN;
+  const assetQuery = useMemo(
+    () =>
+      isNew && draft.borrowing === 'asset'
+        ? candidateQuery(draft.borrowAssetId, dollars(draft.balance), draft.borrowedOn)
+        : null,
+    [isNew, draft.borrowing, draft.borrowAssetId, draft.balance, draft.borrowedOn],
+  );
   const principalCents =
     payment !== null && interest !== null && interest <= payment ? Math.round(payment * 100) - Math.round(interest * 100) : null;
   const principal = principalCents === null ? null : principalCents / 100;
@@ -249,7 +350,20 @@ export function LoanForm() {
               <p className="muted">A new loan account needs its balance first, or it would show a minus balance. Nothing posts until you press Save.</p>
               <label className="gf-field">
                 Balance before this payment, from your lender&apos;s statement ($)
-                <input type="text" inputMode="decimal" value={draft.balance} onChange={text('balance')} />
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={draft.balance}
+                  onChange={(event) => {
+                    const balance = event.target.value;
+                    // The deposit and asset look-ups use the balance, so a picked entry is picked again.
+                    setDraft((current) => ({
+                      ...current,
+                      balance,
+                      borrowEntry: current.borrowEntry?.mode === 'existing' ? null : current.borrowEntry,
+                    }));
+                  }}
+                />
               </label>
               <fieldset className="gf-entry">
                 <legend>When did you borrow it?</legend>
@@ -301,25 +415,62 @@ export function LoanForm() {
                 </label>
               )}
               {draft.borrowing === 'bank' && (
+                <label className="gf-field">
+                  Amount borrowed ($), if it differs from the balance
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={draft.borrowedAmount}
+                    onChange={(event) => {
+                      const borrowedAmount = event.target.value;
+                      // The deposit is searched by this amount, so a picked bank line is picked again.
+                      setDraft((current) => ({
+                        ...current,
+                        borrowedAmount,
+                        borrowEntry: current.borrowEntry?.mode === 'existing' ? null : current.borrowEntry,
+                      }));
+                    }}
+                  />
+                </label>
+              )}
+              {draft.borrowing === 'bank' && (
                 <PostOnce
                   name="loan-deposit-entry"
                   value={draft.borrowEntry}
                   onChange={(entry) => setDraft((current) => ({ ...current, borrowEntry: entry }))}
-                  query={candidateQuery(draft.bankId, dollars(draft.balance), draft.borrowedOn)}
+                  query={candidateQuery(
+                    draft.bankId,
+                    dollars(draft.borrowedAmount.trim() === '' ? draft.balance : draft.borrowedAmount),
+                    draft.borrowedOn,
+                  )}
                 />
               )}
               {draft.borrowing === 'asset' && (
-                <label className="gf-field">
-                  Asset it paid for
-                  <select value={draft.borrowAssetId} onChange={text('borrowAssetId')}>
-                    <option value="">Choose one</option>
-                    {overview.assetAccounts.map((account) => (
-                      <option key={account.accountId} value={account.accountId}>
-                        {account.code} {account.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <>
+                  <label className="gf-field">
+                    Asset it paid for
+                    <select
+                      value={draft.borrowAssetId}
+                      onChange={(event) => {
+                        const borrowAssetId = event.target.value;
+                        // A different asset has different booked entries, so the match is looked up again.
+                        setDraft((current) => ({ ...current, borrowAssetId, borrowEntry: null }));
+                      }}
+                    >
+                      <option value="">Choose one</option>
+                      {overview.assetAccounts.map((account) => (
+                        <option key={account.accountId} value={account.accountId}>
+                          {account.code} {account.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <BookedAssetMatch
+                    query={assetQuery}
+                    value={draft.borrowEntry}
+                    onChange={(entry) => setDraft((current) => ({ ...current, borrowEntry: entry }))}
+                  />
+                </>
               )}
             </div>
           )}

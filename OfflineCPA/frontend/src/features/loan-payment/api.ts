@@ -60,6 +60,8 @@ export interface LoanPaymentBody {
   borrowAssetId: string | null;
   /** Set only when borrowing is 'bank' or 'asset'. */
   borrowedOn: string | null;
+  /** Set only when borrowing is 'bank' and the amount differs from the balance. Null uses the balance. */
+  borrowedAmount: number | null;
 }
 
 export interface LoanPaymentPreview {

@@ -367,6 +367,26 @@ public sealed class LoanPaymentRouteTests : IDisposable
     }
 
     [Fact]
+    public async Task Booked_assets_list_the_entry_paid_from_a_bank_line_so_the_screen_can_show_the_refusal()
+    {
+        await using var host = await OpenAsync();
+        var bank = await AccountAsync(host, "1000");
+        var assetId = (await host.GetAsync("/api/guided/loan-payments")).GetProperty("assetAccounts").EnumerateArray().First()
+            .GetProperty("accountId").GetGuid();
+        // Paid from the bank statement: the imported line is the entry on the asset. Linking it is refused later, but it still lists.
+        var purchase = await ImportedPurchaseAsync(host, bank, assetId, -1000m);
+
+        var found = await host.GetAsync($"/api/guided/loan-payments/booked-assets?accountId={assetId}&amount=1000&date={Day:yyyy-MM-dd}");
+        var otherAmount = await host.GetAsync($"/api/guided/loan-payments/booked-assets?accountId={assetId}&amount=900&date={Day:yyyy-MM-dd}");
+
+        var match = Assert.Single(found.EnumerateArray());
+        Assert.Equal(purchase, match.GetProperty("entryId").GetGuid());
+        Assert.Equal("2026-12-18", match.GetProperty("date").GetString());
+        Assert.Equal(1000m, match.GetProperty("amount").GetDecimal());
+        Assert.Empty(otherAmount.EnumerateArray());
+    }
+
+    [Fact]
     public async Task A_balance_below_the_principal_is_refused_and_nothing_is_added_or_posted()
     {
         await using var host = await OpenAsync();

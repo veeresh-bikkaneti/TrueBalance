@@ -116,6 +116,11 @@ public sealed class GuidedMoneyEndpoints : IEndpointModule
             => await ApiErrors.RunAsync(masker, () => useCase.GetAsync(ct)))
             .WithName("GetLoanPayment");
 
+        app.MapGet("/api/guided/loan-payments/booked-assets", async (Guid accountId, decimal amount, DateOnly date,
+                GetLoanPayment useCase, IPiiMasker masker, CancellationToken ct)
+            => await ApiErrors.RunAsync(masker, () => useCase.BookedAssetsAsync(accountId, amount, date, ct)))
+            .WithName("GetLoanBookedAssets");
+
         app.MapPost("/api/guided/loan-payments/preview", async (LoanPaymentRequest request, PreviewLoanPayment useCase,
                 IPiiMasker masker, CancellationToken ct)
             => await ApiErrors.RunAsync(masker, () => useCase.PreviewAsync(ToInput(request), ct)))

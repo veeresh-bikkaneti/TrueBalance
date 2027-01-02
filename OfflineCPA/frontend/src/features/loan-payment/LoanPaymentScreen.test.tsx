@@ -214,6 +214,7 @@ describe('LoanPaymentScreen', () => {
       borrowEntry: null,
       borrowAssetId: null,
       borrowedOn: null,
+      borrowedAmount: null,
     });
   });
 
@@ -371,5 +372,92 @@ describe('LoanPaymentScreen', () => {
       borrowing: 'bank',
       borrowedOn: '2026-11-10',
     });
+  });
+
+  it('new loan into the bank: the deposit search and the borrowing use the amount borrowed, not the balance before', async () => {
+    const calls = install({
+      '/api/guided/loan-payments/preview': { ...loanPreview, borrowing: loanPreview.entry },
+    });
+    render(<LoanPaymentScreen />);
+    pick(/^Loan payment/);
+    await screen.findByLabelText('Payment ($)');
+
+    fillLoan();
+    const option = screen.getByRole('option', { name: 'New loan' }) as HTMLOptionElement;
+    fireEvent.change(screen.getByLabelText('Loan'), { target: { value: option.value } });
+    fireEvent.change(screen.getByLabelText('New loan name'), { target: { value: 'Equipment loan' } });
+    fireEvent.change(screen.getByLabelText(/^Balance before this payment/), { target: { value: '800.00' } });
+    fireEvent.click(screen.getByLabelText('This year, and the money came into a bank account'));
+    fireEvent.change(screen.getByLabelText('Date borrowed'), { target: { value: '2026-11-10' } });
+    fireEvent.change(screen.getByLabelText('Amount borrowed ($), if it differs from the balance'), { target: { value: '1000.00' } });
+    fireEvent.click(screen.getAllByLabelText('Use the bank line already imported')[0]!);
+    await vi.waitFor(() =>
+      expect(
+        calls.some((c) => c.url.startsWith('/api/links/candidates') && c.url.includes('amount=1000') && c.url.includes('2026-11-10')),
+      ).toBe(true),
+    );
+    expect(calls.some((c) => c.url.startsWith('/api/links/candidates') && c.url.includes('amount=800'))).toBe(false);
+
+    fireEvent.click(screen.getAllByLabelText('Post new entry')[0]!);
+    fireEvent.click(screen.getAllByLabelText('Post new entry')[1]!);
+    await vi.waitFor(() =>
+      expect(calls.some((c) => c.url.endsWith('/preview') && c.body?.borrowedAmount === 1000)).toBe(true),
+    );
+  });
+
+  const BANK_LINE_REFUSAL =
+    "That asset's purchase was paid from an imported bank line, so it can't be linked here. Pick \"This year, and the money came into a bank account\" instead. Nothing was posted.";
+  const assetOverrides = {
+    '/api/guided/loan-payments': { ...loanOverview, assetAccounts: [{ accountId: 'a-1500', code: '1500', name: 'Equipment' }] },
+    '/api/guided/loan-payments/booked-assets': [{ entryId: 'ent-asset-1', date: '2026-11-10', name: 'Sample equipment A', amount: 1000 }],
+    '/api/guided/loan-payments/preview': { ...loanPreview, borrowing: loanPreview.entry },
+  };
+
+  /** A new loan, borrowed 2026-11-10 for 1000 that paid for the asset. */
+  function pickAssetLoan() {
+    fillLoan();
+    const option = screen.getByRole('option', { name: 'New loan' }) as HTMLOptionElement;
+    fireEvent.change(screen.getByLabelText('Loan'), { target: { value: option.value } });
+    fireEvent.change(screen.getByLabelText('New loan name'), { target: { value: 'Equipment loan' } });
+    fireEvent.change(screen.getByLabelText(/^Balance before this payment/), { target: { value: '1000.00' } });
+    fireEvent.click(screen.getByLabelText('This year, and it paid for something (like equipment)'));
+    fireEvent.change(screen.getByLabelText('Date borrowed'), { target: { value: '2026-11-10' } });
+    fireEvent.change(screen.getByLabelText('Asset it paid for'), { target: { value: 'a-1500' } });
+  }
+
+  it('asset: the booked entry is shown as linked by default, and saving sends its entry id', async () => {
+    const calls = install(assetOverrides);
+    render(<LoanPaymentScreen />);
+    pick(/^Loan payment/);
+    await screen.findByLabelText('Payment ($)');
+
+    pickAssetLoan();
+    expect(await screen.findByText('Already booked: 2026-11-10, Sample equipment A, $1,000.00.')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Link it (nothing new is added)' })).toHaveProperty('checked', true);
+    expect(screen.getByRole('radio', { name: 'Book a new one (it is a different purchase)' })).toHaveProperty('checked', false);
+
+    fireEvent.click(screen.getByLabelText('Post new entry'));
+    expect(await screen.findAllByText('Balances')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Save split' }));
+    await vi.waitFor(() => expect(postsTo(calls, '/api/guided/loan-payments')).toHaveLength(1));
+    expect(postsTo(calls, '/api/guided/loan-payments')[0]?.body).toMatchObject({
+      borrowing: 'asset',
+      borrowAssetId: 'a-1500',
+      borrowedOn: '2026-11-10',
+      borrowEntry: { mode: 'existing', entryId: 'ent-asset-1' },
+    });
+  });
+
+  it('asset: a match paid from a bank line is still shown, and the refusal appears on screen', async () => {
+    refusal = { path: '/api/guided/loan-payments/preview', message: BANK_LINE_REFUSAL };
+    install(assetOverrides);
+    render(<LoanPaymentScreen />);
+    pick(/^Loan payment/);
+    await screen.findByLabelText('Payment ($)');
+
+    pickAssetLoan();
+    expect(await screen.findByText('Already booked: 2026-11-10, Sample equipment A, $1,000.00.')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Post new entry'));
+    expect((await screen.findByRole('alert')).textContent).toBe(BANK_LINE_REFUSAL);
   });
 });
