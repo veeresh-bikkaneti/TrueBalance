@@ -1,3 +1,19 @@
+# W18 resume (fifth run, 2027-01-02, stopped at about 6.5M of the 10M cap: the next panel slice would not fit under 8M)
+
+Done and pushed: owner merged main in (conflicts resolved); published board rebuilt; shared example panel on payroll run,
+bank column step and journal entry (mid-tier review ACCEPT; /verify UNMAPPED); wiki updated. All 7 CI checks green on a190a969.
+
+Left, in order
+1. Browser look at the panel at 800px, zoom, light and dark. Review note: when stacked, a lit box may scroll out of view.
+2. Wire the panel into the other data entry screens (`w18-screen-audit.md`), a few screens per slice.
+3. BG-376 tick, then the rest of item 4 in the fourth-run block below.
+
+Owner to confirm (from run 4): the whole Android card is gone; the donut center says "done", mockup said "delivered".
+
+Resume: "Read docs/plans/w17/resume.md in .worktrees/w17 and docs/W18-windows-100-final-local.md in the main checkout, and continue PR 239 with a new cap."
+
+---
+
 # W18 resume (fourth run, 2027-01-02, stopped at about 7.2M of the 10M cap)
 
 G0 answers (owner): A yes, B yes, C yes, D1 keep Tax year, D2 keep Q1-Q4, D3 change, E yes. Do not ask again.
